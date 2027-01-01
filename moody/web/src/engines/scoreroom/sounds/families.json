@@ -1,0 +1,199 @@
+[
+  {
+    "id": "braam", "name": "Braams and low brass", "line": "One or two huge low notes of brass and saws.",
+    "words": ["braam", "brass", "horn", "low", "blast", "inception"],
+    "picture": [
+      {"moves": "dark flash", "from": "start", "attack": 0, "release": "fall", "curve": "ease-out", "to": [0, 0.5], "blend": "add"},
+      {"moves": "scale, a push in", "from": "level", "attack": 0.02, "release": "fall", "curve": "ease-out", "to": [1, 1.06], "blend": "multiply"},
+      {"moves": "vignette", "from": "sub", "attack": 0.05, "release": "fall", "curve": "linear", "to": [0, 0.6], "blend": "add"}
+    ]
+  },
+  {
+    "id": "impact", "name": "Impacts and booms", "line": "A front, a body, a sub, and a tail.",
+    "words": ["impact", "hit", "boom", "slam", "bang", "explosion", "crash", "thud"],
+    "picture": [
+      {"moves": "flash", "from": "start", "attack": 0, "release": 0.12, "curve": "ease-out", "to": [0, 0.9], "blend": "add"},
+      {"moves": "shake, a share of the height", "from": "start", "attack": 0, "release": "fall", "curve": "ease-in", "to": [0, 0.02], "blend": "add"},
+      {"moves": "scale, a push in", "from": "level", "attack": 0.01, "release": "fall", "curve": "ease-out", "to": [1, 1.05], "blend": "multiply"}
+    ]
+  },
+  {
+    "id": "sub", "name": "Sub drops and swells", "line": "Weight under 60 Hz, felt more than heard.",
+    "words": ["sub", "bass", "drop", "low", "weight", "rumble"],
+    "picture": [
+      {"moves": "barrel distortion", "from": "sub", "attack": 0.03, "release": "fall", "curve": "ease-out", "to": [0, 0.12], "blend": "add"},
+      {"moves": "exposure, down", "from": "sub", "attack": 0.03, "release": "fall", "curve": "linear", "to": [0, -0.6], "blend": "add"},
+      {"moves": "scale", "from": "level", "attack": 0.05, "release": "fall", "curve": "linear", "to": [1, 1.03], "blend": "multiply"}
+    ]
+  },
+  {
+    "id": "riser", "name": "Risers", "line": "Pitch, brightness, and density climbing together to one moment.",
+    "words": ["riser", "uplifter", "build", "climb", "rise", "swell", "tension"],
+    "picture": [
+      {"moves": "exposure, climbing to the cut", "from": "level", "attack": 0.05, "release": 0.05, "curve": "ease-in", "to": [0, 0.8], "blend": "add"},
+      {"moves": "scale, climbing to the cut", "from": "bright", "attack": 0.1, "release": 0.1, "curve": "smooth", "to": [1, 1.15], "blend": "multiply"},
+      {"moves": "colors pulled apart", "from": "level", "attack": 0.05, "release": 0.05, "curve": "pow:3", "to": [0, 0.02], "blend": "add"}
+    ]
+  },
+  {
+    "id": "downer", "name": "Downers and falls", "line": "Pitch and light sinking after something ended.",
+    "words": ["downer", "fall", "sink", "down", "collapse"],
+    "picture": [
+      {"moves": "exposure, going out", "from": "level", "attack": 0.05, "release": 0.3, "curve": "linear", "to": [-1.2, 0], "blend": "add"},
+      {"moves": "drop of the picture, a share of the height", "from": "bright", "attack": 0.1, "release": 0.4, "curve": "smooth", "to": [0.04, 0], "blend": "add"},
+      {"moves": "saturation", "from": "level", "attack": 0.1, "release": 0.3, "curve": "linear", "to": [0.3, 1], "blend": "multiply"}
+    ]
+  },
+  {
+    "id": "whoosh", "name": "Whooshes and pass-bys", "line": "Air moved past the ear.",
+    "words": ["whoosh", "pass", "swish", "fly", "by", "wind"],
+    "picture": [
+      {"moves": "blur along the movement, a share of the width", "from": "level", "attack": 0.02, "release": 0.08, "curve": "ease-in", "to": [0, 0.08], "blend": "add"},
+      {"moves": "slide, a share of the width", "from": "level", "attack": 0.02, "release": 0.1, "curve": "smooth", "to": [0, 0.15], "blend": "add"},
+      {"moves": "light leak", "from": "bright", "attack": 0.03, "release": 0.1, "curve": "ease-in", "to": [0, 0.4], "blend": "add"}
+    ]
+  },
+  {
+    "id": "reverse", "name": "Reverse swells", "line": "A sound run backwards, drawn in to its own start.",
+    "words": ["reverse", "suck", "swell", "backwards", "inhale", "vacuum"],
+    "picture": [
+      {"moves": "scale, drawn in", "from": "level", "attack": 0.05, "release": 0.03, "curve": "ease-in", "to": [1, 0.92], "blend": "multiply"},
+      {"moves": "vignette, closing", "from": "level", "attack": 0.05, "release": 0.03, "curve": "pow:2", "to": [0, 0.8], "blend": "add"},
+      {"moves": "exposure", "from": "bright", "attack": 0.1, "release": 0.05, "curve": "ease-in", "to": [0, 0.5], "blend": "add"}
+    ]
+  },
+  {
+    "id": "pulse", "name": "Pulses and ostinatos", "line": "A figure on the beat that loops.",
+    "words": ["pulse", "ostinato", "rhythm", "loop", "beat", "drive", "arpeggio"],
+    "picture": [
+      {"moves": "scale, a beat", "from": "onset", "attack": 0, "release": "beats:0.4", "curve": "ease-out", "to": [1, 1.02], "blend": "multiply"},
+      {"moves": "glow", "from": "level", "attack": 0.01, "release": "beats:0.5", "curve": "linear", "to": [0.1, 0.5], "blend": "add"},
+      {"moves": "hue, in degrees", "from": "bright", "attack": 0.3, "release": 1.2, "curve": "linear", "to": [0, 20], "blend": "add"}
+    ]
+  },
+  {
+    "id": "bass", "name": "Basses", "line": "Analog, wavetable, and bowed lines under the picture.",
+    "words": ["bass", "low", "synth", "line", "growl"],
+    "picture": [
+      {"moves": "scale", "from": "bass", "attack": 0.02, "release": "beats:0.5", "curve": "ease-out", "to": [1, 1.03], "blend": "multiply"},
+      {"moves": "bend of the lines", "from": "bright", "attack": 0.02, "release": 0.12, "curve": "linear", "to": [0, 0.3], "blend": "add"},
+      {"moves": "glow from below", "from": "level", "attack": 0.02, "release": "beats:0.5", "curve": "linear", "to": [0, 0.4], "blend": "add"}
+    ]
+  },
+  {
+    "id": "drone", "name": "Drones", "line": "One held tone that moves inside.",
+    "words": ["drone", "hum", "bed", "low", "held", "atmosphere"],
+    "picture": [
+      {"moves": "hue, in degrees", "from": "bright", "attack": 2, "release": 4, "curve": "smooth", "to": [-12, 12], "blend": "add"},
+      {"moves": "fog", "from": "level", "attack": 1.5, "release": 4, "curve": "linear", "to": [0.2, 0.6], "blend": "add"},
+      {"moves": "camera drift, a share of the width", "from": "level", "attack": 3, "release": 5, "curve": "smooth", "to": [0, 0.02], "blend": "add"}
+    ]
+  },
+  {
+    "id": "pad", "name": "Pads", "line": "Chords that open and close by themselves.",
+    "words": ["pad", "chords", "bed", "warm", "atmosphere", "evolving"],
+    "picture": [
+      {"moves": "bloom", "from": "level", "attack": 0.8, "release": 2, "curve": "smooth", "to": [0.1, 0.5], "blend": "add"},
+      {"moves": "hue, in degrees", "from": "bright", "attack": 1.5, "release": 3, "curve": "smooth", "to": [-10, 10], "blend": "add"},
+      {"moves": "speed of the particles", "from": "bright", "attack": 1, "release": 2, "curve": "linear", "to": [0.5, 1.5], "blend": "multiply"}
+    ]
+  },
+  {
+    "id": "bell", "name": "Glass, bells, and sparkles", "line": "Struck glass and metal that rings out.",
+    "words": ["bell", "glass", "sparkle", "chime", "twinkle", "shimmer", "crystal"],
+    "picture": [
+      {"moves": "sparkles born", "from": "onset", "attack": 0, "release": 0.15, "curve": "linear", "to": [0, 40], "blend": "add"},
+      {"moves": "glints", "from": "bright", "attack": 0.02, "release": 0.4, "curve": "ease-in", "to": [0, 0.8], "blend": "add"},
+      {"moves": "bloom", "from": "level", "attack": 0.02, "release": "fall", "curve": "ease-out", "to": [0, 0.5], "blend": "add"}
+    ]
+  },
+  {
+    "id": "tension", "name": "Tension", "line": "Clusters, scrapes, and bowed metal that do not resolve.",
+    "words": ["tension", "suspense", "uneasy", "cluster", "scrape", "dread", "nerves"],
+    "picture": [
+      {"moves": "film grain", "from": "level", "attack": 0.3, "release": 0.8, "curve": "linear", "to": [0.05, 0.3], "blend": "add"},
+      {"moves": "turn of the camera, in degrees", "from": "level", "attack": 1, "release": 2, "curve": "smooth", "to": [0, 3], "blend": "add"},
+      {"moves": "contrast", "from": "bright", "attack": 0.3, "release": 1, "curve": "linear", "to": [1, 1.3], "blend": "multiply"}
+    ]
+  },
+  {
+    "id": "clock", "name": "Clocks and hearts", "line": "Time heard passing.",
+    "words": ["clock", "tick", "time", "heartbeat", "countdown", "watch"],
+    "picture": [
+      {"moves": "scale, a beat", "from": "onset", "attack": 0, "release": 0.12, "curve": "ease-out", "to": [1, 1.015], "blend": "multiply"},
+      {"moves": "light, a flicker", "from": "onset", "attack": 0, "release": 0.08, "curve": "ease-out", "to": [0, 0.25], "blend": "add"},
+      {"moves": "vignette", "from": "level", "attack": 0.01, "release": 0.3, "curve": "linear", "to": [0.2, 0.5], "blend": "add"}
+    ]
+  },
+  {
+    "id": "percussion", "name": "Percussion", "line": "Drum ensembles, toms, rolls, and hybrid beats.",
+    "words": ["percussion", "drum", "drums", "toms", "taiko", "war", "roll", "fill", "beat"],
+    "picture": [
+      {"moves": "shake, a share of the height", "from": "onset", "attack": 0, "release": 0.12, "curve": "ease-in", "to": [0, 0.012], "blend": "add"},
+      {"moves": "flash", "from": "onset", "attack": 0, "release": 0.06, "curve": "ease-out", "to": [0, 0.35], "blend": "add"},
+      {"moves": "scale", "from": "level", "attack": 0.01, "release": 0.15, "curve": "linear", "to": [1, 1.03], "blend": "multiply"}
+    ]
+  },
+  {
+    "id": "scifi", "name": "Machines, scans, and data", "line": "What screens, ships, and signals sound like.",
+    "words": ["scifi", "machine", "data", "scan", "glitch", "computer", "robot", "signal", "tech"],
+    "picture": [
+      {"moves": "blocks out of place, a share of the width", "from": "onset", "attack": 0, "release": 0.08, "curve": "steps:4", "to": [0, 0.05], "blend": "add"},
+      {"moves": "scan line brightness", "from": "bright", "attack": 0.02, "release": 0.1, "curve": "linear", "to": [0, 0.7], "blend": "add"},
+      {"moves": "text and numbers running, a second", "from": "level", "attack": 0.05, "release": 0.3, "curve": "linear", "to": [0, 30], "blend": "add"}
+    ]
+  },
+  {
+    "id": "horror", "name": "Horror", "line": "Beds, stingers, and things in the dark.",
+    "words": ["horror", "scary", "fear", "dread", "dark", "stinger", "ghost"],
+    "picture": [
+      {"moves": "darkness at the edges", "from": "level", "attack": 0.2, "release": 1, "curve": "linear", "to": [0.3, 0.8], "blend": "add"},
+      {"moves": "colors pulled apart", "from": "level", "attack": 0.01, "release": 0.3, "curve": "pow:2", "to": [0, 0.015], "blend": "add"},
+      {"moves": "wobble of the picture", "from": "bright", "attack": 0.1, "release": 0.5, "curve": "linear", "to": [0, 0.02], "blend": "add"}
+    ]
+  },
+  {
+    "id": "emotional", "name": "Strings, piano, and choir", "line": "Played lines that carry what a face does.",
+    "words": ["emotional", "strings", "piano", "choir", "cello", "harp", "tender", "sad", "hope"],
+    "picture": [
+      {"moves": "exposure", "from": "level", "attack": 0.4, "release": 1.5, "curve": "smooth", "to": [-0.15, 0.25], "blend": "add"},
+      {"moves": "warmth", "from": "bright", "attack": 0.8, "release": 2, "curve": "smooth", "to": [0, 0.3], "blend": "add"},
+      {"moves": "scale, a slow push in", "from": "level", "attack": 1.5, "release": 3, "curve": "smooth", "to": [1, 1.03], "blend": "multiply"}
+    ]
+  },
+  {
+    "id": "nature", "name": "Nature and rooms", "line": "The place itself, under everything.",
+    "words": ["nature", "wind", "rain", "sea", "forest", "night", "room", "ambience", "bed"],
+    "picture": [
+      {"moves": "sway of leaves, cloth, or water", "from": "level", "attack": 0.5, "release": 1.5, "curve": "linear", "to": [0.1, 0.6], "blend": "add"},
+      {"moves": "mist", "from": "air", "attack": 0.8, "release": 2, "curve": "linear", "to": [0.1, 0.4], "blend": "add"},
+      {"moves": "light through it", "from": "bright", "attack": 1, "release": 2, "curve": "smooth", "to": [-0.1, 0.1], "blend": "add"}
+    ]
+  },
+  {
+    "id": "transition", "name": "Transitions", "line": "What takes one scene into the next.",
+    "words": ["transition", "cut", "change", "stutter", "stop", "power", "rewind"],
+    "picture": [
+      {"moves": "tear of the picture, a share of the width", "from": "level", "attack": 0.01, "release": 0.08, "curve": "pow:2", "to": [0, 0.08], "blend": "add"},
+      {"moves": "exposure", "from": "bright", "attack": 0.03, "release": 0.1, "curve": "linear", "to": [-0.6, 0], "blend": "add"},
+      {"moves": "frames held, a second", "from": "onset", "attack": 0, "release": 0.1, "curve": "steps:3", "to": [0, 12], "blend": "add"}
+    ]
+  },
+  {
+    "id": "logo", "name": "Logo stings", "line": "A few notes that end a film under a name.",
+    "words": ["logo", "sting", "ident", "brand", "title", "end", "card"],
+    "picture": [
+      {"moves": "reveal of the mark", "from": "level", "attack": 0.02, "release": "fall", "curve": "ease-out", "to": [0, 1], "blend": "set"},
+      {"moves": "glow", "from": "bright", "attack": 0.02, "release": "fall", "curve": "ease-out", "to": [0, 0.7], "blend": "add"},
+      {"moves": "scale, settling", "from": "level", "attack": 0.01, "release": 0.5, "curve": "smooth", "to": [1, 1.04], "blend": "multiply"}
+    ]
+  },
+  {
+    "id": "interface", "name": "Interface sounds", "line": "Small sounds for things that are pressed.",
+    "words": ["interface", "ui", "button", "click", "tap", "notify", "app", "screen"],
+    "picture": [
+      {"moves": "scale of the thing pressed", "from": "start", "attack": 0, "release": 0.09, "curve": "ease-out", "to": [1, 1.06], "blend": "multiply"},
+      {"moves": "light on it", "from": "start", "attack": 0, "release": 0.12, "curve": "ease-out", "to": [0, 0.5], "blend": "add"}
+    ]
+  }
+]

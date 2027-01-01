@@ -233,6 +233,10 @@ export function timeMap(turns: readonly number[], marks: readonly number[], mood
  * The arguments of an `add_strokes` with each stroke moved and stretched to the film, its fades
  * kept within it. Strokes are not snapped to the beat, which would move them off the film's marks.
  *
+ * A stroke that says `lands` is a thing that happens once, such as a hit or a riser: it keeps its
+ * length, since a stroke longer than its sound plays it again, and the second of it that `lands`
+ * names is what is moved.
+ *
  * @param args The mood's arguments.
  * @param map The mood's times to the film's ({@link timeMap}).
  * @returns The arguments for the film.
@@ -247,6 +251,15 @@ export function retimed(args: Record<string, unknown>, map: (atSec: number) => n
     strokes: strokes.map((stroke) => {
       if (!isRecord(stroke) || !isNumber(stroke.startSec) || !isNumber(stroke.durationSec)) {
         return stroke;
+      }
+      if (isNumber(stroke.lands)) {
+        const once = Object.fromEntries(Object.entries(stroke).filter(([key]) => key !== 'lands'));
+        const at = map(stroke.startSec + stroke.lands) - stroke.lands;
+        const start = thousandths(Math.max(0, at));
+        const room = map(Number.POSITIVE_INFINITY) - start;
+        const late = at < 0 ? { phaseSec: thousandths((isNumber(stroke.phaseSec) ? stroke.phaseSec : 0) - at) } : {};
+        const length = Math.min(stroke.durationSec + Math.min(0, at), room);
+        return { ...once, ...late, startSec: start, durationSec: thousandths(Math.max(STROKE_LEAST_SEC, length)) };
       }
       const start = thousandths(map(stroke.startSec));
       const length = thousandths(Math.max(STROKE_LEAST_SEC, thousandths(map(stroke.startSec + stroke.durationSec)) - start));

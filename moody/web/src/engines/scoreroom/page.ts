@@ -46,6 +46,7 @@ import { APP, MOODS, NOTHING_PAINTED, Room, wordsOf, type Marker, type Outside, 
 import { ProgramView } from './programView';
 import { Projector } from './screen';
 import { loadScripts } from './scripts';
+import { Shelf } from './shelf';
 import { pictureOfPage } from './shot';
 import { Stage } from './stage';
 import { TEMPLATES } from './stages';
@@ -829,6 +830,7 @@ async function start(): Promise<void> {
   const room = new Room(app, projector, outside);
   const tracks = room.add((hands) => new Tracks(hands, (soundIds) => app.renderSounds(soundIds), analyzeApart));
   const stage = room.add((hands) => new Stage(hands, tracks, new Easel(byId('easel', HTMLElement)), new Ears(app), TEMPLATES, loadScripts));
+  room.add((hands) => new Shelf(hands));
   room.add((hands) => new Visuals(hands, app, () => program.contentDocument));
   const panel = new MappingPanel(mapping, stage, {
     act: (work) => {

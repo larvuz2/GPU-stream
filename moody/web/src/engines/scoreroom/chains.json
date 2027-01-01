@@ -1,0 +1,505 @@
+[
+  {
+    "id": "space-room",
+    "name": "Small room",
+    "kind": "space",
+    "line": "A close, wooden room around the sound.",
+    "when": "A sound made dry has to stand in the room on screen.",
+    "words": ["room","close","interior","real","small","kitchen","office"],
+    "on": "sound",
+    "measured": {"gainDb":-0.1,"centerHz":[318,316],"width":[0.05,0.06],"tailSec":0.6},
+    "effects": [
+      {"deviceId":"hall-reverb","preset":"Room"}
+    ]
+  },
+  {
+    "id": "space-hall",
+    "name": "Concert hall",
+    "kind": "space",
+    "line": "A warm hall behind the sound, its lows kept short.",
+    "when": "Strings, piano, choir, or brass that should sound like an orchestra was there.",
+    "words": ["hall","orchestra","concert","warm","score","strings"],
+    "on": "both",
+    "measured": {"gainDb":-0.2,"centerHz":[318,372],"width":[0.05,0.08],"tailSec":1.7},
+    "effects": [
+      {"deviceId":"ambient-eq","params":{"lowCut":60}},
+      {"deviceId":"hall-reverb","preset":"Hall","params":{"mix":0.34}}
+    ]
+  },
+  {
+    "id": "space-cathedral",
+    "name": "Cathedral",
+    "kind": "space",
+    "line": "Stone and height: eight seconds of tail.",
+    "when": "Faith, awe, an empty church, a choir; one sound at a time.",
+    "words": ["cathedral","church","stone","sacred","huge","awe","nave"],
+    "on": "sound",
+    "measured": {"gainDb":0.3,"centerHz":[318,405],"width":[0.05,0.2],"tailSec":5.1},
+    "effects": [
+      {"deviceId":"ambient-eq","params":{"lowCut":110}},
+      {"deviceId":"hall-reverb","preset":"Cathedral","params":{"mix":0.5}}
+    ]
+  },
+  {
+    "id": "space-plate",
+    "name": "Bright plate",
+    "kind": "space",
+    "line": "A dense, bright tail with no walls in it.",
+    "when": "A single line, a voice, or a snare that should shine without going far.",
+    "words": ["plate","voice","shine","snare","tail","bright"],
+    "on": "sound",
+    "measured": {"gainDb":-1.9,"centerHz":[318,322],"width":[0.05,0.18],"tailSec":1.9},
+    "effects": [
+      {"deviceId":"plate-reverb","params":{"mix":0.28,"decay":0.6,"damping":0.2,"predelayMs":30}}
+    ]
+  },
+  {
+    "id": "space-endless",
+    "name": "Endless space",
+    "kind": "space",
+    "line": "A huge modulated space that hangs for twenty seconds.",
+    "when": "Space, the deep sea, a dream; a hit whose tail has to cover the next shot.",
+    "words": ["space","cosmic","endless","huge","dream","void","tail"],
+    "on": "sound",
+    "measured": {"gainDb":-0.3,"centerHz":[318,355],"width":[0.05,0.32],"tailSec":17.6},
+    "effects": [
+      {"deviceId":"expanse","params":{"mix":0.5,"size":0.95,"decay":20,"modDepth":0.35,"lowCut":90,"highCut":6000}}
+    ]
+  },
+  {
+    "id": "space-shimmer",
+    "name": "Shimmer halo",
+    "kind": "space",
+    "line": "A tail that climbs an octave at a time into light.",
+    "when": "Wonder, hope, a light in the sky, a last shot that opens up.",
+    "words": ["shimmer","halo","light","wonder","hope","angel","rise"],
+    "on": "sound",
+    "measured": {"gainDb":0.9,"centerHz":[318,335],"width":[0.05,0.16],"tailSec":4.2},
+    "effects": [
+      {"deviceId":"shimmer","preset":"Rising choir","params":{"mix":0.34}}
+    ]
+  },
+  {
+    "id": "space-stairwell",
+    "name": "Stone stairwell",
+    "kind": "space",
+    "line": "Hard walls close by, and the sound a floor away.",
+    "when": "Footsteps, a slam, or a voice in a stairwell, a tunnel, or a parking deck.",
+    "words": ["stairwell","tunnel","garage","parking","stone","echo","concrete"],
+    "on": "sound",
+    "measured": {"gainDb":-1.3,"centerHz":[318,368],"width":[0.05,0.32],"tailSec":3},
+    "effects": [
+      {"deviceId":"distance","preset":"Stone stairwell"}
+    ]
+  },
+  {
+    "id": "far-away",
+    "name": "Far away",
+    "kind": "distance",
+    "line": "Quieter, darker, narrower, and mostly room.",
+    "when": "It happens over there: a battle behind the hill, a song across the lake, an old thought.",
+    "words": ["far","distant","away","behind","horizon","lake","battle"],
+    "on": "sound",
+    "measured": {"gainDb":1.2,"centerHz":[318,314],"width":[0.05,0.2],"tailSec":4.7},
+    "effects": [
+      {"deviceId":"distance","preset":"Far shore"},
+      {"deviceId":"ambient-eq","params":{"highCut":5200}}
+    ]
+  },
+  {
+    "id": "next-door",
+    "name": "Through the wall",
+    "kind": "distance",
+    "line": "Only the lows and the murmur come through.",
+    "when": "The party next door, music under a closed door; lift it off on the cut that opens the door.",
+    "words": ["wall","door","neighbor","club","party","muffled","closed"],
+    "on": "sound",
+    "measured": {"gainDb":-3.4,"centerHz":[318,235],"width":[0.05,0.1],"tailSec":0.4},
+    "effects": [
+      {"deviceId":"distance","preset":"Next door"},
+      {"deviceId":"auto-filter","params":{"type":0,"slope":1,"cutoffHz":420,"resonance":0.7}}
+    ]
+  },
+  {
+    "id": "open-air",
+    "name": "Open air",
+    "kind": "distance",
+    "line": "A sound outdoors: air, wind, and one answer from the far side.",
+    "when": "A horn in a valley, a shout across a street, a shot in the desert.",
+    "words": ["outdoor","valley","desert","canyon","echo","street","air","open"],
+    "on": "sound",
+    "measured": {"gainDb":-1.3,"centerHz":[318,329],"width":[0.05,0.15],"tailSec":1.3},
+    "effects": [
+      {"deviceId":"distance","preset":"Open air","params":{"distance":0.35}},
+      {"deviceId":"analog-delay","params":{"time":430,"feedback":0.18,"tone":1800,"mix":0.2,"modDepth":0.05}}
+    ]
+  },
+  {
+    "id": "grit-warm",
+    "name": "Warm drive",
+    "kind": "grit",
+    "line": "A tape preamp leaned on: thicker, a little darker.",
+    "when": "A sound too clean and thin beside the rest; almost anything takes it.",
+    "words": ["warm","thick","drive","analog","body","fat"],
+    "on": "both",
+    "measured": {"gainDb":1.5,"centerHz":[318,186],"width":[0.05,0.07],"tailSec":0},
+    "effects": [
+      {"deviceId":"analog-drive","preset":"Tape weight","params":{"output":-7}}
+    ]
+  },
+  {
+    "id": "grit-heavy",
+    "name": "Heavy grit",
+    "kind": "grit",
+    "line": "Hard distortion with its dull and harsh ends cut.",
+    "when": "A braam, a bass, or drums that should sound dangerous.",
+    "words": ["distortion","grit","aggressive","heavy","dirty","dangerous","industrial"],
+    "on": "sound",
+    "measured": {"gainDb":0.6,"centerHz":[318,306],"width":[0.05,0.05],"tailSec":0},
+    "effects": [
+      {"deviceId":"saturator","params":{"curve":1,"driveDb":15,"outputDb":-15,"toneDb":-1}},
+      {"deviceId":"ambient-eq","params":{"lowCut":32,"highCut":9000}}
+    ]
+  },
+  {
+    "id": "grit-parallel",
+    "name": "Grit underneath",
+    "kind": "grit",
+    "line": "The clean sound with a crushed copy of it under.",
+    "when": "Drums or a bass that have to hold up on small speakers and keep their front.",
+    "words": ["parallel","drums","punch","small","speakers","presence"],
+    "on": "sound",
+    "measured": {"gainDb":1.9,"centerHz":[318,327],"width":[0.05,0.05],"tailSec":0},
+    "effects": [
+      {"deviceId":"saturator","params":{"curve":2,"driveDb":20,"outputDb":-13,"mix":0.35}}
+    ]
+  },
+  {
+    "id": "grit-digital",
+    "name": "Broken digits",
+    "kind": "grit",
+    "line": "An early sampler’s few bits, with the false tones above.",
+    "when": "Hacked screens, a dying robot, an old game.",
+    "words": ["digital","bits","broken","robot","game","hacked","lofi","crushed"],
+    "on": "sound",
+    "measured": {"gainDb":0.6,"centerHz":[318,313],"width":[0.05,0.05],"tailSec":0},
+    "effects": [
+      {"deviceId":"vintage-digital","preset":"Crushed","params":{"mix":0.8}},
+      {"deviceId":"ambient-eq","params":{"highCut":10000}}
+    ]
+  },
+  {
+    "id": "tape-warm",
+    "name": "Good tape",
+    "kind": "medium",
+    "line": "A clean reel at speed: round tops, a push in the lows.",
+    "when": "A whole score that sounds like a computer; also a piano.",
+    "words": ["tape","warm","reel","analog","vintage","round"],
+    "on": "both",
+    "measured": {"gainDb":0.4,"centerHz":[318,312],"width":[0.05,0.05],"tailSec":0},
+    "effects": [
+      {"deviceId":"tape","preset":"Quarter inch","params":{"hiss":0}}
+    ]
+  },
+  {
+    "id": "tape-worn",
+    "name": "Worn cassette",
+    "kind": "medium",
+    "line": "Wobble, hiss, and lost highs.",
+    "when": "Childhood, home video, a found recording, a summer long ago.",
+    "words": ["cassette","worn","nostalgia","memory","old","childhood","wobble"],
+    "on": "sound",
+    "measured": {"gainDb":1.3,"centerHz":[318,318],"width":[0.05,0.05],"tailSec":1.6},
+    "effects": [
+      {"deviceId":"tape","preset":"Cassette four-track","params":{"wow":0.45,"age":0.5,"hiss":0.3}}
+    ]
+  },
+  {
+    "id": "vinyl-old",
+    "name": "Old record",
+    "kind": "medium",
+    "line": "Crackle, rumble, and a disc that is not flat.",
+    "when": "A gramophone in the room, the past, a slow dance.",
+    "words": ["vinyl","record","gramophone","crackle","past","vintage"],
+    "on": "sound",
+    "measured": {"gainDb":-1.3,"centerHz":[318,483],"width":[0.05,0.05],"tailSec":18.1},
+    "effects": [
+      {"deviceId":"vinyl","preset":"Ballroom 78","params":{"mix":0.9}}
+    ]
+  },
+  {
+    "id": "wide",
+    "name": "Wide top, firm bass",
+    "kind": "width",
+    "line": "Opens the highs and holds the lows in the middle.",
+    "when": "A pad, strings, or the whole mix that sits like a stripe down the center.",
+    "words": ["wide","stereo","open","big","width"],
+    "on": "both",
+    "measured": {"gainDb":0.1,"centerHz":[318,336],"width":[0.05,0.06],"tailSec":0},
+    "effects": [
+      {"deviceId":"spread","preset":"Firm and airy"}
+    ]
+  },
+  {
+    "id": "wide-flock",
+    "name": "Flock",
+    "kind": "width",
+    "line": "One voice turned into eight that fly around it.",
+    "when": "One string, one voice, or one whisper that should be many.",
+    "words": ["many","crowd","ensemble","flock","swarm","thick","choir"],
+    "on": "sound",
+    "measured": {"gainDb":0.2,"centerHz":[318,327],"width":[0.05,0.08],"tailSec":0},
+    "effects": [
+      {"deviceId":"murmuration","preset":"Thick ensemble"}
+    ]
+  },
+  {
+    "id": "narrow-center",
+    "name": "To the middle",
+    "kind": "width",
+    "line": "Everything to one point.",
+    "when": "A thought, a phone, loneliness; open it wide again on the cut.",
+    "words": ["mono","narrow","small","center","lonely"],
+    "on": "sound",
+    "measured": {"gainDb":2.3,"centerHz":[318,365],"width":[0.05,0.01],"tailSec":0},
+    "effects": [
+      {"deviceId":"stereo-widener","preset":"Mono"}
+    ]
+  },
+  {
+    "id": "sub-enhance",
+    "name": "Octave under",
+    "kind": "low",
+    "line": "Adds the octave below and keeps it under 120 Hz.",
+    "when": "A hit, a bass, or a drum that is big but not heavy.",
+    "words": ["sub","low","heavy","weight","deep","bass","bigger","octave"],
+    "on": "sound",
+    "measured": {"gainDb":1,"centerHz":[318,272],"width":[0.05,0.05],"tailSec":0},
+    "effects": [
+      {"deviceId":"octaves","params":{"sub1":0.55,"up1":0,"dry":1,"filter":2400,"spread":0}},
+      {"deviceId":"ambient-eq","params":{"lowCut":30,"low":2}}
+    ]
+  },
+  {
+    "id": "low-clear",
+    "name": "Lows out of the way",
+    "kind": "low",
+    "line": "Takes out everything under 120 Hz.",
+    "when": "Any layer that is not the bass, once three or more play at once.",
+    "words": ["clean","mud","rumble","clear","thin","lowcut"],
+    "on": "sound",
+    "measured": {"gainDb":-0.1,"centerHz":[318,407],"width":[0.05,0.04],"tailSec":0},
+    "effects": [
+      {"deviceId":"ambient-eq","params":{"lowCut":120}}
+    ]
+  },
+  {
+    "id": "voice-pocket",
+    "name": "Room for a voice",
+    "kind": "mix",
+    "line": "Dips the band speech is understood by, and softens the front.",
+    "when": "A narrator or dialog speaks over this music.",
+    "words": ["voice","narration","dialog","speech","under","voiceover","talk"],
+    "on": "both",
+    "measured": {"gainDb":1.8,"centerHz":[318,229],"width":[0.05,0.03],"tailSec":0},
+    "effects": [
+      {"deviceId":"glue-desk","params":{"place":2,"highMid":-4.5,"highMidAt":2400,"highMidWidth":1.8,"lowMid":-2,"lowMidAt":350,"threshold":-16,"ratio":2,"attack":20}}
+    ]
+  },
+  {
+    "id": "telephone",
+    "name": "Telephone",
+    "kind": "medium",
+    "line": "300 Hz to 3.4 kHz and a little overload.",
+    "when": "The other end of a call, a walkie-talkie, an intercom.",
+    "words": ["phone","call","telephone","intercom","walkie","radio","voice","thin"],
+    "on": "sound",
+    "measured": {"gainDb":1.8,"centerHz":[318,619],"width":[0.05,0],"tailSec":0},
+    "effects": [
+      {"deviceId":"auto-filter","params":{"type":1,"slope":1,"cutoffHz":340,"resonance":0.8}},
+      {"deviceId":"auto-filter","params":{"type":0,"slope":1,"cutoffHz":3100,"resonance":0.9}},
+      {"deviceId":"saturator","params":{"curve":2,"driveDb":9,"outputDb":-9}},
+      {"deviceId":"stereo-widener","preset":"Mono"}
+    ]
+  },
+  {
+    "id": "radio-night",
+    "name": "Night radio",
+    "kind": "medium",
+    "line": "A station that fades, whistles, and comes back.",
+    "when": "A signal from far off, wartime, numbers read in the dark.",
+    "words": ["radio","shortwave","war","signal","static","station"],
+    "on": "sound",
+    "measured": {"gainDb":3.9,"centerHz":[318,808],"width":[0.05,0],"tailSec":17.5},
+    "effects": [
+      {"deviceId":"radio","preset":"Night shortwave","params":{"static":0.15}},
+      {"deviceId":"glue-desk","preset":"Sum, held as one","params":{"output":4}}
+    ]
+  },
+  {
+    "id": "loudspeaker",
+    "name": "Station loudspeaker",
+    "kind": "medium",
+    "line": "A horn speaker on a wall, heard from the platform.",
+    "when": "Announcements, a stadium, a school, a prison yard.",
+    "words": ["loudspeaker","announcement","station","stadium","horn","pa"],
+    "on": "sound",
+    "measured": {"gainDb":1.5,"centerHz":[318,885],"width":[0.05,0.36],"tailSec":1.4},
+    "effects": [
+      {"deviceId":"re-amp","preset":"Station platform"}
+    ]
+  },
+  {
+    "id": "underwater",
+    "name": "Underwater",
+    "kind": "medium",
+    "line": "Muffled, wavering, and closing in.",
+    "when": "The camera goes under; a faint, a shock, a stunned ear.",
+    "words": ["underwater","sea","dive","drown","muffled","under","stunned"],
+    "on": "sound",
+    "measured": {"gainDb":0.7,"centerHz":[318,317],"width":[0.05,0.03],"tailSec":0},
+    "effects": [
+      {"deviceId":"underwater","preset":"Under"}
+    ]
+  },
+  {
+    "id": "memory",
+    "name": "Memory",
+    "kind": "dream",
+    "line": "No attacks, only a soft cloud with light over it.",
+    "when": "A flashback, a dream, someone who is gone.",
+    "words": ["memory","dream","flashback","soft","blur","gone"],
+    "on": "sound",
+    "measured": {"gainDb":0,"centerHz":[318,328],"width":[0.05,0.29],"tailSec":3.3},
+    "effects": [
+      {"deviceId":"fog","preset":"Soft cloud","params":{"mix":0.85}},
+      {"deviceId":"shimmer","preset":"Faint glimmer"}
+    ]
+  },
+  {
+    "id": "backwards",
+    "name": "Backwards echo",
+    "kind": "dream",
+    "line": "Each phrase answered by itself running backwards.",
+    "when": "Something is wrong with time; a spell, a vision.",
+    "words": ["backwards","reverse","echo","spell","vision","strange","time"],
+    "on": "sound",
+    "measured": {"gainDb":-0.7,"centerHz":[318,355],"width":[0.05,0.09],"tailSec":6.6},
+    "effects": [
+      {"deviceId":"reverse-delay","preset":"Backwards echo","params":{"mix":0.5}}
+    ]
+  },
+  {
+    "id": "echo-dark",
+    "name": "Dark echo",
+    "kind": "space",
+    "line": "Repeats that get duller until they are gone.",
+    "when": "One note, a stab, or a last word that should hang over the cut.",
+    "words": ["echo","delay","repeat","dub","hang","dark"],
+    "on": "sound",
+    "measured": {"gainDb":-0.2,"centerHz":[318,327],"width":[0.05,0.17],"tailSec":2.4},
+    "effects": [
+      {"deviceId":"analog-delay","preset":"Dark echo","params":{"mix":0.34}}
+    ]
+  },
+  {
+    "id": "nervous",
+    "name": "Nervous tremble",
+    "kind": "movement",
+    "line": "A fast, uneven shake of the level.",
+    "when": "Strings, a drone, or a pad in a scene where someone is afraid.",
+    "words": ["tremble","nervous","fear","shake","tremolo","anxious"],
+    "on": "sound",
+    "measured": {"gainDb":-2.4,"centerHz":[318,313],"width":[0.05,0.05],"tailSec":0},
+    "effects": [
+      {"deviceId":"tremolo","params":{"mode":0,"rate":9,"depth":0.6,"shape":0,"drift":0.5}}
+    ]
+  },
+  {
+    "id": "slow-turn",
+    "name": "Slow turn around the head",
+    "kind": "movement",
+    "line": "The sound goes round the listener in about twelve seconds.",
+    "when": "Headphones, a search, a ghost, something circling.",
+    "words": ["circle","around","orbit","ghost","headphones","turn"],
+    "on": "sound",
+    "measured": {"gainDb":-2.8,"centerHz":[318,315],"width":[0.05,0.22],"tailSec":0},
+    "effects": [
+      {"deviceId":"around","preset":"Slow circle","params":{"rate":0.08}}
+    ]
+  },
+  {
+    "id": "glitch",
+    "name": "Stutter and skip",
+    "kind": "movement",
+    "line": "Slices repeat, stick, and run backwards by chance.",
+    "when": "Broken screens, a hack, a memory that fails; on a layer, never on the bass.",
+    "words": ["glitch","stutter","skip","hack","broken","error"],
+    "on": "sound",
+    "measured": {"gainDb":0.1,"centerHz":[318,292],"width":[0.05,0.05],"tailSec":0.3},
+    "effects": [
+      {"deviceId":"glitch","params":{"time":180,"chance":0.45,"repeat":0.8}}
+    ]
+  },
+  {
+    "id": "trailer-bus",
+    "name": "Trailer bus",
+    "kind": "bus",
+    "line": "Weight, drive, and a firm hand on the whole mix.",
+    "when": "Braams, hits, and drums together that should sound like one thing.",
+    "words": ["trailer","bus","master","loud","punch","glue","epic"],
+    "on": "master",
+    "measured": {"gainDb":2.2,"centerHz":[318,198],"width":[0.05,0.03],"tailSec":0},
+    "effects": [
+      {"deviceId":"glue-desk","preset":"Sum, held as one"},
+      {"deviceId":"analog-drive","params":{"circuit":1,"drive":0.22,"lowBump":0.25}},
+      {"deviceId":"ambient-eq","params":{"lowCut":28,"low":1.5,"air":1.5}}
+    ]
+  },
+  {
+    "id": "master-film",
+    "name": "Master for film",
+    "kind": "bus",
+    "line": "The mix brought to -18 LUFS with peaks at -2 dBTP.",
+    "when": "The music goes under a film, with dialog and effects beside it.",
+    "words": ["master","film","cinema","loudness","-18","final","deliver"],
+    "on": "master",
+    "lufs": -18,
+    "truePeak": -2,
+    "measured": {"gainDb":0,"centerHz":[318,320],"width":[0.05,0.05],"tailSec":0},
+    "effects": [
+      {"deviceId":"ambient-eq","params":{"lowCut":28,"clear":0.3}}
+    ]
+  },
+  {
+    "id": "master-social",
+    "name": "Master for social",
+    "kind": "bus",
+    "line": "The mix brought to -14 LUFS with peaks at -1 dBTP.",
+    "when": "The film is posted: phones, feeds, and web players.",
+    "words": ["master","social","web","youtube","instagram","tiktok","loud","-14","final"],
+    "on": "master",
+    "lufs": -14,
+    "truePeak": -1,
+    "measured": {"gainDb":1,"centerHz":[318,384],"width":[0.05,0.04],"tailSec":0},
+    "effects": [
+      {"deviceId":"ambient-eq","params":{"lowCut":40,"presence":1}},
+      {"deviceId":"glue-desk","preset":"Sum, a hand on it"}
+    ]
+  },
+  {
+    "id": "master-broadcast",
+    "name": "Master for television",
+    "kind": "bus",
+    "line": "The mix brought to -23 LUFS with peaks at -2 dBTP.",
+    "when": "A television spot or a festival that asks for -23.",
+    "words": ["master","television","broadcast","festival","-23","tv","final"],
+    "on": "master",
+    "lufs": -23,
+    "truePeak": -2,
+    "measured": {"gainDb":0,"centerHz":[318,320],"width":[0.05,0.05],"tailSec":0},
+    "effects": [
+      {"deviceId":"ambient-eq","params":{"lowCut":28,"clear":0.3}}
+    ]
+  }
+]

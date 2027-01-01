@@ -34,6 +34,9 @@ export interface Finished {
   path: string;
   bytes: Uint8Array<ArrayBuffer>;
   seconds: number;
+  /** How loud it is, and its true peak; `null` for silence. */
+  loudnessLufs: number | null;
+  truePeakDb: number | null;
 }
 
 /** What the room lends a part. */

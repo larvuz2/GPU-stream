@@ -146,6 +146,7 @@ The person sees their film above the music. The music's timeline is the clock; t
 
 - mood.paint paints a whole piece in one call, already fitted to the film: the quickest start. mood.list names the moods.
 - engine.run {steps: [{call, args, as}]} runs up to 60 commands in one call, stopping at the first that fails; "$name" in args stands for the soundId an earlier step kept with as.
+- sound.list {for: "hit when the door opens"} finds film sounds (impacts, risers, drones, whoosh, and so on), and sound.add {id, landOnSec} makes one in the piece's key and puts its peak on a cut. sound.palette {for: "sci-fi trailer"} answers a whole set. chain.list and chain.add are effect chains; add the master chain for film or social last. sound.index says what the program has of its own, by purpose.
 - film.info says which film is on screen and how long it is; film.fit makes the piece that long, once, before painting.
 - The film's cuts are found and marked by themselves when it comes on, so there is no time to guess: film.info answers the markers, film.scenes.find {mark: true} puts them on again, and film.scenes renames or replaces them.
 - film.play {fromSec, toSec} plays a part with the film; film.sound sets the film's own sound under the music.

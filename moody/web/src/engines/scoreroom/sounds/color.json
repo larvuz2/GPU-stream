@@ -1,0 +1,666 @@
+[
+  {
+    "id": "bell-single",
+    "name": "One bell",
+    "family": "bell",
+    "line": "A single church bell, far enough away to mean something.",
+    "when": "A death, a decision, midnight, the first shot of a village.",
+    "words": ["bell","church","toll","solemn","midnight"],
+    "see": "Hold the shot for its whole ring; fade the light with the tail.",
+    "role": "accent",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":6.84,"landSec":0,"riseSec":0.015,"fallSec":0.833,"lufs":-23.2,"momentary":-16,"truePeak":-6.5,"centerHz":141,"subShare":0.01,"width":0.25,"lead":"One bell","channels":{"level":[0.31,0.73],"peak":[0.43,0.86],"sub":[0,0.35],"bass":[0.3,0.65],"low":[0.2,0.71],"mid":[0,0.43],"bright":[0.23,0.4],"width":[0.13,0.43],"flux":[0.03,0.6]}},
+    "settings": [
+      {"id":"tone","does":"felt clapper at -1, iron at 1","least":-1,"moves":[{"as":"bell","at":"instrument.params.hardness","down":0.1,"up":1,"mid":0.55},{"as":"bell","at":"instrument.params.brightness","down":0.15,"up":0.95,"mid":0.1}],"trimDb":[0,0],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"bell","at":"effects.0.params.midDecay","down":1.2,"up":8,"mid":6},{"as":"bell","at":"durationSec","down":4,"up":14,"mid":9}],"trimDb":[0,0],"landSec":null},
+      {"id":"distance","does":"at the foot of the tower at -1, over the hills at 1","least":-1,"moves":[{"as":"bell","at":"effects.0.params.mix","down":0.05,"up":0.9,"mid":0.4}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"One bell","instrument":{"deviceId":"modal-bells","preset":"Distant bell","params":{"decay":9,"hardness":0.55,"brightness":0.1}},"notes":[{"note":52,"atSec":0,"durSec":0.5,"gain":1}],"durationSec":9,"fadeOutSec":4,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.4,"midDecay":6,"lowDecay":5,"damping":7000,"preDelay":20}}]},"as":"bell"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$bell","startSec":0,"row":0,"gainDb":-0.5}]}}
+    ]
+  },
+  {
+    "id": "bell-sparkle",
+    "name": "Sparkle",
+    "family": "bell",
+    "line": "Eleven glass notes run upward and scatter in under a second.",
+    "when": "A glint, a wish, a saved file, a smile with a star on the tooth.",
+    "words": ["sparkle","glint","magic","cute","star","shine"],
+    "see": "A burst of small particles or one lens star.",
+    "role": "accent",
+    "lands": "attack",
+    "pitched": true,
+    "mode": "minor",
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":2.96,"landSec":0.055,"riseSec":0.345,"fallSec":0.604,"lufs":-19.4,"momentary":-16,"truePeak":-8.5,"centerHz":1303,"subShare":0,"width":0.36,"lead":"Sparkle","channels":{"level":[0.26,0.68],"peak":[0.41,0.85],"mid":[0.21,0.68],"high":[0.21,0.58],"air":[0,0.29],"bright":[0.64,0.71],"noise":[0,0.23],"width":[0.21,0.6],"flux":[0.02,1]}},
+    "settings": [
+      {"id":"tone","does":"warmer glass at -1, sharper at 1","least":-1,"moves":[{"as":"glass","at":"instrument.params.brightness","down":0.15,"up":0.95,"mid":0.6}],"trimDb":[0,0],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"glass","at":"effects.1.params.midDecay","down":1.2,"up":8,"mid":2.5},{"as":"glass","at":"durationSec","down":1.6,"up":6,"mid":3}],"trimDb":[0,0],"landSec":null},
+      {"id":"spread","does":"thrown at once at -1, strewn slowly at 1","least":-1,"moves":[{"as":"glass","at":"notes.atSec","down":0.35,"up":2.2,"mid":1}],"trimDb":[0,0],"landSec":[0.02,0.01]}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Sparkle","instrument":{"deviceId":"fm-glass","preset":"Ice chimes","params":{"decay":0.7,"brightness":0.6}},"notes":[{"note":76,"atSec":0,"durSec":0.1,"gain":0.6},{"note":79,"atSec":0.05,"durSec":0.1,"gain":0.6},{"note":83,"atSec":0.1,"durSec":0.1,"gain":0.65},{"note":86,"atSec":0.15,"durSec":0.1,"gain":0.7},{"note":88,"atSec":0.2,"durSec":0.1,"gain":0.8},{"note":91,"atSec":0.26,"durSec":0.1,"gain":0.75},{"note":95,"atSec":0.32,"durSec":0.1,"gain":0.7},{"note":98,"atSec":0.39,"durSec":0.1,"gain":0.6},{"note":100,"atSec":0.47,"durSec":0.1,"gain":0.5},{"note":95,"atSec":0.58,"durSec":0.1,"gain":0.35},{"note":103,"atSec":0.72,"durSec":0.1,"gain":0.3}],"durationSec":3,"fadeOutSec":1.2,"effects":[{"deviceId":"shimmer","params":{"mix":0.3,"decay":3}},{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":2.5,"lowDecay":1.5,"damping":14000,"preDelay":20}}]},"as":"glass"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$glass","startSec":0,"row":0,"gainDb":-2.5}]}}
+    ]
+  },
+  {
+    "id": "bell-celeste",
+    "name": "Celesta line",
+    "family": "bell",
+    "line": "Four bars of a lullaby-sized tune with its harmony left out.",
+    "when": "Children, snow globes, a secret, a fairy tale that may not end well.",
+    "words": ["celesta","music box","child","fairy tale","snow"],
+    "see": "Let one thing on screen turn, slowly, on its own.",
+    "role": "bed",
+    "lands": "attack",
+    "pitched": true,
+    "mode": "minor",
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 4,
+    "measured": {"seconds":11.4,"landSec":0.01,"riseSec":0.045,"fallSec":4.2,"lufs":-22,"momentary":-18.4,"truePeak":-12.8,"centerHz":535,"subShare":0,"width":0.07,"lead":"Celesta line","channels":{"level":[0.46,0.67],"peak":[0.57,0.77],"bass":[0,0.08],"low":[0,0.66],"mid":[0.25,0.66],"air":[0,0.02],"bright":[0.57,0.85],"noise":[0,0.56],"width":[0.01,0.57],"flux":[0.01,0.93]}},
+    "settings": [
+      {"id":"speed","does":"slower at 1, quicker at -1","least":-1,"moves":[{"as":"line","at":"notes.atSec","down":0.7,"up":1.25,"mid":1}],"trimDb":[0,0],"landSec":null},
+      {"id":"age","does":"a clean celesta at -1, a worn tape of one at 1","least":-1,"moves":[{"as":"line","at":"effects.0.params.wow","down":0,"up":0.9,"mid":0.2},{"as":"line","at":"effects.0.params.drive","down":0,"up":0.8,"mid":0.3}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"an octave lower at -1, an octave higher at 1","least":-1,"moves":[{"as":"line","at":"notes.note","down":-12,"up":12,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Celesta line","instrument":{"deviceId":"mallets","preset":"Open celesta","params":{"decay":2}},"notes":[{"note":64,"atSec":0,"durSec":0.5,"gain":0.8},{"note":71,"atSec":0.6,"durSec":0.5,"gain":0.6},{"note":76,"atSec":1.2,"durSec":0.5,"gain":0.7},{"note":74,"atSec":1.8,"durSec":0.5,"gain":0.6},{"note":72,"atSec":2.4,"durSec":0.5,"gain":0.75},{"note":67,"atSec":3,"durSec":0.5,"gain":0.6},{"note":71,"atSec":3.6,"durSec":0.9,"gain":0.7},{"note":69,"atSec":4.8,"durSec":0.5,"gain":0.75},{"note":72,"atSec":5.4,"durSec":0.5,"gain":0.6},{"note":76,"atSec":6,"durSec":0.5,"gain":0.7},{"note":79,"atSec":6.6,"durSec":0.5,"gain":0.6},{"note":78,"atSec":7.2,"durSec":0.5,"gain":0.7},{"note":75,"atSec":7.8,"durSec":0.5,"gain":0.55},{"note":76,"atSec":8.4,"durSec":1,"gain":0.75}],"durationSec":11.5,"fadeOutSec":2,"effects":[{"deviceId":"tape","params":{"wow":0.2,"drive":0.3}},{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":3.5,"lowDecay":2.5,"damping":9000,"preDelay":20}}]},"as":"line"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$line","startSec":0,"row":0,"gainDb":-6.8}]}}
+    ]
+  },
+  {
+    "id": "bell-bowls",
+    "name": "Bowl and glass",
+    "family": "bell",
+    "line": "A singing bowl struck once, with glass that answers a fifth above.",
+    "when": "Breath, wellness, a chapter card, the quiet after a fight.",
+    "words": ["calm","wellness","breath","zen","chapter"],
+    "see": "One slow ripple from the center of the frame.",
+    "role": "accent",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":8.15,"landSec":0,"riseSec":0.035,"fallSec":1.374,"lufs":-21.4,"momentary":-16,"truePeak":-9.2,"centerHz":245,"subShare":0,"width":0.16,"lead":"Bowl and glass, bowl","channels":{"level":[0.29,0.73],"peak":[0.4,0.83],"sub":[0,0.1],"bass":[0.05,0.49],"low":[0.29,0.72],"mid":[0,0.41],"bright":[0.24,0.34],"width":[0.04,0.61],"flux":[0.01,0.5]}},
+    "settings": [
+      {"id":"glass","does":"bowl alone at -1, more glass at 1","least":-1,"moves":[{"as":"glass","at":"strokes.gainDb","down":-23,"up":9,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"tone","does":"felt at -1, wood at 1","least":-1,"moves":[{"as":"bowl","at":"instrument.params.hardness","down":0.1,"up":0.9,"mid":0.45}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"close at -1, further into a hall at 1","least":-1,"moves":[{"as":"bowl","at":"effects.0.params.mix","down":0.052,"up":0.87,"mid":0.35},{"as":"glass","at":"effects.0.params.mix","down":0.075,"up":0.9,"mid":0.5}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Bowl and glass, bowl","instrument":{"deviceId":"modal-bells","preset":"Singing bowl","params":{"decay":12,"hardness":0.45}},"notes":[{"note":52,"atSec":0,"durSec":1,"gain":0.9}],"durationSec":10,"fadeOutSec":4,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":6,"lowDecay":5,"damping":8000,"preDelay":20}}]},"as":"bowl"},
+      {"call":"create_sound","args":{"name":"Bowl and glass, glass","instrument":{"deviceId":"modal-bells","preset":"Tapped glass","params":{"decay":5}},"notes":[{"note":71,"atSec":0.9,"durSec":0.3,"gain":0.5},{"note":78,"atSec":1.7,"durSec":0.3,"gain":0.35}],"durationSec":8,"fadeOutSec":3,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.5,"midDecay":6,"lowDecay":4,"damping":12000,"preDelay":20}}]},"as":"glass"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$bowl","startSec":0,"row":0,"gainDb":-3.2},{"soundId":"$glass","startSec":0,"row":0,"gainDb":-8.2}]}}
+    ]
+  },
+  {
+    "id": "bell-rain",
+    "name": "Falling glass",
+    "family": "bell",
+    "line": "High glass notes drop at random over two slow bars, like light through leaves.",
+    "when": "Forests, underwater light, data that is beautiful, a dream.",
+    "words": ["glass","drops","dream","random","nature","water"],
+    "see": "One point of light for every drop.",
+    "role": "bed",
+    "lands": "start",
+    "pitched": true,
+    "mode": "minor",
+    "fixed": [],
+    "loop": true,
+    "bpm": 60,
+    "beats": 12,
+    "row": 4,
+    "measured": {"seconds":12,"landSec":0,"riseSec":6.03,"fallSec":2.591,"lufs":-26,"momentary":-22,"truePeak":-15.6,"centerHz":983,"subShare":0,"width":0.23,"lead":"Falling glass","channels":{"level":[0.39,0.61],"peak":[0.52,0.72],"mid":[0.39,0.61],"high":[0.06,0.42],"air":[0,0.25],"bright":[0.55,0.68],"width":[0.06,0.86],"flux":[0.01,0.8]}},
+    "settings": [
+      {"id":"tone","does":"warmer glass at -1, sharper at 1","least":-1,"moves":[{"as":"drops","at":"instrument.params.brightness","down":0.1,"up":0.9,"mid":0.4}],"trimDb":[0,0],"landSec":null},
+      {"id":"echo","does":"no echo at -1, more at 1","least":-1,"moves":[{"as":"drops","at":"effects.0.params.mix","down":0,"up":0.6,"mid":0.3}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"an octave lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"drops","at":"notes.note","down":-12,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Falling glass","instrument":{"deviceId":"fm-glass","preset":"Glass bell","params":{"decay":1.6,"brightness":0.4}},"notes":[{"note":76,"atSec":0.06,"durSec":0.3,"gain":0.6},{"note":83,"atSec":0.76,"durSec":0.3,"gain":0.4},{"note":90,"atSec":1.16,"durSec":0.3,"gain":0.35},{"note":79,"atSec":2.36,"durSec":0.3,"gain":0.55},{"note":86,"atSec":3.16,"durSec":0.3,"gain":0.4},{"note":88,"atSec":3.36,"durSec":0.3,"gain":0.3},{"note":81,"atSec":4.46,"durSec":0.3,"gain":0.5},{"note":90,"atSec":5.66,"durSec":0.3,"gain":0.35},{"note":74,"atSec":6.06,"durSec":0.3,"gain":0.6},{"note":83,"atSec":6.96,"durSec":0.3,"gain":0.4},{"note":91,"atSec":7.46,"durSec":0.3,"gain":0.3},{"note":78,"atSec":8.36,"durSec":0.3,"gain":0.5},{"note":88,"atSec":9.56,"durSec":0.3,"gain":0.4},{"note":86,"atSec":9.86,"durSec":0.3,"gain":0.3},{"note":79,"atSec":10.76,"durSec":0.3,"gain":0.5},{"note":76,"atSec":12.06,"durSec":0.3,"gain":0.6},{"note":83,"atSec":12.76,"durSec":0.3,"gain":0.4},{"note":90,"atSec":13.16,"durSec":0.3,"gain":0.35},{"note":79,"atSec":14.36,"durSec":0.3,"gain":0.55},{"note":86,"atSec":15.16,"durSec":0.3,"gain":0.4},{"note":88,"atSec":15.36,"durSec":0.3,"gain":0.3},{"note":81,"atSec":16.46,"durSec":0.3,"gain":0.5},{"note":90,"atSec":17.66,"durSec":0.3,"gain":0.35},{"note":74,"atSec":18.06,"durSec":0.3,"gain":0.6},{"note":83,"atSec":18.96,"durSec":0.3,"gain":0.4},{"note":91,"atSec":19.46,"durSec":0.3,"gain":0.3},{"note":78,"atSec":20.36,"durSec":0.3,"gain":0.5},{"note":88,"atSec":21.56,"durSec":0.3,"gain":0.4},{"note":86,"atSec":21.86,"durSec":0.3,"gain":0.3},{"note":79,"atSec":22.76,"durSec":0.3,"gain":0.5}],"durationSec":12,"loop":true,"loopCrossfadeSec":0.05,"skipSec":12,"effects":[{"deviceId":"tape-echo","params":{"mix":0.3,"time":640}},{"deviceId":"hall-reverb","params":{"mix":0.4,"midDecay":5,"lowDecay":3,"damping":12000,"preDelay":20}}]},"as":"drops"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$drops","startSec":0,"row":0,"gainDb":-9.6,"durationSec":12,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "tension-cluster",
+    "name": "String cluster",
+    "family": "tension",
+    "line": "Nine string notes a quarter tone apart lean on each other and will not settle.",
+    "when": "The corridor, the closet, the thing behind the character.",
+    "words": ["cluster","dissonant","strings","fear","horror","suspense"],
+    "see": "Push in by one percent a second; the frame should feel too small.",
+    "role": "bed",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": null,
+    "beats": null,
+    "row": 4,
+    "measured": {"seconds":20,"landSec":0,"riseSec":5.975,"fallSec":5.909,"lufs":-24,"momentary":-20.9,"truePeak":-12.2,"centerHz":717,"subShare":0,"width":0.15,"lead":"String cluster","channels":{"level":[0.48,0.61],"peak":[0.64,0.77],"bass":[0,0.02],"low":[0.39,0.56],"mid":[0.42,0.56],"high":[0.35,0.46],"air":[0.03,0.16],"bright":[0.66,0.71],"noise":[0.32,0.48],"width":[0.11,0.29],"flux":[0.25,0.96]}},
+    "settings": [
+      {"id":"tone","does":"over the fingerboard at -1, at the bridge at 1","least":-1,"moves":[{"as":"strings","at":"instrument.params.place","down":0.05,"up":1,"mid":0.9}],"trimDb":[0,0],"landSec":null},
+      {"id":"press","does":"feathered at -1, dug in at 1","least":-1,"moves":[{"as":"strings","at":"instrument.params.press","down":0.1,"up":1,"mid":0.5}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"close at -1, across a hall at 1","least":-1,"moves":[{"as":"strings","at":"effects.0.params.mix","down":0,"up":0.8,"mid":0.35}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"String cluster","instrument":{"deviceId":"string-section","preset":"Tremolo fear","params":{"way":0,"attack":2,"tuning":1,"apart":1,"vibrato":0.1,"place":0.9,"press":0.5}},"notes":[{"note":52,"atSec":0,"durSec":26,"gain":0.85},{"note":52.5,"atSec":0,"durSec":26,"gain":0.85},{"note":53,"atSec":0,"durSec":26,"gain":0.85},{"note":54,"atSec":0,"durSec":26,"gain":0.85},{"note":54.5,"atSec":0,"durSec":26,"gain":0.85},{"note":55,"atSec":0,"durSec":26,"gain":0.85},{"note":64.5,"atSec":0,"durSec":26,"gain":0.85},{"note":65,"atSec":0,"durSec":26,"gain":0.85},{"note":70,"atSec":0,"durSec":26,"gain":0.85}],"durationSec":20,"loop":true,"skipSec":3,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":4,"lowDecay":4,"damping":8000,"preDelay":20}}]},"as":"strings"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$strings","startSec":0,"row":0,"gainDb":-4.7,"durationSec":20,"fadeInSec":1.5,"fadeOutSec":1.5}]}}
+    ]
+  },
+  {
+    "id": "tension-scrape",
+    "name": "Scrape",
+    "family": "tension",
+    "line": "A bow is dragged down a low string until it shrieks.",
+    "when": "A figure turns its head; a nail on a board; the door is not locked.",
+    "words": ["scrape","bow","shriek","horror","nail"],
+    "see": "Jitter the frame on its noise, not on a beat.",
+    "role": "accent",
+    "lands": "peak",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":3.93,"landSec":2.295,"riseSec":2.295,"fallSec":0.333,"lufs":-19.8,"momentary":-16,"truePeak":-5.2,"centerHz":1388,"subShare":0,"width":0.17,"lead":"Scrape, bow","channels":{"level":[0.31,0.67],"peak":[0.49,0.88],"bass":[0,0.31],"low":[0.14,0.48],"mid":[0.21,0.59],"high":[0.27,0.66],"air":[0,0.4],"bright":[0.65,0.8],"noise":[0.1,0.72],"width":[0.12,0.46],"flux":[0.05,1]}},
+    "settings": [
+      {"id":"grit","does":"a bow at -1, more metal in it at 1","least":-1,"moves":[{"as":"gate","at":"strokes.gainDb","down":-19,"up":12,"mid":0}],"trimDb":[0,0],"landSec":[2.675,2.275]},
+      {"id":"register","does":"a fourth lower at -1, higher at 1","least":-1,"moves":[{"as":"bow","at":"notes.note","down":-5,"up":7,"mid":0},{"as":"gate","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[0,0],"landSec":[2.615,0.13]},
+      {"id":"room","does":"close at -1, down a tunnel at 1","least":-1,"moves":[{"as":"bow","at":"effects.0.params.mix","down":0,"up":0.85,"mid":0.35}],"trimDb":[0,0],"landSec":[2.675,2.47]}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Scrape, bow","instrument":{"deviceId":"solo-cello","preset":"Wolf let loose","params":{"press":1,"rosin":1,"place":0.85,"wolf":0.9,"speed":0.25}},"notes":[{"note":36,"atSec":0,"durSec":2.6,"gain":1,"fingers":{"bend":[[0,0],[1,0.5],[1.8,4],[2.6,13]],"press":[[0,0.3],[1.8,1],[2.6,0.9]]}},{"note":42,"atSec":0.1,"durSec":2.5,"gain":0.9,"fingers":{"bend":[[0,0],[1.5,1],[2.5,9]],"press":[[0,0.3],[1.8,1]]}}],"durationSec":4,"fadeOutSec":1.2,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":3,"lowDecay":3,"damping":9000,"preDelay":20}}]},"as":"bow"},
+      {"call":"create_sound","args":{"name":"Scrape, gate","instrument":{"deviceId":"two-gates","preset":"Growling pair","params":{"play":1,"bend":0.9,"fold":0.8,"attack":0.4}},"notes":[{"note":53,"atSec":0,"durSec":2.6,"gain":0.8,"fingers":{"bend":[[0,0],[2.6,10]],"press":[[0,0.1],[2,0.9],[2.6,0.4]]}}],"durationSec":3.6,"fadeOutSec":0.8,"effects":[{"deviceId":"distance","params":{"distance":0.4}}]},"as":"gate"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$bow","startSec":0,"row":0,"gainDb":0.1},{"soundId":"$gate","startSec":0,"row":0,"gainDb":-10.9}]}}
+    ]
+  },
+  {
+    "id": "tension-bowed-metal",
+    "name": "Bowed metal",
+    "family": "tension",
+    "line": "Cymbals and plates are bowed one after another: thin, cold, and never in tune.",
+    "when": "Labs, ice, aliens, minds that are not well.",
+    "words": ["bowed","metal","cold","eerie","cymbal","alien"],
+    "see": "Chromatic offset and a cold grade, both on its high band.",
+    "role": "bed",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": null,
+    "beats": null,
+    "row": 4,
+    "measured": {"seconds":20,"landSec":0,"riseSec":1.24,"fallSec":7.963,"lufs":-24,"momentary":-21.3,"truePeak":-12.7,"centerHz":1066,"subShare":0,"width":0.29,"lead":"Bowed metal, plates","channels":{"level":[0.47,0.57],"peak":[0.63,0.75],"low":[0.29,0.48],"mid":[0.42,0.53],"high":[0.34,0.49],"air":[0.19,0.36],"bright":[0.76,0.82],"noise":[0.56,0.67],"width":[0.21,0.43],"flux":[0.31,0.96]}},
+    "settings": [
+      {"id":"glass","does":"plates alone at -1, a higher whine at 1","least":-1,"moves":[{"as":"glass","at":"strokes.gainDb","down":-21,"up":10,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"climb","does":"dark plates at -1, blazing at 1","least":-1,"moves":[{"as":"plates","at":"instrument.params.climb","down":0.2,"up":1,"mid":0.9},{"as":"plates","at":"instrument.params.hardness","down":0.2,"up":1,"mid":0.5}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"close at -1, in an empty tank at 1","least":-1,"moves":[{"as":"plates","at":"effects.0.params.mix","down":0.05,"up":0.85,"mid":0.4}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Bowed metal, plates","instrument":{"deviceId":"climbing-gong","preset":"Bowed metal","params":{"metal":5,"climb":0.9,"shimmer":1.3,"hardness":0.5}},"notes":[{"note":53,"atSec":0,"durSec":5,"gain":0.8},{"note":59,"atSec":4,"durSec":5,"gain":0.7},{"note":54,"atSec":8,"durSec":5,"gain":0.85},{"note":65,"atSec":12,"durSec":5,"gain":0.6},{"note":60,"atSec":16,"durSec":5,"gain":0.8},{"note":53,"atSec":20,"durSec":5,"gain":0.8}],"durationSec":20,"loop":true,"skipSec":3,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.4,"midDecay":6,"lowDecay":4,"damping":11000,"preDelay":20}}]},"as":"plates"},
+      {"call":"create_sound","args":{"name":"Bowed metal, glass","instrument":{"deviceId":"bowed-string","preset":"Glass bow"},"notes":[{"note":77,"atSec":0,"durSec":26,"gain":0.85},{"note":77.6,"atSec":0,"durSec":26,"gain":0.85}],"durationSec":20,"loop":true,"skipSec":3,"effects":[{"deviceId":"distance","params":{"distance":0.5}},{"deviceId":"hall-reverb","params":{"mix":0.5,"midDecay":6,"lowDecay":4,"damping":12000,"preDelay":20}}]},"as":"glass"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$plates","startSec":0,"row":0,"gainDb":-6.6,"durationSec":20,"fadeInSec":1.5,"fadeOutSec":1.5},{"soundId":"$glass","startSec":0,"row":0,"gainDb":-19.6,"durationSec":20,"fadeInSec":1.5,"fadeOutSec":1.5}]}}
+    ]
+  },
+  {
+    "id": "tension-high",
+    "name": "High string",
+    "family": "tension",
+    "line": "One violin note, very high, held too long.",
+    "when": "Silence that is not safe: a phone, a stare, a red wire.",
+    "words": ["violin","high","thin","suspense","silence"],
+    "see": "Hold the shot past comfort; nothing in the frame moves but breath.",
+    "role": "bed",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": null,
+    "beats": null,
+    "row": 4,
+    "measured": {"seconds":20,"landSec":0,"riseSec":7.615,"fallSec":4.735,"lufs":-24,"momentary":-17.8,"truePeak":-8.2,"centerHz":1519,"subShare":0,"width":0.44,"lead":"High string","channels":{"level":[0.42,0.63],"peak":[0.59,0.79],"low":[0,0.04],"mid":[0.35,0.63],"high":[0.31,0.47],"air":[0.08,0.21],"bright":[0.77,0.83],"noise":[0.32,0.65],"width":[0.28,0.72],"flux":[0.19,0.95]}},
+    "settings": [
+      {"id":"mute","does":"open at -1, muted at 1","least":-1,"moves":[{"as":"string","at":"instrument.params.mute","down":0,"up":1,"mid":0},{"as":"string","at":"effects.0.params.damping","down":16000,"up":3000,"mid":12000}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"an octave lower at -1, higher at 1","least":-1,"moves":[{"as":"string","at":"notes.note","down":-12,"up":4,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"close at -1, further into a hall at 1","least":-1,"moves":[{"as":"string","at":"effects.0.params.mix","down":0.052,"up":0.87,"mid":0.35}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"High string","instrument":{"deviceId":"string-section","preset":"High shimmer","params":{"part":1,"attack":2,"vibrato":0.15,"breath":0.2,"mute":0}},"notes":[{"note":88,"atSec":0,"durSec":26,"gain":0.85},{"note":88.25,"atSec":0,"durSec":26,"gain":0.85}],"durationSec":20,"loop":true,"skipSec":3,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":4,"lowDecay":3,"damping":12000,"preDelay":20}}]},"as":"string"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$string","startSec":0,"row":0,"gainDb":-2.3,"durationSec":20,"fadeInSec":1.5,"fadeOutSec":1.5}]}}
+    ]
+  },
+  {
+    "id": "tension-sting",
+    "name": "Tension stab",
+    "family": "tension",
+    "line": "Low piano, plucked basses, and a struck plate, all at once and wrong together.",
+    "when": "The photograph, the blood, the name: a discovery.",
+    "words": ["stab","discovery","shock","piano","clue"],
+    "see": "Snap zoom of four percent, then stillness.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":4.94,"landSec":0,"riseSec":0.065,"fallSec":1.411,"lufs":-19.5,"momentary":-12.7,"truePeak":-1.5,"centerHz":129,"subShare":0.29,"width":0.3,"lead":"Tension stab, piano","channels":{"level":[0.39,0.74],"peak":[0.51,0.9],"sub":[0.35,0.59],"bass":[0.31,0.64],"low":[0.25,0.68],"mid":[0,0.64],"high":[0,0.32],"air":[0,0.07],"bright":[0.38,0.55],"noise":[0,0.08],"width":[0.07,0.24],"flux":[0.12,1]}},
+    "settings": [
+      {"id":"bell","does":"strings and wood at -1, more metal at 1","least":-1,"moves":[{"as":"bell","at":"strokes.gainDb","down":-21,"up":9,"mid":0}],"trimDb":[0,-1.5],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"piano","at":"effects.0.params.midDecay","down":1,"up":8,"mid":4},{"as":"bell","at":"effects.0.params.midDecay","down":1,"up":8,"mid":5},{"as":"piano","at":"durationSec","down":2.5,"up":8,"mid":5},{"as":"bell","at":"durationSec","down":2.5,"up":8,"mid":5}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"a fifth lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"piano","at":"notes.note","down":-5,"up":7,"mid":0},{"as":"bell","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[-1,-0.8],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Tension stab, piano","instrument":{"deviceId":"prepared-piano","preset":"Dark orchestra","params":{"rattle":0.6,"hammer":1,"decay":3,"amount":0.4}},"notes":[{"note":28,"atSec":0,"durSec":3,"gain":1},{"note":29,"atSec":0,"durSec":3,"gain":1},{"note":41,"atSec":0,"durSec":3,"gain":1},{"note":46,"atSec":0,"durSec":3,"gain":1},{"note":55,"atSec":0,"durSec":3,"gain":1}],"durationSec":5,"fadeOutSec":2,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.4,"midDecay":4,"lowDecay":4,"damping":8000,"preDelay":20}}]},"as":"piano"},
+      {"call":"create_sound","args":{"name":"Tension stab, pluck","instrument":{"deviceId":"string-section","preset":"Pizzicato","params":{"part":5,"touch":1}},"notes":[{"note":40,"atSec":0,"durSec":0.5,"gain":1},{"note":41,"atSec":0,"durSec":0.5,"gain":1}],"durationSec":3,"fadeOutSec":1,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":3,"lowDecay":3,"damping":6000,"preDelay":20}}]},"as":"pluck"},
+      {"call":"create_sound","args":{"name":"Tension stab, bell","instrument":{"deviceId":"fm-glass","preset":"Dark gong","params":{"brightness":0.7,"decay":4}},"notes":[{"note":41,"atSec":0,"durSec":0.5,"gain":0.9},{"note":46,"atSec":0,"durSec":0.5,"gain":0.9}],"durationSec":5,"fadeOutSec":2,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.4,"midDecay":5,"lowDecay":4,"damping":9000,"preDelay":20}}]},"as":"bell"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$piano","startSec":0,"row":0,"gainDb":4.1},{"soundId":"$pluck","startSec":0,"row":0,"gainDb":1.1},{"soundId":"$bell","startSec":0,"row":0,"gainDb":-3.9}]}}
+    ]
+  },
+  {
+    "id": "tension-pizz",
+    "name": "Creeping pizzicato",
+    "family": "tension",
+    "line": "Plucked strings tiptoe over two bars, stop, and tiptoe on.",
+    "when": "Sneaking, snooping, a cat with a plan; tension that can smile.",
+    "words": ["sneak","pizzicato","comic","mystery","tiptoe"],
+    "see": "One small move per pluck; freeze in the rests.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": 92,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":5.22,"landSec":0,"riseSec":0.135,"fallSec":0.348,"lufs":-26,"momentary":-20.4,"truePeak":-6.6,"centerHz":327,"subShare":0,"width":0.17,"lead":"Creeping pizzicato","channels":{"level":[0.25,0.67],"peak":[0.4,0.87],"sub":[0,0.23],"bass":[0.11,0.55],"low":[0.23,0.63],"mid":[0.11,0.6],"high":[0,0.2],"bright":[0.37,0.62],"noise":[0,0.27],"width":[0.09,0.5],"flux":[0,1]}},
+    "settings": [
+      {"id":"room","does":"dry at -1, in a hall at 1","least":-1,"moves":[{"as":"pizz","at":"instrument.params.room","down":0.05,"up":1,"mid":0.4}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"an octave lower at -1, an octave higher at 1","least":-1,"moves":[{"as":"pizz","at":"notes.note","down":-12,"up":12,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"color","does":"duller at -1, brighter at 1","least":-1,"moves":[{"as":"pizz","at":"effects.0.params.highCut","down":1000,"up":20000,"mid":20000},{"as":"pizz","at":"effects.0.params.low","down":5,"up":-9,"mid":0},{"as":"pizz","at":"effects.0.params.air","down":-12,"up":10,"mid":0},{"as":"pizz","at":"effects.0.params.presence","down":-12,"up":10,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Creeping pizzicato","instrument":{"deviceId":"string-section","preset":"Pizzicato","params":{"room":0.4}},"notes":[{"note":40,"atSec":0.06,"durSec":0.1304,"gain":0.9},{"note":55,"atSec":0.3861,"durSec":0.1304,"gain":0.6},{"note":46,"atSec":0.7122,"durSec":0.1304,"gain":0.8},{"note":54,"atSec":1.0383,"durSec":0.1304,"gain":0.6},{"note":45,"atSec":1.3643,"durSec":0.1304,"gain":0.85},{"note":53,"atSec":1.6904,"durSec":0.1304,"gain":0.6},{"note":44,"atSec":2.0165,"durSec":0.1304,"gain":0.8},{"note":40,"atSec":2.6687,"durSec":0.1304,"gain":0.9},{"note":59,"atSec":2.9948,"durSec":0.1304,"gain":0.55},{"note":58,"atSec":3.1578,"durSec":0.1304,"gain":0.5},{"note":55,"atSec":3.3209,"durSec":0.1304,"gain":0.7},{"note":39,"atSec":3.973,"durSec":0.1304,"gain":0.55},{"note":40,"atSec":5.2774,"durSec":0.1304,"gain":0.9},{"note":55,"atSec":5.6035,"durSec":0.1304,"gain":0.6},{"note":46,"atSec":5.9296,"durSec":0.1304,"gain":0.8},{"note":54,"atSec":6.2557,"durSec":0.1304,"gain":0.6},{"note":45,"atSec":6.5817,"durSec":0.1304,"gain":0.85},{"note":53,"atSec":6.9078,"durSec":0.1304,"gain":0.6},{"note":44,"atSec":7.2339,"durSec":0.1304,"gain":0.8},{"note":40,"atSec":7.8861,"durSec":0.1304,"gain":0.9},{"note":59,"atSec":8.2122,"durSec":0.1304,"gain":0.55},{"note":58,"atSec":8.3752,"durSec":0.1304,"gain":0.5},{"note":55,"atSec":8.5383,"durSec":0.1304,"gain":0.7},{"note":39,"atSec":9.1904,"durSec":0.1304,"gain":0.55}],"durationSec":5.217391304347826,"loop":true,"loopCrossfadeSec":0.05,"skipSec":5.217391304347826,"effects":[{"deviceId":"ambient-eq","params":{"highCut":20000,"low":0,"presence":0,"air":0}}]},"as":"pizz"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$pizz","startSec":0,"row":0,"gainDb":-0.6,"durationSec":5.2174,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "scifi-machine",
+    "name": "Ship machinery",
+    "family": "scifi",
+    "line": "Relays, a pump, and a field that hums in the key of the piece.",
+    "when": "Bridges, bunkers, server rooms, anything with a door that hisses.",
+    "words": ["machine","ship","room","computer","hum","space"],
+    "see": "Small lights that blink on the relays; the room itself stays still.",
+    "role": "bed",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["relays"],
+    "loop": true,
+    "bpm": 75,
+    "beats": 10,
+    "row": 4,
+    "measured": {"seconds":8,"landSec":0,"riseSec":2.62,"fallSec":2.339,"lufs":-25,"momentary":-21.8,"truePeak":-11.4,"centerHz":174,"subShare":0.1,"width":0.19,"lead":"Ship machinery, field","channels":{"level":[0.51,0.62],"peak":[0.64,0.76],"sub":[0.25,0.45],"bass":[0.36,0.59],"low":[0.44,0.53],"mid":[0.22,0.51],"bright":[0.3,0.41],"width":[0.06,0.47],"flux":[0.19,0.98]}},
+    "settings": [
+      {"id":"relays","does":"field alone at -1, busier relays at 1","least":-1,"moves":[{"as":"relays","at":"strokes.gainDb","down":-24,"up":8,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"field","at":"instrument.params.cutoff","down":90,"up":1800,"mid":260}],"trimDb":[0,0],"landSec":null},
+      {"id":"pump","does":"no pump at -1, louder at 1","least":-1,"moves":[{"as":"pump","at":"strokes.gainDb","down":-24,"up":8,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Ship machinery, relays","instrument":{"deviceId":"glitch-kit","preset":"Old console"},"notes":[{"note":60,"atSec":0.06,"durSec":0.08,"gain":0.8},{"note":63,"atSec":0.46,"durSec":0.08,"gain":0.5},{"note":66,"atSec":1.46,"durSec":0.08,"gain":0.6},{"note":60,"atSec":2.06,"durSec":0.08,"gain":0.5},{"note":70,"atSec":2.66,"durSec":0.08,"gain":0.7},{"note":60,"atSec":4.06,"durSec":0.08,"gain":0.8},{"note":63,"atSec":4.46,"durSec":0.08,"gain":0.5},{"note":57,"atSec":5.06,"durSec":0.08,"gain":0.6},{"note":66,"atSec":6.06,"durSec":0.08,"gain":0.6},{"note":70,"atSec":7.06,"durSec":0.08,"gain":0.7},{"note":71,"atSec":7.46,"durSec":0.08,"gain":0.5},{"note":60,"atSec":8.06,"durSec":0.08,"gain":0.8},{"note":63,"atSec":8.46,"durSec":0.08,"gain":0.5},{"note":66,"atSec":9.46,"durSec":0.08,"gain":0.6},{"note":60,"atSec":10.06,"durSec":0.08,"gain":0.5},{"note":70,"atSec":10.66,"durSec":0.08,"gain":0.7},{"note":60,"atSec":12.06,"durSec":0.08,"gain":0.8},{"note":63,"atSec":12.46,"durSec":0.08,"gain":0.5},{"note":57,"atSec":13.06,"durSec":0.08,"gain":0.6},{"note":66,"atSec":14.06,"durSec":0.08,"gain":0.6},{"note":70,"atSec":15.06,"durSec":0.08,"gain":0.7},{"note":71,"atSec":15.46,"durSec":0.08,"gain":0.5}],"durationSec":8,"loop":true,"loopCrossfadeSec":0.05,"skipSec":8,"effects":[{"deviceId":"distance","params":{"distance":0.35}},{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":2,"lowDecay":2,"damping":8000,"preDelay":20}}]},"as":"relays"},
+      {"call":"create_sound","args":{"name":"Ship machinery, field","instrument":{"deviceId":"three-waves","preset":"Slow drone of three","params":{"cutoff":260,"sustain":1,"beat":0.5}},"notes":[{"note":40,"atSec":0,"durSec":12,"gain":0.9}],"durationSec":8,"loop":true,"skipSec":2,"effects":[{"deviceId":"flanger","params":{"rate":0.12,"feedback":60}},{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":3,"lowDecay":3,"damping":4000,"preDelay":20}},{"deviceId":"ambient-eq","params":{"lowCut":50}}]},"as":"field"},
+      {"call":"create_sound","args":{"name":"Ship machinery, pump","instrument":{"deviceId":"struck-filters","preset":"Breath off the beat","params":{"play":0,"ring":0.25,"noise":0.8,"noiseTime":0.25}},"notes":[{"note":59,"atSec":0.06,"durSec":0.24,"gain":0.7},{"note":57,"atSec":2.06,"durSec":0.24,"gain":0.5},{"note":59,"atSec":4.06,"durSec":0.24,"gain":0.7},{"note":57,"atSec":6.06,"durSec":0.24,"gain":0.5},{"note":59,"atSec":8.06,"durSec":0.24,"gain":0.7},{"note":57,"atSec":10.06,"durSec":0.24,"gain":0.5},{"note":59,"atSec":12.06,"durSec":0.24,"gain":0.7},{"note":57,"atSec":14.06,"durSec":0.24,"gain":0.5}],"durationSec":8,"loop":true,"loopCrossfadeSec":0.05,"skipSec":8,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":2,"lowDecay":2,"damping":5000,"preDelay":20}}]},"as":"pump"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$relays","startSec":0,"row":0,"gainDb":-11.3,"durationSec":8,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$field","startSec":0,"row":0,"gainDb":-7.3,"durationSec":8,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$pump","startSec":0,"row":0,"gainDb":-11.3,"durationSec":8,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "scifi-scan",
+    "name": "Scanner pass",
+    "family": "scifi",
+    "line": "A tone climbs, crosses, and comes back down with a narrow beam of noise round it.",
+    "when": "A scan, a search, a face being recognized, a line of light over an object.",
+    "words": ["scan","laser","search","technology","beam","data"],
+    "see": "One bright line crosses the frame: bottom at the start, top at the peak.",
+    "role": "accent",
+    "lands": "peak",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["air"],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":2.7,"landSec":0.935,"riseSec":0.92,"fallSec":0.463,"lufs":-19.2,"momentary":-16,"truePeak":-13.1,"centerHz":3862,"subShare":0,"width":0.03,"lead":"Scanner pass, beam","channels":{"level":[0.37,0.63],"peak":[0.5,0.74],"low":[0,0.19],"mid":[0.13,0.49],"high":[0.15,0.62],"air":[0,0.61],"bright":[0.64,0.86],"noise":[0,0.06],"width":[0.02,0.31],"flux":[0.06,1]}},
+    "settings": [
+      {"id":"air","does":"tone alone at -1, more beam noise at 1","least":-1,"moves":[{"as":"air","at":"strokes.gainDb","down":-25,"up":8,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"beam","at":"instrument.params.cutoff","down":600,"up":8000,"mid":2200}],"trimDb":[0,0],"landSec":null},
+      {"id":"sweep","does":"a small movement at -1, a wide one at 1","least":-1,"moves":[{"as":"beam","at":"notes.bend","down":0.3,"up":1.5,"mid":1}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Scanner pass, beam","instrument":{"deviceId":"three-waves","preset":"Whistling solo","params":{"attack":0.15,"sustain":1,"cutoff":2200,"level2":0.5,"tune2":12,"wave2":0,"wave1":1,"level3":0,"beat":4}},"notes":[{"note":52,"atSec":0,"durSec":1.9,"gain":0.9,"fingers":{"bend":[[0,0],[0.95,24],[1.9,2]],"press":[[0,0.1],[0.95,1],[1.9,0.1]]}}],"durationSec":2.8,"fadeOutSec":0.8,"effects":[{"deviceId":"ring","params":{"root":4,"octave":4,"mix":0.2}},{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":2,"lowDecay":1.5,"damping":12000,"preDelay":20}}]},"as":"beam"},
+      {"call":"create_sound","args":{"name":"Scanner pass, air","instrument":{"deviceId":"ember","preset":"Noise Sweep","params":{"noiseLevel":1,"osc1Shape":3,"osc1Coarse":-24,"oscMix":0,"subLevel":0,"filterType":2,"cutoff":120,"resonance":0.75,"filterEnvAmount":0.85,"filterAttack":0.95,"filterDecay":0.95,"filterSustain":0,"filterRelease":0.95,"ampAttack":0.95,"ampDecay":0.95,"ampSustain":0,"ampRelease":0.475,"lfo1Amount":0,"lfo2Amount":0,"unisonVoices":1}},"notes":[{"note":0,"atSec":0,"durSec":1.9,"gain":1}],"durationSec":2.8,"fadeOutSec":0.45,"effects":[{"deviceId":"ambient-eq","params":{"lowCut":35}},{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":1.5,"lowDecay":1.2,"damping":12000,"preDelay":20}}]},"as":"air"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$beam","startSec":0,"row":0,"gainDb":-9.5},{"soundId":"$air","startSec":0,"row":0,"gainDb":-12.5}]}}
+    ]
+  },
+  {
+    "id": "scifi-glitch",
+    "name": "Glitch burst",
+    "family": "scifi",
+    "line": "Half a second of broken stream: cuts, pips, a stuck slice, silence.",
+    "when": "A screen that fails, a robot that lies, a jump between two cameras.",
+    "words": ["glitch","broken","digital","error","screen","robot"],
+    "see": "Displace blocks of the picture for as long as it lasts, one change per cut.",
+    "role": "accent",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["cuts"],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":1.07,"landSec":0.005,"riseSec":0.6,"fallSec":0.035,"lufs":-17.3,"momentary":-16,"truePeak":-5.2,"centerHz":1182,"subShare":0.01,"width":0.14,"lead":"Glitch burst, cuts","channels":{"level":[0.54,0.73],"peak":[0.65,0.91],"sub":[0,0.35],"bass":[0,0.44],"low":[0.13,0.6],"mid":[0.34,0.72],"high":[0.22,0.65],"air":[0.09,0.47],"bright":[0.66,0.86],"noise":[0.01,0.77],"width":[0.07,0.95],"flux":[0,1]}},
+    "settings": [
+      {"id":"speed","does":"stretched at 1, squeezed at -1","least":-1,"moves":[{"as":"cuts","at":"notes.atSec","down":0.5,"up":1.7,"mid":1},{"as":"chirp","at":"notes.atSec","down":0.5,"up":1.7,"mid":1}],"trimDb":[0,0],"landSec":null},
+      {"id":"crush","does":"clean at -1, crushed at 1","least":-1,"moves":[{"as":"cuts","at":"effects.0.params.mix","down":0,"up":1,"mid":0.5}],"trimDb":[0,0],"landSec":null},
+      {"id":"body","does":"air alone at -1, more low buzz at 1","least":-1,"moves":[{"as":"chirp","at":"strokes.gainDb","down":-22,"up":10,"mid":0}],"trimDb":[0,-0.4],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Glitch burst, cuts","instrument":{"deviceId":"glitch-kit","preset":"Broken stream","params":{"density":0.8,"crush":0.3}},"notes":[{"note":71,"atSec":0,"durSec":0.1,"gain":1},{"note":64,"atSec":0.06,"durSec":0.05,"gain":0.8},{"note":64,"atSec":0.1,"durSec":0.05,"gain":0.8},{"note":64,"atSec":0.14,"durSec":0.05,"gain":0.8},{"note":68,"atSec":0.2,"durSec":0.1,"gain":1},{"note":70,"atSec":0.27,"durSec":0.1,"gain":0.9},{"note":66,"atSec":0.34,"durSec":0.1,"gain":0.9},{"note":83,"atSec":0.4,"durSec":0.05,"gain":0.7},{"note":83,"atSec":0.43,"durSec":0.05,"gain":0.7},{"note":83,"atSec":0.46,"durSec":0.05,"gain":0.7},{"note":83,"atSec":0.49,"durSec":0.05,"gain":0.7},{"note":59,"atSec":0.56,"durSec":0.1,"gain":1}],"durationSec":1.2,"fadeOutSec":0.4,"effects":[{"deviceId":"vintage-digital","params":{"rate":9000,"bits":7,"mix":0.5}},{"deviceId":"spread","params":{"high":1.9}},{"deviceId":"hall-reverb","params":{"mix":0.1,"midDecay":1,"lowDecay":1,"damping":12000,"preDelay":20}}]},"as":"cuts"},
+      {"call":"create_sound","args":{"name":"Glitch burst, chirp","instrument":{"deviceId":"fm-bass","preset":"Buzz bass","params":{"decay":0.08,"bite":0.05}},"notes":[{"note":40,"atSec":0.01,"durSec":0.05,"gain":1},{"note":58,"atSec":0.2,"durSec":0.05,"gain":0.8},{"note":38,"atSec":0.34,"durSec":0.08,"gain":1},{"note":40,"atSec":0.56,"durSec":0.1,"gain":1}],"durationSec":1.2,"fadeOutSec":0.4,"effects":[{"deviceId":"vintage-digital","preset":"Crushed"}]},"as":"chirp"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$cuts","startSec":0,"row":0,"gainDb":0.7},{"soundId":"$chirp","startSec":0,"row":0,"gainDb":-5.3}]}}
+    ]
+  },
+  {
+    "id": "scifi-data",
+    "name": "Data stream",
+    "family": "scifi",
+    "line": "Sixteenths of tiny tones, never the same bar twice, like a modem with a music degree.",
+    "when": "Numbers, screens, code, trading, DNA, a map that fills in.",
+    "words": ["data","computer","code","numbers","network","blips"],
+    "see": "One digit, dot, or line of the graphic per blip.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": false,
+    "mode": null,
+    "fixed": ["blips","tones"],
+    "loop": true,
+    "bpm": 120,
+    "beats": 16,
+    "row": 0,
+    "measured": {"seconds":8,"landSec":0,"riseSec":1.775,"fallSec":2.707,"lufs":-26,"momentary":-24.7,"truePeak":-12.8,"centerHz":1262,"subShare":0,"width":0.4,"lead":"Data stream, tones","channels":{"level":[0.45,0.51],"peak":[0.6,0.67],"mid":[0.45,0.51],"high":[0,0.26],"bright":[0.5,0.57],"width":[0.26,0.79],"flux":[0.01,0.85]}},
+    "settings": [
+      {"id":"tones","does":"noise alone at -1, more tones at 1","least":-1,"moves":[{"as":"tones","at":"strokes.gainDb","down":-23,"up":10,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"on the chip at -1, in a data hall at 1","least":-1,"moves":[{"as":"blips","at":"effects.1.params.mix","down":0,"up":0.6,"mid":0.15},{"as":"tones","at":"effects.1.params.mix","down":0,"up":0.7,"mid":0.2}],"trimDb":[0,0],"landSec":null},
+      {"id":"color","does":"duller at -1, brighter at 1","least":-1,"moves":[{"as":"blips","at":"effects.2.params.highCut","down":1000,"up":20000,"mid":20000},{"as":"blips","at":"effects.2.params.low","down":5,"up":-9,"mid":0},{"as":"blips","at":"effects.2.params.air","down":-12,"up":10,"mid":0},{"as":"blips","at":"effects.2.params.presence","down":-12,"up":10,"mid":0},{"as":"tones","at":"effects.2.params.highCut","down":1000,"up":20000,"mid":20000},{"as":"tones","at":"effects.2.params.low","down":5,"up":-9,"mid":0},{"as":"tones","at":"effects.2.params.air","down":-12,"up":10,"mid":0},{"as":"tones","at":"effects.2.params.presence","down":-12,"up":10,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Data stream, blips","instrument":{"deviceId":"glitch-kit","preset":"Small signals","params":{"scatter":0.5}},"notes":[{"note":64,"atSec":0.06,"durSec":0.025,"gain":0.35},{"note":82,"atSec":0.185,"durSec":0.025,"gain":0.74},{"note":64,"atSec":0.31,"durSec":0.025,"gain":0.63},{"note":69,"atSec":0.435,"durSec":0.025,"gain":0.52},{"note":64,"atSec":0.56,"durSec":0.025,"gain":0.41},{"note":76,"atSec":0.685,"durSec":0.025,"gain":0.79},{"note":64,"atSec":0.81,"durSec":0.025,"gain":0.68},{"note":76,"atSec":0.935,"durSec":0.025,"gain":0.57},{"note":76,"atSec":1.06,"durSec":0.025,"gain":0.46},{"note":64,"atSec":1.185,"durSec":0.025,"gain":0.35},{"note":76,"atSec":1.31,"durSec":0.025,"gain":0.74},{"note":58,"atSec":1.435,"durSec":0.025,"gain":0.63},{"note":71,"atSec":1.56,"durSec":0.025,"gain":0.52},{"note":68,"atSec":1.685,"durSec":0.025,"gain":0.41},{"note":71,"atSec":1.81,"durSec":0.025,"gain":0.79},{"note":80,"atSec":1.935,"durSec":0.025,"gain":0.68},{"note":68,"atSec":2.06,"durSec":0.025,"gain":0.57},{"note":71,"atSec":2.185,"durSec":0.025,"gain":0.46},{"note":80,"atSec":2.31,"durSec":0.025,"gain":0.35},{"note":71,"atSec":2.435,"durSec":0.025,"gain":0.74},{"note":69,"atSec":2.56,"durSec":0.025,"gain":0.63},{"note":70,"atSec":2.685,"durSec":0.025,"gain":0.52},{"note":64,"atSec":2.81,"durSec":0.025,"gain":0.41},{"note":82,"atSec":2.935,"durSec":0.025,"gain":0.79},{"note":70,"atSec":3.06,"durSec":0.025,"gain":0.68},{"note":64,"atSec":3.185,"durSec":0.025,"gain":0.57},{"note":82,"atSec":3.31,"durSec":0.025,"gain":0.46},{"note":64,"atSec":3.435,"durSec":0.025,"gain":0.35},{"note":69,"atSec":3.56,"durSec":0.025,"gain":0.74},{"note":64,"atSec":3.685,"durSec":0.025,"gain":0.63},{"note":76,"atSec":3.81,"durSec":0.025,"gain":0.52},{"note":64,"atSec":3.935,"durSec":0.025,"gain":0.41},{"note":64,"atSec":4.06,"durSec":0.025,"gain":0.79},{"note":76,"atSec":4.185,"durSec":0.025,"gain":0.68},{"note":64,"atSec":4.31,"durSec":0.025,"gain":0.57},{"note":76,"atSec":4.435,"durSec":0.025,"gain":0.46},{"note":58,"atSec":4.56,"durSec":0.025,"gain":0.35},{"note":71,"atSec":4.685,"durSec":0.025,"gain":0.74},{"note":68,"atSec":4.81,"durSec":0.025,"gain":0.63},{"note":71,"atSec":4.935,"durSec":0.025,"gain":0.52},{"note":71,"atSec":5.06,"durSec":0.025,"gain":0.41},{"note":68,"atSec":5.185,"durSec":0.025,"gain":0.79},{"note":71,"atSec":5.31,"durSec":0.025,"gain":0.68},{"note":80,"atSec":5.435,"durSec":0.025,"gain":0.57},{"note":71,"atSec":5.56,"durSec":0.025,"gain":0.46},{"note":69,"atSec":5.685,"durSec":0.025,"gain":0.35},{"note":70,"atSec":5.81,"durSec":0.025,"gain":0.74},{"note":64,"atSec":5.935,"durSec":0.025,"gain":0.63},{"note":69,"atSec":6.06,"durSec":0.025,"gain":0.52},{"note":70,"atSec":6.185,"durSec":0.025,"gain":0.41},{"note":64,"atSec":6.31,"durSec":0.025,"gain":0.79},{"note":82,"atSec":6.435,"durSec":0.025,"gain":0.68},{"note":64,"atSec":6.56,"durSec":0.025,"gain":0.57},{"note":69,"atSec":6.685,"durSec":0.025,"gain":0.46},{"note":64,"atSec":6.81,"durSec":0.025,"gain":0.35},{"note":76,"atSec":6.935,"durSec":0.025,"gain":0.74},{"note":69,"atSec":7.06,"durSec":0.025,"gain":0.63},{"note":64,"atSec":7.185,"durSec":0.025,"gain":0.52},{"note":76,"atSec":7.31,"durSec":0.025,"gain":0.41},{"note":64,"atSec":7.435,"durSec":0.025,"gain":0.79},{"note":76,"atSec":7.56,"durSec":0.025,"gain":0.68},{"note":58,"atSec":7.685,"durSec":0.025,"gain":0.57},{"note":71,"atSec":7.81,"durSec":0.025,"gain":0.46},{"note":68,"atSec":7.935,"durSec":0.025,"gain":0.35},{"note":64,"atSec":8.06,"durSec":0.025,"gain":0.35},{"note":82,"atSec":8.185,"durSec":0.025,"gain":0.74},{"note":64,"atSec":8.31,"durSec":0.025,"gain":0.63},{"note":69,"atSec":8.435,"durSec":0.025,"gain":0.52},{"note":64,"atSec":8.56,"durSec":0.025,"gain":0.41},{"note":76,"atSec":8.685,"durSec":0.025,"gain":0.79},{"note":64,"atSec":8.81,"durSec":0.025,"gain":0.68},{"note":76,"atSec":8.935,"durSec":0.025,"gain":0.57},{"note":76,"atSec":9.06,"durSec":0.025,"gain":0.46},{"note":64,"atSec":9.185,"durSec":0.025,"gain":0.35},{"note":76,"atSec":9.31,"durSec":0.025,"gain":0.74},{"note":58,"atSec":9.435,"durSec":0.025,"gain":0.63},{"note":71,"atSec":9.56,"durSec":0.025,"gain":0.52},{"note":68,"atSec":9.685,"durSec":0.025,"gain":0.41},{"note":71,"atSec":9.81,"durSec":0.025,"gain":0.79},{"note":80,"atSec":9.935,"durSec":0.025,"gain":0.68},{"note":68,"atSec":10.06,"durSec":0.025,"gain":0.57},{"note":71,"atSec":10.185,"durSec":0.025,"gain":0.46},{"note":80,"atSec":10.31,"durSec":0.025,"gain":0.35},{"note":71,"atSec":10.435,"durSec":0.025,"gain":0.74},{"note":69,"atSec":10.56,"durSec":0.025,"gain":0.63},{"note":70,"atSec":10.685,"durSec":0.025,"gain":0.52},{"note":64,"atSec":10.81,"durSec":0.025,"gain":0.41},{"note":82,"atSec":10.935,"durSec":0.025,"gain":0.79},{"note":70,"atSec":11.06,"durSec":0.025,"gain":0.68},{"note":64,"atSec":11.185,"durSec":0.025,"gain":0.57},{"note":82,"atSec":11.31,"durSec":0.025,"gain":0.46},{"note":64,"atSec":11.435,"durSec":0.025,"gain":0.35},{"note":69,"atSec":11.56,"durSec":0.025,"gain":0.74},{"note":64,"atSec":11.685,"durSec":0.025,"gain":0.63},{"note":76,"atSec":11.81,"durSec":0.025,"gain":0.52},{"note":64,"atSec":11.935,"durSec":0.025,"gain":0.41},{"note":64,"atSec":12.06,"durSec":0.025,"gain":0.79},{"note":76,"atSec":12.185,"durSec":0.025,"gain":0.68},{"note":64,"atSec":12.31,"durSec":0.025,"gain":0.57},{"note":76,"atSec":12.435,"durSec":0.025,"gain":0.46},{"note":58,"atSec":12.56,"durSec":0.025,"gain":0.35},{"note":71,"atSec":12.685,"durSec":0.025,"gain":0.74},{"note":68,"atSec":12.81,"durSec":0.025,"gain":0.63},{"note":71,"atSec":12.935,"durSec":0.025,"gain":0.52},{"note":71,"atSec":13.06,"durSec":0.025,"gain":0.41},{"note":68,"atSec":13.185,"durSec":0.025,"gain":0.79},{"note":71,"atSec":13.31,"durSec":0.025,"gain":0.68},{"note":80,"atSec":13.435,"durSec":0.025,"gain":0.57},{"note":71,"atSec":13.56,"durSec":0.025,"gain":0.46},{"note":69,"atSec":13.685,"durSec":0.025,"gain":0.35},{"note":70,"atSec":13.81,"durSec":0.025,"gain":0.74},{"note":64,"atSec":13.935,"durSec":0.025,"gain":0.63},{"note":69,"atSec":14.06,"durSec":0.025,"gain":0.52},{"note":70,"atSec":14.185,"durSec":0.025,"gain":0.41},{"note":64,"atSec":14.31,"durSec":0.025,"gain":0.79},{"note":82,"atSec":14.435,"durSec":0.025,"gain":0.68},{"note":64,"atSec":14.56,"durSec":0.025,"gain":0.57},{"note":69,"atSec":14.685,"durSec":0.025,"gain":0.46},{"note":64,"atSec":14.81,"durSec":0.025,"gain":0.35},{"note":76,"atSec":14.935,"durSec":0.025,"gain":0.74},{"note":69,"atSec":15.06,"durSec":0.025,"gain":0.63},{"note":64,"atSec":15.185,"durSec":0.025,"gain":0.52},{"note":76,"atSec":15.31,"durSec":0.025,"gain":0.41},{"note":64,"atSec":15.435,"durSec":0.025,"gain":0.79},{"note":76,"atSec":15.56,"durSec":0.025,"gain":0.68},{"note":58,"atSec":15.685,"durSec":0.025,"gain":0.57},{"note":71,"atSec":15.81,"durSec":0.025,"gain":0.46},{"note":68,"atSec":15.935,"durSec":0.025,"gain":0.35}],"durationSec":8,"loop":true,"loopCrossfadeSec":0.05,"skipSec":8,"effects":[{"deviceId":"spread","params":{"high":1.8}},{"deviceId":"hall-reverb","params":{"mix":0.15,"midDecay":1.5,"lowDecay":1,"damping":12000,"preDelay":20}},{"deviceId":"ambient-eq","params":{"highCut":20000,"low":0,"presence":0,"air":0}}]},"as":"blips"},
+      {"call":"create_sound","args":{"name":"Data stream, tones","instrument":{"deviceId":"fm-glass","preset":"Sine chimes","params":{"decay":0.12}},"notes":[{"note":76,"atSec":0.06,"durSec":0.025,"gain":0.3},{"note":79,"atSec":0.26,"durSec":0.025,"gain":0.59},{"note":83,"atSec":0.46,"durSec":0.025,"gain":0.47},{"note":78,"atSec":0.66,"durSec":0.025,"gain":0.36},{"note":79,"atSec":0.86,"durSec":0.025,"gain":0.64},{"note":83,"atSec":1.06,"durSec":0.025,"gain":0.53},{"note":78,"atSec":1.26,"durSec":0.025,"gain":0.41},{"note":88,"atSec":1.46,"durSec":0.025,"gain":0.3},{"note":83,"atSec":1.66,"durSec":0.025,"gain":0.59},{"note":78,"atSec":1.86,"durSec":0.025,"gain":0.47},{"note":88,"atSec":2.06,"durSec":0.025,"gain":0.36},{"note":91,"atSec":2.26,"durSec":0.025,"gain":0.64},{"note":78,"atSec":2.46,"durSec":0.025,"gain":0.53},{"note":88,"atSec":2.66,"durSec":0.025,"gain":0.41},{"note":91,"atSec":2.86,"durSec":0.025,"gain":0.3},{"note":88,"atSec":3.06,"durSec":0.025,"gain":0.59},{"note":88,"atSec":3.26,"durSec":0.025,"gain":0.47},{"note":91,"atSec":3.46,"durSec":0.025,"gain":0.36},{"note":88,"atSec":3.66,"durSec":0.025,"gain":0.64},{"note":83,"atSec":3.86,"durSec":0.025,"gain":0.53},{"note":91,"atSec":4.06,"durSec":0.025,"gain":0.41},{"note":88,"atSec":4.26,"durSec":0.025,"gain":0.3},{"note":83,"atSec":4.46,"durSec":0.025,"gain":0.59},{"note":86,"atSec":4.66,"durSec":0.025,"gain":0.47},{"note":88,"atSec":4.86,"durSec":0.025,"gain":0.36},{"note":83,"atSec":5.06,"durSec":0.025,"gain":0.64},{"note":86,"atSec":5.26,"durSec":0.025,"gain":0.53},{"note":95,"atSec":5.46,"durSec":0.025,"gain":0.41},{"note":83,"atSec":5.66,"durSec":0.025,"gain":0.3},{"note":86,"atSec":5.86,"durSec":0.025,"gain":0.59},{"note":95,"atSec":6.06,"durSec":0.025,"gain":0.47},{"note":76,"atSec":6.26,"durSec":0.025,"gain":0.36},{"note":86,"atSec":6.46,"durSec":0.025,"gain":0.64},{"note":95,"atSec":6.66,"durSec":0.025,"gain":0.53},{"note":76,"atSec":6.86,"durSec":0.025,"gain":0.41},{"note":79,"atSec":7.06,"durSec":0.025,"gain":0.3},{"note":95,"atSec":7.26,"durSec":0.025,"gain":0.59},{"note":76,"atSec":7.46,"durSec":0.025,"gain":0.47},{"note":79,"atSec":7.66,"durSec":0.025,"gain":0.36},{"note":83,"atSec":7.86,"durSec":0.025,"gain":0.64},{"note":76,"atSec":8.06,"durSec":0.025,"gain":0.3},{"note":79,"atSec":8.26,"durSec":0.025,"gain":0.59},{"note":83,"atSec":8.46,"durSec":0.025,"gain":0.47},{"note":78,"atSec":8.66,"durSec":0.025,"gain":0.36},{"note":79,"atSec":8.86,"durSec":0.025,"gain":0.64},{"note":83,"atSec":9.06,"durSec":0.025,"gain":0.53},{"note":78,"atSec":9.26,"durSec":0.025,"gain":0.41},{"note":88,"atSec":9.46,"durSec":0.025,"gain":0.3},{"note":83,"atSec":9.66,"durSec":0.025,"gain":0.59},{"note":78,"atSec":9.86,"durSec":0.025,"gain":0.47},{"note":88,"atSec":10.06,"durSec":0.025,"gain":0.36},{"note":91,"atSec":10.26,"durSec":0.025,"gain":0.64},{"note":78,"atSec":10.46,"durSec":0.025,"gain":0.53},{"note":88,"atSec":10.66,"durSec":0.025,"gain":0.41},{"note":91,"atSec":10.86,"durSec":0.025,"gain":0.3},{"note":88,"atSec":11.06,"durSec":0.025,"gain":0.59},{"note":88,"atSec":11.26,"durSec":0.025,"gain":0.47},{"note":91,"atSec":11.46,"durSec":0.025,"gain":0.36},{"note":88,"atSec":11.66,"durSec":0.025,"gain":0.64},{"note":83,"atSec":11.86,"durSec":0.025,"gain":0.53},{"note":91,"atSec":12.06,"durSec":0.025,"gain":0.41},{"note":88,"atSec":12.26,"durSec":0.025,"gain":0.3},{"note":83,"atSec":12.46,"durSec":0.025,"gain":0.59},{"note":86,"atSec":12.66,"durSec":0.025,"gain":0.47},{"note":88,"atSec":12.86,"durSec":0.025,"gain":0.36},{"note":83,"atSec":13.06,"durSec":0.025,"gain":0.64},{"note":86,"atSec":13.26,"durSec":0.025,"gain":0.53},{"note":95,"atSec":13.46,"durSec":0.025,"gain":0.41},{"note":83,"atSec":13.66,"durSec":0.025,"gain":0.3},{"note":86,"atSec":13.86,"durSec":0.025,"gain":0.59},{"note":95,"atSec":14.06,"durSec":0.025,"gain":0.47},{"note":76,"atSec":14.26,"durSec":0.025,"gain":0.36},{"note":86,"atSec":14.46,"durSec":0.025,"gain":0.64},{"note":95,"atSec":14.66,"durSec":0.025,"gain":0.53},{"note":76,"atSec":14.86,"durSec":0.025,"gain":0.41},{"note":79,"atSec":15.06,"durSec":0.025,"gain":0.3},{"note":95,"atSec":15.26,"durSec":0.025,"gain":0.59},{"note":76,"atSec":15.46,"durSec":0.025,"gain":0.47},{"note":79,"atSec":15.66,"durSec":0.025,"gain":0.36},{"note":83,"atSec":15.86,"durSec":0.025,"gain":0.64}],"durationSec":8,"loop":true,"loopCrossfadeSec":0.05,"skipSec":8,"effects":[{"deviceId":"tape-echo","params":{"mix":0.2,"time":250}},{"deviceId":"hall-reverb","params":{"mix":0.2,"midDecay":2,"lowDecay":1,"damping":12000,"preDelay":20}},{"deviceId":"ambient-eq","params":{"highCut":20000,"low":0,"presence":0,"air":0}}]},"as":"tones"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$blips","startSec":0,"row":0,"gainDb":-7.7,"durationSec":8,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$tones","startSec":0,"row":0,"gainDb":-12.7,"durationSec":8,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "scifi-powerup",
+    "name": "Power up",
+    "family": "scifi",
+    "line": "A generator catches, climbs, and locks onto its note.",
+    "when": "Engines, suits, portals, consoles that come back to life.",
+    "words": ["power up","start","engine","energy","charge"],
+    "see": "Exposure and glow rise with the pitch and hold when it locks.",
+    "role": "rise",
+    "lands": "end",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":3,"landSec":2.975,"riseSec":1.605,"fallSec":0.254,"lufs":-16.1,"momentary":-13,"truePeak":-4.5,"centerHz":639,"subShare":0.01,"width":0.02,"lead":"Power up, motor","channels":{"level":[0.35,0.73],"peak":[0.46,0.89],"sub":[0,0.41],"bass":[0.23,0.57],"low":[0.14,0.68],"mid":[0,0.73],"high":[0,0.67],"bright":[0.28,0.65],"flux":[0.09,0.99]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"motor","at":"instrument.params.cutoff","down":200,"up":600,"mid":300},{"as":"motor","at":"effects.2.params.body","down":6,"up":-9,"mid":0},{"as":"motor","at":"effects.2.params.presence","down":-12,"up":10,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"arc","does":"motor alone at -1, more sparks at 1","least":-1,"moves":[{"as":"arc","at":"strokes.gainDb","down":-21,"up":9,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"climb","does":"one octave at -1, two and a half at 1","least":-1,"moves":[{"as":"motor","at":"notes.bend","down":0.5,"up":1.25,"mid":1}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Power up, motor","instrument":{"deviceId":"three-waves","preset":"Growling lead","params":{"attack":0.05,"sustain":1,"cutoff":300,"push":0.8,"beat":2}},"notes":[{"note":28,"atSec":0,"durSec":3,"gain":1,"fingers":{"bend":[[0,0],[0.5,1],[2.4,23.4],[2.8,24]],"press":[[0,0.3],[2.6,1]],"slide":[[0,0.1],[2.7,1]]}}],"durationSec":3,"fadeOutSec":0.04,"effects":[{"deviceId":"ring","params":{"root":4,"octave":4,"mix":0.15}},{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":2,"lowDecay":2,"damping":8000,"preDelay":20}},{"deviceId":"ambient-eq","params":{"body":0,"presence":0}}]},"as":"motor"},
+      {"call":"create_sound","args":{"name":"Power up, arc","instrument":{"deviceId":"fm-bass","preset":"Buzz bass","params":{"decay":0.1}},"notes":[{"note":40,"atSec":0,"durSec":0.06,"gain":0.3},{"note":41,"atSec":0.187,"durSec":0.06,"gain":0.32},{"note":42,"atSec":0.369,"durSec":0.06,"gain":0.35},{"note":43,"atSec":0.546,"durSec":0.06,"gain":0.37},{"note":44,"atSec":0.717,"durSec":0.06,"gain":0.39},{"note":45,"atSec":0.883,"durSec":0.06,"gain":0.42},{"note":46,"atSec":1.044,"durSec":0.06,"gain":0.44},{"note":47,"atSec":1.199,"durSec":0.06,"gain":0.46},{"note":48,"atSec":1.348,"durSec":0.06,"gain":0.48},{"note":49,"atSec":1.492,"durSec":0.06,"gain":0.51},{"note":50,"atSec":1.63,"durSec":0.06,"gain":0.53},{"note":51,"atSec":1.762,"durSec":0.06,"gain":0.55},{"note":52,"atSec":1.888,"durSec":0.06,"gain":0.58},{"note":53,"atSec":2.007,"durSec":0.06,"gain":0.6},{"note":54,"atSec":2.121,"durSec":0.06,"gain":0.62},{"note":55,"atSec":2.228,"durSec":0.06,"gain":0.65},{"note":56,"atSec":2.329,"durSec":0.06,"gain":0.67},{"note":57,"atSec":2.422,"durSec":0.06,"gain":0.69},{"note":58,"atSec":2.509,"durSec":0.06,"gain":0.72},{"note":59,"atSec":2.588,"durSec":0.06,"gain":0.74},{"note":60,"atSec":2.66,"durSec":0.06,"gain":0.76},{"note":61,"atSec":2.724,"durSec":0.06,"gain":0.78},{"note":62,"atSec":2.78,"durSec":0.06,"gain":0.81},{"note":63,"atSec":2.826,"durSec":0.06,"gain":0.83},{"note":64,"atSec":2.863,"durSec":0.06,"gain":0.85},{"note":65,"atSec":2.889,"durSec":0.06,"gain":0.88}],"durationSec":3,"fadeOutSec":0.04,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.2,"midDecay":1.5,"lowDecay":1,"damping":10000,"preDelay":20}}]},"as":"arc"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$motor","startSec":0,"row":0,"gainDb":1.4,"automation":[[0,0.25],[0.125,0.326],[0.25,0.413],[0.375,0.505],[0.5,0.6],[0.625,0.697],[0.75,0.797],[0.875,0.898],[1,1]]},{"soundId":"$arc","startSec":0,"row":0,"gainDb":-5.6}]}}
+    ]
+  },
+  {
+    "id": "scifi-teleport",
+    "name": "Teleport",
+    "family": "scifi",
+    "line": "A body comes apart into bright grains, hangs, and is gone.",
+    "when": "Vanishing, arriving, a cut to somewhere impossible.",
+    "words": ["teleport","vanish","portal","appear","magic","space"],
+    "see": "Dissolve to particles over the first second, empty frame on the last grain.",
+    "role": "accent",
+    "lands": "peak",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":3.24,"landSec":0.22,"riseSec":0.22,"fallSec":0.854,"lufs":-18.5,"momentary":-16,"truePeak":-7,"centerHz":1071,"subShare":0,"width":0.35,"lead":"Teleport, grains","channels":{"level":[0.3,0.67],"peak":[0.48,0.84],"sub":[0,0.07],"bass":[0,0.08],"low":[0,0.5],"mid":[0.26,0.65],"high":[0.13,0.56],"air":[0,0.3],"bright":[0.59,0.69],"noise":[0,0.18],"width":[0.17,0.57],"flux":[0.04,1]}},
+    "settings": [
+      {"id":"grains","does":"fewer at -1, more at 1","least":-1,"moves":[{"as":"grains","at":"strokes.gainDb","down":-18,"up":5,"mid":0}],"trimDb":[0,0],"landSec":[0.22,1.17]},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"grains","at":"effects.1.params.decay","down":1,"up":12,"mid":4},{"as":"grains","at":"durationSec","down":2.2,"up":7,"mid":3.4}],"trimDb":[0,0],"landSec":null},
+      {"id":"body","does":"no body at -1, more at 1","least":-1,"moves":[{"as":"body","at":"strokes.gainDb","down":-25,"up":7,"mid":0}],"trimDb":[0,0],"landSec":[1.17,0.22]}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Teleport, grains","instrument":{"deviceId":"two-gates","preset":"Spring drips","params":{"decay":0.25}},"notes":[{"note":64,"atSec":0,"durSec":0.04,"gain":0.4},{"note":83,"atSec":0.106,"durSec":0.04,"gain":0.44},{"note":69,"atSec":0.172,"durSec":0.04,"gain":0.48},{"note":88,"atSec":0.229,"durSec":0.04,"gain":0.52},{"note":71,"atSec":0.28,"durSec":0.04,"gain":0.55},{"note":81,"atSec":0.327,"durSec":0.04,"gain":0.59},{"note":76,"atSec":0.372,"durSec":0.04,"gain":0.63},{"note":74,"atSec":0.414,"durSec":0.04,"gain":0.66},{"note":78,"atSec":0.455,"durSec":0.04,"gain":0.69},{"note":64,"atSec":0.494,"durSec":0.04,"gain":0.72},{"note":83,"atSec":0.532,"durSec":0.04,"gain":0.75},{"note":74,"atSec":0.568,"durSec":0.04,"gain":0.78},{"note":93,"atSec":0.604,"durSec":0.04,"gain":0.8},{"note":76,"atSec":0.639,"durSec":0.04,"gain":0.83},{"note":86,"atSec":0.673,"durSec":0.04,"gain":0.85},{"note":81,"atSec":0.706,"durSec":0.04,"gain":0.86},{"note":79,"atSec":0.739,"durSec":0.04,"gain":0.88},{"note":83,"atSec":0.771,"durSec":0.04,"gain":0.89},{"note":69,"atSec":0.802,"durSec":0.04,"gain":0.89},{"note":88,"atSec":0.833,"durSec":0.04,"gain":0.9},{"note":74,"atSec":0.864,"durSec":0.04,"gain":0.9},{"note":93,"atSec":0.894,"durSec":0.04,"gain":0.9},{"note":81,"atSec":0.923,"durSec":0.04,"gain":0.89},{"note":91,"atSec":0.953,"durSec":0.04,"gain":0.89},{"note":86,"atSec":0.981,"durSec":0.04,"gain":0.88},{"note":84,"atSec":1.01,"durSec":0.04,"gain":0.86},{"note":88,"atSec":1.038,"durSec":0.04,"gain":0.85},{"note":74,"atSec":1.066,"durSec":0.04,"gain":0.83},{"note":93,"atSec":1.093,"durSec":0.04,"gain":0.8},{"note":79,"atSec":1.12,"durSec":0.04,"gain":0.78},{"note":98,"atSec":1.147,"durSec":0.04,"gain":0.75},{"note":81,"atSec":1.174,"durSec":0.04,"gain":0.72},{"note":91,"atSec":1.2,"durSec":0.04,"gain":0.69},{"note":91,"atSec":1.226,"durSec":0.04,"gain":0.66},{"note":89,"atSec":1.252,"durSec":0.04,"gain":0.63},{"note":93,"atSec":1.278,"durSec":0.04,"gain":0.59},{"note":79,"atSec":1.303,"durSec":0.04,"gain":0.55},{"note":98,"atSec":1.329,"durSec":0.04,"gain":0.52},{"note":84,"atSec":1.354,"durSec":0.04,"gain":0.48},{"note":103,"atSec":1.379,"durSec":0.04,"gain":0.44},{"note":86,"atSec":1.403,"durSec":0.04,"gain":0.4},{"note":96,"atSec":1.428,"durSec":0.04,"gain":0.4},{"note":91,"atSec":1.452,"durSec":0.04,"gain":0.4},{"note":89,"atSec":1.476,"durSec":0.04,"gain":0.4}],"durationSec":3.4,"fadeOutSec":1.2,"effects":[{"deviceId":"falling","params":{"fall":12,"density":14,"mix":0.5}},{"deviceId":"shimmer","params":{"mix":0.35,"decay":4}}]},"as":"grains"},
+      {"call":"create_sound","args":{"name":"Teleport, body","instrument":{"deviceId":"ensemble-poly","preset":"Singing filter","params":{"attack":0.05,"release":0.2,"cutoff":900}},"notes":[{"note":52,"atSec":0,"durSec":1.5,"gain":0.9,"fingers":{"bend":[[0,0],[0.4,1],[1.4,24]],"press":[[0,1],[1.5,0.1]]}}],"durationSec":2.6,"fadeOutSec":0.8,"effects":[{"deviceId":"flanger","params":{"rate":0.8,"feedback":70}},{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":2.5,"lowDecay":2,"damping":12000,"preDelay":20}}]},"as":"body"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$grains","startSec":0,"row":0,"gainDb":-1.5},{"soundId":"$body","startSec":0,"row":0,"gainDb":-4.5}]}}
+    ]
+  },
+  {
+    "id": "scifi-radio",
+    "name": "Lost radio",
+    "family": "scifi",
+    "line": "A station between stations: a murmur, pips, and static that breathes.",
+    "when": "Space, war, the polar night, a search, found footage.",
+    "words": ["radio","static","voices","signal","lonely","transmission"],
+    "see": "Scan lines and a picture that fades with its level.",
+    "role": "bed",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": 60,
+    "beats": 16,
+    "row": 4,
+    "measured": {"seconds":16,"landSec":0,"riseSec":3.29,"fallSec":5.526,"lufs":-27,"momentary":-24,"truePeak":-15.3,"centerHz":495,"subShare":0,"width":0,"lead":"Lost radio, voices","channels":{"level":[0.42,0.57],"peak":[0.56,0.71],"bass":[0,0.02],"low":[0.37,0.54],"mid":[0.33,0.51],"high":[0.23,0.34],"bright":[0.51,0.61],"flux":[0.2,0.93]}},
+    "settings": [
+      {"id":"pips","does":"no pips at -1, louder at 1","least":-1,"moves":[{"as":"pips","at":"strokes.gainDb","down":-22,"up":10,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"static","does":"clear at -1, buried at 1","least":-1,"moves":[{"as":"voices","at":"effects.0.params.static","down":0,"up":0.9,"mid":0.3}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"a fourth lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"voices","at":"notes.note","down":-5,"up":7,"mid":0},{"as":"pips","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Lost radio, voices","instrument":{"deviceId":"shortwave","preset":"Slow murmur","params":{"static":0.5}},"notes":[{"note":52,"atSec":0,"durSec":20,"gain":0.9},{"note":59,"atSec":0,"durSec":20,"gain":0.9}],"durationSec":16,"loop":true,"skipSec":2,"effects":[{"deviceId":"radio","params":{"band":1,"static":0.3}}]},"as":"voices"},
+      {"call":"create_sound","args":{"name":"Lost radio, pips","instrument":{"deviceId":"shortwave","preset":"Time pips","params":{"static":0}},"notes":[{"note":64,"atSec":3.06,"durSec":0.8,"gain":0.6},{"note":64,"atSec":4.06,"durSec":0.8,"gain":0.6},{"note":69,"atSec":11.06,"durSec":0.8,"gain":0.5},{"note":69,"atSec":12.06,"durSec":0.8,"gain":0.5},{"note":64,"atSec":19.06,"durSec":0.8,"gain":0.6},{"note":64,"atSec":20.06,"durSec":0.8,"gain":0.6},{"note":69,"atSec":27.06,"durSec":0.8,"gain":0.5},{"note":69,"atSec":28.06,"durSec":0.8,"gain":0.5}],"durationSec":16,"loop":true,"loopCrossfadeSec":0.05,"skipSec":16,"effects":[{"deviceId":"distance","params":{"distance":0.5}}]},"as":"pips"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$voices","startSec":0,"row":0,"gainDb":-9.8,"durationSec":16,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$pips","startSec":0,"row":0,"gainDb":-19.8,"durationSec":16,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "horror-bed",
+    "name": "Horror bed",
+    "family": "horror",
+    "line": "A cluster hums under a floorboard while something rubs a drum skin.",
+    "when": "Any room a person should leave; the whole second act.",
+    "words": ["horror","dread","bed","haunted","house","fear"],
+    "see": "Slow vignette breathing on its level, and the grade a little greener.",
+    "role": "bed",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": null,
+    "beats": null,
+    "row": 4,
+    "measured": {"seconds":24,"landSec":0,"riseSec":18.035,"fallSec":2.38,"lufs":-24,"momentary":-21.2,"truePeak":-10.7,"centerHz":152,"subShare":0.01,"width":0.35,"lead":"Horror bed, cluster","channels":{"level":[0.48,0.62],"peak":[0.6,0.74],"sub":[0.14,0.3],"bass":[0.47,0.6],"low":[0.38,0.5],"mid":[0.11,0.21],"bright":[0.27,0.38],"width":[0.16,0.79],"flux":[0.16,0.99]}},
+    "settings": [
+      {"id":"whisper","does":"no voices at -1, closer at 1","least":-1,"moves":[{"as":"whisper","at":"strokes.gainDb","down":-20,"up":12,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"rub","does":"hum alone at -1, more rubbing at 1","least":-1,"moves":[{"as":"rub","at":"strokes.gainDb","down":-27,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"cluster","at":"instrument.params.cutoff","down":250,"up":4000,"mid":900}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Horror bed, cluster","instrument":{"deviceId":"drone","preset":"Fog cluster","params":{"cutoff":900,"movement":0.9}},"notes":[{"note":40,"atSec":0,"durSec":30,"gain":0.85},{"note":46,"atSec":0,"durSec":30,"gain":0.85}],"durationSec":24,"loop":true,"skipSec":3,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.4,"midDecay":6,"lowDecay":6,"damping":3000,"preDelay":20}}]},"as":"cluster"},
+      {"call":"create_sound","args":{"name":"Horror bed, rub","instrument":{"deviceId":"night-drum","preset":"Rubbed moan"},"notes":[{"note":43,"atSec":1,"durSec":3,"gain":0.8},{"note":41,"atSec":7,"durSec":4,"gain":0.9},{"note":46,"atSec":14,"durSec":3,"gain":0.7},{"note":42,"atSec":20,"durSec":4,"gain":0.9},{"note":43,"atSec":25,"durSec":3,"gain":0.8}],"durationSec":24,"loop":true,"skipSec":3,"effects":[{"deviceId":"distance","params":{"distance":0.6}},{"deviceId":"hall-reverb","params":{"mix":0.5,"midDecay":5,"lowDecay":5,"damping":3500,"preDelay":20}}]},"as":"rub"},
+      {"call":"create_sound","args":{"name":"Horror bed, whisper","instrument":{"deviceId":"choir","preset":"Breath","params":{"motion":1}},"notes":[{"note":65,"atSec":0,"durSec":30,"gain":0.85},{"note":70,"atSec":0,"durSec":30,"gain":0.85}],"durationSec":24,"loop":true,"skipSec":3,"effects":[{"deviceId":"reverse-delay","params":{"mix":0.7}},{"deviceId":"hall-reverb","params":{"mix":0.6,"midDecay":6,"lowDecay":4,"damping":6000,"preDelay":20}}]},"as":"whisper"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$cluster","startSec":0,"row":0,"gainDb":-7,"durationSec":24,"fadeInSec":1.5,"fadeOutSec":1.5},{"soundId":"$rub","startSec":0,"row":0,"gainDb":-10,"durationSec":24,"fadeInSec":1.5,"fadeOutSec":1.5},{"soundId":"$whisper","startSec":0,"row":0,"gainDb":-21,"durationSec":24,"fadeInSec":1.5,"fadeOutSec":1.5}]}}
+    ]
+  },
+  {
+    "id": "horror-stinger",
+    "name": "Jump scare",
+    "family": "horror",
+    "line": "Violins shriek, drums fall over, and a low blow lands under both.",
+    "when": "The face in the mirror. Use one; the second is half as good.",
+    "words": ["jump scare","shriek","shock","violin","scream"],
+    "see": "Two frames of white or of the face, full shake, then hold.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":3.13,"landSec":0,"riseSec":0.085,"fallSec":0.23,"lufs":-21.7,"momentary":-14.4,"truePeak":-1.5,"centerHz":662,"subShare":0.03,"width":0.23,"lead":"Jump scare, shriek","channels":{"level":[0.28,0.75],"peak":[0.45,0.96],"low":[0,0.19],"mid":[0.23,0.71],"high":[0.21,0.71],"air":[0,0.52],"bright":[0.74,0.88],"noise":[0.36,0.89],"width":[0.29,0.72],"flux":[0.01,1]}},
+    "settings": [
+      {"id":"shriek","does":"low blow alone at -1, more violins at 1","least":-1,"moves":[{"as":"shriek","at":"strokes.gainDb","down":-28,"up":0.1,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"tail","does":"cut short at -1, longer at 1","least":-1,"moves":[{"as":"blow","at":"effects.1.params.midDecay","down":1,"up":8,"mid":4},{"as":"piano","at":"effects.0.params.midDecay","down":1,"up":8,"mid":4},{"as":"blow","at":"durationSec","down":1.6,"up":7,"mid":4},{"as":"piano","at":"durationSec","down":1.6,"up":7,"mid":4}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"a fourth lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"shriek","at":"notes.note","down":-5,"up":7,"mid":0},{"as":"piano","at":"notes.note","down":-5,"up":7,"mid":0},{"as":"blow","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[0,-0.9],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Jump scare, shriek","instrument":{"deviceId":"string-section","preset":"Tremolo fear","params":{"way":2,"attack":0.01,"release":0.15,"press":1,"place":0.95,"part":1,"room":0.35}},"notes":[{"note":77,"atSec":0,"durSec":0.9,"gain":1,"fingers":{"bend":[[0,0],[0.9,1.5]],"press":[[0,1],[0.9,1]]}},{"note":78,"atSec":0,"durSec":0.9,"gain":1,"fingers":{"bend":[[0,0],[0.9,1.5]],"press":[[0,1],[0.9,1]]}},{"note":82.5,"atSec":0,"durSec":0.9,"gain":1,"fingers":{"bend":[[0,0],[0.9,1.5]],"press":[[0,1],[0.9,1]]}},{"note":83,"atSec":0,"durSec":0.9,"gain":1,"fingers":{"bend":[[0,0],[0.9,1.5]],"press":[[0,1],[0.9,1]]}},{"note":88,"atSec":0,"durSec":0.9,"gain":1,"fingers":{"bend":[[0,0],[0.9,1.5]],"press":[[0,1],[0.9,1]]}},{"note":89,"atSec":0,"durSec":0.9,"gain":1,"fingers":{"bend":[[0,0],[0.9,1.5]],"press":[[0,1],[0.9,1]]}}],"durationSec":3,"fadeOutSec":1,"effects":[{"deviceId":"saturator","params":{"curve":1,"driveDb":9,"outputDb":-3}},{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":2.5,"lowDecay":2,"damping":12000,"preDelay":20}}]},"as":"shriek"},
+      {"call":"create_sound","args":{"name":"Jump scare, piano","instrument":{"deviceId":"prepared-piano","preset":"Loose unisons","params":{"hammer":1,"rattle":0.8,"thud":1}},"notes":[{"note":28,"atSec":0,"durSec":1.2,"gain":1},{"note":29,"atSec":0,"durSec":1.2,"gain":1},{"note":46,"atSec":0,"durSec":1.2,"gain":1},{"note":53,"atSec":0,"durSec":1.2,"gain":1},{"note":59,"atSec":0,"durSec":1.2,"gain":1}],"durationSec":4,"fadeOutSec":1.5,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":4,"lowDecay":4,"damping":9000,"preDelay":20}}]},"as":"piano"},
+      {"call":"create_sound","args":{"name":"Jump scare, blow","instrument":{"deviceId":"struck-filters","preset":"Three barrels","params":{"tune":0,"ring":0.6,"hit":1,"noise":1,"noiseTime":0.25,"grit":0.9}},"notes":[{"note":40,"atSec":0,"durSec":0.3,"gain":1},{"note":47,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":4,"fadeOutSec":1.5,"effects":[{"deviceId":"saturator","params":{"curve":1,"driveDb":14,"outputDb":-4}},{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":4,"lowDecay":5,"damping":6000,"preDelay":20}}]},"as":"blow"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$shriek","startSec":0,"row":0,"gainDb":3.9},{"soundId":"$piano","startSec":0,"row":0,"gainDb":-3.1},{"soundId":"$blow","startSec":0,"row":0,"gainDb":-1.1}]}}
+    ]
+  },
+  {
+    "id": "horror-whisper",
+    "name": "Breath behind you",
+    "family": "horror",
+    "line": "Someone breathes in, close, and does not breathe out.",
+    "when": "A dark room, headphones, a voice with no body.",
+    "words": ["breath","whisper","close","ghost","presence"],
+    "see": "Nothing in the frame reacts; that is the point.",
+    "role": "accent",
+    "lands": "peak",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["air"],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":2.34,"landSec":1.435,"riseSec":1.365,"fallSec":0.089,"lufs":-19,"momentary":-16,"truePeak":-7.3,"centerHz":1020,"subShare":0,"width":0.18,"lead":"Breath behind you, breath","channels":{"level":[0.36,0.64],"peak":[0.56,0.86],"sub":[0,0.2],"bass":[0,0.25],"low":[0.31,0.61],"mid":[0.09,0.5],"high":[0.33,0.58],"air":[0.03,0.27],"bright":[0.75,0.8],"noise":[0.44,0.58],"width":[0.17,0.45],"flux":[0.23,1]}},
+    "settings": [
+      {"id":"voice","does":"air alone at -1, more throat at 1","least":-1,"moves":[{"as":"breath","at":"strokes.gainDb","down":-22,"up":4,"mid":0}],"trimDb":[0,0],"landSec":[1.435,1.025]},
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"air","at":"instrument.params.filterEnvAmount","down":0.55,"up":0.9,"mid":0.7}],"trimDb":[0,0],"landSec":[1.43,1.27]},
+      {"id":"room","does":"close at -1, further into a hall at 1","least":-1,"moves":[{"as":"breath","at":"effects.1.params.mix","down":0.022,"up":0.43,"mid":0.15},{"as":"air","at":"effects.1.params.mix","down":0.022,"up":0.43,"mid":0.15}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Breath behind you, breath","instrument":{"deviceId":"choir","preset":"Breath","params":{"attack":1,"release":0.08,"breath":1,"vowel":0.5,"ensemble":0.1,"voice":1.3}},"notes":[{"note":53,"atSec":0,"durSec":1.6,"gain":1},{"note":53.4,"atSec":0,"durSec":1.6,"gain":1}],"durationSec":2.6,"fadeOutSec":0.5,"effects":[{"deviceId":"around","params":{"path":3,"rate":0.3}},{"deviceId":"hall-reverb","params":{"mix":0.15,"midDecay":1.5,"lowDecay":1.5,"damping":9000,"preDelay":20}}]},"as":"breath"},
+      {"call":"create_sound","args":{"name":"Breath behind you, air","instrument":{"deviceId":"ember","preset":"Noise Sweep","params":{"noiseLevel":1,"osc1Shape":3,"osc1Coarse":-24,"oscMix":0,"subLevel":0,"filterType":2,"cutoff":120,"resonance":0.55,"filterEnvAmount":0.7,"filterAttack":1.5,"filterDecay":0.12,"filterSustain":0,"filterRelease":0.12,"ampAttack":1.5,"ampDecay":0.12,"ampSustain":0,"ampRelease":0.06,"lfo1Amount":0,"lfo2Amount":0,"unisonVoices":1}},"notes":[{"note":0,"atSec":0,"durSec":1.62,"gain":1}],"durationSec":2.42,"fadeOutSec":0.4,"effects":[{"deviceId":"ambient-eq","params":{"lowCut":35}},{"deviceId":"hall-reverb","params":{"mix":0.15,"midDecay":1.2,"lowDecay":1,"damping":9000,"preDelay":20}}]},"as":"air"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$breath","startSec":0,"row":0,"gainDb":-2.4},{"soundId":"$air","startSec":0,"row":0,"gainDb":-5.4}]}}
+    ]
+  },
+  {
+    "id": "horror-musicbox",
+    "name": "Broken music box",
+    "family": "horror",
+    "line": "A music box plays a tune it has half forgotten, slower than it should, and out of true.",
+    "when": "Dolls, nurseries, a family film that went wrong.",
+    "words": ["music box","doll","child","creepy","broken"],
+    "see": "A slow push toward the toy; let the focus miss it.",
+    "role": "bed",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": null,
+    "beats": null,
+    "row": 4,
+    "measured": {"seconds":16,"landSec":0,"riseSec":11.5,"fallSec":1.561,"lufs":-24,"momentary":-16.2,"truePeak":-8,"centerHz":244,"subShare":0.24,"width":0.09,"lead":"Broken music box, box","channels":{"level":[0.27,0.67],"peak":[0.4,0.79],"bass":[0,0.03],"low":[0,0.14],"mid":[0.25,0.67],"high":[0.08,0.51],"air":[0,0.14],"bright":[0.66,0.85],"noise":[0,0.69],"width":[0.05,0.72],"flux":[0.01,1]}},
+    "settings": [
+      {"id":"wear","does":"nearly in tune at -1, ruined at 1","least":-1,"moves":[{"as":"box","at":"effects.0.params.wow","down":0.1,"up":1,"mid":0.9},{"as":"box","at":"effects.0.params.age","down":0,"up":1,"mid":0.7}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"box alone at -1, more low hum at 1","least":-1,"moves":[{"as":"room","at":"strokes.gainDb","down":-24,"up":12,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"an octave lower at -1, higher at 1","least":-1,"moves":[{"as":"box","at":"notes.note","down":-12,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Broken music box, box","instrument":{"deviceId":"modal-bells","preset":"Music box"},"notes":[{"note":76,"atSec":0,"durSec":1,"gain":0.8},{"note":79,"atSec":1,"durSec":1,"gain":0.6},{"note":83,"atSec":2.05,"durSec":1,"gain":0.7},{"note":82,"atSec":3,"durSec":1,"gain":0.6},{"note":78,"atSec":4.2,"durSec":1,"gain":0.7},{"note":79,"atSec":5.3,"durSec":1,"gain":0.5},{"note":75,"atSec":6.3,"durSec":1,"gain":0.7},{"note":76,"atSec":8,"durSec":1,"gain":0.8},{"note":79,"atSec":9,"durSec":1,"gain":0.6},{"note":84,"atSec":10.1,"durSec":1,"gain":0.7},{"note":83,"atSec":11.3,"durSec":1,"gain":0.6},{"note":77,"atSec":12.7,"durSec":1,"gain":0.7},{"note":75,"atSec":14.3,"durSec":1,"gain":0.6},{"note":76,"atSec":16,"durSec":0.5,"gain":0.8}],"durationSec":16,"loop":true,"skipSec":0.6,"effects":[{"deviceId":"tape","params":{"wow":0.9,"flutter":0.5,"age":0.7}},{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":3,"lowDecay":2,"damping":7000,"preDelay":20}}]},"as":"box"},
+      {"call":"create_sound","args":{"name":"Broken music box, room","instrument":{"deviceId":"drone","preset":"Low hum","params":{"cutoff":300}},"notes":[{"note":41,"atSec":0,"durSec":22,"gain":0.85}],"durationSec":16,"loop":true,"skipSec":3,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":4,"lowDecay":4,"damping":2500,"preDelay":20}}]},"as":"room"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$box","startSec":0,"row":0,"gainDb":-3.4,"durationSec":16,"fadeInSec":1.5,"fadeOutSec":1.5},{"soundId":"$room","startSec":0,"row":0,"gainDb":-13.4,"durationSec":16,"fadeInSec":1.5,"fadeOutSec":1.5}]}}
+    ]
+  },
+  {
+    "id": "horror-creak",
+    "name": "Creak",
+    "family": "horror",
+    "line": "Old wood takes weight, slips, and takes it again.",
+    "when": "Stairs, a ship, a coffin lid, a rope with something on it.",
+    "words": ["creak","wood","door","stairs","rope","old"],
+    "see": "Let the shadow move, not the thing that casts it.",
+    "role": "accent",
+    "lands": "peak",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":2.68,"landSec":1.325,"riseSec":0.975,"fallSec":0.08,"lufs":-19.3,"momentary":-16,"truePeak":-3.2,"centerHz":218,"subShare":0,"width":0.05,"lead":"Creak, wood","channels":{"level":[0.43,0.8],"peak":[0.51,0.88],"sub":[0,0.34],"bass":[0.43,0.77],"low":[0.1,0.6],"mid":[0,0.36],"bright":[0.21,0.41],"width":[0,0.31],"flux":[0,1]}},
+    "settings": [
+      {"id":"grit","does":"smooth at -1, splintering at 1","least":-1,"moves":[{"as":"grain","at":"strokes.gainDb","down":-22,"up":8,"mid":0}],"trimDb":[0,-1.6],"landSec":null},
+      {"id":"size","does":"a stair at 1, a ship at -1","least":-1,"moves":[{"as":"wood","at":"notes.note","down":-10,"up":9,"mid":0},{"as":"grain","at":"notes.note","down":-10,"up":9,"mid":0}],"trimDb":[0,0],"landSec":[1.33,0]},
+      {"id":"room","does":"close at -1, down a hall at 1","least":-1,"moves":[{"as":"wood","at":"effects.1.params.mix","down":0,"up":0.8,"mid":0.25},{"as":"grain","at":"effects.0.params.mix","down":0,"up":0.8,"mid":0.25}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Creak, wood","instrument":{"deviceId":"fingertip","preset":"Nail on wood","params":{"tip":1,"press":0.9}},"notes":[{"note":43,"atSec":0,"durSec":1.1,"gain":1,"fingers":{"bend":[[0,0],[0.3,2],[0.5,0.5],[1,7]],"press":[[0,0.3],[0.9,1]]}},{"note":48,"atSec":1.3,"durSec":0.5,"gain":0.9,"fingers":{"bend":[[0,0],[0.5,-5]],"press":[[0,0.8],[0.5,0.2]]}}],"durationSec":3,"fadeOutSec":0.9,"effects":[{"deviceId":"vessel","params":{"body":4,"mix":0.5}},{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":2,"lowDecay":2,"damping":6000,"preDelay":20}}]},"as":"wood"},
+      {"call":"create_sound","args":{"name":"Creak, grain","instrument":{"deviceId":"solo-cello","preset":"Rosin and grit","params":{"rosin":1,"press":1,"speed":0.1,"place":0.9}},"notes":[{"note":38,"atSec":0.05,"durSec":1,"gain":0.9,"fingers":{"bend":[[0,0],[1,4]],"press":[[0,0.5],[1,1]]}},{"note":42,"atSec":1.3,"durSec":0.45,"gain":0.8}],"durationSec":3,"fadeOutSec":0.9,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":2,"lowDecay":2,"damping":6000,"preDelay":20}}]},"as":"grain"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$wood","startSec":0,"row":0,"gainDb":1.5},{"soundId":"$grain","startSec":0,"row":0,"gainDb":-2.5}]}}
+    ]
+  }
+]

@@ -1,0 +1,577 @@
+[
+  {
+    "id": "braam-classic",
+    "name": "Classic braam",
+    "family": "braam",
+    "line": "One huge low brass note over a sub, with a hall behind it.",
+    "when": "The title, the monster, the scale of the thing: one on each of the two or three biggest pictures.",
+    "words": ["huge","threat","scale","trailer","epic","brass"],
+    "see": "Push the picture in a little on the hit, then let a dark flash fall for two seconds.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":5.75,"landSec":0,"riseSec":0.01,"fallSec":1.313,"lufs":-13.5,"momentary":-11.6,"truePeak":-1.5,"centerHz":214,"subShare":0.18,"width":0.16,"lead":"Classic braam, brass","channels":{"level":[0.33,0.74],"peak":[0.47,0.91],"sub":[0.18,0.54],"bass":[0.16,0.62],"low":[0.26,0.7],"mid":[0.26,0.7],"high":[0,0.38],"bright":[0.43,0.5],"width":[0.13,0.66],"flux":[0.04,1]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"saws","at":"instrument.params.cutoff","down":80,"up":600,"mid":160},{"as":"saws","at":"instrument.params.filterEnvAmount","down":0.35,"up":0.75,"mid":0.55},{"as":"brass","at":"instrument.params.blow","down":0.55,"up":1,"mid":1}],"trimDb":[0,0],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"brass","at":"effects.1.params.midDecay","down":1.5,"up":8,"mid":4.5},{"as":"saws","at":"effects.1.params.midDecay","down":1.5,"up":8,"mid":4},{"as":"brass","at":"durationSec","down":4.5,"up":11,"mid":7},{"as":"saws","at":"durationSec","down":4.5,"up":11,"mid":7}],"trimDb":[0,0],"landSec":null},
+      {"id":"grit","does":"more distortion on the saws","least":0,"moves":[{"as":"saws","at":"effects.0.params.driveDb","up":22,"mid":8},{"as":"brass","at":"effects.0.params.driveDb","up":20,"mid":9}],"trimDb":[0,-0.4],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"sub","at":"strokes.gainDb","down":-12,"up":7,"mid":0}],"trimDb":[0,-2],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Classic braam, brass","instrument":{"deviceId":"horns","preset":"Low brass choir","params":{"attack":0.03,"release":1.2,"blow":1,"section":0.9}},"notes":[{"note":28,"atSec":0,"durSec":2.6,"gain":1},{"note":40,"atSec":0,"durSec":2.6,"gain":1},{"note":47,"atSec":0,"durSec":2.6,"gain":1},{"note":52,"atSec":0,"durSec":2.6,"gain":1}],"durationSec":7,"fadeOutSec":2.5,"effects":[{"deviceId":"saturator","params":{"curve":3,"driveDb":9,"outputDb":-4}},{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":4.5,"lowDecay":5,"damping":6000,"preDelay":20}}]},"as":"brass"},
+      {"call":"create_sound","args":{"name":"Classic braam, saws","instrument":{"deviceId":"ember","params":{"osc1Shape":0,"osc2Shape":0,"osc2Coarse":-12,"oscMix":0.45,"subLevel":0.1,"unisonVoices":8,"unisonDetune":24,"unisonSpread":0.9,"cutoff":160,"resonance":0.15,"filterDrive":0.5,"filterEnvAmount":0.55,"filterAttack":0.05,"filterDecay":1.8,"filterSustain":0.3,"ampAttack":0.008,"ampDecay":3,"ampSustain":0.55,"ampRelease":1.2}},"notes":[{"note":28,"atSec":0,"durSec":2.6,"gain":1},{"note":40,"atSec":0,"durSec":2.6,"gain":1},{"note":47,"atSec":0,"durSec":2.6,"gain":1}],"durationSec":7,"fadeOutSec":2.5,"effects":[{"deviceId":"saturator","params":{"curve":2,"driveDb":8,"outputDb":-4}},{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":4,"lowDecay":5,"damping":6000,"preDelay":20}}]},"as":"saws"},
+      {"call":"create_sound","args":{"name":"Classic braam, sub","instrument":{"deviceId":"sub-bass","preset":"Long boom","params":{"decay":2.2,"drop":12,"fall":60,"harmonics":0.2,"drive":0.15}},"notes":[{"note":28,"atSec":0,"durSec":4,"gain":1}],"durationSec":4,"fadeOutSec":1},"as":"sub"},
+      {"call":"create_sound","args":{"name":"Classic braam, hit","instrument":{"deviceId":"struck-filters","preset":"Weight on the floor","params":{"tune":0,"ring":0.5,"hit":0.9,"noise":0.4,"noiseTime":0.06,"tap":0.5,"bend":24,"grit":0.4}},"notes":[{"note":28,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":2,"fadeOutSec":0.3,"effects":[]},"as":"hit"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$brass","startSec":0,"row":0,"gainDb":1.7},{"soundId":"$saws","startSec":0,"row":0,"gainDb":-0.3},{"soundId":"$sub","startSec":0,"row":0,"gainDb":-2.3},{"soundId":"$hit","startSec":0,"row":0,"gainDb":-0.3}]}}
+    ]
+  },
+  {
+    "id": "braam-dark",
+    "name": "Dark braam",
+    "family": "braam",
+    "line": "A slower, lower braam that growls and opens as it holds.",
+    "when": "A villain arrives, a city falls, a door nobody should open.",
+    "words": ["dark","menace","villain","dread","low","growl"],
+    "see": "Let the shadows swallow the frame: lower exposure as it swells, lift it back in the tail.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":6.88,"landSec":0,"riseSec":0.005,"fallSec":1.743,"lufs":-12,"momentary":-10,"truePeak":-1.5,"centerHz":121,"subShare":0.26,"width":0.11,"lead":"Dark braam, growl","channels":{"level":[0.41,0.78],"peak":[0.54,0.9],"sub":[0.31,0.5],"bass":[0.39,0.62],"low":[0.25,0.67],"mid":[0.15,0.77],"high":[0,0.05],"bright":[0.31,0.45],"width":[0.04,0.58],"flux":[0.14,1]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"growl","at":"instrument.params.cutoff","down":80,"up":500,"mid":170},{"as":"low","at":"instrument.params.brilliance","down":200,"up":1600,"mid":420}],"trimDb":[0,0],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"growl","at":"effects.1.params.midDecay","down":2,"up":8,"mid":5},{"as":"low","at":"effects.1.params.midDecay","down":2,"up":8,"mid":5},{"as":"growl","at":"durationSec","down":5,"up":11,"mid":7.5},{"as":"low","at":"durationSec","down":5,"up":11,"mid":7.5}],"trimDb":[0,0],"landSec":null},
+      {"id":"growl","does":"a slower, rounder growl at -1, a faster, rougher one at 1","least":-1,"moves":[{"as":"growl","at":"instrument.params.beat","down":0.3,"up":6,"mid":1.4},{"as":"growl","at":"instrument.params.push","down":0.45,"up":1,"mid":0.85}],"trimDb":[0,0],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"sub","at":"strokes.gainDb","down":-11,"up":8,"mid":0}],"trimDb":[0,-0.4],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Dark braam, growl","instrument":{"deviceId":"three-waves","preset":"Growling lead","params":{"volume":0,"cutoff":170,"contour":0.5,"attack":0.25,"filterDecay":3,"filterSustain":0.55,"push":0.85,"resonance":0.25,"sustain":0.9,"beat":1.4,"level3":0.8,"tune2":7}},"notes":[{"note":28,"atSec":0,"durSec":3.4,"gain":1,"fingers":{"slide":[[0,0.35],[1.2,0.8],[3.4,0.3]],"press":[[0,0.6],[1,1],[3.4,0.5]]}}],"durationSec":7.5,"fadeOutSec":2.5,"effects":[{"deviceId":"chorus","params":{"mix":0.35,"depth":40,"rate":0.3}},{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":5,"lowDecay":6,"damping":3500,"preDelay":20}}]},"as":"growl"},
+      {"call":"create_sound","args":{"name":"Dark braam, low","instrument":{"deviceId":"aurora","preset":"Deep swell","params":{"attack":0.05,"swell":0.9,"brilliance":420,"release":1.5}},"notes":[{"note":28,"atSec":0,"durSec":3.2,"gain":1},{"note":35,"atSec":0,"durSec":3.2,"gain":1},{"note":40,"atSec":0,"durSec":3.2,"gain":1}],"durationSec":7.5,"fadeOutSec":2.5,"effects":[{"deviceId":"saturator","params":{"curve":3,"driveDb":12,"outputDb":-5}},{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":5,"lowDecay":6,"damping":3500,"preDelay":20}}]},"as":"low"},
+      {"call":"create_sound","args":{"name":"Dark braam, sub","instrument":{"deviceId":"sub-bass","preset":"Long boom","params":{"decay":4,"drop":5,"fall":120,"harmonics":0.2,"drive":0.15}},"notes":[{"note":28,"atSec":0,"durSec":5,"gain":1}],"durationSec":5,"fadeOutSec":1},"as":"sub"},
+      {"call":"create_sound","args":{"name":"Dark braam, hit","instrument":{"deviceId":"struck-filters","preset":"Weight on the floor","params":{"tune":0,"ring":0.5,"hit":0.9,"noise":0.2,"noiseTime":0.06,"tap":0.5,"bend":24,"grit":0.4}},"notes":[{"note":28,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":2,"fadeOutSec":0.3,"effects":[]},"as":"hit"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$growl","startSec":0,"row":0,"gainDb":1.1},{"soundId":"$low","startSec":0,"row":0,"gainDb":0.1},{"soundId":"$sub","startSec":0,"row":0,"gainDb":-2.9},{"soundId":"$hit","startSec":0,"row":0,"gainDb":-2.9}]}}
+    ]
+  },
+  {
+    "id": "braam-far",
+    "name": "Distant braam",
+    "family": "braam",
+    "line": "A horn call the size of a mountain, heard from the next valley.",
+    "when": "A wide shot: something enormous is out there, and not here yet.",
+    "words": ["distant","wide","mystery","horizon","awe"],
+    "see": "Fog and a slow push in; nothing flashes.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":9.46,"landSec":0.37,"riseSec":1.37,"fallSec":1.6,"lufs":-17.8,"momentary":-15,"truePeak":-5,"centerHz":229,"subShare":0.17,"width":0.37,"lead":"Distant braam, horn","channels":{"level":[0.32,0.73],"peak":[0.45,0.89],"bass":[0.19,0.58],"low":[0.3,0.71],"mid":[0.14,0.63],"bright":[0.32,0.38],"width":[0.25,0.7],"flux":[0.06,1]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"horn","at":"effects.1.params.damping","down":1500,"up":9000,"mid":3000},{"as":"horn","at":"instrument.params.blow","down":0.45,"up":1,"mid":0.75}],"trimDb":[0,0],"landSec":[0.37,0.41]},
+      {"id":"distance","does":"nearer at -1, further at 1","least":-1,"moves":[{"as":"horn","at":"effects.0.params.distance","down":0.1,"up":0.9,"mid":0.55},{"as":"horn","at":"effects.1.params.mix","down":0.3,"up":0.85,"mid":0.6}],"trimDb":[0,0],"landSec":[0.09,0.485]},
+      {"id":"sub","does":"less low floor at -1, more at 1","least":-1,"moves":[{"as":"floor","at":"strokes.gainDb","down":-6,"up":12,"mid":0}],"trimDb":[0,0],"landSec":[0.37,0.31]}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Distant braam, horn","instrument":{"deviceId":"horns","preset":"Low brass choir","params":{"attack":0.12,"release":2.5,"blow":0.75,"section":1}},"notes":[{"note":40,"atSec":0,"durSec":2.8,"gain":0.9},{"note":47,"atSec":0,"durSec":2.8,"gain":0.9},{"note":52,"atSec":0,"durSec":2.8,"gain":0.9}],"durationSec":11,"fadeOutSec":4,"effects":[{"deviceId":"distance","params":{"distance":0.55,"room":0.7,"air":0.5,"level":0.2}},{"deviceId":"hall-reverb","params":{"mix":0.6,"midDecay":7,"lowDecay":8,"damping":3000,"preDelay":20}}]},"as":"horn"},
+      {"call":"create_sound","args":{"name":"Distant braam, floor","instrument":{"deviceId":"drone","preset":"Deep octaves","params":{"attack":0.3,"release":2.5,"cutoff":420,"sub":0.5}},"notes":[{"note":28,"atSec":0,"durSec":2.6,"gain":0.9}],"durationSec":8,"fadeOutSec":3,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.4,"midDecay":6,"lowDecay":7,"damping":2000,"preDelay":20}}]},"as":"floor"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$horn","startSec":0,"row":0,"gainDb":0.6},{"soundId":"$floor","startSec":0,"row":0,"gainDb":-9.4}]}}
+    ]
+  },
+  {
+    "id": "braam-metal",
+    "name": "Metal braam",
+    "family": "braam",
+    "line": "A braam with a hull in it: brass, bent steel, and a gong that climbs after.",
+    "when": "Machines, ships, and wars: when the thing that arrives is made of iron.",
+    "words": ["industrial","metal","war","machine","harsh"],
+    "see": "Flash white, then shake hard and let it die over one second.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":4.42,"landSec":0,"riseSec":0,"fallSec":0.95,"lufs":-17.3,"momentary":-12.8,"truePeak":-1.5,"centerHz":171,"subShare":0.23,"width":0.2,"lead":"Metal braam, saws","channels":{"level":[0.35,0.73],"peak":[0.49,0.88],"sub":[0.2,0.61],"bass":[0.31,0.64],"low":[0.26,0.66],"mid":[0,0.62],"high":[0,0.26],"bright":[0.25,0.46],"width":[0.07,0.66],"flux":[0.09,1]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"saws","at":"instrument.params.cutoff","down":110,"up":900,"mid":260},{"as":"gong","at":"instrument.params.hardness","down":0.35,"up":1,"mid":0.8}],"trimDb":[0,0],"landSec":null},
+      {"id":"metal","does":"less steel at -1, more at 1","least":-1,"moves":[{"as":"gong","at":"strokes.gainDb","down":-11,"up":6,"mid":0},{"as":"plate","at":"strokes.gainDb","down":-11,"up":6,"mid":0}],"trimDb":[0,-1.8],"landSec":null},
+      {"id":"grit","does":"more distortion","least":0,"moves":[{"as":"saws","at":"effects.1.params.driveDb","up":26,"mid":12}],"trimDb":[0,-0.2],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"sub","at":"strokes.gainDb","down":-12,"up":7,"mid":0}],"trimDb":[0,-1.9],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Metal braam, saws","instrument":{"deviceId":"ember","params":{"osc1Shape":0,"osc2Shape":0,"osc2Coarse":7,"oscMix":0.45,"subLevel":0.1,"unisonVoices":8,"unisonDetune":24,"unisonSpread":0.9,"cutoff":260,"resonance":0.15,"filterDrive":0.5,"filterEnvAmount":0.6,"filterAttack":0.05,"filterDecay":1.2,"filterSustain":0.3,"ampAttack":0.008,"ampDecay":2,"ampSustain":0.4,"ampRelease":1.2,"osc2Sync":1}},"notes":[{"note":28,"atSec":0,"durSec":2,"gain":1},{"note":40,"atSec":0,"durSec":2,"gain":1}],"durationSec":6.5,"fadeOutSec":2,"effects":[{"deviceId":"ring","params":{"root":4,"octave":2,"mix":0.3,"lowCut":150}},{"deviceId":"saturator","params":{"curve":1,"driveDb":12,"outputDb":-6}},{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":4,"lowDecay":4,"damping":8000,"preDelay":20}}]},"as":"saws"},
+      {"call":"create_sound","args":{"name":"Metal braam, gong","instrument":{"deviceId":"climbing-gong","preset":"Rolling wall","params":{"metal":5,"hardness":0.8,"climb":0.9,"climbTime":0.5,"roar":0.7,"roll":0,"lowRing":4,"highRing":3}},"notes":[{"note":28,"atSec":0,"durSec":1,"gain":1},{"note":39,"atSec":0,"durSec":1,"gain":1}],"durationSec":6.5,"fadeOutSec":2.5},"as":"gong"},
+      {"call":"create_sound","args":{"name":"Metal braam, plate","instrument":{"deviceId":"prepared-piano","preset":"Bolt gongs","params":{"rattle":0.9,"hammer":1,"thud":0.9,"amount":0.9}},"notes":[{"note":28,"atSec":0,"durSec":1.5,"gain":1},{"note":40,"atSec":0,"durSec":1.5,"gain":1},{"note":46,"atSec":0,"durSec":1.5,"gain":1}],"durationSec":4,"fadeOutSec":1},"as":"plate"},
+      {"call":"create_sound","args":{"name":"Metal braam, sub","instrument":{"deviceId":"sub-bass","preset":"Long boom","params":{"decay":1.6,"drop":12,"fall":60,"harmonics":0.2,"drive":0.15}},"notes":[{"note":28,"atSec":0,"durSec":3.5,"gain":1}],"durationSec":3.5,"fadeOutSec":1},"as":"sub"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$saws","startSec":0,"row":0,"gainDb":-0.4},{"soundId":"$gong","startSec":0,"row":0,"gainDb":-2.4},{"soundId":"$plate","startSec":0,"row":0,"gainDb":-2.4},{"soundId":"$sub","startSec":0,"row":0,"gainDb":-3.4}]}}
+    ]
+  },
+  {
+    "id": "braam-rise",
+    "name": "Bending braam",
+    "family": "braam",
+    "line": "A braam that slides up a fifth while it holds, and stops asking permission.",
+    "when": "Something wakes up or takes off; the last shot before the title.",
+    "words": ["rising","power","launch","awakening"],
+    "see": "Scale climbs with the bend, and the cut belongs on its top.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":6.47,"landSec":0.005,"riseSec":2.8,"fallSec":0.443,"lufs":-11.4,"momentary":-9.5,"truePeak":-3.4,"centerHz":184,"subShare":0.45,"width":0.03,"lead":"Bending braam, low","channels":{"level":[0.38,0.77],"peak":[0.49,0.85],"sub":[0.25,0.66],"bass":[0.32,0.63],"low":[0.26,0.52],"mid":[0.15,0.77],"high":[0,0.54],"air":[0,0.18],"bright":[0.41,0.67],"width":[0.01,0.18],"flux":[0.05,0.85]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"bend","at":"effects.2.params.presence","down":-12,"up":12,"mid":0},{"as":"bend","at":"effects.2.params.highCut","down":1200,"up":20000,"mid":9000},{"as":"low","at":"strokes.gainDb","down":-10,"up":4,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"bend","at":"effects.1.params.midDecay","down":1.5,"up":8,"mid":4.5},{"as":"bend","at":"durationSec","down":5,"up":10,"mid":7},{"as":"low","at":"durationSec","down":5,"up":10,"mid":7}],"trimDb":[0,0],"landSec":null},
+      {"id":"grit","does":"more distortion","least":0,"moves":[{"as":"bend","at":"effects.0.params.driveDb","up":26,"mid":12}],"trimDb":[0,0],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"sub","at":"strokes.gainDb","down":-11,"up":8,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Bending braam, bend","instrument":{"deviceId":"ensemble-poly","preset":"Six on one key","params":{"cutoff":420,"envAmount":0.5,"attack":0.02,"effect":3,"play":1,"sub":0.8,"volume":-4,"drift":0.6,"release":0.8}},"notes":[{"note":40,"atSec":0,"durSec":3.2,"gain":1,"fingers":{"bend":[[0,0],[1.2,0.2],[3,7]],"press":[[0,0.7],[3,1]],"slide":[[0,0.4],[3,0.9]]}}],"durationSec":7,"fadeOutSec":2.2,"effects":[{"deviceId":"saturator","params":{"curve":3,"driveDb":12,"outputDb":-5}},{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":4.5,"lowDecay":5,"damping":6000,"preDelay":20}},{"deviceId":"ambient-eq","params":{"body":0,"presence":0,"highCut":9000}}]},"as":"bend"},
+      {"call":"create_sound","args":{"name":"Bending braam, low","instrument":{"deviceId":"three-waves","preset":"Brass line","params":{"cutoff":200,"push":0.8,"sustain":1,"volume":0,"level3":0.9,"decay":3}},"notes":[{"note":28,"atSec":0,"durSec":3.2,"gain":1,"fingers":{"bend":[[0,0],[1.2,0.2],[3,7]],"slide":[[0,0.4],[3,0.9]]}}],"durationSec":7,"fadeOutSec":2.2,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":4,"lowDecay":5,"damping":6000,"preDelay":20}}]},"as":"low"},
+      {"call":"create_sound","args":{"name":"Bending braam, sub","instrument":{"deviceId":"sub-bass","preset":"Long boom","params":{"decay":2,"drop":12,"fall":60,"harmonics":0.2,"drive":0.15}},"notes":[{"note":28,"atSec":0,"durSec":3.5,"gain":1}],"durationSec":3.5,"fadeOutSec":1},"as":"sub"},
+      {"call":"create_sound","args":{"name":"Bending braam, hit","instrument":{"deviceId":"struck-filters","preset":"Weight on the floor","params":{"tune":0,"ring":0.5,"hit":0.9,"noise":0.4,"noiseTime":0.06,"tap":0.5,"bend":24,"grit":0.4}},"notes":[{"note":28,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":2,"fadeOutSec":0.3,"effects":[]},"as":"hit"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$bend","startSec":0,"row":0,"gainDb":-0.8},{"soundId":"$low","startSec":0,"row":0,"gainDb":-2.8},{"soundId":"$sub","startSec":0,"row":0,"gainDb":-5.8},{"soundId":"$hit","startSec":0,"row":0,"gainDb":-3.8}]}}
+    ]
+  },
+  {
+    "id": "brass-stab",
+    "name": "Brass stab",
+    "family": "braam",
+    "line": "A short, hard blow from the whole low brass.",
+    "when": "On a fast cut, a punch, a name on screen; three in a row make a countdown.",
+    "words": ["short","punch","hit","action","attack"],
+    "see": "One hard flash, gone in a quarter of a second.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":1.43,"landSec":0,"riseSec":0,"fallSec":0.141,"lufs":-14.9,"momentary":-12.8,"truePeak":-1.5,"centerHz":303,"subShare":0.2,"width":0.19,"lead":"Brass stab, brass","channels":{"level":[0.31,0.77],"peak":[0.48,0.96],"sub":[0,0.16],"bass":[0.02,0.58],"low":[0.18,0.7],"mid":[0.29,0.76],"high":[0.03,0.56],"air":[0,0.05],"bright":[0.44,0.59],"width":[0.11,0.56],"flux":[0.02,1]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"saws","at":"instrument.params.cutoff","down":120,"up":1400,"mid":300},{"as":"brass","at":"effects.1.params.damping","down":2500,"up":16000,"mid":8000}],"trimDb":[0,0],"landSec":null},
+      {"id":"length","does":"tighter at -1, held longer at 1","least":-1,"moves":[{"as":"brass","at":"notes.durSec","down":0.45,"up":4,"mid":1},{"as":"saws","at":"notes.durSec","down":0.45,"up":4,"mid":1}],"trimDb":[0,-0.4],"landSec":null},
+      {"id":"room","does":"drier at -1, a bigger hall at 1","least":-1,"moves":[{"as":"brass","at":"effects.1.params.mix","down":0.05,"up":0.5,"mid":0.22},{"as":"brass","at":"effects.1.params.midDecay","down":1,"up":5,"mid":1.8}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Brass stab, brass","instrument":{"deviceId":"horns","preset":"Brass band","params":{"attack":0.02,"release":0.12,"blow":1,"section":1}},"notes":[{"note":40,"atSec":0,"durSec":0.28,"gain":1},{"note":47,"atSec":0,"durSec":0.28,"gain":1},{"note":52,"atSec":0,"durSec":0.28,"gain":1},{"note":55,"atSec":0,"durSec":0.28,"gain":1}],"durationSec":2.4,"fadeOutSec":0.8,"effects":[{"deviceId":"saturator","params":{"curve":3,"driveDb":8,"outputDb":-3}},{"deviceId":"hall-reverb","params":{"mix":0.22,"midDecay":1.8,"lowDecay":2,"damping":8000,"preDelay":20}}]},"as":"brass"},
+      {"call":"create_sound","args":{"name":"Brass stab, saws","instrument":{"deviceId":"ember","params":{"osc1Shape":0,"osc2Shape":0,"osc2Coarse":-12,"oscMix":0.45,"subLevel":0.1,"unisonVoices":8,"unisonDetune":24,"unisonSpread":0.9,"cutoff":300,"resonance":0.15,"filterDrive":0.5,"filterEnvAmount":0.55,"filterAttack":0.05,"filterDecay":0.3,"filterSustain":0.1,"ampAttack":0.008,"ampDecay":0.5,"ampSustain":0.3,"ampRelease":0.12}},"notes":[{"note":28,"atSec":0,"durSec":0.25,"gain":1},{"note":40,"atSec":0,"durSec":0.25,"gain":1}],"durationSec":2,"fadeOutSec":0.6,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.2,"midDecay":1.5,"lowDecay":2,"damping":6000,"preDelay":20}}]},"as":"saws"},
+      {"call":"create_sound","args":{"name":"Brass stab, hit","instrument":{"deviceId":"struck-filters","preset":"Weight on the floor","params":{"tune":0,"ring":0.35,"hit":0.9,"noise":0.4,"noiseTime":0.06,"tap":0.5,"bend":24,"grit":0.4}},"notes":[{"note":28,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":1,"fadeOutSec":0.3,"effects":[]},"as":"hit"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$brass","startSec":0,"row":0,"gainDb":3.5},{"soundId":"$saws","startSec":0,"row":0,"gainDb":1.5},{"soundId":"$hit","startSec":0,"row":0,"gainDb":1.5}]}}
+    ]
+  },
+  {
+    "id": "impact-trailer",
+    "name": "Trailer impact",
+    "family": "impact",
+    "line": "Crack, body, sub, and a long hall: the hit every trailer cuts on.",
+    "when": "The first frame of a shot that changes everything. Put silence before it.",
+    "words": ["hit","huge","epic","trailer","cut","title"],
+    "see": "Flash to white and shake on the frame, both gone within a second.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["crack"],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":5.43,"landSec":0,"riseSec":0,"fallSec":0.639,"lufs":-27.1,"momentary":-16,"truePeak":-1.5,"centerHz":348,"subShare":0.28,"width":0.26,"lead":"Trailer impact, crack","channels":{"level":[0.25,0.69],"peak":[0.42,0.89],"mid":[0,0.31],"high":[0.22,0.57],"air":[0.16,0.65],"bright":[0.9,1],"noise":[0.87,0.96],"width":[0.59,0.77],"flux":[0.06,1]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"crack","at":"instrument.params.cutoff","down":500,"up":9000,"mid":2200},{"as":"crack","at":"strokes.gainDb","down":-13,"up":0.1,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"crack","at":"effects.2.params.midDecay","down":1,"up":8,"mid":4},{"as":"body","at":"effects.1.params.midDecay","down":1,"up":8,"mid":4},{"as":"skin","at":"instrument.params.ring","down":0.8,"up":6,"mid":2.4},{"as":"crack","at":"durationSec","down":3,"up":9,"mid":5.5},{"as":"body","at":"durationSec","down":3,"up":9,"mid":5.5},{"as":"skin","at":"durationSec","down":3,"up":9,"mid":5.5}],"trimDb":[0,0],"landSec":null},
+      {"id":"grit","does":"more distortion on the body","least":0,"moves":[{"as":"body","at":"effects.0.params.driveDb","up":26,"mid":14}],"trimDb":[0,-0.9],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"sub","at":"strokes.gainDb","down":-11,"up":10,"mid":0}],"trimDb":[0,-2.5],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Trailer impact, crack","instrument":{"deviceId":"ember","preset":"Noise Sweep","params":{"noiseLevel":1,"osc1Shape":3,"osc1Coarse":-24,"oscMix":0,"cutoff":2200,"filterEnvAmount":0.5,"filterAttack":0.001,"filterDecay":0.4,"filterSustain":0,"ampAttack":0.001,"ampDecay":0.4,"ampSustain":0,"ampRelease":0.4,"resonance":0.05,"lfo1Amount":0,"lfo2Amount":0}},"notes":[{"note":0,"atSec":0,"durSec":0.4,"gain":1}],"durationSec":5.5,"fadeOutSec":2.75,"effects":[{"deviceId":"ambient-eq","params":{"lowCut":35}},{"deviceId":"saturator","params":{"curve":1,"driveDb":14,"outputDb":-4}},{"deviceId":"hall-reverb","params":{"mix":0.45,"midDecay":4,"lowDecay":3,"damping":9000,"preDelay":20}},{"deviceId":"stereo-widener","params":{"width":0.8}}]},"as":"crack"},
+      {"call":"create_sound","args":{"name":"Trailer impact, body","instrument":{"deviceId":"struck-filters","preset":"Weight on the floor","params":{"tune":0,"ring":0.45,"hit":1,"noise":0.9,"noiseTime":0.2,"tap":0.5,"bend":24,"grit":0.8,"second":7,"secondLevel":0.7}},"notes":[{"note":40,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":5.5,"fadeOutSec":0.3,"effects":[{"deviceId":"saturator","params":{"curve":2,"driveDb":14,"outputDb":-4}},{"deviceId":"hall-reverb","params":{"mix":0.42,"midDecay":4,"lowDecay":5,"damping":7000,"preDelay":20}}]},"as":"body"},
+      {"call":"create_sound","args":{"name":"Trailer impact, skin","instrument":{"deviceId":"night-drum","preset":"Bare thunder","params":{"hand":3,"roll":0,"touch":0.9,"swell":0.01,"ring":2.4,"bend":5,"fall":0.2}},"notes":[{"note":40,"atSec":0,"durSec":1,"gain":1},{"note":45,"atSec":0,"durSec":1,"gain":1}],"durationSec":5.5,"fadeOutSec":2.5,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":4,"lowDecay":6,"damping":6000,"preDelay":20}}]},"as":"skin"},
+      {"call":"create_sound","args":{"name":"Trailer impact, sub","instrument":{"deviceId":"sub-bass","preset":"Long boom","params":{"decay":2,"drop":12,"fall":60,"harmonics":0.2,"drive":0.15}},"notes":[{"note":28,"atSec":0,"durSec":4,"gain":1}],"durationSec":4,"fadeOutSec":1},"as":"sub"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$crack","startSec":0,"row":0,"gainDb":0.2},{"soundId":"$body","startSec":0,"row":0,"gainDb":-0.8},{"soundId":"$skin","startSec":0,"row":0,"gainDb":-8.8},{"soundId":"$sub","startSec":0,"row":0,"gainDb":-9.8}]}}
+    ]
+  },
+  {
+    "id": "boom-deep",
+    "name": "Deep boom",
+    "family": "impact",
+    "line": "A round, far explosion: almost all low end, slow to leave.",
+    "when": "Under a cut to black or a wide shot, when the hit should be felt and not heard.",
+    "words": ["low","boom","weight","black","explosion"],
+    "see": "Lower the exposure a little and let it come back with the tail; no flash.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":6.05,"landSec":0,"riseSec":0,"fallSec":0.65,"lufs":-21,"momentary":-12.8,"truePeak":-1.5,"centerHz":54,"subShare":0.74,"width":0.08,"lead":"Deep boom, boom","channels":{"level":[0.37,0.8],"peak":[0.45,0.84],"sub":[0.38,0.78],"bass":[0.15,0.7],"low":[0,0.51],"bright":[0.2,0.69],"noise":[0,0.17],"width":[0.01,0.16],"flux":[0.02,1]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, more front at 1","least":-1,"moves":[{"as":"front","at":"strokes.gainDb","down":-16,"up":3,"mid":0},{"as":"boom","at":"instrument.params.harmonics","down":0.05,"up":0.8,"mid":0.35}],"trimDb":[0,-1.3],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"boom","at":"instrument.params.decay","down":1.2,"up":8,"mid":3.5},{"as":"boom","at":"durationSec","down":4,"up":12,"mid":7},{"as":"skin","at":"durationSec","down":4,"up":12,"mid":7}],"trimDb":[0,0],"landSec":null},
+      {"id":"drop","does":"a level note at -1, a deeper fall at 1","least":-1,"moves":[{"as":"boom","at":"instrument.params.drop","down":2,"up":34,"mid":19},{"as":"boom","at":"instrument.params.fall","down":60,"up":420,"mid":140}],"trimDb":[-1,-0.8],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Deep boom, boom","instrument":{"deviceId":"sub-bass","preset":"Long boom","params":{"decay":3.5,"drop":19,"fall":140,"harmonics":0.35,"drive":0.35,"attack":0.004}},"notes":[{"note":28,"atSec":0,"durSec":5,"gain":1}],"durationSec":7,"fadeOutSec":2.5,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":5,"lowDecay":8,"damping":2000,"preDelay":20}}]},"as":"boom"},
+      {"call":"create_sound","args":{"name":"Deep boom, skin","instrument":{"deviceId":"night-drum","preset":"Bare thunder","params":{"hand":2,"roll":0,"touch":0.8,"swell":0.01,"ring":4,"cavity":2}},"notes":[{"note":35,"atSec":0,"durSec":1,"gain":1},{"note":40,"atSec":0,"durSec":1,"gain":1}],"durationSec":7,"fadeOutSec":3,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.45,"midDecay":6,"lowDecay":8,"damping":1800,"preDelay":20}}]},"as":"skin"},
+      {"call":"create_sound","args":{"name":"Deep boom, front","instrument":{"deviceId":"struck-filters","preset":"Weight on the floor","params":{"tune":0,"ring":0.5,"hit":0.9,"noise":1,"noiseTime":0.3,"tap":0.2,"bend":24,"grit":0.4}},"notes":[{"note":40,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":4,"fadeOutSec":0.3,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.45,"midDecay":4,"lowDecay":6,"damping":2500,"preDelay":20}}]},"as":"front"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$boom","startSec":0,"row":0,"gainDb":-3.1},{"soundId":"$skin","startSec":0,"row":0,"gainDb":-0.1},{"soundId":"$front","startSec":0,"row":0,"gainDb":-0.1}]}}
+    ]
+  },
+  {
+    "id": "impact-metal",
+    "name": "Metal impact",
+    "family": "impact",
+    "line": "A container door hit with a truck: steel on top, weight under it.",
+    "when": "Doors, cells, machines, robots, a sword that stops.",
+    "words": ["metal","door","industrial","hard","prison"],
+    "see": "Hard flash with a blue tint, and a short rattle of the frame.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":3.97,"landSec":0,"riseSec":0,"fallSec":0.715,"lufs":-23.3,"momentary":-15.7,"truePeak":-1.5,"centerHz":288,"subShare":0.19,"width":0.09,"lead":"Metal impact, plate","channels":{"level":[0.31,0.67],"peak":[0.47,0.88],"sub":[0.21,0.5],"bass":[0.25,0.58],"low":[0.21,0.59],"mid":[0.06,0.55],"high":[0,0.45],"air":[0.03,0.5],"bright":[0.84,0.93],"noise":[0.67,0.93],"width":[0.04,0.19],"flux":[0.2,1]}},
+    "settings": [
+      {"id":"tone","does":"duller at -1, sharper at 1","least":-1,"moves":[{"as":"plate","at":"instrument.params.tone","down":0.3,"up":1,"mid":1},{"as":"bar","at":"instrument.params.brightness","down":0.2,"up":1,"mid":0.85},{"as":"bar","at":"strokes.gainDb","down":-10,"up":3,"mid":0}],"trimDb":[0,-0.7],"landSec":null},
+      {"id":"tail","does":"damped at -1, ringing on at 1","least":-1,"moves":[{"as":"plate","at":"instrument.params.decay","down":0.6,"up":4,"mid":3},{"as":"bar","at":"instrument.params.decay","down":0.6,"up":10,"mid":3},{"as":"plate","at":"durationSec","down":2.5,"up":8,"mid":5},{"as":"bar","at":"durationSec","down":2.5,"up":8,"mid":5}],"trimDb":[0,0],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"sub","at":"strokes.gainDb","down":-7,"up":12,"mid":0}],"trimDb":[0,-2.4],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Metal impact, plate","instrument":{"deviceId":"prepared-piano","preset":"Rattling bolts","params":{"preparation":1,"rattle":1,"hammer":1,"thud":1,"amount":1,"decay":3,"tone":1}},"notes":[{"note":29,"atSec":0,"durSec":2,"gain":1},{"note":35,"atSec":0,"durSec":2,"gain":1},{"note":41,"atSec":0,"durSec":2,"gain":1},{"note":46,"atSec":0,"durSec":2,"gain":1}],"durationSec":5,"fadeOutSec":2,"effects":[{"deviceId":"saturator","params":{"curve":1,"driveDb":6,"outputDb":-3}},{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":3.5,"lowDecay":3,"damping":9000,"preDelay":20}}]},"as":"plate"},
+      {"call":"create_sound","args":{"name":"Metal impact, bar","instrument":{"deviceId":"modal-bells","preset":"Gong","params":{"material":3,"decay":3,"hardness":1,"brightness":0.85,"stretch":1.18}},"notes":[{"note":41,"atSec":0,"durSec":1,"gain":1},{"note":48,"atSec":0,"durSec":1,"gain":1}],"durationSec":5,"fadeOutSec":2,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":3,"lowDecay":3,"damping":10000,"preDelay":20}}]},"as":"bar"},
+      {"call":"create_sound","args":{"name":"Metal impact, body","instrument":{"deviceId":"struck-filters","preset":"Weight on the floor","params":{"tune":0,"ring":0.4,"hit":0.9,"noise":0.6,"noiseTime":0.06,"tap":0.5,"bend":24,"grit":0.4}},"notes":[{"note":28,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":3,"fadeOutSec":0.3,"effects":[]},"as":"body"},
+      {"call":"create_sound","args":{"name":"Metal impact, sub","instrument":{"deviceId":"sub-bass","preset":"Long boom","params":{"decay":1,"drop":12,"fall":60,"harmonics":0.2,"drive":0.15}},"notes":[{"note":28,"atSec":0,"durSec":2.5,"gain":1}],"durationSec":2.5,"fadeOutSec":0.8333333333333334},"as":"sub"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$plate","startSec":0,"row":0,"gainDb":0.1},{"soundId":"$bar","startSec":0,"row":0,"gainDb":-1.9},{"soundId":"$body","startSec":0,"row":0,"gainDb":-6.9},{"soundId":"$sub","startSec":0,"row":0,"gainDb":-12.9}]}}
+    ]
+  },
+  {
+    "id": "impact-wood",
+    "name": "Wooden slam",
+    "family": "impact",
+    "line": "A heavy door falls shut in a stone corridor.",
+    "when": "A door, a coffin, a judge, a book on a table.",
+    "words": ["door","wood","slam","close","real"],
+    "see": "One jolt of the frame, and a little dust in the light after it.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["latch"],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":1.25,"landSec":0,"riseSec":0,"fallSec":0.039,"lufs":-29.9,"momentary":-25.5,"truePeak":-1.5,"centerHz":264,"subShare":0.04,"width":0.05,"lead":"Wooden slam, wood","channels":{"level":[0.17,0.66],"peak":[0.31,0.93],"sub":[0,0.28],"bass":[0,0.47],"low":[0.14,0.6],"mid":[0.03,0.62],"high":[0,0.47],"air":[0,0.34],"bright":[0.57,0.7],"noise":[0.17,0.52],"width":[0.03,0.61],"flux":[0.01,1]}},
+    "settings": [
+      {"id":"tone","does":"softer wood at -1, harder at 1","least":-1,"moves":[{"as":"wood","at":"strokes.gainDb","down":-13,"up":2,"mid":0},{"as":"wood","at":"instrument.params.tune","down":-3,"up":14,"mid":5}],"trimDb":[0,-1.1],"landSec":null},
+      {"id":"room","does":"closer at -1, a larger hall at 1","least":-1,"moves":[{"as":"wood","at":"effects.0.params.mix","down":0.08,"up":0.6,"mid":0.35},{"as":"slab","at":"effects.0.params.mix","down":0.08,"up":0.6,"mid":0.3},{"as":"wood","at":"effects.0.params.midDecay","down":1,"up":6,"mid":2},{"as":"slab","at":"effects.0.params.midDecay","down":1,"up":6,"mid":1.8},{"as":"wood","at":"durationSec","down":1.6,"up":6,"mid":3},{"as":"slab","at":"durationSec","down":1.6,"up":6,"mid":3}],"trimDb":[0,0],"landSec":null},
+      {"id":"weight","does":"a cupboard at -1, a gate at 1","least":-1,"moves":[{"as":"slab","at":"strokes.gainDb","down":-10,"up":4,"mid":0},{"as":"slab","at":"instrument.params.tune","down":16,"up":-4,"mid":6}],"trimDb":[0,-1.6],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Wooden slam, wood","instrument":{"deviceId":"struck-filters","preset":"Wooden clave","params":{"tune":5,"ring":0.12,"hit":1,"noise":0.7,"noiseTime":0.05,"bend":8,"second":7,"secondLevel":0.7,"grit":0.4}},"notes":[{"note":40,"atSec":0,"durSec":0.2,"gain":1},{"note":45,"atSec":0,"durSec":0.2,"gain":1}],"durationSec":3,"fadeOutSec":1.2,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":2,"lowDecay":2.2,"damping":4500,"preDelay":20}}]},"as":"wood"},
+      {"call":"create_sound","args":{"name":"Wooden slam, slab","instrument":{"deviceId":"struck-filters","preset":"Three barrels","params":{"tune":6,"ring":0.25,"hit":1,"noise":0.8,"noiseTime":0.09,"bend":9}},"notes":[{"note":28,"atSec":0,"durSec":0.2,"gain":1},{"note":34,"atSec":0,"durSec":0.2,"gain":1}],"durationSec":3,"fadeOutSec":1.2,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":1.8,"lowDecay":2.5,"damping":3000,"preDelay":20}}]},"as":"slab"},
+      {"call":"create_sound","args":{"name":"Wooden slam, latch","instrument":{"deviceId":"glitch-kit","preset":"Dull ticks","params":{"tone":0.3,"edge":0.5}},"notes":[{"note":36,"atSec":0.06,"durSec":0.1,"gain":0.8},{"note":37,"atSec":0.13,"durSec":0.1,"gain":0.5}],"durationSec":1.5,"fadeOutSec":0.6,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.4,"midDecay":1.8,"lowDecay":1.5,"damping":6000,"preDelay":20}}]},"as":"latch"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$wood","startSec":0,"row":0,"gainDb":1.7},{"soundId":"$slab","startSec":0,"row":0,"gainDb":-1.3},{"soundId":"$latch","startSec":0,"row":0,"gainDb":-4.3}]}}
+    ]
+  },
+  {
+    "id": "impact-glass",
+    "name": "Glass break",
+    "family": "impact",
+    "line": "A bright burst that falls in splinters for two seconds.",
+    "when": "A window, a screen, a memory that breaks, a crisp reveal.",
+    "words": ["glass","shatter","break","bright","splinters"],
+    "see": "Sharp flash, then sparks: particles on every high onset.",
+    "role": "accent",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["crack"],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":2.27,"landSec":0,"riseSec":0,"fallSec":0.4,"lufs":-20,"momentary":-14,"truePeak":-3.4,"centerHz":2717,"subShare":0,"width":0.02,"lead":"Glass break, chimes","channels":{"level":[0.36,0.68],"peak":[0.45,0.81],"mid":[0.07,0.63],"high":[0.22,0.67],"air":[0,0.03],"bright":[0.64,0.71],"width":[0.01,0.81],"flux":[0,1]}},
+    "settings": [
+      {"id":"tone","does":"thicker glass at -1, thinner at 1","least":-1,"moves":[{"as":"chimes","at":"notes.note","down":-12,"up":7,"mid":0},{"as":"shards","at":"notes.note","down":-12,"up":5,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"splinters","does":"fewer after the crack at -1, more at 1","least":-1,"moves":[{"as":"chimes","at":"strokes.gainDb","down":-12,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"chimes","at":"instrument.params.decay","down":0.25,"up":2.5,"mid":0.8},{"as":"shards","at":"instrument.params.ring","down":0.4,"up":4,"mid":1.2},{"as":"chimes","at":"effects.0.params.midDecay","down":1,"up":6,"mid":2},{"as":"chimes","at":"durationSec","down":1.8,"up":6,"mid":3},{"as":"shards","at":"durationSec","down":1.8,"up":6,"mid":3}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Glass break, shards","instrument":{"deviceId":"ice","preset":"Brittle snap","params":{"bright":1,"crack":0.9,"cracks":0.8,"ring":1.2,"thick":0.1,"distance":0.1,"shore":0.1}},"notes":[{"note":76,"atSec":0,"durSec":0.3,"gain":1},{"note":83,"atSec":0,"durSec":0.3,"gain":1},{"note":89,"atSec":0,"durSec":0.3,"gain":1},{"note":94,"atSec":0,"durSec":0.3,"gain":1},{"note":91,"atSec":0.07,"durSec":0.2,"gain":0.8},{"note":86,"atSec":0.15,"durSec":0.2,"gain":0.7},{"note":96,"atSec":0.28,"durSec":0.2,"gain":0.6},{"note":88,"atSec":0.45,"durSec":0.2,"gain":0.5},{"note":93,"atSec":0.7,"durSec":0.2,"gain":0.35}],"durationSec":3,"fadeOutSec":1,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.2,"midDecay":1.8,"lowDecay":1.5,"damping":14000,"preDelay":20}}]},"as":"shards"},
+      {"call":"create_sound","args":{"name":"Glass break, chimes","instrument":{"deviceId":"fm-glass","preset":"Glass ping","params":{"brightness":0.9,"decay":0.8,"ratio":10}},"notes":[{"note":100,"atSec":0,"durSec":0.2,"gain":1},{"note":93,"atSec":0.03,"durSec":0.2,"gain":0.93},{"note":97,"atSec":0.09,"durSec":0.2,"gain":0.86},{"note":105,"atSec":0.13,"durSec":0.2,"gain":0.79},{"note":90,"atSec":0.22,"durSec":0.2,"gain":0.72},{"note":102,"atSec":0.3,"durSec":0.2,"gain":0.65},{"note":95,"atSec":0.41,"durSec":0.2,"gain":0.58},{"note":99,"atSec":0.55,"durSec":0.2,"gain":0.51},{"note":91,"atSec":0.72,"durSec":0.2,"gain":0.44},{"note":96,"atSec":0.95,"durSec":0.2,"gain":0.37}],"durationSec":3,"fadeOutSec":1,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":2,"lowDecay":1.5,"damping":14000,"preDelay":20}}]},"as":"chimes"},
+      {"call":"create_sound","args":{"name":"Glass break, crack","instrument":{"deviceId":"ember","preset":"Noise Sweep","params":{"noiseLevel":1,"osc1Shape":3,"osc1Coarse":-24,"oscMix":0,"cutoff":9000,"filterEnvAmount":0.5,"filterAttack":0.001,"filterDecay":0.06,"filterSustain":0,"ampAttack":0.001,"ampDecay":0.06,"ampSustain":0,"ampRelease":0.06,"resonance":0.05,"lfo1Amount":0,"lfo2Amount":0}},"notes":[{"note":0,"atSec":0,"durSec":0.06,"gain":1}],"durationSec":1.2,"fadeOutSec":0.6,"effects":[{"deviceId":"ambient-eq","params":{"lowCut":35}}]},"as":"crack"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$shards","startSec":0,"row":0,"gainDb":-1.9},{"soundId":"$chimes","startSec":0,"row":0,"gainDb":-4.9},{"soundId":"$crack","startSec":0,"row":0,"gainDb":-5.9}]}}
+    ]
+  },
+  {
+    "id": "impact-soft",
+    "name": "Soft thump",
+    "family": "impact",
+    "line": "A felt-covered knock with a warm low breath.",
+    "when": "A gentle cut, a product set down, a title that should not shout.",
+    "words": ["soft","gentle","warm","product","quiet"],
+    "see": "Scale up two percent and settle; no flash.",
+    "role": "accent",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":2.16,"landSec":0.01,"riseSec":0.05,"fallSec":0.52,"lufs":-20.3,"momentary":-15,"truePeak":-5.3,"centerHz":100,"subShare":0.01,"width":0.04,"lead":"Soft thump, felt","channels":{"level":[0.3,0.69],"peak":[0.43,0.81],"sub":[0,0.37],"bass":[0.25,0.64],"low":[0.27,0.63],"mid":[0,0.44],"high":[0,0.28],"air":[0,0.13],"bright":[0.27,0.67],"noise":[0,0.42],"width":[0.07,0.32],"flux":[0.03,1]}},
+    "settings": [
+      {"id":"tone","does":"rounder at -1, more knock at 1","least":-1,"moves":[{"as":"felt","at":"instrument.params.felt","down":1,"up":0.35,"mid":0.9},{"as":"felt","at":"strokes.gainDb","down":-8,"up":4,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"low","at":"instrument.params.decay","down":0.35,"up":3,"mid":0.9},{"as":"felt","at":"instrument.params.reverbSize","down":0.1,"up":1,"mid":0.5},{"as":"low","at":"durationSec","down":1.6,"up":5,"mid":3}],"trimDb":[0,0],"landSec":null},
+      {"id":"weight","does":"lighter at -1, heavier at 1","least":-1,"moves":[{"as":"low","at":"strokes.gainDb","down":-10,"up":5,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Soft thump, felt","instrument":{"deviceId":"felt-piano","preset":"Soft thud","params":{"thump":1,"felt":0.9,"reverbMix":0.3,"reverbSize":0.5}},"notes":[{"note":28,"atSec":0,"durSec":1.2,"gain":0.9},{"note":40,"atSec":0,"durSec":1.2,"gain":0.9}],"durationSec":3.5,"fadeOutSec":1.5},"as":"felt"},
+      {"call":"create_sound","args":{"name":"Soft thump, low","instrument":{"deviceId":"sub-bass","preset":"Soft pulse","params":{"decay":0.9,"drop":5,"fall":50,"attack":0.012}},"notes":[{"note":40,"atSec":0,"durSec":1,"gain":0.9}],"durationSec":3,"fadeOutSec":1,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.2,"midDecay":2.5,"lowDecay":3,"damping":3000,"preDelay":20}}]},"as":"low"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$felt","startSec":0,"row":0,"gainDb":-5.1},{"soundId":"$low","startSec":0,"row":0,"gainDb":-5.1}]}}
+    ]
+  },
+  {
+    "id": "impact-thunder",
+    "name": "Thunder crack",
+    "family": "impact",
+    "line": "Lightning close by: a tear of noise, then the sky rolls away.",
+    "when": "A storm, a god, a verdict.",
+    "words": ["storm","lightning","nature","wrath","sky"],
+    "see": "Two white frames, dark, one more, then the rumble moves the fog.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["tear","roll"],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":7.59,"landSec":0,"riseSec":0,"fallSec":2.287,"lufs":-18.6,"momentary":-12.1,"truePeak":-1.5,"centerHz":118,"subShare":0.4,"width":0.33,"lead":"Thunder crack, tear","channels":{"level":[0.31,0.78],"peak":[0.48,0.96],"mid":[0,0.11],"high":[0.18,0.46],"air":[0.28,0.71],"bright":[0.97,1],"noise":[0.76,0.96],"width":[0,0.51],"flux":[0.01,1]}},
+    "settings": [
+      {"id":"distance","does":"overhead at -1, some miles off at 1","least":-1,"moves":[{"as":"tear","at":"strokes.gainDb","down":3,"up":0.1,"mid":0},{"as":"tear","at":"instrument.params.cutoff","down":12000,"up":800,"mid":7000},{"as":"roll","at":"instrument.params.distance","down":0,"up":1,"mid":0.1},{"as":"skin","at":"strokes.gainDb","down":-6,"up":5,"mid":0}],"trimDb":[-1.8,-0.2],"landSec":null},
+      {"id":"roll","does":"a crack alone at -1, a long roll at 1","least":-1,"moves":[{"as":"roll","at":"strokes.gainDb","down":-16,"up":2,"mid":0},{"as":"skin","at":"strokes.gainDb","down":-14,"up":5,"mid":0}],"trimDb":[0,-1.4],"landSec":null},
+      {"id":"register","does":"a fourth lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"skin","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Thunder crack, tear","instrument":{"deviceId":"ember","preset":"Noise Sweep","params":{"noiseLevel":1,"osc1Shape":3,"osc1Coarse":-24,"oscMix":0,"cutoff":7000,"filterEnvAmount":0.5,"filterAttack":0.001,"filterDecay":0.35,"filterSustain":0,"ampAttack":0.001,"ampDecay":0.35,"ampSustain":0,"ampRelease":0.35,"resonance":0.05,"lfo1Amount":0,"lfo2Amount":0}},"notes":[{"note":0,"atSec":0,"durSec":0.35,"gain":1}],"durationSec":6,"fadeOutSec":3,"effects":[{"deviceId":"ambient-eq","params":{"lowCut":35}},{"deviceId":"falling","params":{"fall":-12,"density":25,"size":120,"mix":0.5,"vary":0.6}},{"deviceId":"saturator","params":{"curve":1,"driveDb":12,"outputDb":-6}},{"deviceId":"hall-reverb","params":{"mix":0.4,"midDecay":5,"lowDecay":5,"damping":6000,"preDelay":20}}]},"as":"tear"},
+      {"call":"create_sound","args":{"name":"Thunder crack, roll","instrument":{"deviceId":"outdoors","preset":"Storm overhead","params":{"attack":0.01,"release":3,"density":1,"distance":0.1,"movement":0.9,"tone":0.7}},"notes":[{"note":40,"atSec":0,"durSec":5,"gain":1},{"note":45,"atSec":0,"durSec":5,"gain":1}],"durationSec":8,"fadeOutSec":3},"as":"roll"},
+      {"call":"create_sound","args":{"name":"Thunder crack, skin","instrument":{"deviceId":"night-drum","preset":"Bare thunder","params":{"hand":0,"roll":18,"scatter":1,"touch":0.9,"swell":0.02,"ring":3}},"notes":[{"note":36,"atSec":0.1,"durSec":2.5,"gain":1},{"note":40,"atSec":0.35,"durSec":2,"gain":0.8}],"durationSec":8,"fadeOutSec":3.5,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.4,"midDecay":6,"lowDecay":8,"damping":1800,"preDelay":20}}]},"as":"skin"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$tear","startSec":0,"row":0,"gainDb":3.8},{"soundId":"$roll","startSec":0,"row":0,"gainDb":0.8},{"soundId":"$skin","startSec":0,"row":0,"gainDb":-1.2}]}}
+    ]
+  },
+  {
+    "id": "impact-double",
+    "name": "Double hit",
+    "family": "impact",
+    "line": "Two blows a third of a second apart, the second lower: ba-BOOM.",
+    "when": "End of a sentence, end of an act, a door kicked and then down.",
+    "words": ["double","punch","final","act","percussion"],
+    "see": "Flash small, then large, on the two blows.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["air"],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":4.17,"landSec":0.33,"riseSec":0.05,"fallSec":0.391,"lufs":-22.4,"momentary":-16.2,"truePeak":-1.5,"centerHz":161,"subShare":0.6,"width":0.07,"lead":"Double hit, air","channels":{"level":[0.22,0.61],"peak":[0.43,0.83],"mid":[0,0.28],"high":[0.15,0.54],"air":[0.16,0.55],"noise":[0.95,0.97],"width":[0.27,0.33],"flux":[0.11,0.56]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"air","at":"strokes.gainDb","down":-10,"up":6,"mid":0},{"as":"two","at":"effects.1.params.damping","down":1800,"up":14000,"mid":5000}],"trimDb":[0,-1.4],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"two","at":"effects.1.params.midDecay","down":1.2,"up":8,"mid":4},{"as":"two","at":"durationSec","down":3,"up":8,"mid":5}],"trimDb":[0,0],"landSec":null},
+      {"id":"grit","does":"more distortion on the second","least":0,"moves":[{"as":"two","at":"effects.0.params.driveDb","up":24,"mid":8}],"trimDb":[0,-2.1],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"sub","at":"strokes.gainDb","down":-11,"up":10,"mid":0}],"trimDb":[0,-2],"landSec":[0,0.33]}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Double hit, one","instrument":{"deviceId":"struck-filters","preset":"Weight on the floor","params":{"tune":0,"ring":0.3,"hit":1,"noise":0.7,"noiseTime":0.1,"tap":0.5,"bend":24,"grit":0.4}},"notes":[{"note":47,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":3,"fadeOutSec":0.3,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":2,"lowDecay":2.5,"damping":6000,"preDelay":20}}]},"as":"one"},
+      {"call":"create_sound","args":{"name":"Double hit, two","instrument":{"deviceId":"struck-filters","preset":"Three barrels","params":{"tune":0,"ring":0.9,"hit":1,"noise":0.6,"noiseTime":0.16,"grit":0.6,"bend":24,"tap":0.6}},"notes":[{"note":40,"atSec":0,"durSec":0.3,"gain":1},{"note":45,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":5,"fadeOutSec":2,"effects":[{"deviceId":"saturator","params":{"curve":2,"driveDb":8,"outputDb":-3}},{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":4,"lowDecay":5,"damping":5000,"preDelay":20}}]},"as":"two"},
+      {"call":"create_sound","args":{"name":"Double hit, air","instrument":{"deviceId":"club-kit","preset":"Long and open","params":{"length":4,"tone":0.9}},"notes":[{"note":61,"atSec":0,"durSec":0.5,"gain":1}],"durationSec":4,"fadeOutSec":2,"effects":[{"deviceId":"ambient-eq","params":{"lowCut":300}},{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":3,"lowDecay":2,"damping":9000,"preDelay":20}}]},"as":"air"},
+      {"call":"create_sound","args":{"name":"Double hit, sub","instrument":{"deviceId":"sub-bass","preset":"Long boom","params":{"decay":1.8,"drop":12,"fall":60,"harmonics":0.2,"drive":0.15}},"notes":[{"note":28,"atSec":0,"durSec":3.5,"gain":1}],"durationSec":3.5,"fadeOutSec":1},"as":"sub"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$one","startSec":0,"row":0,"gainDb":-3.3},{"soundId":"$two","startSec":0.33,"row":0,"gainDb":3.7},{"soundId":"$air","startSec":0.33,"row":0,"gainDb":-0.3},{"soundId":"$sub","startSec":0.33,"row":0,"gainDb":-5.3}]}}
+    ]
+  },
+  {
+    "id": "impact-suck",
+    "name": "Suck and hit",
+    "family": "impact",
+    "line": "The air is pulled out for a second, then everything lands.",
+    "when": "When there is no time for a riser and the cut still needs a run-up.",
+    "words": ["vacuum","run-up","cut","punch","trailer"],
+    "see": "Pull the frame in with the suck, flash on the hit.",
+    "role": "hit",
+    "lands": "peak",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["air"],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":5.13,"landSec":1.235,"riseSec":0.205,"fallSec":0.263,"lufs":-16.7,"momentary":-11.9,"truePeak":-1.5,"centerHz":203,"subShare":0.4,"width":0.05,"lead":"Suck and hit, body","channels":{"level":[0.34,0.8],"peak":[0.47,0.91],"sub":[0,0.35],"bass":[0.3,0.77],"low":[0.26,0.77],"mid":[0.12,0.65],"high":[0,0.56],"air":[0,0.48],"bright":[0.53,0.79],"noise":[0,0.6],"width":[0.12,0.84],"flux":[0.14,1]}},
+    "settings": [
+      {"id":"suck","does":"softer run-up at -1, louder at 1","least":-1,"moves":[{"as":"air","at":"strokes.gainDb","down":-15,"up":3,"mid":0}],"trimDb":[0,-1.5],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"body","at":"effects.1.params.midDecay","down":1,"up":8,"mid":4},{"as":"body","at":"durationSec","down":2.5,"up":8,"mid":5}],"trimDb":[0,0],"landSec":null},
+      {"id":"grit","does":"more distortion on the hit","least":0,"moves":[{"as":"body","at":"effects.0.params.driveDb","up":26,"mid":16}],"trimDb":[0,-0.9],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"sub","at":"strokes.gainDb","down":-11,"up":10,"mid":0}],"trimDb":[0,-3.9],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Suck and hit, air","instrument":{"deviceId":"ember","preset":"Noise Sweep","params":{"noiseLevel":1,"osc1Shape":3,"osc1Coarse":-24,"oscMix":0,"cutoff":3500,"filterEnvAmount":0.5,"filterAttack":0.001,"filterDecay":0.5,"filterSustain":0,"ampAttack":0.001,"ampDecay":0.5,"ampSustain":0,"ampRelease":0.5,"resonance":0.05,"lfo1Amount":0,"lfo2Amount":0}},"notes":[{"note":0,"atSec":0,"durSec":0.5,"gain":1}],"durationSec":1.2,"fadeOutSec":0.6,"effects":[{"deviceId":"ambient-eq","params":{"lowCut":35}},{"deviceId":"hall-reverb","params":{"mix":0.5,"midDecay":2,"lowDecay":1.5,"damping":10000,"preDelay":20}}]},"as":"air"},
+      {"call":"create_sound","args":{"name":"Suck and hit, body","instrument":{"deviceId":"struck-filters","preset":"Weight on the floor","params":{"tune":0,"ring":0.5,"hit":1,"noise":1,"noiseTime":0.25,"tap":0.5,"bend":24,"grit":0.8,"second":7}},"notes":[{"note":45,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":5,"fadeOutSec":0.3,"effects":[{"deviceId":"saturator","params":{"curve":2,"driveDb":16,"outputDb":-4}},{"deviceId":"hall-reverb","params":{"mix":0.42,"midDecay":4,"lowDecay":5,"damping":8000,"preDelay":20}}]},"as":"body"},
+      {"call":"create_sound","args":{"name":"Suck and hit, sub","instrument":{"deviceId":"sub-bass","preset":"Long boom","params":{"decay":2,"drop":12,"fall":60,"harmonics":0.2,"drive":0.15}},"notes":[{"note":28,"atSec":0,"durSec":4,"gain":1}],"durationSec":4,"fadeOutSec":1},"as":"sub"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$air","startSec":0,"row":0,"gainDb":3.2,"fadeOutSec":0.01,"reversed":true},{"soundId":"$body","startSec":1.2,"row":0,"gainDb":4.2},{"soundId":"$sub","startSec":1.2,"row":0,"gainDb":-4.8}]}}
+    ]
+  },
+  {
+    "id": "sub-drop",
+    "name": "Sub drop",
+    "family": "sub",
+    "line": "A clean sine that falls two octaves and goes on falling out of hearing.",
+    "when": "Right on the drop, under a slow-motion shot or a cut to black.",
+    "words": ["drop","low","bass","slow motion","fall","black"],
+    "see": "Push the scale in by five percent as it falls; let the picture sink with it.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":3.29,"landSec":0.005,"riseSec":0.03,"fallSec":0.463,"lufs":-16.3,"momentary":-9.5,"truePeak":-2.8,"centerHz":52,"subShare":0.77,"width":0,"lead":"Sub drop","channels":{"level":[0.46,0.9],"peak":[0.5,0.95],"sub":[0.46,0.86],"bass":[0.2,0.89],"low":[0,0.6],"bright":[0.16,0.63],"flux":[0,1]}},
+    "settings": [
+      {"id":"fall","does":"a quick knock at -1, a slow slide at 1","least":-1,"moves":[{"as":"fall","at":"instrument.params.fall","down":120,"up":800,"mid":380}],"trimDb":[0,0],"landSec":null},
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"fall","at":"instrument.params.decay","down":0.9,"up":7,"mid":3.2},{"as":"fall","at":"durationSec","down":2.5,"up":9,"mid":4.5}],"trimDb":[0,0],"landSec":null},
+      {"id":"tone","does":"pure at -1, more harmonics for small speakers at 1","least":-1,"moves":[{"as":"fall","at":"instrument.params.harmonics","down":0,"up":0.7,"mid":0.18},{"as":"fall","at":"instrument.params.drive","down":0,"up":0.6,"mid":0.2}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Sub drop","instrument":{"deviceId":"sub-bass","preset":"Deep dive","params":{"shape":0.1,"harmonics":0.18,"drop":16,"fall":380,"decay":3.2,"attack":0.004,"drive":0.2}},"notes":[{"note":28,"atSec":0,"durSec":4,"gain":1}],"durationSec":4.5,"fadeOutSec":1.2},"as":"fall"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$fall","startSec":0,"row":0,"gainDb":3.2}]}}
+    ]
+  },
+  {
+    "id": "sub-hit",
+    "name": "Sub hit",
+    "family": "sub",
+    "line": "A short, deep thump with nothing on top of it.",
+    "when": "Under any hit that is too thin; under a footstep of something large.",
+    "words": ["low","thump","weight","layer","kick"],
+    "see": "One small scale bump, quick in and quick out.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":0.62,"landSec":0,"riseSec":0.005,"fallSec":0.087,"lufs":-16.7,"momentary":-14,"truePeak":-1.5,"centerHz":58,"subShare":0.74,"width":0,"lead":"Sub hit","channels":{"level":[0.47,0.92],"peak":[0.5,0.98],"sub":[0.5,0.87],"bass":[0.35,0.86],"low":[0.11,0.7],"mid":[0,0.3],"bright":[0.14,0.39],"flux":[0,1]}},
+    "settings": [
+      {"id":"tail","does":"tighter at -1, longer at 1","least":-1,"moves":[{"as":"thump","at":"instrument.params.decay","down":0.2,"up":2,"mid":0.55},{"as":"thump","at":"durationSec","down":0.9,"up":4,"mid":1.6}],"trimDb":[0,0],"landSec":null},
+      {"id":"tone","does":"pure at -1, more harmonics for small speakers at 1","least":-1,"moves":[{"as":"thump","at":"instrument.params.harmonics","down":0,"up":0.8,"mid":0.3}],"trimDb":[0,0],"landSec":null},
+      {"id":"knock","does":"a soft front at -1, a hard one at 1","least":-1,"moves":[{"as":"thump","at":"instrument.params.drop","down":4,"up":30,"mid":16}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Sub hit","instrument":{"deviceId":"sub-bass","preset":"Hard knock","params":{"drop":16,"fall":55,"decay":0.55,"harmonics":0.3,"attack":0.002,"drive":0.3}},"notes":[{"note":30,"atSec":0,"durSec":1,"gain":1}],"durationSec":1.6,"fadeOutSec":0.5},"as":"thump"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$thump","startSec":0,"row":0,"gainDb":4.5}]}}
+    ]
+  },
+  {
+    "id": "sub-swell",
+    "name": "Sub swell",
+    "family": "sub",
+    "line": "A low note that grows for four seconds until the room is full, then is gone.",
+    "when": "Dread before a reveal; under the last line before the turn.",
+    "words": ["dread","swell","low","pressure","before"],
+    "see": "Lower the exposure as it grows, and give the light back on the cut.",
+    "role": "rise",
+    "lands": "end",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":4,"landSec":3.995,"riseSec":2.48,"fallSec":0.111,"lufs":-17.2,"momentary":-13,"truePeak":-6.2,"centerHz":42,"subShare":0.94,"width":0,"lead":"Sub swell, swell","channels":{"level":[0.47,0.84],"peak":[0.51,0.88],"sub":[0.45,0.83],"bass":[0.27,0.64],"low":[0,0.33],"bright":[0.16,0.52],"flux":[0.01,0.57]}},
+    "settings": [
+      {"id":"tone","does":"pure at -1, more harmonics at 1","least":-1,"moves":[{"as":"swell","at":"instrument.params.harmonics","down":0,"up":0.9,"mid":0.35},{"as":"beat","at":"instrument.params.cutoff","down":90,"up":700,"mid":220}],"trimDb":[0,0],"landSec":null},
+      {"id":"beating","does":"a still low note at -1, a restless one at 1","least":-1,"moves":[{"as":"beat","at":"strokes.gainDb","down":-16,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"a fourth lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"swell","at":"notes.note","down":-5,"up":7,"mid":0},{"as":"beat","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Sub swell, swell","instrument":{"deviceId":"sub-bass","preset":"Slow swell","params":{"attack":2.8,"decay":20,"release":0.05,"harmonics":0.35,"drive":0.3,"drop":0}},"notes":[{"note":28,"atSec":0,"durSec":4,"gain":1}],"durationSec":4,"fadeOutSec":0.03},"as":"swell"},
+      {"call":"create_sound","args":{"name":"Sub swell, beat","instrument":{"deviceId":"drone","preset":"Low hum","params":{"attack":3,"release":0.1,"cutoff":220,"sub":0.8,"movement":0.6,"rate":0.6}},"notes":[{"note":28,"atSec":0,"durSec":4,"gain":1},{"note":28.35,"atSec":0,"durSec":4,"gain":1}],"durationSec":4,"fadeOutSec":0.03},"as":"beat"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$swell","startSec":0,"row":0,"gainDb":-0.8,"automation":[[0,0.05],[0.125,0.084],[0.25,0.153],[0.375,0.248],[0.5,0.363],[0.625,0.498],[0.75,0.65],[0.875,0.817],[1,1]]},{"soundId":"$beat","startSec":0,"row":0,"gainDb":-2.8,"automation":[[0,0.05],[0.125,0.065],[0.25,0.109],[0.375,0.184],[0.5,0.287],[0.625,0.421],[0.75,0.584],[0.875,0.777],[1,1]]}]}}
+    ]
+  },
+  {
+    "id": "sub-pulse-down",
+    "name": "Three falling subs",
+    "family": "sub",
+    "line": "Three low notes, each lower and longer than the one before.",
+    "when": "A countdown, a retreat, three steps down into something.",
+    "words": ["countdown","steps","descent","three"],
+    "see": "Three pushes of scale, each a little smaller.",
+    "role": "hit",
+    "lands": "attack",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":3.05,"landSec":0.005,"riseSec":0.055,"fallSec":0.202,"lufs":-13.4,"momentary":-9.7,"truePeak":-1.5,"centerHz":61,"subShare":0.53,"width":0,"lead":"Three falling subs","channels":{"level":[0.48,0.93],"peak":[0.53,0.97],"sub":[0.37,0.9],"bass":[0.41,0.89],"low":[0,0.68],"mid":[0,0.14],"bright":[0.16,0.42],"flux":[0,1]}},
+    "settings": [
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"steps","at":"instrument.params.decay","down":0.4,"up":4,"mid":1.4}],"trimDb":[0,0],"landSec":null},
+      {"id":"tone","does":"pure at -1, more harmonics for small speakers at 1","least":-1,"moves":[{"as":"steps","at":"instrument.params.harmonics","down":0,"up":0.9,"mid":0.35},{"as":"steps","at":"instrument.params.drive","down":0,"up":0.8,"mid":0.35}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"a fourth lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"steps","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Three falling subs","instrument":{"deviceId":"sub-bass","preset":"Driven pulse","params":{"decay":1.4,"drop":7,"fall":60,"harmonics":0.35,"drive":0.35}},"notes":[{"note":38,"atSec":0,"durSec":0.7,"gain":0.9},{"note":35,"atSec":0.8,"durSec":0.7,"gain":0.95},{"note":28,"atSec":1.6,"durSec":3,"gain":1}],"durationSec":4.6,"fadeOutSec":1.2},"as":"steps"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$steps","startSec":0,"row":0,"gainDb":4.5}]}}
+    ]
+  }
+]

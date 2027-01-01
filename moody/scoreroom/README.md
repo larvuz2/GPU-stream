@@ -29,6 +29,19 @@ the headers of `netlify.toml` and look: new features of the program that need an
 or the desktop app have to be taken off (`overlay/words.ts`, `overlay/moody.css`), and a new kind
 of preference has to be listed in `overlay/isolate.ts` to outlast an opening.
 
+Then write the lists that come from the program again, and measure what is made with it:
+
+```bash
+node --experimental-strip-types library.ts <checkout>
+node --experimental-strip-types measure.ts <checkout> [file or id …] [--write] [--quick]
+```
+
+`checkout` is the program with its packages installed. `library.ts` writes what the program has of
+its own, by purpose, and the devices the film sounds and chains use; `measure.ts` renders every film
+sound with each of its settings at both ends, and every effect chain, and fails on silence,
+clipping, clicks, a hit with no front, a riser that does not brighten, and two sounds that are
+nearly the same. With `--write` the numbers go into the entries.
+
 ## What is changed
 
 `overlay/` is the program's page: its own entry, the module that publishes `window.scoreRoomApp`,

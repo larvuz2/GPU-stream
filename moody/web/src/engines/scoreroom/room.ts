@@ -52,6 +52,7 @@ import type { Choice, StudioMessage } from '../../lib/engineHost';
 import { arrayOf, isBoolean, isNumber, isRecord, isString, type Guard } from '../../lib/narrow';
 import { PAGE_COMMANDS, PAGE_GUIDE } from './commands';
 import type { ScoreRoomApp, ScoreRoomTool } from './contract';
+import filmMoodData from './moods-film.json';
 import moodData from './moods.json';
 import { readMoods, readSteps, refitted, retimed, runSteps, StepError, timeMap, type Mood, type Step } from './moods';
 import type { Finished, Hands, Part } from './part';
@@ -234,7 +235,7 @@ function scenesOf(cuts: readonly number[]): Marker[] {
 }
 
 /** The moods, read from their file. */
-export const MOODS: readonly Mood[] = readMoods(moodData);
+export const MOODS: readonly Mood[] = [...readMoods(moodData), ...readMoods(filmMoodData)];
 
 const VIDEO_NAME = /\.(mp4|m4v|mov|webm|ogv|mkv)$/i;
 const SOUND_NAME = /\.(wav|mp3|ogg|oga|flac|m4a|aac)$/i;
