@@ -180,10 +180,10 @@ def _run(entry: index.Entry, job: dict[str, Any], files: dict[str, bytes | np.nd
         return Made(np.load(left["output.npy"]), result["set"], left["state.bin"].read_bytes() if keep else b"")
 
 
-def parameters(name: str | index.Entry, word: str = "") -> dict[str, Any]:
-    """A plug-in's or a patch's parameters that have a word in their name, each with its range and where it is now."""
+def parameters(name: str | index.Entry, word: str = "", ids: bool = False) -> dict[str, Any]:
+    """A plug-in's or a patch's parameters that have a word in their name, each with its range and where it is now, and with `ids` the number SoundCraft knows it by."""
     entry = name if isinstance(name, index.Entry) else index.plugin(name)
     state = entry.state()
-    result, _, folder = host({**entry.job(), "rate": RATE, "set": entry.set, "list": word}, {"preset.bin": state} if state else {})
+    result, _, folder = host({**entry.job(), "rate": RATE, "set": entry.set, "list": word, "ids": ids}, {"preset.bin": state} if state else {})
     folder.cleanup()
     return result

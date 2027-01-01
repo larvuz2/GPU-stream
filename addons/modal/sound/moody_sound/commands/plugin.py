@@ -10,6 +10,14 @@
     moody-sound plugin limiter mix.wav master.wav --set "Threshold=-4 dB" "Output gain=-1.5 dB"
     moody-sound plugin eq door.wav far.wav --automate 'Frequency 0=0:200 4:8000'
 
+`--params --ids` adds the number SoundCraft knows a parameter by, and its range
+there: `mix.insert_param {"track": "Verb", "slot": "a", "param": "4", "value":
+45}` sets it, and `automation.set_point {"track": "Verb", "param":
+"plugin:a:4", "at": seconds, "value": 45}` moves it. A range there of 0 to 1 is
+the way along the one shown, and the gains of LSP are factors: 1 is 0 dB, 0.5
+is -6 dB. Copy the number: an automation point for one that does not exist is
+taken, and does nothing.
+
 `--set` and `--automate` are those of `moody-sound play`. A sound comes out as
 long as it went in and in step with it; `--tail` is for what rings on after.
 
@@ -38,6 +46,7 @@ def register(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("source", nargs="?", metavar="IN", help="the sound that goes through it")
     parser.add_argument("out", nargs="?", metavar="OUT", help="the sound file to write")
     parser.add_argument("--params", nargs="?", const="", metavar="WORD", help="list its parameters, those with WORD in their name")
+    parser.add_argument("--ids", action="store_true", help="with --params, the numbers SoundCraft knows them by")
     parser.add_argument("--set", nargs="+", default=[], action="extend", dest="settings", metavar="NAME=VALUE", help="set parameters")
     words.moving(parser, "a parameter")
     parser.add_argument("--tail", type=words.seconds, default=0.0, help="more seconds, for what rings on (0)")
@@ -57,7 +66,7 @@ def run(args: argparse.Namespace) -> int:
                 print(f"{library.name}: {', '.join(offered)}")
         return 0
     if args.source is None:
-        return _list(args.name, args.params or "")
+        return _list(args.name, args.params or "", args.ids)
     if args.params is not None:
         raise Wrong("--params lists parameters, and takes no sound")
     if not args.out:
@@ -76,16 +85,19 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
-def _list(name: str, word: str) -> int:
-    """Prints a plug-in's parameters, each with its range and where it is."""
+def _list(name: str, word: str, ids: bool) -> int:
+    """Prints a plug-in's parameters, each with its range and where it is, and with SoundCraft's number for it."""
     from moody_sound.libraries import index, render
 
     entry = index.plugin(name)
-    rows = render.parameters(entry, word)["parameters"]
+    if ids and entry.plugin.startswith("sfizz"):
+        raise Wrong("SoundCraft plays an SFZ instrument through the CLAP form of sfizz, whose numbers are not these")
+    rows = render.parameters(entry, word, ids)["parameters"]
     if not rows:
         raise Wrong(f'{entry.name} has no parameter with "{word}" in its name')
     print(f"{entry.name}: {len(rows)} parameters")
     for row in rows:
         takes = ", ".join(row["choices"]) if row["choices"] else f"{row['low']} to {row['high']}"
-        print(f"  {row['name']} = {row['now']}   ({takes})")
+        known = f"   in SoundCraft {row['id'][0]}: {row['id'][1]:g} to {row['id'][2]:g}" if row.get("id") else ""
+        print(f"  {row['name']} = {row['now']}   ({takes}){known}")
     return 0

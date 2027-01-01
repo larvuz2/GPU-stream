@@ -215,7 +215,10 @@ class Hosted:
                 time.sleep(0.02)
 
     def settle(self) -> None:
-        """Lets an instrument take in what was set."""
+        """Lets a plug-in take in what was set: some hand it to the part that sounds, and that keeps the state, only as they run."""
+        if not self.plugin.is_instrument:
+            self.plugin(np.zeros((2, LONG_BLOCK), np.float32), self.rate, buffer_size=LONG_BLOCK, reset=False)
+            return
         if self.stem in ECHOED:
             object.__setattr__(self.plugin, "preset_data", self.plugin.preset_data)
         self.plugin([], duration=SETTLE, sample_rate=self.rate, reset=False)
@@ -289,17 +292,22 @@ def run(folder: Path) -> dict[str, Any]:
         scale = hosted.scale(name)
         scale.parameter.raw_value = scale.place(value)
         result["set"][str(scale.parameter.name)] = scale.text(scale.parameter.raw_value)
-    if job.get("set") and hosted.plugin.is_instrument:
+    if job.get("set"):
         hosted.settle()
     if job.get("list") is not None:
         word = job["list"].lower()
-        rows = []
+        rows, numbers = [], {}
+        if job.get("ids"):
+            from moody_sound.libraries import ids
+
+            numbers = ids.read(job["plugin"], job.get("name"))
         for name, parameter in hosted.parameters().items():
             if HIDDEN.search(name) or word not in name.lower():
                 continue
             scale = Scale(parameter)
             choices = list(dict.fromkeys(scale.texts)) if scale.numbers is None else []
-            rows.append({"name": name, "low": scale.texts[0], "high": scale.texts[-1], "now": scale.text(parameter.raw_value), "choices": choices[:40]})
+            extra = {"id": numbers.get(parameter.index)} if job.get("ids") else {}
+            rows.append({**extra, "name": name, "low": scale.texts[0], "high": scale.texts[-1], "now": scale.text(parameter.raw_value), "choices": choices[:40]})
         return {**result, "parameters": rows, "instrument": bool(hosted.plugin.is_instrument)}
     if job.get("keep"):
         (folder / "state.bin").write_bytes(hosted.plugin.preset_data)

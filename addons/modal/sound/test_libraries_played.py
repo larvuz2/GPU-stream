@@ -83,3 +83,14 @@ def test_the_index_has_every_library_and_few_patches_that_stay_silent() -> None:
 def test_the_patches_of_a_synths_own_bank_each_sound_as_themselves() -> None:
     names = [made for made in index.everything() if made.library == "dexed"][:4]
     assert len({round(measure.level(render.play(made, survey.note(50), 3).sound), 1) for made in names}) > 2
+
+
+def test_an_effects_preset_holds_what_was_set() -> None:
+    sound = np.random.default_rng(1).normal(0, 0.05, (2, 48000)).astype(np.float32)
+    made = [render.effect("limiter", sound, {"Output gain": f"{gain} dB"}, keep=True).state for gain in (0, -6)]
+    assert made[0] != made[1]
+
+
+def test_a_parameters_number_in_soundcraft_is_shown_with_its_range_there(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["plugin", "hall", "--params", "Late Level", "--ids"]) == 0
+    assert "in SoundCraft 4: 0 to 100" in capsys.readouterr().out
