@@ -118,7 +118,8 @@ case "${1-}" in
     rm -rf "${own}/sc" "${own}/shortcircuit"
 
     checkout paulxstretch
-    cmake -S "${own}/paulxstretch" -B "${own}/px" -GNinja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    # Ninja finds JUCE's own first build out of date for ever on the image builder's file system, and Make does not
+    cmake -S "${own}/paulxstretch" -B "${own}/px" -G 'Unix Makefiles' -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     cmake --build "${own}/px" --target PaulXStretch_VST3 -j "${jobs}"
     plugin "$(find "${own}/px" -name 'PaulXStretch.vst3' | head -n 1)"
     license paulxstretch "${own}/paulxstretch/LICENSE"
