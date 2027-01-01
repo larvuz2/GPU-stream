@@ -110,7 +110,7 @@ case "${1-}" in
       -DSCXT_BUILD_STANDALONE=OFF -DSCXT_BUILD_AUV2=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
     ninja -j "${jobs}" -C "${own}/sc" scxt_clapfirst_vst3
     plugin "$(find "${own}/sc" -name 'Shortcircuit XT.vst3' | head -n 1)"
-    license shortcircuit "${own}/shortcircuit/LICENSE.md" "${own}/shortcircuit/README.md"
+    license shortcircuit "${own}/shortcircuit/LICENSE" "${own}/shortcircuit/README.md"
     rm -rf "${own}/sc" "${own}/shortcircuit"
 
     checkout paulxstretch
