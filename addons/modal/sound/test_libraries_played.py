@@ -71,10 +71,15 @@ def test_play_writes_the_sound_its_preset_and_the_requests_for_soundcraft(tmp_pa
     again = render.play(str(kept), survey.note(50), 3)
     assert measure.level(again.sound) > -60 and measure.level(media.read_sound(out)) > -60
     commands = [json.loads(line)["params"]["command"] for line in asked.read_text().splitlines()]
-    assert commands == ["track.new", "mix.insert_state", "midi.new_clip", "midi.note_add", "midi.note_add"]
+    assert commands == ["track.new", "track.load_preset", "midi.new_clip", "midi.note_add", "midi.note_add"]
 
 
 def test_the_index_has_every_library_and_few_patches_that_stay_silent() -> None:
     there = {made.library for made in index.everything()}
     assert {"surge", "cardinal", "moody", "recorded", "freepats", "obxf", "dexed", "dragonfly", "tape", "lsp"} <= there
     assert len(json.loads(places.index().read_text())["silent"]) < 40
+
+
+def test_the_patches_of_a_synths_own_bank_each_sound_as_themselves() -> None:
+    names = [made for made in index.everything() if made.library == "dexed"][:4]
+    assert len({round(measure.level(render.play(made, survey.note(50), 3).sound), 1) for made in names}) > 2

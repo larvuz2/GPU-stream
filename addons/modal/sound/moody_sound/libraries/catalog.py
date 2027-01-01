@@ -162,8 +162,8 @@ LIBRARIES = (
         "For the last steps of a mix, and for surgery. SoundCraft lists all 194 of its variants, and here the stereo ones are offered.",
         "FabFilter Pro-L, Pro-MB, and Pro-Q, iZotope Ozone",
         f"Program LGPL-3 or later. {NOTHING}",
-        "An equalizer's or a filter's frequency by nearness: a door that closes, a head under water. A limiter's work is steady and is best left alone.",
-        'moody-sound plugin "Limiter Stereo" mix.wav master.wav --set "Threshold=-3 dB"',
+        "An equalizer's or a filter's frequency by nearness: a door that closes, a head under water. A limiter's work is steady and is best left alone: it makes up what it takes, so `Output gain` is where the peaks end.",
+        'moody-sound plugin "Limiter Stereo" mix.wav master.wav --set "Threshold=-4 dB" "Output gain=-1.5 dB" "Oversampling=True Peak/24 bit"',
     ),
     Library(
         "surge-effects", "Surge XT Effects 1.4.2",

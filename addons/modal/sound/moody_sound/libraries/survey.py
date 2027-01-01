@@ -47,6 +47,8 @@ def measured(hosted: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any] | N
             for name, value in row.get("set", {}).items():
                 scale = hosted.scale(name)
                 scale.parameter.raw_value = scale.place(value)
+            if row.get("set"):
+                hosted.settle()
             said = _heard(hosted, note(row["key"]))
             if said is None:
                 hosted.plugin([], duration=SETTLE, sample_rate=hosted.rate, reset=False)

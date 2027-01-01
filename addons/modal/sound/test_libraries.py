@@ -380,9 +380,27 @@ def test_a_builder_says_how_many_programs_run_at_a_time(monkeypatch: pytest.Monk
     assert places.jobs() == 7
 
 
+def test_a_track_preset_for_soundcraft_holds_the_plug_in_with_its_state_in_one_slot() -> None:
+    made = presets.preset(presets.SURGE, b"sub3 state")
+    plugin, state = presets.soundcraft(made)
+    synth, effect = (json.loads(presets.track("Distant", made, instrument)) for instrument in (True, False))
+    assert synth["format"] == effect["format"] == "soundcraft-track-preset"
+    assert (synth["instrument"]["plugin"], synth["instrument"]["state"]) == (plugin, state) and not any(synth["mixer"]["inserts"])
+    assert effect["instrument"] is None and effect["mixer"]["inserts"][0]["state"] == state and not any(effect["mixer"]["inserts"][1:])
+
+
 def test_no_note_for_soundcraft_starts_with_the_bounce() -> None:
     down, up = bytes([0x90, 60, 80]), bytes([0x80, 60, 0])
     part = notes.Played([(down, 0.0), (up, 1.0), (down, 1.0), (up, 2.0)], 2.0)
-    asked = [line["params"] for line in play._requests("Distant", presets.preset(presets.SURGE, b"state"), part, 60)]
+    asked = [line["params"] for line in play._requests("Distant", "a.track.json", part, 60)]
     rows = [row["params"] for row in asked if row["command"] == "midi.note_add"]
     assert [(row["start_ticks"], row["length_ticks"]) for row in rows] == [(10, 950), (960, 960)]
+
+
+def test_a_length_in_seconds_is_its_beats_at_the_tempo() -> None:
+    assert notes.rows("D3,A3 30s; E4 2", 60)[0][2] == "30.000000" and notes.rows("D3,A3 30s; E4 2", 60)[1][0] == "30.000000s"
+    assert float(notes.rows("D3 2s", 90)[0][2]) == 3
+
+
+def test_what_an_author_wrote_is_shown_without_its_escapes_and_control_characters() -> None:
+    assert index._words("Bell &amp;#x0D; &amp;amp; Glass&#x10;") == "Bell & Glass"

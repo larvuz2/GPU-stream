@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""A plug-in's whole state as a `.vstpreset`, the file every VST3 host loads, and as the text SoundCraft takes.
+"""A plug-in's whole state as a `.vstpreset`, the file every VST3 host loads, and as a track preset of SoundCraft.
 
 Each synth keeps its patches in a file of its own kind. All of them come to
 the same thing, the plug-in's component state, and a VST3 preset is that state
@@ -16,13 +16,21 @@ SoundCraft stores a plug-in's state as base64: a CLAP plug-in's as it is, and
 a VST3 plug-in's in a container of its own, `SCV3`, then the component's state
 and the controller's, each behind its length. sfizz is its CLAP plug-in there:
 as a VST3 one it stays silent in SoundCraft, and both keep the same state.
+
+That text goes into a track preset (`track`). SoundCraft also has a command
+that stores a state, `mix.insert_state`, but a plug-in that is already running
+does not take it in: the next bounce reads the old sound back out of the
+plug-in. A track preset loaded on a track without the plug-in starts it with
+the state.
 """
 
 from __future__ import annotations
 
 import base64
+import json
 import struct
 from pathlib import Path
+from typing import Any
 from xml.etree import ElementTree
 
 SURGE = "ABCDEF019182FAEB566D624153675854"
@@ -61,12 +69,24 @@ def parts(data: bytes) -> tuple[str, bytes, bytes]:
 
 
 def soundcraft(data: bytes) -> tuple[str, str]:
-    """SoundCraft's name for a preset's plug-in, and its state as `mix.insert_state` takes it."""
+    """SoundCraft's name for a preset's plug-in, and its state as SoundCraft's files hold it."""
     class_id, component, controller = parts(data)
     if class_id == SFIZZ:
         return f"clap:{SFIZZ_CLAP}", base64.b64encode(component).decode("ascii")
     packed = b"SCV3" + b"".join(struct.pack("<I", len(part)) + part for part in (component, controller))
     return f"vst3:{class_id}", base64.b64encode(packed).decode("ascii")
+
+
+def track(name: str, data: bytes, instrument: bool) -> str:
+    """A track preset of SoundCraft that has a preset's plug-in, as the instrument or in the first insert."""
+    plugin, state = soundcraft(data)
+    slot = {"plugin": plugin, "params": {}, "bypass": False, "active": True, "preset": name, "state": state}
+    mixer: dict[str, Any] = {"volume_db": 0.0, "trim_db": 0.0, "pan": [-1.0, 1.0], "surround": None, "input": "None", "output": "Main", "vca": None}
+    mixer |= {"mute": False, "solo": False, "solo_safe": False, "phase_invert": False, "automation_mode": "Read"}
+    mixer |= {"inserts": [None if instrument else slot, *[None] * 9], "sends": [None] * 10}
+    whole = {"format": "soundcraft-track-preset", "version": 1, "name": name, "kind": "instrument" if instrument else "audio", "width": "Stereo"}
+    whole |= {"color": [86, 132, 214], "comments": "", "elastic": None, "instrument": slot if instrument else None, "mixer": mixer}
+    return json.dumps(whole)
 
 
 def _chunk(path: Path) -> bytes:

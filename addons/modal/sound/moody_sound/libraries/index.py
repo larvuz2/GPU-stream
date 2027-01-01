@@ -60,7 +60,7 @@ MEANS = {
     "heartbeat": ("kick", "sub"), "metal": ("metal", "gong", "bell"), "scifi": ("sci", "space", "fx"), "orchestral": ("strings", "brass", "winds", "orchestra"),
 }  # fmt: skip
 """Words people use, and what they are looked for as."""
-ADDRESS = re.compile(r"\S+@\S+\.\w+|https?://\S+|www\.\S+")
+ADDRESS = re.compile(r"\S+@\S+\.\w+|https?://\S+|www\.\S+", re.IGNORECASE)
 """What an author left in a comment to be reached by, which is no word about the sound."""
 IDLE = {"a", "an", "and", "the", "with", "of", "for", "in", "to", "sound", "sounds", "very", "some", "like"}
 
@@ -242,6 +242,11 @@ def _sfz(path: Path, library: str) -> Entry:
     )  # fmt: skip
 
 
+def _words(said: str) -> str:
+    """What an author wrote, out of a patch's XML, where it can be escaped twice and hold control characters."""
+    return " ".join("".join(mark if mark.isprintable() else " " for mark in html.unescape(html.unescape(said))).split())
+
+
 def _surge() -> Iterator[Entry]:
     for folder, mine in (("patches_factory", True), ("patches_3rdparty", False)):
         for path in sorted((places.surge() / folder).rglob("*.fxp")):
@@ -251,8 +256,8 @@ def _surge() -> Iterator[Entry]:
             text = path.read_bytes()[60:].decode("utf-8", errors="replace")
             comment = re.search(r'<meta [^>]*comment="([^"]*)"', text)
             labels = [label for label in re.findall(r'<entry i="\d" bipolar="\d" v="[^"]*" label="([^"]+)"', text) if label != "-"]
-            labels = [html.unescape(label) for label in labels]
-            about = " ".join(ADDRESS.sub("", html.unescape(comment[1] if comment else "")).split())[:160]
+            labels = [written for label in labels if (written := _words(label))]
+            about = " ".join(ADDRESS.sub("", _words(comment[1] if comment else "")).split())[:160]
             turns = f"macros: {', '.join(labels)}" if labels else ""
             yield Entry(path.stem, "surge", "instrument", "Surge XT.vst3", "", str(path), category, author, "; ".join(part for part in (about, turns) if part), KEYS.get(category, 60))
 

@@ -10,8 +10,8 @@ On the command line a part is rows with semicolons between them:
 A row is a place, the notes, a length, and how hard. The place is a bar
 (`3`), a bar and a beat (`3.2`, `3.2.5`, `3.2+1/3`), or a time (`12.5s`); a row
 that starts with its notes follows the one before it. The length is beats
-(`2`, `0.5`, `1/3`) or bars (`2 bars`), 4 beats unless said, and the strength
-1 to 127 or `ppp` to `fff`. A part may also be a score's own JSON rows, a
+(`2`, `0.5`, `1/3`), bars (`2 bars`), or seconds (`30s`), 4 beats unless said,
+and the strength 1 to 127 or `ppp` to `fff`. A part may also be a score's own JSON rows, a
 track of a score file, or a MIDI file, and all of them are read by the score
 player's own reader, so they mean here what they mean there.
 """
@@ -30,7 +30,7 @@ from moody_sound.cli import Wrong
 from moody_sound.libraries.index import Entry
 
 PLACE = re.compile(r"\d+(?:\.\d+)?s|\d+(?:\.\d+(?:\.\d+)?(?:\+\d+/\d+)?)?")
-LENGTH = re.compile(r"\d+(?:\.\d+)?(?:/\d+)?")
+LENGTH = re.compile(r"\d+(?:\.\d+)?(?:/\d+|s)?")
 MARKS = ("ppp", "pp", "p", "mp", "mf", "f", "ff", "fff")
 ANY = Entry("any", "", "instrument", "")
 """Stands in for an instrument that plays every key."""
@@ -110,6 +110,8 @@ def rows(text: str, tempo: float = 90.0, meter: str = "4/4") -> list[list[Any]]:
         length = lengths[0] if lengths else "4"
         if len(lengths) == 2:
             strength = lengths[1]
+        if length.endswith("s"):
+            length = f"{_beats(length, counted, tempo):.6f}"
         top, _, under = length.partition("/")
         long = float(top) / int(under or 1) * (counted[0] if bars else 1)
         at = _beats(place, counted, tempo) + long

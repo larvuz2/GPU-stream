@@ -23,9 +23,13 @@ C4. They are the words of `cutroom score`, whose JSON rows work here too.
   `pressure` (0 to 127). A patch that is silent until its keys are pressed
   harder gets that pressure unless you set it.
 - `--preset` writes what was played, settings and all, as a `.vstpreset`, which
-  any VST3 host opens. `--soundcraft` writes the requests that make the same
-  track in SoundCraft, where `CLIP` stands for the number that the reply to
-  `midi.new_clip` gives. Automation, controllers, and pressure are in neither.
+  any VST3 host opens.
+- `--soundcraft part.jsonl` writes the requests that make the same track in
+  SoundCraft, one a line, and the sound itself beside them, as the track preset
+  `part.track.json` that they load. Write both into the project's folder, by a
+  path from there, as SoundCraft reads it. `CLIP` stands for the number that
+  the reply to `midi.new_clip` gives. Automation, controllers, and pressure are
+  not in them.
 """
 
 from __future__ import annotations
@@ -65,12 +69,12 @@ def register(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--seconds", type=words.seconds, help="the whole length instead")
     parser.add_argument("--seed", type=int, default=0, help="another take of a synth's free phases and noise")
     parser.add_argument("--preset", metavar="FILE", help="write the sound as a .vstpreset too")
-    parser.add_argument("--soundcraft", metavar="FILE", help="write the requests that make this track in SoundCraft, one JSON a line")
+    parser.add_argument("--soundcraft", metavar="FILE", help="write the requests that make this track in SoundCraft, and its track preset beside them")
 
 
 def run(args: argparse.Namespace) -> int:
     """Plays it and says what came out."""
-    from moody_sound.libraries import index, moves, notes, render
+    from moody_sound.libraries import index, moves, notes, presets, render
 
     out = words.output(args.out)
     if sum(given is not None for given in (args.notes, args.midi, args.score)) != 1:
@@ -93,19 +97,18 @@ def run(args: argparse.Namespace) -> int:
         Path(args.preset).write_bytes(made.state)
         print(f"{args.preset}: the sound as a VST3 preset")
     if args.soundcraft:
-        lines = _requests(entry.name, made.state, part, args.tempo)
+        beside = Path(args.soundcraft).with_suffix(".track.json")
+        beside.write_text(presets.track(entry.name, made.state, True), encoding="utf-8")
+        lines = _requests(entry.name, str(beside), part, args.tempo)
         Path(args.soundcraft).write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
-        print(f"{args.soundcraft}: {len(lines)} requests for SoundCraft, at {args.tempo:g} quarter notes a minute")
+        print(f"{args.soundcraft}: {len(lines)} requests for SoundCraft, for a session at {args.tempo:g} quarter notes a minute, which load {beside}")
         if entry.press:
             print("  this patch sounds only under pressure on its keys, which SoundCraft's clips do not hold: import the sound file there instead")
     return 0
 
 
-def _requests(name: str, state: bytes, part: Played, tempo: float) -> list[dict[str, Any]]:
-    """The requests that make a track with this sound and these notes: the track, its state, a clip, and each note."""
-    from moody_sound.libraries import presets
-
-    plugin, kept = presets.soundcraft(state)
+def _requests(name: str, preset: str, part: Played, tempo: float) -> list[dict[str, Any]]:
+    """The requests that make a track with these notes: the track, its sound from a track preset, a clip, and each note."""
     down: dict[int, tuple[float, int]] = {}
     found = []
     for message, at in part.events:
@@ -116,8 +119,8 @@ def _requests(name: str, state: bytes, part: Played, tempo: float) -> list[dict[
             ticks = [round(second * tempo / 60 * TICKS) for second in (max(start, FIRST), at - max(start, FIRST))]
             found.append(("midi.note_add", {"clip": "CLIP", "pitch": message[1], "start_ticks": ticks[0], "length_ticks": max(1, ticks[1]), "velocity": strength}))
     asked = [
-        ("track.new", {"kind": "instrument", "format": "stereo", "name": name, "instrument": plugin}),
-        ("mix.insert_state", {"track": name, "slot": "instrument", "state": kept}),
+        ("track.new", {"kind": "instrument", "format": "stereo", "name": name}),
+        ("track.load_preset", {"path": preset, "tracks": [name]}),
         ("midi.new_clip", {"track": name, "start": 0, "length": round(part.seconds * 48000)}),
         *sorted(found, key=lambda row: row[1]["start_ticks"]),
     ]

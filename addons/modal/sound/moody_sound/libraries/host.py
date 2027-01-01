@@ -51,6 +51,8 @@ WAIT = 20.0
 """The seconds a patch is waited for."""
 LIVE = {"CardinalSynth", "CardinalFX"}
 """The plug-ins that go by the time of day as they run, and take a patch only once they have played."""
+ECHOED = {"Dexed"}
+"""The plug-ins that keep a program that is set, and play it only once they are handed their own state."""
 HIDDEN = re.compile(r"MIDI (CC|Ch)|Controller \d+$|Aftertouch \d|Pitch ?bend \d|param_\d+$|-( \d+)?$|Buffer Size$|Sample Rate$", re.IGNORECASE)
 """The parameters a VST3 wrapper adds for MIDI and for itself, and the unused ones, which a listing leaves out."""
 NUMBER = re.compile(r"\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)\s*([a-zA-Z%\u00b5]*)")
@@ -159,7 +161,7 @@ class Hosted:
 
     def __init__(self, path: str, name: str | None, rate: int) -> None:
         self.plugin, self.rate = pedalboard_plugin(path, name), rate
-        self.scales: dict[str, Scale] = {}
+        self.stem, self.scales = Path(path).stem, dict[str, Scale]()
 
     def parameters(self) -> dict[str, Any]:
         """Each parameter by its name; one whose name is taken has its number behind it."""
@@ -211,6 +213,12 @@ class Hosted:
                 if np.abs(self.plugin(hit, duration=0.4, sample_rate=self.rate)).max() > 1e-4:
                     break
                 time.sleep(0.02)
+
+    def settle(self) -> None:
+        """Lets an instrument take in what was set."""
+        if self.stem in ECHOED:
+            object.__setattr__(self.plugin, "preset_data", self.plugin.preset_data)
+        self.plugin([], duration=SETTLE, sample_rate=self.rate, reset=False)
 
     def moved(self, lanes: list[dict[str, Any]], samples: int) -> list[tuple[Any, np.ndarray]]:
         """Each automated parameter with its place at the start of every block."""
@@ -282,7 +290,7 @@ def run(folder: Path) -> dict[str, Any]:
         scale.parameter.raw_value = scale.place(value)
         result["set"][str(scale.parameter.name)] = scale.text(scale.parameter.raw_value)
     if job.get("set") and hosted.plugin.is_instrument:
-        hosted.plugin([], duration=SETTLE, sample_rate=hosted.rate, reset=False)
+        hosted.settle()
     if job.get("list") is not None:
         word = job["list"].lower()
         rows = []

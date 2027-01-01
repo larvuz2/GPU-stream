@@ -7,16 +7,23 @@
     moody-sound plugin "Dragonfly Hall Reverb" --params       what can be set, its range, and where it is
     moody-sound plugin "Distant" --params M                   the same for a synth's patch: here its macros
     moody-sound plugin hall dry.wav wet.wav --set "Late Level=45" "Decay=6" --tail 6
-    moody-sound plugin limiter mix.wav master.wav --set "Threshold=-3 dB"
+    moody-sound plugin limiter mix.wav master.wav --set "Threshold=-4 dB" "Output gain=-1.5 dB"
     moody-sound plugin eq door.wav far.wav --automate 'Frequency 0=0:200 4:8000'
 
 `--set` and `--automate` are those of `moody-sound play`. A sound comes out as
 long as it went in and in step with it; `--tail` is for what rings on after.
+
+`--soundcraft hall.track.json` writes the effect as it is set, as a track
+preset of SoundCraft: `track.load_preset {"path": "hall.track.json", "tracks":
+["Verb"]}` puts it in the first insert of a track. It takes the place of the
+track's other inserts, its sends, and its levels, so load it on a track of its
+own, such as the aux track a send goes to, before you set that one up.
 """
 
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 from moody_sound import media
 from moody_sound.cli import Wrong
@@ -35,11 +42,12 @@ def register(parser: argparse.ArgumentParser) -> None:
     words.moving(parser, "a parameter")
     parser.add_argument("--tail", type=words.seconds, default=0.0, help="more seconds, for what rings on (0)")
     parser.add_argument("--seed", type=int, default=0, help="another take of what an effect does by chance")
+    parser.add_argument("--soundcraft", metavar="FILE", help="write the effect as it is set as a track preset of SoundCraft too")
 
 
 def run(args: argparse.Namespace) -> int:
     """Lists, or renders."""
-    from moody_sound.libraries import catalog, index, moves, render
+    from moody_sound.libraries import catalog, index, moves, presets, render
 
     if not args.name:
         there = {made.name for made in index.everything() if made.category == "plug-in"}
@@ -57,9 +65,14 @@ def run(args: argparse.Namespace) -> int:
     out = words.output(args.out)
     sound = media.read_sound(args.source)
     seconds = sound.shape[1] / media.RATE + args.tail
-    made = render.effect(args.name, sound, words.settings(args.settings), moves.asked(args.automate, args.control, seconds), args.tail, args.seed)
+    lanes = moves.asked(args.automate, args.control, seconds)
+    made = render.effect(args.name, sound, words.settings(args.settings), lanes, args.tail, args.seed, keep=bool(args.soundcraft))
     words.wrote(out, made.sound)
     words.turned(made.set)
+    if args.soundcraft:
+        name = index.plugin(args.name, "effect").name
+        Path(args.soundcraft).write_text(presets.track(name, made.state, False), encoding="utf-8")
+        print(f"{args.soundcraft}: {name} as it is set, a track preset for SoundCraft")
     return 0
 
 
