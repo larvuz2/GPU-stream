@@ -36,7 +36,7 @@ from pathlib import Path
 
 import numpy as np
 
-from moody_sound import bake, calm, lanes, media, react, score
+from moody_sound import bake, calm, kit, lanes, media, react, score
 from moody_sound import control as ct
 from moody_sound.analyze import analyze
 from moody_sound.cli import Wrong
@@ -70,6 +70,16 @@ def listed() -> str:
     """The looks, and what a mapping can drive."""
     lines = ["usage: moody-sound react VIDEO|PICTURE SOUND --preset NAME --out out.mp4", "looks:"]
     lines += [f"  {name:8s} {look['about']}" for name, look in react.LOOKS.items()]
+    try:
+        made = {look["name"]: {react.ALIASES.get(lane["drives"], lane["drives"]) for lane in look["lanes"]} for look in kit.looks()}
+    except Wrong:
+        made = {}
+    whole = [name for name, drives in made.items() if drives <= react.EFFECTS.keys()]
+    part = [name for name, drives in made.items() if name not in whole and len(drives & react.EFFECTS.keys()) * 2 >= len(drives)]
+    if whole:
+        lines.append(f"looks a page has too (`moody-sound maps --looks` tells them): {', '.join(whole)}")
+    if part:
+        lines.append(f"those with a lane only a page can draw, which is left out: {', '.join(part)}")
     lines.append("a mapping drives (its rest): " + ", ".join(f"{name} {rest:g}" for name, rest in react.EFFECTS.items()))
     return "\n".join(lines)
 
@@ -99,7 +109,7 @@ def chosen(args: argparse.Namespace) -> tuple[list[lanes.Lane], str]:
             print(f"NOTE: {lane.name} is nothing a frame has, and is left out; it has {', '.join(react.EFFECTS)}")
             continue
         rest = react.EFFECTS[name] if lane.base is None else lane.base
-        made[name] = lanes.Lane(name, lane.maps, rest, name in react.FLASHES and not args.flashes)
+        made[name] = lanes.Lane(name, lane.maps, rest, (lane.flash or name in react.FLASHES) and not args.flashes)
     if given and not made:
         raise Wrong("none of these lanes moves a picture")
     return list(made.values()), cut

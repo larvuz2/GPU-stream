@@ -27,7 +27,7 @@ import numpy as np
 
 import twin
 from moody_sound import control as ct
-from moody_sound import mapping
+from moody_sound import lanes, mapping
 from moody_sound.analyze import analyze
 
 CHANNEL, SECOND, STRENGTH, BPM = 1e-4, 1e-5, 1e-4, 1e-4
@@ -159,3 +159,41 @@ def test_the_two_mappers_agree_on_every_kind_of_mapping(name: str, here: dict[st
         ours = mapping.value(lane, ct.from_json(ct.to_json(made)), times, 3.0)
         scale = max(1, *(abs(end) for end in lane.get("to", (0, 1))))
         assert np.abs(ours - np.array(row)).max() <= 1e-5 * scale, lane
+
+
+def test_every_look_comes_out_the_same_in_a_page_and_here(here: dict[str, ct.Control]) -> None:
+    if not node_can():
+        pytest.skip("needs Node 22.15 or newer")
+    looks = json.loads((twin.KIT / "presets.json").read_text(encoding="utf-8"))["looks"]
+    if not looks:
+        pytest.skip("the kit's looks are not written")
+    made = here["drums-93.7"]
+    made.cues = [(4.0, "drop"), (5.0, "next")]
+    times = np.random.default_rng(5).uniform(0, made.seconds, 120)
+    theirs = twin.in_node(
+        """
+        const { openControl } = await import(KIT + '/control.ts');
+        const { Mapper, readMapping, readerOf } = await import(KIT + '/mapper.ts');
+        const { calmMapping, calmReader } = await import(KIT + '/calm.ts');
+        const control = openControl(given.track);
+        const { bpm, meter } = given.track.tempo;
+        const plain = new Mapper(readerOf(control)), calm = new Mapper(calmReader(readerOf(control)));
+        const struck = /(^|[.])(onset|kick|snare|hat)$|^cue:/;
+        console.log(JSON.stringify(given.looks.map((lanes) => {
+          const flashes = new Set(lanes.filter((lane) => lane.flash).map((lane) => lane.drives));
+          return given.times.map((at) => lanes.reduce((out, lane) => {
+            const read = readMapping(lane.map);
+            const held = flashes.has(lane.drives);
+            const first = read.blend === 'multiply' ? 1 : 0;
+            out[lane.drives] = (held ? calm : plain).value(held ? calmMapping(read, 60 / bpm, meter, struck.test(read.from)) : read, at, out[lane.drives] ?? first);
+            return out;
+          }, {}));
+        })));
+        """,
+        {"track": ct.to_json(made), "looks": [look["lanes"] for look in looks], "times": times.tolist()},
+    )
+    for look, rows in zip(looks, theirs, strict=True):
+        for lane in lanes.parsed(look):
+            low, high = lane.span
+            apart = np.abs(lane.values(ct.from_json(ct.to_json(made)), times) - np.array([row[lane.name] for row in rows]))
+            assert apart.max() <= 1e-4 * max(1, abs(low), abs(high)), (look["name"], lane.name, float(times[apart.argmax()]))
