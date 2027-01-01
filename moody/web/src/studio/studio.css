@@ -5672,7 +5672,7 @@
   .page-popover {
     top: calc(100% - 0.375rem);
     right: 0.5rem;
-    width: 27.5rem;
+    width: 29.5rem;
     max-width: calc(100vw - 1rem);
     padding: 0.5rem;
   }

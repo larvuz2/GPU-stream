@@ -519,7 +519,8 @@ def test_the_block_orders_what_is_known_within_its_bounds_and_counts_what_is_lef
                 "text": f"Learned {number} " + "x" * 220, **more,
                 "memory_sources": [{"project_id": f"s{one}", "seen_at": "1"} for one in range(sessions)]}
 
-    others = [{"name": f"Session {number}", "kind": "Film & TV", "digest": "d" * 240, "updated_at": "2026-03-04T10:00:00+00:00"}
+    this_year = datetime.now(timezone.utc).year
+    others = [{"name": f"Session {number}", "kind": "Film & TV", "digest": "d" * 240, "updated_at": f"{this_year}-03-04T10:00:00+00:00"}
               for number in range(13)]
     mine = {"id": "p1", "kind": "fact", "origin": "person", "text": "Signs as Mara."}
     kept = memory.TurnMemory(preferences="Short.", memories=[mine, *[note(n, 1) for n in range(40)], note(99, 3)],
@@ -530,6 +531,7 @@ def test_the_block_orders_what_is_known_within_its_bounds_and_counts_what_is_lef
              ("> Short.", memory.LEARNED_HEADING, "Learned 99 ", "Learned 0 ", "[p1] fact: Signs as Mara.", memory.SESSIONS_HEADING)]
     assert order == sorted(order), "preferences, the surest learned first, the notes, then the other sessions"
     assert "- Topic: Learned 99" in block and '- "Session 0", Film & TV, Mar 4: d' in block
+    assert memory.day(f"{this_year - 1}-03-04T10:00:00+00:00") == f"Mar 4, {this_year - 1}", "another year's day says its year"
     shown = block.count("\n- Topic:")
     assert shown < 41 and f"({41 - shown} more notes not shown here; memory.list" in block
     listed = block.count('\n- "Session')

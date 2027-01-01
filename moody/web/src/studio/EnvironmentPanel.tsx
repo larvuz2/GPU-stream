@@ -103,6 +103,7 @@ import {
   findDiscipline,
   findTier,
   gpuLabel,
+  runsOnMachine,
   tierFits,
   isOwnLicense,
   minutesOn,
@@ -431,7 +432,7 @@ function AddEngineItems({ project, health, me, epic, machines, onPick, onEpic }:
    */
   function placesFor(app: CatalogApp): Place[] {
     const tiers = catalog.tiers.filter(
-      (tier) => (openTiers === null || openTiers.includes(tier.id)) && tierFits(tier, app),
+      (tier) => runsOnMachine(app) && (openTiers === null || openTiers.includes(tier.id)) && tierFits(tier, app),
     );
     const machinesOf = tiers.map((tier): Place => {
       const rate = health?.rates?.[tier.id];

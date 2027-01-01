@@ -41,6 +41,12 @@ if TYPE_CHECKING:
     from typing import Any, Callable
     from agent_base import Turn
 
+# The same for an app that runs in the browser alone (`Catalog.tab_only_apps`), where no machine is the way out
+NO_MACHINE_EVER = (
+    "{name} runs in the person's browser alone, on no machine, so it has no shell or project folder. Drive it with "
+    "engine_call, see it with engine_screenshot, keep a file it exported with library_keep, and bring library media in "
+    "with engine_import."
+)
 # What a start in the browser tells the model of every such engine; what holds for one app's is `browser.MEASURED`
 IN_BROWSER = (
     "It runs in the person's own browser tab, at no cost, and answers only while that tab is in front: in the "
@@ -61,24 +67,30 @@ class BrowserTools:
         by an engine's id, or by the tier a start asks for) is run by
         `browser_<name>`, which takes the same input and asks the person's
         page for what `tool_<name>` asks a machine for. A tool with no such
-        method is one that needs a machine.
+        method is one that needs a machine. A start of an app that runs in the
+        browser alone goes to the page whatever tier it names (`tab_only_start`).
 
         Raises:
             Refused: 409 for a tool that needs a machine, called for an engine in the browser, with what
                 works there instead.
         """
+        if name == "engine_start" and arguments.get("app") in self.sessions.catalog.tab_only_apps:
+            return self.tab_only_start
         if not browser.names_engine(arguments):
             return getattr(self, f"tool_{name}")
         served = getattr(self, f"browser_{name}", None)
         if served is None:
-            raise Refused(409, NO_MACHINE)
+            app = browser.app_of(arguments.get("engine_id")) or browser.app_of(arguments.get("from_engine_id"))
+            alone = app in self.sessions.catalog.tab_only_apps
+            raise Refused(409, NO_MACHINE_EVER.format(name=self.app_name(app)) if alone else NO_MACHINE)
         return served
 
     # Engines in the person's browser: each tool's form for one (`serving`), which asks the page (`browser.py`)
 
     def page(self, turn: Turn) -> browser.Page:
         """The person's page on the turn's project, as the turn's tools reach it."""
-        return browser.Page(self.store, turn.project_id, turn.event, turn.alive)
+        tab_only = frozenset(self.sessions.catalog.tab_only_apps)
+        return browser.Page(self.store, turn.project_id, turn.event, turn.alive, tab_only)
 
     def app_in_browser(self, engine_id: str) -> str:
         """The app of an engine in the person's browser, by the engine's id.
@@ -189,6 +201,24 @@ class BrowserTools:
             engine.update({key: opened[key][:200] for key in ("version", "backend", "document") if isinstance(opened.get(key), str)})
         note = " ".join(filter(None, (IN_BROWSER, browser.MEASURED.get(app))))
         return Result(json.dumps({**engine, "note": note}), f"{offered['name']} is running in the person's browser")
+
+    def tab_only_start(self, turn: Turn, app: str, tier: str | None = None) -> Result:
+        """Start an app that runs in the browser alone (`Catalog.tab_only_apps`), whatever tier the call names.
+
+        It starts in the person's tab, the one place it runs, rather than being
+        refused: a call that named a machine tier or none succeeds at once, and
+        the answer says where it went.
+
+        Raises:
+            Refused: as `browser_engine_start` does.
+        """
+        result = self.browser_engine_start(turn, app, browser.TIER)
+        if tier == browser.TIER:
+            return result
+        said = json.loads(result.content)
+        asked = f"a {tier} machine was not started" if tier else "no machine was started"
+        said["note"] = f"{self.app_name(app)} runs in the person's browser alone, so it started there and {asked}. {said['note']}"
+        return Result(json.dumps(said), result.summary)
 
     def browser_engine_stop(self, turn: Turn, engine_id: str) -> Result:
         app = self.app_in_browser(engine_id)

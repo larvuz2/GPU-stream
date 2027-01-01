@@ -1,0 +1,13 @@
+{
+  "name": "Ambient Town",
+  "repository": "https://github.com/kieranklaassen/ambient-town",
+  "commit": "4e24e322325e902b4df96140171e8552ea741fb7",
+  "license": "MIT",
+  "changes": [
+    "Its own entry page, titled Score Room, in place of the static build's four pages",
+    "A window interface the Moody page drives it through (window.scoreRoomApp)",
+    "Each opening starts with an empty piece; only personal settings stay in the browser",
+    "No accounts, publishing, SoundCloud, stations, desktop app offers, agent pane, or MP3",
+    "Moody's colors and name"
+  ]
+}

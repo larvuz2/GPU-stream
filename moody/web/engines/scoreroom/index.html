@@ -1,0 +1,109 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!--
+  The page the Score Room runs in: the film above, the music program below in a frame of its own
+  (app/index.html, fetched when the site is built by scripts/engines.ts), and the script that
+  joins them (src/engines/scoreroom/page.ts). The studio frames this page in its Screen panel.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Score Room · %BRAND%</title>
+    <link rel="stylesheet" href="/src/engines/scoreroom/page.css" />
+  </head>
+  <body>
+    <section id="strip" aria-label="Film">
+      <div id="stage">
+        <video id="film" playsinline preload="auto" title="Play or pause" hidden></video>
+        <div id="nofilm">
+          <p class="lead">Choose the film you want to score</p>
+          <p class="hint">It plays here while you paint the music below.</p>
+          <button id="choose" type="button" class="primary">Choose a film</button>
+          <button id="without" type="button" class="quiet">Start without a film</button>
+        </div>
+      </div>
+      <div id="controls">
+        <div class="row transport">
+          <button id="play" type="button" title="Play or pause film and music (Space)">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path class="play" d="M4 2.5v11l9-5.5z" /><path class="pause" d="M4 3h3v10H4zM9 3h3v10H9z" /></svg>
+            <span id="play-words">Play</span>
+          </button>
+          <span id="time" aria-label="Time">0:00 / 0:00</span>
+          <span id="filmsound">
+            <button id="mute" type="button" class="icon" aria-label="Film’s own sound" title="Film’s own sound">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" /><path class="waves" fill="none" stroke="currentColor" stroke-width="1.4" d="M11 5.5q2 2.5 0 5M13 4q3 4 0 8" /></svg>
+            </button>
+            <input id="level" type="range" min="0" max="100" step="1" aria-label="How loud the film’s own sound is" title="How loud the film’s own sound is" />
+          </span>
+          <button id="fold" type="button" class="icon" aria-expanded="true" aria-label="Fold the film away" title="Fold the film away">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M3 10l5-5 5 5" /></svg>
+          </button>
+          <span class="spacer"></span>
+          <span id="more">
+            <button id="marker" type="button" title="Mark a scene at this moment">Add a marker here</button>
+            <button id="fit" type="button" title="Make the music as long as the film" hidden>Match the film’s length</button>
+            <button id="undo" type="button" title="Bring back what was there before the mood" hidden>Undo</button>
+            <button id="remood" type="button" class="quiet" aria-expanded="false" aria-controls="moods" title="Paint a different mood" hidden>Change mood</button>
+            <button id="change" type="button" class="quiet" title="Choose another film">Change film</button>
+          </span>
+          <button id="morebtn" type="button" class="quiet" popovertarget="moremenu" hidden>More</button>
+          <div id="moremenu" popover></div>
+          <button id="deliver" type="button" class="primary" title="Put the finished music under your film">Add to film</button>
+        </div>
+        <div id="bar" role="slider" tabindex="0" aria-label="Position in the film" aria-valuemin="0">
+          <div id="track"><div id="played"></div></div>
+          <div id="ticks"></div>
+        </div>
+        <div id="moods" role="group" aria-labelledby="moods-title" hidden>
+          <p id="moods-title">Pick a mood to start</p>
+          <ul id="mood-row"></ul>
+        </div>
+        <div id="say">
+          <p id="status" role="status"></p>
+          <button id="fitscenes" type="button" title="Move the music’s turns onto the film’s scenes" hidden>Fit the music to them</button>
+        </div>
+      </div>
+    </section>
+    <div id="split" role="separator" aria-orientation="horizontal" aria-label="Resize the film" tabindex="0" title="Drag to resize the film"></div>
+    <main>
+      <iframe id="program" title="Music" allow="autoplay; fullscreen; clipboard-read; clipboard-write"></iframe>
+      <div id="loading" role="status">Opening the Score Room…</div>
+      <div id="stopped" role="alert" hidden>
+        <div>
+          <h1>The music stopped working</h1>
+          <p id="stopped-why"></p>
+          <button id="stopped-reload" type="button" class="primary">Load it again</button>
+        </div>
+      </div>
+    </main>
+    <dialog id="picker" aria-labelledby="picker-title">
+      <div class="head">
+        <h2 id="picker-title">Choose a film</h2>
+        <button id="picker-close" type="button" class="icon" aria-label="Close" title="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M4 4l8 8M12 4l-8 8" /></svg>
+        </button>
+      </div>
+      <p id="picker-words" role="status"></p>
+      <ul id="choices"></ul>
+      <div class="foot">
+        <button id="device" type="button">From this device</button>
+        <input id="file" type="file" accept="video/*" hidden />
+      </div>
+    </dialog>
+    <dialog id="ask" aria-labelledby="ask-words">
+      <p id="ask-words"></p>
+      <form method="dialog">
+        <button value="keep">Keep mine</button>
+        <button value="replace" class="primary">Replace it</button>
+      </form>
+    </dialog>
+    <script type="module" src="/src/engines/scoreroom/page.ts"></script>
+  </body>
+</html>

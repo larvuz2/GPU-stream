@@ -10857,7 +10857,7 @@ def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_too
     model.script(reply(say("Hello.")), reply(say("Hello.")), reply(say("Hello.")))
     message(client, film["id"], "Hi")
     offered = model.options[0].agents
-    assert list(offered) == ["research", "filmcraft", "cutroom", "hyperframes", "photocraft", "nuke"], (
+    assert list(offered) == ["research", "filmcraft", "cutroom", "hyperframes", "photocraft", "nuke", "scoreroom"], (
         "the defined ones that fit, then an operator for each of the discipline's engines that can be started"
     )
     research, operator = offered["research"], offered["filmcraft"]
@@ -10879,7 +10879,7 @@ def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_too
     with_config(studio, agent_model_balanced="claude-opus-5-5", agent_model_light="claude-haiku-5-5")
     message(client, song["id"], "Hi")
     offered = model.options[1].agents
-    assert list(offered) == ["lyricist", "research", "soundcraft"] and offered["research"].model == "claude-opus-5-5"
+    assert list(offered) == ["lyricist", "research", "soundcraft", "scoreroom"] and offered["research"].model == "claude-opus-5-5"
     lyricist = offered["lyricist"]
     assert lyricist.model == "claude-haiku-5-5" and lyricist.skills == ["songwriting"]
     assert lyricist.tools == [f"{PREFIX}library_list", f"{PREFIX}library_look", f"{PREFIX}library_read", f"{PREFIX}library_upsert",
@@ -11901,6 +11901,7 @@ def test_the_environment_lists_what_a_projects_agent_can_use(studio, monkeypatch
         {"name": "hyperframes", "title": "HyperFrames agent", "description": "Drives HyperFrames for one job in a running engine."},
         {"name": "photocraft", "title": "PhotoCraft agent", "description": "Drives PhotoCraft for one job in a running engine."},
         {"name": "nuke", "title": "Nuke agent", "description": "Drives Nuke for one job in a running engine."},
+        {"name": "scoreroom", "title": "Score Room agent", "description": "Drives Score Room for one job in a running engine."},
     ]
     assert found["skills"] == [{"name": "filmcraft", "description": "Editing films in FilmCraft."}, {"name": "studio-basics", "description": ""}]
 

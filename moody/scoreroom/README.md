@@ -1,0 +1,54 @@
+# The Score Room's program
+
+The music program the Score Room frames: a pinned revision of the open-source project
+[Ambient Town](https://github.com/kieranklaassen/ambient-town) (MIT), built as Moody's own. The
+page around it is `moody/web/engines/scoreroom/index.html`; what the two say to each other is
+`moody/web/src/engines/scoreroom/contract.ts`.
+
+## Rebuild
+
+Node 22 or later, git, and npm:
+
+```bash
+cd moody/scoreroom
+node --experimental-strip-types build.ts [checkout] --pin
+```
+
+`checkout` is an optional clone of the project that has the pinned commit; without it the script
+clones. The script writes `moody/web/engines/archives/scoreroom-web-<version>.zip` and, with
+`--pin`, its SHA-256 into `moody/catalog.json`. The same source gives the same bytes, so without
+`--pin` it says whether the build matches the catalog. `npm run engines` (in `moody/web`) then
+unpacks the archive into `public/engines/scoreroom/app/`.
+
+## Move the pin
+
+Change `commit` in `upstream.json` and the version in the catalog, then rebuild. The build stops
+where a patch no longer applies, a sentence in `overlay/said.ts` is no longer said, the overlay no
+longer type-checks against the program, or a bundled package ships no license. Then open it under
+the headers of `netlify.toml` and look: new features of the program that need an account, a server,
+or the desktop app have to be taken off (`overlay/words.ts`, `overlay/moody.css`), and a new kind
+of preference has to be listed in `overlay/isolate.ts` to outlast an opening.
+
+## What is changed
+
+`overlay/` is the program's page: its own entry, the module that publishes `window.scoreRoomApp`,
+the isolation of each opening, files handed to the page instead of dialogs and downloads, Moody's
+colors, the name, and stand-ins for the MP3 writer (left out, since its encoder is LGPL) and for the
+lists of commands. The patches are what an alias cannot reach:
+
+| Patch | What it does |
+| --- | --- |
+| `export-formats.patch` | WAV is the only export format. |
+| `export-note-of-failures.patch` | The note under a closed export panel speaks of failures alone. |
+| `export-without-publish.patch` | The export panel has no Publish page. |
+| `find-without-ask.patch` | Find offers no row that asks an agent. |
+| `settings-credits.patch` | Settings, General links the credits. |
+| `settings-without-agent.patch` | Settings has no Agent section. |
+
+The credits (`app/LICENSES.html`) are collected by `notices.ts` from the packages that were bundled.
+
+## Known limits
+
+- A sound added from a file travels in the saved piece only once it is painted.
+- The saved piece keeps the program's own file format (`.ambient`).
+- Recording needs the frame around the program to allow the microphone.

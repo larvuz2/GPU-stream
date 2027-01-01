@@ -112,12 +112,16 @@ def system_prompt(
             status = "in the person's tab at once: free, no engine_start"
         marks = [] if status == "can be started" else [status]
         marks += ["also in their browser"] if app["id"] in catalog.browser_apps else []
+        if app["id"] in catalog.tab_only_apps:
+            marks = ["in their tab alone"]
         noted = f" ({'; '.join(marks)})" if marks else ""
         engines.append(f"- `{app['id']}`, {app['name']}{noted}: {app['tagline']}")
     other = [
         f"`{app['id']}`" + (" (also in their browser)" if app["id"] in catalog.browser_apps else "")
         for app in catalog.data["apps"]
         if app["status"] in STARTABLE and app["id"] not in discipline.get("engines", []) and app["id"] not in catalog.game_apps
+        # A tab's own app is named where the project's work calls for it; elsewhere its skill's listing does
+        and app["id"] not in catalog.tab_only_apps
     ]
     machines = [f"- `{tier['id']}`, {tier['name']}: {tier['blurb']}" for tier in catalog.data["tiers"] if tier["id"] in tiers]
     in_browser = ""

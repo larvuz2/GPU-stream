@@ -1,0 +1,14 @@
+The page around the program says what became of a finished file, so the status line under a closed
+export panel speaks of an export that failed alone.
+
+--- a/app/frontend/pages/live/index.tsx
++++ b/app/frontend/pages/live/index.tsx
+@@ -7629,7 +7629,7 @@
+         ) : (
+           <SilentSoundsNote sessions={saved} onShow={() => setSessionPanel('silent')} />
+         ))}
+-      {exportNote && !exportOpen && (
++      {exportNote?.kind === 'error' && !exportOpen && (
+         <p
+           className={`truncate px-1.5 text-[10px] ${exportNote.kind === 'error' ? 'text-al-danger' : 'text-al-muted'}`}
+           title={exportNote.text}

@@ -137,7 +137,8 @@ plainly made for a wide screen.
 Nothing is asked about kind, source, purpose, length, format, audience, voice, or music. Decide
 them from the brief. The one exception is the narrator of a drawn video, while the account has no
 voice of its own: one question, first option "Use your own voice", asked with the script as the
-`studio` skill's `references/own-voice.md` says, which holds the whole flow. Where the message
+`studio` skill's `references/own-voice.md` says, which holds the whole flow. Music the person wants
+to shape under their film themselves is the `scoreroom` skill's, after the first version. Where the message
 names no subject at all, that is the one question, asked in a line.
 
 ### Which looks a picker offers

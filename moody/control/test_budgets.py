@@ -24,7 +24,7 @@ STUDIO_CHARACTERS = 15000
 DESCRIPTION_CHARACTERS = 350
 LISTING_CHARACTERS = 9000
 # The guides of Moody's own that are listed; upstream's are overlaid, not written here
-LISTED_GUIDES = 24
+LISTED_GUIDES = 25
 
 
 def prompt(discipline: str, remembers: bool = False) -> str:

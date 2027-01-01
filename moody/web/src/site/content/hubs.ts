@@ -22,6 +22,7 @@ import {
   liveApps,
   monthCredits,
   namedRegions,
+  runsOnMachine,
   type CatalogApp,
   type FeaturedModel,
   type Plan,
@@ -66,10 +67,15 @@ const PACKS_AT_BASE_RATE = catalog.credit_packs.every(
 const LIVE_APPS = allOf.format(liveApps.map((app) => app.name));
 
 /** The names of the live apps that also run inside the person's own tab, with no machine. */
-const TAB_APP_NAMES: readonly string[] = liveApps.filter((app) => app.browser !== undefined).map((app) => app.name);
+const TAB_APP_NAMES: readonly string[] = liveApps
+  .filter((app) => app.browser !== undefined && runsOnMachine(app))
+  .map((app) => app.name);
 
 /** Those apps in one phrase: "FilmCraft, …, and CADCraft". */
 const TAB_APPS = allOf.format(TAB_APP_NAMES);
+
+/** The live apps that run inside the tab and nowhere else. */
+const TAB_ONLY_APPS = allOf.format(liveApps.filter((app) => !runsOnMachine(app)).map((app) => app.name));
 
 /** The live apps whose source is an open repository on GitHub, as the catalog links each app's source. */
 const OPEN_SOURCE_APPS = allOf.format(
@@ -246,7 +252,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Moody’s approach: an agent inside the creative apps',
         paragraphs: [
-          `Moody is an [AI creative studio](/ai-creative-studio/) with one [AI creative agent](/ai-creative-agent/) at its center. The apps it works in are real creative software: ${LIVE_APPS}. Most run on a cloud machine and stream to your browser tab; ${TAB_APPS} can also run inside the tab itself, with no machine at all. The agent drives each app through the commands its own interface runs, so what it does is what you could do by hand, and you can take the mouse and keyboard whenever you like.`,
+          `Moody is an [AI creative studio](/ai-creative-studio/) with one [AI creative agent](/ai-creative-agent/) at its center. The apps it works in are real creative software: ${LIVE_APPS}. Most run on a cloud machine and stream to your browser tab; ${TAB_APPS} can also run inside the tab itself, with no machine at all, and the ${TAB_ONLY_APPS} always does. The agent drives each app through the commands its own interface runs, so what it does is what you could do by hand, and you can take the mouse and keyboard whenever you like.`,
           'Every app in a project opens the same project folder, so a cut made in FilmCraft, a poster made in PhotoCraft, and a scene blocked in Blender read and write the same files. The agent moves work between apps as files, shows you work in progress as previews in the conversation, and keeps what matters in the project’s library: the characters, places, props, and versions the rest of the work is built from.',
           'Generation sits beside the apps rather than in place of them. The agent generates reference images of your characters and locations, video shots from those references, songs, sound effects, and spoken lines, then brings them into the app where the piece is assembled. The [models page](/models/) lists every model it uses and what each one is for.',
         ],
@@ -574,7 +580,7 @@ export const hubPages: readonly ContentPage[] = [
         paragraphs: [
           `The apps are real creative software: ${LIVE_APPS}. Most run on a cloud machine and stream to your tab, so nothing is installed and your computer only plays the picture. Machines come in ${catalog.tiers.length} tiers: ${TIERS}. You can pick the region a machine runs in, ${oneOf.format(namedRegions.map((region) => region.name))}, or leave it on automatic. The Environment panel shows each tier’s rate in credits an hour and how long your balance lasts on it.`,
           'Each app has a page of its own: [Blender online](/blender-online/), [Unreal Engine online](/unreal-engine-online/), and the [Three.js editor](/three-js-editor/).',
-          `${TAB_APPS} also run inside your tab, with no machine and no machine credits, and a games project’s Three.js game plays there from the moment the project opens. What a tab cannot do, such as FilmCraft’s H.264 export or work that goes on while you are away, moves to a cloud machine with the project.`,
+          `${TAB_APPS} also run inside your tab, with no machine and no machine credits, the ${TAB_ONLY_APPS} always does, and a games project’s Three.js game plays there from the moment the project opens. What a tab cannot do, such as FilmCraft’s H.264 export or work that goes on while you are away, moves to a cloud machine with the project.`,
           `Every app of a project opens the same project folder. An app with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, saving into that folder, and the next machine of that app in the project reopens the work. Unreal Engine runs on a GPU tier with your own Epic account.`,
         ],
       },
@@ -842,7 +848,7 @@ export const hubPages: readonly ContentPage[] = [
         bullets: [
           `${SIGNUP} credits when you sign up, with no card.`,
           `${FREE_COVER} ${AGENT_BLENDER}`,
-          `Apps in your browser tab use no machine time: ${allOf.format([...TAB_APP_NAMES, 'the Three.js game'])}. The agent’s work in them still uses credits.`,
+          `Apps in your browser tab use no machine time: ${allOf.format([...TAB_APP_NAMES, `the ${TAB_ONLY_APPS}`, 'the Three.js game'])}. The agent’s work in them still uses credits.`,
           'Keeping projects, their libraries, and their versions uses no credits.',
           'With your own Anthropic key, Claude turns use no credits; Anthropic bills you for them.',
         ],
@@ -944,7 +950,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'The apps Moody runs',
         paragraphs: [
-          `These are the apps Moody runs today: ${liveApps.length} open to every account, while ${allOf.format(TEAM_APPS.map((app) => app.name))} runs only for Moody’s own team and is not open to the public yet. ${TAB_APPS} can also run inside the browser tab with no machine, and the Three.js game always plays there; the rest run on cloud machines and stream to the tab. ${OPEN_SOURCE_APPS} are open-source software. Blender, Unreal Engine, Three.js, Nuke, and HyperFrames are made by others and named here as what they are; Moody is not affiliated with their makers.`,
+          `These are the apps Moody runs today: ${liveApps.length} open to every account, while ${allOf.format(TEAM_APPS.map((app) => app.name))} runs only for Moody’s own team and is not open to the public yet. ${TAB_APPS} can also run inside the browser tab with no machine, and the ${TAB_ONLY_APPS} and the Three.js game always run there; the rest run on cloud machines and stream to the tab. ${OPEN_SOURCE_APPS} are open-source software. The Score Room is built on [Ambient Town](https://github.com/kieranklaassen/ambient-town), open-source work by others. Blender, Unreal Engine, Three.js, Nuke, and HyperFrames are made by others and named here as what they are; Moody is not affiliated with their makers.`,
         ],
         bullets: [
           ...liveApps.map(appLine),

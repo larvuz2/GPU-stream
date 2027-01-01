@@ -785,6 +785,7 @@ def mcp_server(sessions: Sessions | None, catalog: Catalog) -> MCPServer:
             "apps": [
                 {"id": app["id"], "name": app["name"], "version": app["version"], "status": app["status"]}
                 for app in catalog.data["apps"]
+                if app["id"] not in catalog.tab_only_apps
             ],
             "tiers": [
                 {key: tier[key] for key in ("id", "name", "gpu", "vram_gb", "cpu", "memory_gb")} | {"hour_credits": prices[tier["id"]]}

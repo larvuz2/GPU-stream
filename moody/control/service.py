@@ -1034,6 +1034,23 @@ class Config:
         return {platform: [pipeboard.VIA] for platform in pipeboard.PLATFORMS}
 
 
+def machine_of(app: dict[str, Any]) -> bool:
+    """Whether an app of the catalog can run on a machine: every one but those whose entry says `"machine": false`.
+
+    Such an app runs in the person's browser and nowhere else, so its entry must
+    pin a build for the browser (`browser`).
+
+    Raises:
+        ValueError: For a `machine` that is not true or false, or false with no `browser` build.
+    """
+    machine = app.get("machine", True)
+    if not isinstance(machine, bool):
+        raise ValueError(f"The catalog's {app['id']} says machine is {machine!r}; it is true or false.")
+    if not machine and not isinstance(app.get("browser"), dict):
+        raise ValueError(f"The catalog's {app['id']} runs on no machine and has no build for the browser.")
+    return machine
+
+
 class Catalog:
     """The disciplines, apps, tiers, regions, plans, credit packs, and margins on offer, read from `moody/catalog.json`.
 
@@ -1051,6 +1068,8 @@ class Catalog:
         self.browser_apps = [app["id"] for app in self.data["apps"] if isinstance(app.get("browser"), dict)]
         # The apps that run in the project's page in the game frame (`tab: "game"`), of which no release is fetched
         self.game_apps = [app["id"] for app in self.data["apps"] if app.get("tab") == GAME_TAB]
+        # The apps that run in the person's tab alone (`machine: false`): no machine, image, or price goes with one
+        self.tab_only_apps = [app["id"] for app in self.data["apps"] if not machine_of(app)]
         # Every app the person's page runs in their tab, whose requests and files it takes (`Sessions.browser_app`)
         self.tab_apps = [*self.browser_apps, *self.game_apps]
         self.disciplines = {discipline["id"]: discipline for discipline in self.data.get("disciplines", [])}
@@ -3295,14 +3314,15 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
 
         The tier `browser` is no machine and is refused: an engine of it is hosted by the
         project's page in the person's own tab, so no session is ever recorded for one. So is
-        a game app (`Catalog.game_apps`) on any tier: it plays only in the page. A machine
+        a game app (`Catalog.game_apps`) on any tier: it plays only in the page, and an app that runs
+        in the browser alone (`Catalog.tab_only_apps`) likewise. A machine
         opens only for an account with a plan or credits bought or granted (`paid_for`), but for
         the free minutes of one (`free_engine`); the tab's engines and the game need neither. What the database checks as it records the start (the credits, the caps,
         the seats) is not checked here.
 
         Raises:
             Refused: 400 for an app, tier, or region that is not on offer, the tier that runs in the
-                browser or a game app, or a tier with less memory than the app needs, 402 without a plan
+                browser, a game app, or an app that runs on no machine, or a tier with less memory than the app needs, 402 without a plan
                 or credits bought or granted (`PlanNeeded`), 403 for a team app outside the team, 409 for a tier that is switched off.
         """
         if tier == BROWSER_TIER:
@@ -3314,6 +3334,8 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
         offered = self.catalog.apps.get(app, {})
         if app in self.catalog.game_apps:
             raise Refused(400, f"{offered['name']} plays in the project's page, not on a machine.")
+        if app in self.catalog.tab_only_apps:
+            raise Refused(400, f"{offered['name']} runs in the person's browser alone: start it with tier {BROWSER_TIER}.")
         if offered.get("status") not in STARTABLE or (offered["status"] == "byol" and app != "unreal"):
             raise Refused(400, "That app is not available yet.")
         if tier not in self.catalog.tiers or region not in self.catalog.regions:
