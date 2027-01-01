@@ -283,8 +283,6 @@ export function NewChat({ initialText, blocked, onOpenSidebar, onSend, onKind, o
         onSend={(words) => onSend(words)}
         onStop={() => Promise.resolve()}
         attachments={attaching}
-        subagents={0}
-        onSubagents={() => undefined}
         autoFocus
         filled={filled}
         placeholder="Describe what you want to make"

@@ -540,6 +540,7 @@ function overviewOf(days: Period): Overview {
     days,
     since: new Date(since).toISOString(),
     generated_at: new Date(NOW).toISOString(),
+    outages: [],
     users: {
       total: PEOPLE.length,
       new: PEOPLE.filter((person) => NOW - person.joined * DAY_MS >= since).length,

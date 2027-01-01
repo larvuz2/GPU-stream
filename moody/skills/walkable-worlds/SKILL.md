@@ -1,6 +1,6 @@
 ---
 name: walkable-worlds
-description: Build a small first-person 3D place a person walks through in their browser (a room, a yard, a ruin, a rooftop at dusk) as one self-contained Three.js page published as an artifact: a plan in meters, collision and reachability tested in Node before anything is drawn, the page built on your workspace, checked in Chrome as Moody's frame shows it, then published. Open it when a person asks for a place, a scene, or a world to walk around or explore on a page or a link, a first-person walkthrough in the browser, or an explorable mood piece. Not the Games project's Three.js game on the Screen, which is changed in place with the game_ tools and never published as an artifact (the games skill), and not an Unreal level, a World, or a walkable scene built in Unreal (the unreal skill).
+description: A first-person 3D place to walk through in the browser, as one Three.js page. Not a Games project's Three.js game (the games skill) and not Unreal (the unreal skill).
 disciplines: games, experiences, architecture, art
 ---
 

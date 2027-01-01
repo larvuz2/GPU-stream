@@ -43,6 +43,11 @@ What the loop is given:
   skills' folder of the turn's working directory (`turn.inside`). A fetch is
   refused where its address is not a public web address (`turn.fetchable`),
   since the fetch is made from the machine the turn runs on.
+- A skill's text once. The program does not give it twice within a turn but
+  does in the next turn's process, so a call of the skill tool for one whose
+  whole text the resumed conversation still holds is refused with one line
+  that says so (`TurnLoop.opened_guides`, `turn.GUIDE_OPEN`), and given again
+  after a compaction.
 - A working directory of the project's own (`Workspace`), holding nothing but
   a copy of the skills the project is offered, without the files only their
   scripts use (`Workspace.offer`), which is where the loop discovers them. Its path is the same on every machine, because the SDK keys
@@ -228,6 +233,7 @@ from claude_agent_sdk import (
     PermissionResultDeny,
     ResultMessage,
     SdkMcpTool,
+    SessionKey,
     SessionStore,
     StreamEvent,
     SystemMessage,
@@ -243,6 +249,7 @@ from claude_agent_sdk import (
     ToolUseBlock,
     UserMessage,
     create_sdk_mcp_server,
+    project_key_for_directory,
 )
 from claude_agent_sdk.types import McpSdkServerConfig
 from mcp.types import ListToolsResult
@@ -252,11 +259,13 @@ from looking import RESULT_PICTURE_BYTES
 from models import CLAUDE_SDK, Model
 from provider_anthropic import WEB_SEARCH_USD
 from providers import Usage, priced
+import merged
 import toolbox
 from turn import (
     ACT_NOTE,
     BUILT_IN_NAMES,
     BUILT_INS,
+    GUIDE_OPEN,
     CALLS_AT_ONCE,
     LOWERED_EFFORT,
     RESULT_CHARACTERS,
@@ -514,6 +523,16 @@ def bundled_cli() -> str:
     return str(path)
 
 
+def unlisted_settings(skills: list[Skill]) -> str | None:
+    """The CLI settings that leave a skill's description out of its list, for those offered and not listed (`Skill.listed`).
+
+    `name-only` keeps the skill invocable by name; a skill left out of the
+    `skills` option could not be opened at all.
+    """
+    unlisted = {skill.name: "name-only" for skill in skills if not skill.listed}
+    return json.dumps({"skillOverrides": unlisted}) if unlisted else None
+
+
 def carrying(server: McpSdkServerConfig, names: frozenset[str]) -> McpSdkServerConfig:
     """The in-process server with some of its tools marked to be in every request, where the program would leave each to be searched for.
 
@@ -654,7 +673,7 @@ class Workspace:
                 copy.mkdir()
             else:
                 shutil.copytree(skill.directory, copy, ignore=shutil.ignore_patterns(*SCRIPT_FILES))
-            if skill.upstream or skill.account or skill.redescribed:
+            if skill.upstream or skill.account or skill.redescribed or skill.moved:
                 (copy / "SKILL.md").write_text(skill_document(skill))
 
     def launcher(self, cli: str, names: list[str]) -> str:
@@ -717,6 +736,10 @@ class TurnLoop(BaseTurn):
         )
         self.brief = brief
         self.specs = {spec.name: spec for spec in brief.tools}
+        # What each call is judged by: the operations (`merged.py`), and the tools that are one themselves
+        self.judged = {name: spec for name, spec in self.specs.items() if name not in merged.MERGED}
+        self.judged.update({spec.name: spec for spec in brief.operations})
+        self.schemas = {name: spec.input_schema for name, spec in self.judged.items()}
         self.settings = settings
         self.calls: dict[str, Call] = {}
         # Calls of Moody's tools the loop announced (its hook before a tool runs), by tool and input, for the
@@ -753,6 +776,8 @@ class TurnLoop(BaseTurn):
         self.said_spent = 0.0
         self.cut = False
         self.redirecting: anyio.Event | None = None
+        # The skills whose text the resumed conversation still holds (`opened_guides`), none once it is compacted
+        self.guides: set[str] = set()
 
     # What the loop is given
 
@@ -781,7 +806,10 @@ class TurnLoop(BaseTurn):
         return ClaudeAgentOptions(
             tools=[SUBAGENT_TOOL, *kept],
             allowed_tools=[
-                *(loop_name(name) for name in brief.unasked),
+                # A tool with an action that asks is asked about at each call, and `permit` lets the others run
+                *(loop_name(tool.name) for tool in brief.tools if all(
+                    op in brief.unasked for op in [op for op in self.judged if merged.offered(op) == tool.name] or [tool.name]
+                )),
                 BUILT_INS["web_search"].name,
                 BUILT_INS["web_fetch"].name,
                 *found,
@@ -804,6 +832,7 @@ class TurnLoop(BaseTurn):
                 + ([HookMatcher(matcher=openings.matcher, hooks=openings.hooks())] if searching else []),
                 "PostToolUseFailure": [HookMatcher(hooks=[self.after_failure])],
                 "Stop": [HookMatcher(hooks=[self.stopping], timeout=HOOK_SECONDS)],
+                "PreCompact": [HookMatcher(hooks=[self.compacting])],
             },
             agents={
                 subagent.name: AgentDefinition(
@@ -819,6 +848,7 @@ class TurnLoop(BaseTurn):
             }
             or None,
             skills=[skill.name for skill in brief.skills],
+            settings=unlisted_settings(brief.skills),
             setting_sources=["project"],
             cwd=str(workspace.directory),
             cli_path=workspace.launcher(
@@ -842,6 +872,53 @@ class TurnLoop(BaseTurn):
             resume=brief.session if brief.resume else None,
             stderr=lambda line: print(f"loop: {line}"),
         )
+
+    async def opened_guides(self) -> set[str]:
+        """The skills whose whole text the conversation this turn resumes still holds, as their files read now.
+
+        Within a turn the program itself does not give a skill's text twice,
+        but it does in the next turn's process. So the session's transcript is
+        read as the turn begins, along the chain of messages the program
+        resumes, back to the last compaction, for the message the program
+        added as it opened a skill. A skill counts only where that text is its
+        file's, to the character, without the front matter. A read of a
+        skill's file is left alone, since the program may clear old results
+        from what it sends.
+        """
+        workspace = self.brief.workspace
+        key: SessionKey = {
+            "project_key": project_key_for_directory(workspace.directory), "session_id": self.brief.session,
+        }
+        entries = await self.brief.store.load(key) or []
+        by_id = {entry["uuid"]: entry for entry in entries if entry.get("uuid")}
+        chain: list[dict[str, Any]] = []
+        entry = next((one for one in reversed(entries) if one.get("type") in ("user", "assistant")), None)
+        while entry is not None and entry.get("subtype") != "compact_boundary":
+            chain.append(entry)
+            entry = by_id.pop(entry.get("parentUuid") or "", None)
+        asked: dict[str, str] = {}
+        found: set[str] = set()
+        for entry in reversed(chain):
+            content = (entry.get("message") or {}).get("content")
+            blocks = content if isinstance(content, list) else []
+            for block in blocks:
+                if block.get("type") == "tool_use" and block.get("name") == BUILT_INS["skill"].name:
+                    asked[block["id"]] = str((block.get("input") or {}).get("skill", ""))
+            name = asked.get(entry.get("sourceToolUseID") or "")
+            if name and entry.get("isMeta") and any(skill.name == name for skill in self.brief.skills):
+                text = "".join(block.get("text", "") for block in blocks if block.get("type") == "text")
+                body = (workspace.skills / name / "SKILL.md").read_text(errors="replace")
+                body = body.split("\n---", 1)[-1] if body.startswith("---") else body
+                head, _, given = text.partition("\n\n")
+                if head.startswith("Base directory for this skill:") and given.strip() == body.strip():
+                    found.add(name)
+        return found
+
+    async def compacting(self, given: Any, call_id: str | None, _: Any) -> dict[str, Any]:
+        """As the program is about to summarize the conversation: forget which skills' texts it held."""
+        if not given.get("agent_id"):
+            self.guides = set()
+        return {}
 
     def served(self, spec: ToolSpec) -> SdkMcpTool[Any]:
         """One of Moody's tools as the in-process server offers it, marked to run beside its step's others where it may (the module's docblock)."""
@@ -870,6 +947,8 @@ class TurnLoop(BaseTurn):
         """
         client = self.client = loop(self.options())
         try:
+            if self.brief.resume:
+                self.guides = await self.opened_guides()
             await client.connect()
             await client.query(self.message())
             async with anyio.create_task_group() as tasks:
@@ -1177,6 +1256,11 @@ class TurnLoop(BaseTurn):
         )
         if taken:
             await self.took(taken)
+        # What the program did on its own side that Moody's loop does in its code, counted the same
+        if isinstance(message, SystemMessage) and message.subtype == "api_retry":
+            self.turn.netted("retry")
+        if isinstance(message, SystemMessage) and message.subtype in ("model_fallback", "model_refusal_fallback"):
+            self.turn.netted("fallback")
         if isinstance(message, StreamEvent):
             self.meter(message)
             if message.parent_tool_use_id is None and message.event.get("type") == "message_start":
@@ -1334,14 +1418,15 @@ class TurnLoop(BaseTurn):
         refusal with the results of the calls beside it, which may be waiting
         for this one.
         """
-        name = moody_name(block.name)
-        spec = self.specs.get(name or "")
+        name = moody_name(block.name) or ""
+        op, given = merged.operation(name, block.input)
+        spec = self.judged.get(op) or self.specs.get(name)
         if spec is None or message_id is None:
             return
-        self.link(message_id, agent_id, block.id, spec.name, block.input)
+        self.link(message_id, agent_id, block.id, spec.name, given)
         if block.id in self.links and self.links[block.id].keeps:
             try:
-                jsonschema.validate(block.input, spec.input_schema)
+                jsonschema.validate(given, spec.input_schema)
             except jsonschema.ValidationError:
                 self.link_over(block.id, False)
 
@@ -1398,7 +1483,8 @@ class TurnLoop(BaseTurn):
         only then has its `tool_start`; one that cannot run any more is
         answered with why and never shown (`BaseTurn.built_on`).
         """
-        waiting = self.announced.get((name, json.dumps(arguments, sort_keys=True)))
+        op, given = merged.operation(name, arguments)
+        waiting = self.announced.get((op, json.dumps(given, sort_keys=True)))
         call = waiting.popleft() if waiting else Call(f"call_{uuid.uuid4().hex[:24]}")
         kept = False
         try:
@@ -1494,8 +1580,14 @@ class TurnLoop(BaseTurn):
             given.get("tool_input") or {},
             given.get("agent_id"),
         )
-        tool = moody_name(name)
-        spec = self.specs.get(tool or "") if agent_id is None else None
+        # A merged tool's call is judged and shown as its operation; a field its operation does not take, or lacks, is
+        # refused where it is asked about or runs (`Host.approved`, `Host.run_tool`)
+        tool, wrong = moody_name(name), None
+        if tool in merged.MERGED:
+            asked, (tool, arguments) = tool, merged.operation(tool, arguments)
+            if tool not in self.schemas:
+                wrong = merged.problem(asked, given.get("tool_input") or {}, self.schemas)
+        spec = self.judged.get(tool or "") if agent_id is None else None
         ends = spec is not None and spec.ends(arguments)
         if agent_id is None and (self.unanswered or ends):
             if call_id is not None:
@@ -1506,7 +1598,11 @@ class TurnLoop(BaseTurn):
                 return self.refusal(owed)
         if name == SUBAGENT_TOOL:
             return {}
-        if tool is None or (tool not in BUILT_INS and tool not in self.activities):
+        if wrong:
+            return self.refusal(wrong)
+        if tool is None or (tool not in BUILT_INS and (tool not in self.activities or (
+            tool in merged.OFFERED and tool not in self.schemas
+        ))):
             return self.refusal(f"There is no tool {name}.")
         workspace = self.brief.workspace
         if tool == "read" and not inside(
@@ -1521,6 +1617,8 @@ class TurnLoop(BaseTurn):
             if skill.account
         ):
             return self.refusal("Only the files of a skill can be read: the paths its text gives, under its base directory.")
+        if tool == "skill" and agent_id is None and arguments.get("skill") in self.guides:
+            return self.refusal(GUIDE_OPEN.format(name=arguments["skill"]))
         if tool == "web_fetch" and not fetchable(str(arguments.get("url", ""))):
             return self.refusal("Only public web addresses can be fetched.")
         if tool in BUILT_INS and BUILT_INS[tool].outside:
@@ -1638,7 +1736,9 @@ class TurnLoop(BaseTurn):
         if not self.nudged and not given.get("stop_hook_active"):
             self.nudged = True
             engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
-            notes += [engines_note(engines)] if engines else []
+            if engines:
+                self.turn.netted("engines_note")
+                notes.append(engines_note(engines))
         return {"decision": "block", "reason": "\n\n".join(notes)} if notes else {}
 
     async def permit(
@@ -1655,6 +1755,7 @@ class TurnLoop(BaseTurn):
             return PermissionResultDeny(
                 message=f"{name} is not something this agent can do."
             )
+        # `approved` turns a merged tool's call into its operation itself, and the call runs as it was written
         allowed, told = await anyio.to_thread.run_sync(
             self.host.approved, self.turn, tool, arguments, context.agent_id
         )

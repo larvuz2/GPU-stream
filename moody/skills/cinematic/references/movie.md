@@ -33,21 +33,19 @@ Every line below is one message of parallel calls; nothing in it waits on anothe
 
 | Message | The calls | Saved as |
 |---|---|---|
-| 1. The look | The brief card and the look card (development.md) | |
-| 2. The film on one card | The key picture, a face for each lead, and the card the person locks, at `resolution="1K"` (development.md) | `@style`, `@mara` |
-| 3. References | At 2K (casting.md): a character sheet for each lead, one picture a place, each prop a hand holds close, for several takes the score at the movie's length; `cast.md` written, each speaker's voice in words; `update_plan`; the takes written out to read (story.md) | `@mara-sheet`, `@kitchen-night`, `@p1-score` (several takes), `cast.md` |
-| 4. Storyboards | One storyboard sheet a take, nine panels, made with the sheets and the places (storyboard.md) | `@p1-c01-board` |
-| 5. Takes | The take card with every take, its time on it; approved, every take that does not continue the one before it, at once, its beats written from its panels, sent its characters (their sheets) and its places, never a panel, as drafts | `@p1-c01`, `@p1-c02` |
-| 6. Bring in, separate (several takes) | `engine_import` of the takes and the score; `audio_stems` a take, by its tag | `library/p1-c01/*.mp4`, `stems/p1-c01-dialogue.wav` |
-| 7. Assemble (several takes) | One `workspace` command: `add` every take, `stems` every take, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
-| 8. Review (several takes) | The sheet with `look=true`, starting with unconfirmed cuts. Inspect the glimpse for sound and critical dialogue. | |
-| 9. Show (several takes) | The glimpse with `preview`: the timeline appears on the Screen | |
+| 1. The film on one card | The brief card, the key picture, a face for each lead, and the card with the story and look the person locks, at `resolution="1K"` (development.md) | `@style`, `@mara` |
+| 2. References | At 2K (casting.md): a character sheet for each lead, one picture a place, each prop a hand holds close, for several takes the score at the movie's length; `cast.md` written, each speaker's voice in words; `update_plan`; the takes written out to read (story.md) | `@mara-sheet`, `@kitchen-night`, `@p1-score` (several takes), `cast.md` |
+| 3. Storyboards (several takes) | One storyboard sheet a take, nine panels, made with the sheets and the places (storyboard.md) | `@p1-c01-board` |
+| 4. Takes | The take card with every take, its time on it; approved, every take that does not continue the one before it, at once, its beats written from its panels, sent its characters (their sheets) and its places, never a panel, as drafts | `@p1-c01`, `@p1-c02` |
+| 5. Bring in, separate (several takes) | `engine_import` of the takes and the score; `audio_stems` a take, by its tag | `library/p1-c01/*.mp4`, `stems/p1-c01-dialogue.wav` |
+| 6. Assemble (several takes) | One `workspace` command: `add` every take, `stems` every take, `size`, the score, `glimpse`, `sheet` | `edits/keeper/` |
+| 7. Review (several takes) | The sheet with `look=true`, starting with unconfirmed cuts. Inspect the glimpse for sound and critical dialogue. | |
+| 8. Show (several takes) | The glimpse with `preview`: the timeline appears on the Screen | |
 
-The person answers three of them: the look after message 1, the film card after message 2, and the
-take card of message 5. Messages 3 and 4 follow the lock by themselves, each shown as it lands. A
-camera rehearsal, only where they ask for one, comes between messages 4 and 5 (motion-guide.md). On
-the direct route nothing waits: you pick the style, and message 2 has no card. After message 9, the
-full render, inspection, and delivery. A film of one take ends at message 5, with its draft
+The person answers two of them: the film card of message 1 and the take card of message 4. Messages 2 and 3 follow
+the lock by themselves, each shown as it lands. A camera rehearsal, only where they ask for one, comes between
+messages 3 and 4 (motion-guide.md). On the direct route nothing waits: you pick the style, and message 1 has no card.
+After message 8, the full render, inspection, and delivery. A film of one take ends at message 4, with its draft
 finished and delivered.
 
 A film of several takes has one score, a piece for the whole movie, made as shots.md's "The score" says, with `seconds`
@@ -57,8 +55,8 @@ movie runs.
 **The storyboard** is the take's shots as one sheet of nine panels in the film's look, made
 with `@style`, the character sheets, and the plate as references (storyboard.md). It is the plan
 the beats are written from, never a reference of the take: each panel is written into its shot's beat
-(who enters from where, the composition, the size and lens, the camera move). Where the person
-asks to skip the storyboards, the beats are written from the plan alone.
+(who enters from where, the composition, the size and lens, the camera move). A film of
+one take has none unless they ask. Where the person asks to skip them, the beats are written from the plan alone.
 
 ## A film that is one take
 
@@ -84,7 +82,7 @@ that one is made, so every such link adds a whole take's wait. Continuity comes 
 takes share instead: the same character sheets, places, words for each voice, reference lines, and
 general part, made beforehand. Chain a take from the one before only where an action
 runs through the join (a walk through a door, a fall, a car in motion), and then only that pair
-waits: the rest go out in message 5, and the continuing take after its predecessor lands, from
+waits: the rest go out in message 4, and the continuing take after its predecessor lands, from
 its last lit frame:
 
 ```text
@@ -102,7 +100,7 @@ in the same `cast.md`, with the same `@style`, locked cast, voices, plates, and 
 (casting.md, "The cast list"): a new episode's take is `like` the first episode's, which gives it the
 reference notes, look, staging, lighting, camera, and acting, and writes new shots, with `music` and
 `continuity` following them. So only the
-first episode has a look card, and a later one shows a face only for someone new. An episode is as long as the person asks, often one take of up to
+first episode has a look picker on its film card, and a later one shows a face only for someone new. An episode is as long as the person asks, often one take of up to
 43 seconds. Each episode begins from the last frame of the one before: once that episode is
 made, its last take's last lit frame is the first reference of the next episode's storyboard
 and of its first take ("@p1-end - The last frame of the episode before. Begin from it: the
@@ -239,16 +237,16 @@ shot plays there.
 
 | They say | You do |
 |---|---|
-| "Make her smile here", "slower", "change his jacket" | `shot_redo(edit="keeper", shot="c7", how="change", prompt=..., references=[...])`: the same shot, edited |
-| "Have her say this line here" | `shot_dialogue(edit="keeper", shot="c7", audio="@new-line")` with the approved recording and the timing below |
-| "Replace this scene", "something else here" | `shot_redo(..., how="new", prompt=..., references=[...])`: the shot made again from words, the cast, and the frames around it |
-| "Hold on this longer", "extend it", "start it earlier" | First `at 0:43.2`, which gives the shot's number N and its handles: within them, `extend N --tail S` (or `--head`) needs no generation. Past them, `shot_redo(..., how="extend", seconds=S, prompt=...)` |
-| "The action should flow from the shot before into the next" | `shot_redo(..., how="between", prompt=...)` |
+| "Make her smile here", "slower", "change his jacket" | `shot(action="redo", edit="keeper", shot="c7", how="change", prompt=..., references=[...])`: the same shot, edited |
+| "Have her say this line here" | `shot(action="dialogue", edit="keeper", shot="c7", audio="@new-line")` with the approved recording and the timing below |
+| "Replace this scene", "something else here" | `shot(action="redo", ..., how="new", prompt=..., references=[...])`: the shot made again from words, the cast, and the frames around it |
+| "Hold on this longer", "extend it", "start it earlier" | First `at 0:43.2`, which gives the shot's number N and its handles: within them, `extend N --tail S` (or `--head`) needs no generation. Past them, `shot(action="redo", ..., how="extend", seconds=S, prompt=...)` |
+| "The action should flow from the shot before into the next" | `shot(action="redo", ..., how="between", prompt=...)` |
 | "Tighter", "cut that", "swap these two" | The editor's own verb: `trim`, `remove`, `move` (cutroom's editing.md); no generation |
 | "Go back", "I liked the first one" | `take N K`: take 0 is the original |
 | "The music is too loud", "no effects" | `lane music --volume 0.5`, `lane effects --mute` |
 
-`shot_redo` is made on Happy Wan, from the shot's own clip and frames. It keeps the old take,
+`shot.redo` is made on Happy Wan, from the shot's own clip and frames. It keeps the old take,
 swaps the new one in at the same length (`extend` excepted),
 separates its sound, makes the glimpse, and shows it with the timeline. Where the dialogue stem
 was right, give `keep_dialogue: true`. Two different shots may be made again in one message.
@@ -260,7 +258,7 @@ for it.
 ## A new line in a shot already made
 
 Verify permission to use the recording, voice and likeness for this change.
-Use `shot_dialogue(edit="keeper", shot="c7", audio="@new-line", confirmed=true)` when one approved recording
+Use `shot(action="dialogue", edit="keeper", shot="c7", audio="@new-line", confirmed=true)` when one approved recording
 replaces the shot's dialogue. Use `at=43.2` in place of the shot id when all you have is the
 edit time. Give `offset` when the line starts later in the shot. Measure it from the shot's
 start. The full recording must fit inside the slot.
@@ -272,13 +270,13 @@ dialogue and effects to that shot using `cutroom edit keeper stems N --dialogue 
 Include `--music FILE` if a music stem was separated and should be kept. If the shot has other
 lines to keep, the approved recording must include them in their intended positions.
 
-`shot_dialogue` makes a lip-sync take, keeps the cut and picture treatments, carries the original
+`shot.dialogue` makes a lip-sync take, keeps the cut and picture treatments, carries the original
 effects and music stems through the swap, and shows the glimpse. `take N K` restores the
 prior take using the returned `previous_take` as K. Compare the dialogue in the updated glimpse
 with the approved words using the shot's edit-time range. Look at sampled frames of the mouth
 and both joins. Use playback to review delivery and sync. If the tool reports that the glimpse
 could not be shown, run `cutroom edit keeper glimpse` and preview `edits/keeper-glimpse.mp4`.
-If review confirms a sync problem, say where it happens and offer `shot_redo` with `how="new"`
+If review confirms a sync problem, say where it happens and offer `shot.redo` with `how="new"`
 and the approved line in its prompt.
 
 ## Across sessions
@@ -303,6 +301,6 @@ whether the story plays before the final is made, and the final is made from the
 references. It is made only where the person takes the offer.
 
 Assembly is seconds a take, the first glimpse well under a minute, and the full render a minute or
-so for three minutes of movie. A `shot_redo` takes the generation's minutes and seconds more. Before
-message 5, post the beats of every take, one line a shot with its seconds and a label; the take card
+so for three minutes of movie. A `shot.redo` takes the generation's minutes and seconds more. Before
+message 4, post the beats of every take, one line a shot with its seconds and a label; the take card
 holds each shot in full.

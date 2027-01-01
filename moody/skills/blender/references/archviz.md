@@ -408,7 +408,7 @@ at the file's exposure, 3.3 stops under for the interior.
 ## When the design changes
 
 The drawing changes first. Export the DXF under a new name, bring it to the engine
-(`engine_send` if both run), then run the import, the shell script, and the materials script, in
+(`engine_files.send` if both run), then run the import, the shell script, and the materials script, in
 that order, and save. The import replaces the plan's objects with new, bare ones and saves the
 scene as `<name>.blend`; the shell script cuts the openings again and saves under its own name;
 the materials script dresses the new walls. Cameras, lights, and portals are not touched, so

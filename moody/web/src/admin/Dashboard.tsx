@@ -56,7 +56,7 @@ import { DailyCharts } from './DailyChart';
 import { FirstMinutes } from './FirstMinutes';
 import { GrantDialog } from './GrantDialog';
 import { OffersSection } from './OffersSection';
-import { OverviewBreakdowns, OverviewTiles } from './OverviewTiles';
+import { Outages, OverviewBreakdowns, OverviewTiles } from './OverviewTiles';
 import { dayText, PERIOD_NAMES, personName } from './present';
 import { AgentModelsSection } from './AgentModelsSection';
 import { AgentSection } from './AgentSection';
@@ -499,6 +499,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
           </p>
         )}
 
+        <Outages overview={overview} />
         <OverviewTiles overview={overview} phrase={phrase} />
         <FirstMinutes client={client} period={period} readKey={mainRead} onPasswordRefused={failed} />
         <DailyCharts

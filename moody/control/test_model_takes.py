@@ -16,7 +16,7 @@ import board
 import media_models
 import scripted_fal
 import takes
-from agent import TAKE_SETTING
+from gates import TAKE_SETTING
 from generation import HAPPY_WAN, KLING, KLING_FINISH, KLING_FRAME, Price
 from scripted_fal import UPSCALE
 from test_api import (

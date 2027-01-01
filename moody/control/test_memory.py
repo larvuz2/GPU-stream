@@ -29,7 +29,10 @@ import memory
 import scripted_fal
 import seeing
 from api import create_app
-from agent import EARLIER_OUTSIDE, MEMORY_TOOLS, OUTSIDE_TOOLS, REMEMBERING, SPECS, Agent, answers_in_words, system_prompt
+from agent import MEMORY_TOOLS, OUTSIDE_TOOLS, SPECS, Agent, system_prompt
+from agent_base import EARLIER_OUTSIDE
+from agent_generation import answers_in_words
+from agent_prompt import REMEMBERING
 from definitions import account_skill
 from loop import PREFIX
 from scripted_fal import TEXT_TO_3D
@@ -372,7 +375,7 @@ def test_the_block_holds_the_preferences_then_the_newest_notes_within_its_bound_
     assert "> Short answers.\n>\n> No stock music." in block, "the preferences come first, quoted"
     shown = [line for line in block.splitlines() if line.startswith("- [id-")]
     assert shown == [memory.note_line(row) for row in rows[: len(shown)]] and 0 < len(shown) < 40, "newest first, as given"
-    assert f"({40 - len(shown)} more notes not shown here; memory_list reads every one.)" in block
+    assert f"({40 - len(shown)} more notes not shown here; memory.list reads every one.)" in block
     assert memory.state_block(memory.TurnMemory()) == "", "nothing kept is no block"
     whole = memory.state_block(memory.TurnMemory(memories=rows[:3]))
     assert "more note" not in whole and whole.count("- [id-") == 3
@@ -417,7 +420,7 @@ def test_the_block_is_held_to_its_bound_whatever_the_preferences_and_still_shows
         block = memory.state_block(memory.TurnMemory(preferences=preferences, memories=rows))
         assert len(block) <= memory.MEMORY_STATE_CHARACTERS, (preferences[:8], len(block))
         assert block.count("\n- [") >= 1, "a note at its longest still fits past the preferences"
-        assert block.endswith("more notes not shown here; memory_list reads every one.)\n</account_memory>")
+        assert block.endswith("more notes not shown here; memory.list reads every one.)\n</account_memory>")
     cut = memory.state_block(memory.TurnMemory(preferences=("a\n" * 2000)[:4000]), 4000)
     assert memory.PREFERENCES_CUT in cut and len(cut) <= 4000
     whole = memory.state_block(memory.TurnMemory(preferences="x" * 4000))
@@ -544,7 +547,7 @@ def test_a_subagent_never_reads_the_memory_or_is_offered_its_tools_or_the_accoun
     turn = SimpleNamespace(beat=lambda: True, acting=lambda agent_id: nullcontext(), event=lambda kind, data: None,
                            actor=threading.local(), redact=lambda text: text, memory=memory.TurnMemory())
     refused = studio.agent.run_tool(turn, "memory_save", {"text": "A fact.", "kind": "fact"}, "call_1", "agent-1")
-    assert not refused.ok and "Only the agent itself can use memory_save" in refused.content
+    assert not refused.ok and "Only the agent itself can use memory.save" in refused.content
 
 
 # The tools
@@ -1060,7 +1063,7 @@ def test_the_memory_block_and_tools_reach_the_agent_on_the_moody_loop(moody):
     assert "# What you know of the person" in first.system and NOTE not in first.system
     blocks = [part.get("text", "") for kept in first.messages if kept["role"] == "user" for part in kept["parts"]]
     assert any(text.startswith("<account_memory>") and NOTE in text for text in blocks)
-    assert {"memory_save", "memory_list", "memory_forget", "skill_save"} <= {tool.name for tool in first.tools}
+    assert {"memory", "skill_save"} <= {tool.name for tool in first.tools}
     assert [one["text"] for one in notes(moody)["memories"]] == ["Their brand is Lumen Studio.", NOTE]
     assert memory_events(moody, film["id"])[0]["action"] == "saved"
 

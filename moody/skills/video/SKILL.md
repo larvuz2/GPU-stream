@@ -1,6 +1,6 @@
 ---
 name: video
-description: Start and steer any video project. Open it in a Media project as the work begins, and in an Animation project that makes a video or a Parable, to choose the road from what the person asks (drawn in code in a look from the style catalog, a generated, acted film of up to three minutes by the cinematic skill, which is also how a social post with no footage is told, as a packed 43-second story that pays off in its first three seconds, an animated short, their own footage edited by code, or by the movie skill work over three minutes, episodes and series, and work from a production's own library), to open with at most one question (the look, on the look card), to show the script, and to make the video; for the reference of each kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, Other) and of the Parable, an ad that teaches before it sells; for which engine edits by code; and before you write a hook or choose a topic or a moment, from what is trending now.
+description: Any video: choose how to make it (generated clip, acted film up to three minutes, animated short, motion graphics, their footage, or longer work) and make it. For one clip, open nothing: the media_route plan carries the recipe.
 disciplines: media, animation
 ---
 
@@ -13,7 +13,8 @@ disciplines: media, animation
 # Starting a video
 
 The person says what they want; you choose how it is made, ask at most one thing, show the
-words, and make it. This skill is the map: which road a video takes, how it opens, and where
+words, and make it. One clip of a thing, a place, or a moment reads only
+[references/one-clip.md](references/one-clip.md), not this page. This skill is the map: which road a video takes, how it opens, and where
 each kind's workflow is written. The craft is in the skills it sends you to.
 
 ## When this applies
@@ -26,8 +27,7 @@ about the kind is a question.
 ## First decide what changes
 
 Keep a prompt, critique or library request to the requested result. A clip whose look is
-settled is one take ([One clip](#one-clip)); one whose look is open shows a picture of its moment beside the look card ([The opening](#the-opening)), before a library
-entry or a take. A supplied photograph might define a product, cast member
+plain one is one take ([One clip](#one-clip)), and its take card carries the look. A supplied photograph might define a product, cast member
 or opening frame. Infer its purpose from the request. Ask only if getting it wrong would
 materially change the result.
 
@@ -41,8 +41,8 @@ placements using a shared library.
 
 New cinematic films and commercials start with the `cinematic` skill's
 [opening](../cinematic/references/development.md), which holds all it needs, this skill's cards
-included: the brief card and the look card in one message; then the story, its key picture, and one
-face for each lead on one card the person locks, under five minutes in; then the references, the
+included: the brief card, the key picture, a face for each lead, and one film card with the story
+and the look, which the person locks, under five minutes in; then the references, the
 storyboard, and the take on its card, with nothing to approve in between. `media_route` returns
 the `development` route until that card is locked (`developed=true`), or the person asked for the
 film made without stopping (`direct=true`). A
@@ -53,7 +53,7 @@ only when the person asks for one: `preview=true`, after the storyboard for a fi
 | Result | How to proceed |
 |---|---|
 | An existing cut reviewed | Use `cutroom inspect` with the available evidence and the `cutroom` skill's inspect reference. Give timecoded observations and what remains unknown. Never generate a replacement during a critique. |
-| A revision at a time | Find that shot. Edit timing, score, titles and framing locally. Use `shot_dialogue` for a changed line and `shot_redo` for a new performance. Keep other takes and tracks. |
+| A revision at a time | Find that shot. Edit timing, score, titles and framing locally. Use `shot.dialogue` for a changed line and `shot.redo` for a new performance. Keep other takes and tracks. |
 | A transformation of existing media | Preserve the input roles with `media_edit`. Preflight a novel combination before submission. |
 | Several openings on one approved ending | Follow [variants](references/variants.md). Produce the body once. Keep independent IDs for each opening and rebuild only changed outputs. |
 | A single commercial or custom cut | Read [commercials](references/commercials.md) for an ad, and the `studio` skill's `references/one-piece.md` before its plan. Plan only the shots needed. Generate a single shot where possible. Assemble to exact size and duration with `cutroom edit` and put approved lettering and logos in the edit. |
@@ -69,18 +69,18 @@ where a failure would invalidate later work. Keep that take in the finished cut.
 
 | The ask | The road | Skill |
 |---|---|---|
-| A short video of a place, a moment, a person, a thing, or a mood, with no story told and no lesson: "a short video of a lighthouse in a storm" | Generated as one take, or a few, in the art style picked ([One clip](#one-clip)) | this one |
+| A short video of a place, a moment, a person, a thing, or a mood, with no story told and no lesson: "a short video of a lighthouse in a storm" | Generated as one take, or a few, in the art style shown on its card ([One clip](#one-clip)) | this one |
 | "Explain X", how something works, a lesson, a tip, facts or numbers, a map, a quote; a short drawn explanation with no actors | Drawn in code in a look from the style catalog. Motion graphics where words, maps, charts, a whiteboard, or paper puppets carry it; a 3D film drawn in code in one of 630 looks where a subject is shown | `motion`; `code-film` |
 | A social media video with no footage and no other form named: "make me a social media video about X" | A packed 43-second story in the genre the ask suggests, chosen by you and said (`intent="film"`), its hook from what is trending ([Made for a feed](#made-for-a-feed)); a length they name wins | `cinematic` |
 | A cinematic story or film, a short drama, a trailer, an acted scene with dialogue, an episode of a vertical show: a generated, acted movie of up to three minutes | Generated in long acted takes, in the art style they brought or picked from pictures, vertical unless asked: the default way of `cinematic` | `cinematic` |
 | Short shots or subtitles asked for, a mini film, or the style `mf-photoreal` | Generated short shots with subtitles, in the style chosen (photoreal in `mf-photoreal`) | `cinematic` |
-| An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | `animated-short` |
+| An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | [animated-short](references/animated-short.md) |
 | Footage, recordings or photos the person wants edited directly | Their material edited by code | the engine's skill ([A video edited by code](#a-video-edited-by-code)) |
 | Longer work: over three minutes, a series planned as a whole, independent spots sharing a production library, a music video | Generated shot by shot from a library, with the person as director | `movie` |
 
 For a standalone short, use the short-form rules. A short video never goes to `movie`. Nor does an acted film of up to three minutes. An explainer defaults to the drawn road. Open the road's
 skill and follow it: the `motion` or `code-film` skill, the `cinematic` skill, or the
-`animated-short` skill. Find the person's style with `video_styles` and use its skill
+[animated short page](references/animated-short.md). Find the person's style with `video_styles` and use its skill
 where compatible with the requested duration, frame, audio and kind of work. An ad
 that teaches one idea before it sells (a lesson and then the product) is the Parable,
 [references/parable.md](references/parable.md), made on the drawn or the animated road; any
@@ -111,45 +111,39 @@ somewhere else (a cinema, a class, a wedding, a site), these hold on every road.
 
 ## The opening
 
-The `studio` skill's "A video" holds for every video; for a short one in a Media project it
-comes to this. The person says what they want, and your first reply does one of two things:
+The `studio` skill's `references/video.md` holds for every video; for a short one in a Media project it
+comes to this. The person says what they want, and your first reply starts the work:
 
-1. **A style is settled: start.** The state's "Video style: <id>" line, a style they named, an
-   ask whose road is its look (a mini film in `mf-photoreal`),
-   footage they brought, or
-   "just make it", "go", "you choose". Say in one line what you are making (the look, the road,
-   the length, the frame, who it is for), show the words, and begin. The look and the frame are
-   named even where you chose them, so the person knows what they are about to see, and the video
-   is made in the frame named: vertical, 9:16, unless they ask for 16:9 or 21:9 or the material
-   is plainly made for a wide screen.
-2. **Otherwise: show, then ask one question, the look.** In one message: one line, one picture of their strongest moment in
-   the card's first style (`generate_image`, `resolution="1K"`; none for a video drawn in code), then the look card
-   (`media_route` hands you the same card where you plan first). No library entry or take comes before the pick, and another
-   pick redraws the picture. The card is the one (the `cards` skill has its fields), holding the looks this video can take ([Which looks](#which-looks-the-card-offers)):
-   a `look_picker` with a style, a light, and a palette for filmed or animated scenes, a
-   `style_picker` for a video drawn in code. The person takes what is picked already, changes any
-   of it, or gives their own (a picture or a description). Their pick is the start.
+1. **One clip** (a place, a moment, a thing, a mood): the take card, no question
+   ([One clip](#one-clip)). The look is on the card, already chosen.
+2. **A film, an ad with a story, a show, a music video**: the brief card, the key picture, the
+   faces, and one film card with the story and the look (the `cinematic` skill's opening).
+3. **A video drawn in code** whose look is open: one `style_picker` of drawn styles, with one
+   line (`media_route` hands you the card).
 
-A subject, a time of day, a mood, a length, or a platform is not a look: "a short video of a
-lighthouse in a storm" says what is filmed, not how it looks, so it gets the card. "Anime",
-"like real footage", "in clay", or a picture to match is a look, and "you choose" settles it.
+**The look** is, in order: the person's words, the project's "Video style: <id>" line, a picture
+they brought, else your recommendation: what fits the request, hyper-realistic (`mf-hyperreal`)
+when nothing suggests otherwise. This is the one rule, and every other skill follows it. A
+subject, a time of day, a mood, a length, or a platform is not their choice of look: it shapes
+your recommendation. "Just make it" or "surprise me" takes the look and still ends on the take
+card, since generating spends credits. The person changes it on the card. A look card of its own
+is only for a person who asks to compare looks.
 
-On the direct route the look card is the opening's only routine question.
-Nothing else is asked about kind, source, purpose, length, format, audience,
-voice, or music. Decide them from the brief. The one exception is the narrator of a drawn video, while the account has no voice of its own:
-one question, first option "Use your own voice", asked with the script as the `studio` skill's
-`references/own-voice.md` says, which holds the whole flow. Music the person wants to shape under their film
-themselves is the `scoreroom` skill's, after the first version.
-Where the message names no subject at all, that is the one question, asked in a line in place of
-the card, and you choose the look from the answer.
+Say in one line what you are making (the look, the road, the length, the frame, who it is for),
+show the words, and begin. The look and the frame are named even where you chose them; the video
+is made in the frame named: vertical, 9:16, unless they ask for 16:9 or 21:9 or the material is
+plainly made for a wide screen.
 
-A cinematic production's first reply is its brief on a card to read, in place of the line, then its key picture and the
-same look card in the same message, and it waits for the pick (the `cinematic` skill's opening),
-unless they brought the style or asked for it made without stopping.
+Nothing is asked about kind, source, purpose, length, format, audience, voice, or music. Decide
+them from the brief. The one exception is the narrator of a drawn video, while the account has no
+voice of its own: one question, first option "Use your own voice", asked with the script as the
+`studio` skill's `references/own-voice.md` says, which holds the whole flow. Music the person wants
+to shape under their film themselves is the `scoreroom` skill's, after the first version. Where the message
+names no subject at all, that is the one question, asked in a line.
 
-### Which looks the card offers
+### Which looks a picker offers
 
-First tell what kind of video it is, from the ask. It takes one of two sets, never both on one
+For a film card's picker, or a look card a person asked for to compare. First tell what kind of video it is, from the ask. It takes one of two sets, never both on one
 card:
 
 - **Scenes that are filmed or animated** (a clip, a story, an ad, a show, a music video, a post,
@@ -206,12 +200,8 @@ card with nothing to choose (`show_ui` with the file from the engine) and keep i
 
 ## One clip
 
-A short video of one thing is one take, in whichever art style, an animated one included. Once its
-look is chosen: `media_route` with `intent="clip"`, then `show_take`, whose LOOK paragraph is the
-style's look line word for word and whose beats, light, and sound are written in that style (a clay
-lighthouse has thumbprints on its tower and a sea that moves in steps, a watercolor one has washes
-that bleed). The person presses Generate. Another look later is the same take shown again with the
-other style's look line.
+A short video of one thing is one take, in whichever art style, an animated one included.
+[references/one-clip.md](references/one-clip.md) is all it reads.
 
 ## The kinds
 
@@ -220,8 +210,8 @@ the work goes past the opening.
 
 | Kind | What it is | Its short road | Its longer work | Reference |
 |---|---|---|---|---|
-| Film & TV | A story told in scenes | `cinematic` up to three minutes, or `animated-short` | A film over three minutes, a pilot, an episode: `movie` | [references/film-tv.md](references/film-tv.md) |
-| Social Media | Posts made to stop a scroll | A packed 43-second story (`cinematic`); drawn, `animated-short`, or their footage cut by code where the post is that | A page that posts every week | [references/social-media.md](references/social-media.md) |
+| Film & TV | A story told in scenes | `cinematic` up to three minutes, or an [animated short](references/animated-short.md) | A film over three minutes, a pilot, an episode: `movie` | [references/film-tv.md](references/film-tv.md) |
+| Social Media | Posts made to stop a scroll | A packed 43-second story (`cinematic`); drawn, [animated](references/animated-short.md), or their footage cut by code where the post is that | A page that posts every week | [references/social-media.md](references/social-media.md) |
 | Vertical Shows | A serial drama in vertical episodes | Episode by episode in long takes, each from the last frame of the one before: `cinematic` | A season planned as a whole: `movie` | [references/vertical-shows.md](references/vertical-shows.md) |
 | Commercials | An ad for a product, a brand, or an event, its length to the second | The road its look takes; a Parable ([references/parable.md](references/parable.md)) | A campaign with a brand library: `movie` | [references/commercials.md](references/commercials.md) |
 | Music Videos | Pictures cut to one track | | `movie`, on the track | [references/music-videos.md](references/music-videos.md) |
@@ -282,7 +272,7 @@ as HTML, compose it there.
 
 ## Time
 
-The opening is words and one card, and answers at once. From there a video takes the time its
+The opening is words, pictures, and one card, and answers at once. From there a video takes the time its
 road does: a code film or a motion video minutes, generated pictures seconds to minutes, video
 minutes. Before any long step, say what it makes and the usual wait, and independent pieces go
 out at once. No video is generated before the person approves it: show it first with

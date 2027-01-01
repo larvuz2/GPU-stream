@@ -96,7 +96,7 @@ Colors: backdrop #06283D to #020B14, skeleton #F4F8FF, liver #F2A541, heart #E04
 
 Show the hero, the cutouts, the turnarounds, and the plate together on one card with nothing
 to choose (the `cards` skill's `gallery`), look at them yourself (`look: true`), and go on to the
-draft: a short is made whole from the ask (the `studio` skill's "A video"). Where the person
+draft: a short is made whole from the ask (the `studio` skill's `references/video.md`). Where the person
 said they want to direct each step, ask once, with an `ask_user` card for a piece with a
 recurring character, since every later take rests on it:
 

@@ -22,12 +22,17 @@ reads a file under an offered skill's directory and nothing else: the path,
 under `/skills/<name>/` or relative to the base of the skill opened last, is
 mapped to the skill's own directory, made canonical, and has to stay under it
 (`located`, `turn.inside`), so a link or a `..` out of a skill reads nothing.
-`Agent` hands a job to a subagent. Where tools are given on demand
+`Agent` hands a job to a subagent. A skill or a file whose whole text the
+conversation being sent still holds is not given again: the call answers with
+one line that says so (`turn.GUIDE_OPEN`). The text has to be the same to the
+character, from a call of the same kind, and after the last compaction, the
+loop's or the provider's (`still_open`); a subagent has a conversation of its own.
+Where tools are given on demand
 (`turn.ToolSpec.searched`), the ones not yet loaded wait on the shelf
 (`toolbox`): `ToolSearch` (`tool_search.py`) loads any, opening a skill or
 starting an app loads what it uses, a call of one loads it and runs, and what
 the conversation loaded before is there from the turn's start, in the order it
-was loaded. Where the provider holds definitions back itself
+was loaded, after a compaction too (`History.loaded`). Where the provider holds definitions back itself
 (`Provider.defers`), every request names every tool with the shelved ones
 deferred, a search answers with references to what it found, and a skill's
 result writes its tools' definitions out, so no load changes what a request
@@ -116,6 +121,7 @@ conversation the provider accepts.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import posixpath
@@ -132,6 +138,7 @@ import anyio
 import jsonschema
 
 import tool_search
+import merged
 import toolbox
 from definitions import prose
 from history import UNFINISHED, History, calls_of, rendered, results, text_part, user, words
@@ -166,6 +173,7 @@ from turn import (
     BUILT_INS,
     CALLS_AT_ONCE,
     CHARACTERS_PER_TOKEN,
+    GUIDE_OPEN,
     LOWERED_EFFORT,
     RESULT_CHARACTERS,
     BaseTurn,
@@ -301,6 +309,16 @@ class Actor:
     def offered(self) -> dict[str, ToolDefinition]:
         """The tools this actor was offered, by name."""
         return {tool.name: tool for tool in self.tools}
+
+
+def cache_key(conversation: History) -> str:
+    """What a provider's cache knows one conversation by (`providers.Request.cache_key`).
+
+    A hash of the session and, for a subagent, its own transcript, so the key
+    is the same at every request and turn of a conversation, is another for
+    every other, and carries no id as it is.
+    """
+    return hashlib.sha256(f"moody:{conversation.session}:{conversation.subpath}".encode()).hexdigest()[:32]
 
 
 class Unanswered(Exception):
@@ -473,6 +491,28 @@ def read_lines(path: Path, offset: int, limit: int) -> tuple[bool, str]:
     return True, "\n".join(shown)
 
 
+def still_open(messages: list[Message], text: str, tool: str, same: Callable[[dict[str, Any]], bool]) -> bool:
+    """Whether the conversation the next request sends still holds `text`, whole, as a result of a call of `tool`.
+
+    `same` says whether that call asked for the same thing, by its arguments.
+    Only what follows the last message a provider compacted at is read, since
+    a provider does not read what came before it; a compaction of the loop's
+    own has already taken what it summarized out of the messages.
+    """
+    start = 0
+    for index, kept in enumerate(messages):
+        if any(part["type"] == "provider" and part["data"].get("type") == "compaction" for part in kept["parts"]):
+            start = index + 1
+    asked: set[str] = set()
+    for kept in messages[start:]:
+        asked.update(call["id"] for call in calls_of(kept) if call["name"] == tool and same(call["arguments"]))
+        for part in kept["parts"]:
+            if part["type"] == "tool_result" and part["id"] in asked and not part["is_error"]:
+                if part["content"][:1] == [text_part(text)]:
+                    return True
+    return False
+
+
 def definitions(job: Job, names: Collection[str], skills: Collection[str], spawns: bool) -> list[ToolDefinition]:
     """The tools of an actor as the model is told of them: Moody's it has, then `Skill` and `Read`, then `Agent`, and the search where some are left out."""
     specs = {spec.name: spec for spec in job.tools}
@@ -487,8 +527,13 @@ def definitions(job: Job, names: Collection[str], skills: Collection[str], spawn
 
 
 def skill_tool(job: Job, skills: Collection[str]) -> ToolDefinition:
-    """`Skill`, which lists the skills an actor has, each by its name and what it is for, on one line."""
-    listed = "\n".join(f"- {skill.name}: {' '.join(skill.description.split())}" for skill in job.skills if skill.name in skills)
+    """`Skill`, which lists the skills an actor has, each by its name and what it is for, on one line.
+
+    A skill that is not listed (`Skill.listed`) has no line and can still be named.
+    """
+    listed = "\n".join(
+        f"- {skill.name}: {' '.join(skill.description.split())}" for skill in job.skills if skill.name in skills and skill.listed
+    )
     return ToolDefinition(
         SKILL_TOOL,
         "Open one of your skills: it answers with the skill's text, which holds the craft and the commands of the "
@@ -606,6 +651,10 @@ class OwnTurn(BaseTurn):
         self.tier = tier
         self.known = known
         self.specs = {spec.name: spec for spec in job.tools}
+        # What each call is judged by: the operations (`merged.py`), and the tools that are one themselves
+        self.judged = {name: spec for name, spec in self.specs.items() if name not in merged.MERGED}
+        self.judged.update({spec.name: spec for spec in job.operations})
+        self.schemas = {name: spec.input_schema for name, spec in self.judged.items()}
         # The tools on the shelf (`toolbox`), those of them loaded so far, and whether the provider holds their
         # definitions back itself, so that every request names them all and nothing is added to it later
         self.searched = [spec.name for spec in job.tools if spec.searched]
@@ -632,12 +681,15 @@ class OwnTurn(BaseTurn):
             messages=list(messages),
             last_input=None if messages else 0,
         )
-        # What the conversation loaded before is loaded again in the order it was, so its requests begin as they did
-        failed = {part["id"] for message in messages for part in message["parts"] if part["type"] == "tool_result" and part["is_error"]}
-        for call in (call for message in messages for call in calls_of(message)):
-            self.bring(self.main, [call["name"]])
-            if call["id"] not in failed:
-                self.bring(self.main, self.uses(call["name"], call["arguments"]))
+        # What the conversation loaded before is loaded again in the order it was, so its requests begin as they did;
+        # a compaction names what was loaded before it, which a provider that holds definitions back needs no telling
+        if not self.defers:
+            self.bring(self.main, [merged.offered(name) for name in conversation.loaded])
+        self.replay(
+            self.main,
+            [call for message in messages for call in calls_of(message)],
+            [part for message in messages for part in message["parts"] if part["type"] == "tool_result"],
+        )
         self.cost = 0.0
         self.uncached_tokens = 0
         self.cache_read_tokens = 0
@@ -675,6 +727,7 @@ class OwnTurn(BaseTurn):
             effort=LOWERED_EFFORT if self.lowered else effort,
             thinking=self.settings.thinking and "thinking" in model.can,
             compact=self.settings.context_tokens if "compaction" in model.can else 0,
+            cache_key=cache_key(actor.conversation),
         )
         most = min(model.max_output or REPLY_TOKENS, REPLY_TOKENS)
         # A ChatGPT plan takes no bound on a reply's length, which the stream is watched for instead
@@ -879,7 +932,9 @@ class OwnTurn(BaseTurn):
         if not self.nudged:
             self.nudged = True
             engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
-            notes += [engines_note(engines)] if engines else []
+            if engines:
+                self.turn.netted("engines_note")
+                notes.append(engines_note(engines))
         if not notes:
             return False
         await self.keep(actor, [user([text_part("\n\n".join(notes))])])
@@ -912,6 +967,7 @@ class OwnTurn(BaseTurn):
                 tries += 1
                 wait = self.backoff_seconds * 2 ** (tries - 1) if error.retry_after is None else error.retry_after
                 if tries < TRIES and wait <= LONGEST_WAIT_SECONDS:
+                    self.turn.netted("retry")
                     await anyio.sleep(wait)
                     continue
                 fallback = self.settings.fallback
@@ -919,6 +975,7 @@ class OwnTurn(BaseTurn):
                     raise Unanswered(error.kind) from error
                 # One try on the fallback, which the rest of the turn keeps where it answers
                 fell_back, tries, actor.model = True, TRIES - 1, fallback
+                self.turn.netted("fallback")
                 continue
             await self.spent(actor, model, ended)
             if ended.stop == "context":
@@ -1082,6 +1139,8 @@ class OwnTurn(BaseTurn):
         usage = ended.usage
         named = ended.message.get("model") or model.id
         wrote = model if named == model.id else self.known(named) or model
+        if wrote.id != model.id:
+            self.turn.netted("fallback")
         read = self.count(wrote, usage)
         actor.requests += 1
         actor.tokens += read + usage.output_tokens
@@ -1148,12 +1207,14 @@ class OwnTurn(BaseTurn):
                 wait = self.backoff_seconds * 2 ** (tries - 1) if error.retry_after is None else error.retry_after
                 if error.kind not in RETRIED or tries >= TRIES or wait > LONGEST_WAIT_SECONDS:
                     raise Unanswered(error.kind) from error
+                self.turn.netted("retry")
                 await anyio.sleep(wait)
         self.count(model, ended.usage)
         summary = words(ended.message["parts"]).strip()
         if not summary:
             raise Unanswered("context")
-        actor.messages = await actor.conversation.compact(summary, model.id)
+        loaded = [tool.name for tool in sorted(actor.tools, key=lambda tool: tool.late) if tool.late]
+        actor.messages = await actor.conversation.compact(summary, model.id, loaded)
         actor.last_input = 0
 
     async def attempt_quietly(self, request: Request) -> Ended:
@@ -1173,7 +1234,7 @@ class OwnTurn(BaseTurn):
     def kind_of(self, call: ToolCallPart) -> str:
         """How a call runs beside its neighbors: `together` with others that may (`ToolSpec.together`), `agent` with other subagents, else `alone`."""
         name = call["name"]
-        spec = self.specs.get(name)
+        spec = self.judged.get(name)
         if name in (SKILL_TOOL, READ_TOOL) or (spec is not None and spec.together):
             return "together"
         return "agent" if name == SUBAGENT_TOOL else "alone"
@@ -1197,10 +1258,12 @@ class OwnTurn(BaseTurn):
         person sent a message to be read at once (`cut_in`), as the SDK's
         program ends the calls of a reply for one.
         """
+        calls = [self.resolved(call) for call in calls]
         for call in calls:
             if call["name"] == SUBAGENT_TOOL:
                 self.cards.spawned(call["id"], reply["id"])
             self.link(reply["id"], actor.agent_id, call["id"], call["name"], call["arguments"])
+        before = actor.tools
         ends = False
         for group in self.groups(calls):
             if ends:
@@ -1219,7 +1282,30 @@ class OwnTurn(BaseTurn):
                     for call in group:
                         tasks.start_soon(self.settle, actor, call, slots)
             ends = any(call["id"] in actor.ending for call in group)
+        # Calls that run at once load in whichever order they end; the next turn reads them in the calls' order
+        actor.tools = before
+        self.replay(actor, calls, actor.answered.values())
         return ends
+
+    def resolved(self, call: ToolCallPart) -> ToolCallPart:
+        """A call as the operation it runs (`merged.py`), which everything that judges and shows it reads.
+
+        One that names no merged tool, or that is wrong as written, is as it
+        was; the message it came in keeps what the model wrote either way.
+        """
+        name, arguments = call["name"], call["arguments"]
+        if "raw" in call or name not in merged.MERGED or merged.problem(name, arguments, self.schemas):
+            return call
+        op, given = merged.operation(name, arguments)
+        return {**call, "name": op, "arguments": given}
+
+    def replay(self, actor: Actor, calls: Collection[ToolCallPart], answers: Collection[ToolResultPart]) -> None:
+        """Load what some calls loaded, in the calls' order: each call's own tool, and what it uses where it did not fail."""
+        failed = {answer["id"] for answer in answers if answer["is_error"]}
+        for call in calls:
+            self.bring(actor, [merged.offered(call["name"])])
+            if call["id"] not in failed:
+                self.bring(actor, self.uses(*merged.operation(call["name"], call["arguments"])))
 
     async def settle(self, actor: Actor, call: ToolCallPart, slots: anyio.Semaphore) -> None:
         """Run one call once the calls it builds on kept their files and one of its group's slots is free, and keep its result.
@@ -1247,9 +1333,11 @@ class OwnTurn(BaseTurn):
         if "raw" in call:
             return f"The input was not a JSON object, so the call did not run. It was: {call['raw'][:500]}"
         name = call["name"]
+        if name in merged.MERGED and (wrong := merged.problem(name, call["arguments"], self.schemas)):
+            return wrong
         validator = actor.validators.get(name)
         if validator is None:
-            schema = actor.offered[name].input_schema
+            schema = self.schemas.get(name) or actor.offered[name].input_schema
             validator = actor.validators[name] = jsonschema.validators.validator_for(
                 schema, default=jsonschema.Draft202012Validator
             )(schema)
@@ -1301,8 +1389,11 @@ class OwnTurn(BaseTurn):
         and not shown either (`BaseTurn.withheld`).
         """
         name, arguments, call_id, agent_id = call["name"], call["arguments"], call["id"], actor.agent_id
-        if name not in actor.offered and not self.bring(actor, [name]):
-            return failure(call_id, f"There is no tool {name}.")
+        tool_name = merged.offered(name)
+        if (tool_name not in actor.offered and not self.bring(actor, [tool_name])) or (
+            name in merged.OFFERED and name not in self.schemas
+        ):
+            return failure(call_id, f"There is no tool {merged.said(name)}.")
         problem = self.invalid(actor, call)
         source = None
         if name == READ_TOOL and problem is None:
@@ -1310,7 +1401,7 @@ class OwnTurn(BaseTurn):
             if source is None:
                 return failure(call_id, READ_REFUSED)
         if agent_id is None and problem is None:
-            held = await self.withheld(self.specs.get(name), arguments, actor.requests)
+            held = await self.withheld(self.judged.get(name), arguments, actor.requests)
             if held is not None:
                 return failure(call_id, held)
         tool, title, activity, expected = await self.shown(name, arguments)
@@ -1357,7 +1448,9 @@ class OwnTurn(BaseTurn):
         new = [name for name in dict.fromkeys(there) if name not in actor.offered]
         if new:
             late = 1 + max((tool.late for tool in actor.tools), default=0)
-            actor.tools = actor.tools + [replace(tool, late=late) for tool in definitions(self.job, new, (), spawns=False)]
+            actor.tools = actor.tools + [
+                replace(tool, late=late + place) for place, tool in enumerate(definitions(self.job, new, (), spawns=False))
+            ]
         self.had.update(there)
         return there
 
@@ -1411,6 +1504,8 @@ class OwnTurn(BaseTurn):
         body = prose(self.offered[name].body)
         actor.skill = name
         said = f"Base directory for this skill: {SKILLS_ROOT}/{name}\n\n{body}"
+        if still_open(actor.messages, said, SKILL_TOOL, lambda given: given.get("skill") == name):
+            said = GUIDE_OPEN.format(name=name)
         await self.end_call(call_id, True, summary_of(said))
         content = [text_part(said)]
         if loaded := self.load(actor, SKILL_TOOL, {"skill": name}):
@@ -1422,6 +1517,8 @@ class OwnTurn(BaseTurn):
         ok, said = await anyio.to_thread.run_sync(
             read_lines, source, int(arguments.get("offset", 1)), int(arguments.get("limit", READ_LINES))
         )
+        if ok and still_open(actor.messages, said, READ_TOOL, lambda given: Path(str(given.get("file_path", ""))).name == source.name):
+            said = GUIDE_OPEN.format(name=arguments["file_path"])
         if not ok:
             await self.cards.doing(actor.agent_id, "confused", said)
         await self.end_call(call_id, ok, summary_of(said))

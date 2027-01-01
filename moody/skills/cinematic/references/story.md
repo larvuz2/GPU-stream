@@ -121,7 +121,7 @@ It goes in the post's words, and `"title": true` on the last shot sets it on scr
 1. **The frame**, decided from the ask and named in the brief: vertical, 9:16, unless they ask
    for horizontal or the material is plainly made for a wide screen (a trailer for a cinema,
    "widescreen", "like a cinema film"): 16:9, or 21:9 for a wide scope look. The key picture and every
-   storyboard and take are made in the frame named. The look is the one locked on the look card
+   storyboard and take are made in the frame named. The look is the one locked on the film card
    (development.md).
 2. **The premise in a line**, offered: their idea, written back sharper, or one of your own. It
    names the hook (what happens in the first three seconds, and what is seen of its result) and the

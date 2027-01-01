@@ -27,7 +27,9 @@ from typing import Any
 
 import pytest
 
-from agent import GAME_VIEW, NO_PICTURE_NOTE, SPECS, UNREAL_VIEW
+from agent import SPECS
+from agent_unreal import NO_PICTURE_NOTE
+from service import GAME_VIEW, UNREAL_VIEW
 from playsite import create_site
 from service import (
     HANDOVER_PUBLISH,
@@ -362,7 +364,7 @@ def test_the_agent_shows_the_game_view_of_an_engine_without_a_picture_and_is_tol
     message(client, game["id"], "show me")
     results = tool_results(model.requests[-1])
     assert not results[game_view["id"]].get("is_error")
-    assert results[editor_view["id"]].get("is_error") and "unreal_editor open" in str(results[editor_view["id"]]["content"])
+    assert results[editor_view["id"]].get("is_error") and "unreal_editor.open" in str(results[editor_view["id"]]["content"])
     assert screens(client, game["id"]) == [{"engine_id": engine["id"], "stream": GAME_VIEW}]
 
 
@@ -375,7 +377,7 @@ def test_a_turn_is_told_what_an_engine_without_a_picture_shows_its_editor_and_th
     state = turn_state(model.requests[-1])
     assert f"Engine {engine['id']}: Unreal Engine on Builder; no editor picture" in state
     assert "Editor: open on DriftKing, its tools answer." in state
-    assert "If the person wants to watch, offer unreal_editor open." in state
+    assert "If the person wants to watch, offer unreal_editor.open." in state
     assert "Play link: not published yet; last build none yet." in state
     for word in ("headless", "light", "lite", r"\bmode\b"):
         assert not re.search(word, state.lower()), word
@@ -390,7 +392,7 @@ def test_the_agents_unreal_editor_switches_the_machine_and_answers_once_it_is_do
     message(client, game["id"], "I want to watch it")
     told = json.loads(tool_results(model.requests[-2])[opening["id"]]["content"])
     assert told["state"] == "done" and told["picture"] == PICTURE_STREAM and told["engine_id"] != engine["id"]
-    assert "unreal_editor close" in told["note"]
+    assert "unreal_editor.close" in told["note"]
     assert tool_results(model.requests[-1])[closing["id"]].get("is_error"), "a tier is for opening only"
     assert screens(client, game["id"])[-1] == {"engine_id": told["engine_id"], "stream": UNREAL_VIEW}
     assert [tier["id"] for _, tier, _ in launcher.started] == ["builder", "t4"]

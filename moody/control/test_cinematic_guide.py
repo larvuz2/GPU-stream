@@ -15,7 +15,8 @@ from typing import Any
 import pytest
 
 import guide_openai
-from agent import Shown, guide_source
+from agent import guide_source
+from agent_base import Shown
 from generation import HAPPY_WAN
 from scripted_fal import ScriptedFal
 from test_api import ALICE, ended, events, fal_catalog, message, new_project, picture_entry, reply, say, studio, tool_results, use

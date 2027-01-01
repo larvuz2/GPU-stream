@@ -55,6 +55,10 @@ const KEPT: Readonly<Record<Shape, readonly [number, number]>> = { vertical: [4,
 /** The width under which a locked showcase is the narrow one. */
 const NARROW = 432;
 
+/** The pixels of a card around the showcase, and the least height its cards are cut at. */
+const CARD_REST = 320;
+const LEAST_TALL = 170;
+
 /** Props of {@link Showcase}. */
 export interface ShowcaseProps {
   /** What it shows, for assistive technology. */
@@ -172,7 +176,9 @@ export function Showcase({
     () => [...rowsOf(pieces ?? [], { width, framing, borrow, few }), ...rowsOf(rest ?? [], { width, framing, borrow })],
     [pieces, rest, width, framing, borrow, few],
   );
-  const cut = fold(rows, width, pages);
+  // A card of a look or a pick is no taller than about 60% of the screen; the rest of it (its
+  // head, tabs, picks, and button) takes about CARD_REST of that.
+  const cut = fold(rows, width, pages, Math.max(LEAST_TALL, window.innerHeight * 0.6 - CARD_REST));
 
   useLayoutEffect(() => {
     if (top.current !== null && root.current !== null && cards.current !== null) {

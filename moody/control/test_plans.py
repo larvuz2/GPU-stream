@@ -21,7 +21,8 @@ from scripted_fal import VIDEO
 from scripted_treg import PICTURE
 from datetime import timedelta
 
-from service import OUT_OF_CREDITS_CALL, PLAN_NEEDED, PLAN_NEEDED_CALL
+from service import OUT_OF_CREDITS_CALL, PLAN_NEEDED_CALL
+from service_payments import PLAN_NEEDED
 from test_api import (
     ALICE, CATALOG, STRIPE_KEY, WEBHOOK_SECRET, Tab, auth, ended, events, fal_catalog, message, moment, new_project, reply, say, studio, tool_results,
     treg_catalog, turn_state, use, week_spent, workspace_rows,

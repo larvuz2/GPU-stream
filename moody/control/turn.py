@@ -103,6 +103,15 @@ ended the same way and the agent is told to act (`ACT_NOTE`); after the
 second such reply the turn goes on at a lower effort and none is ended for
 it again, so a turn is never lost to this.
 
+The safety nets that step in on a turn are counted, so the operator can tell
+from the log which of them still earn their place: the turn's `usage` carries
+`nets`, each name that fired with how often, and nothing where none did. They
+are `think_cut`, `quiet_note`, and `picture_note`; `answer_first`, once for the
+messages whose calls it held; `hand_back`, each note that set a refusal right;
+`unheard_note`, `mute_note`, `bare_note`, and `engines_note`, said as a turn
+ends; the calls refused and counted in `agent.NET_OF_REFUSAL`; `retry`, a model
+request made again, and `fallback`, a reply taken from another model.
+
 While the model writes a call's input, which can be a whole file and takes
 minutes, nothing else is shown, so `Blocks` says in a passing `thinking` event
 (`writing`) how much is written, at most once in `WRITING_SECONDS`.
@@ -132,6 +141,7 @@ from urllib.parse import urlsplit
 import anyio
 from anyio.abc import TaskGroup
 
+import outage
 import timeline
 from proving import BARE_NOTE, PLUGIN_NOTE, UNHEARD_NOTE, asks_for_plugin, bare_no, brings_own, cannot_make, hands_back, next_call
 from replying import REPLY_SECONDS
@@ -206,16 +216,18 @@ CARD_STATES = {
 API_FAILURES = {
     "rate_limit": "The model is busy right now. Try again in a minute.",
     "overloaded": "The model is busy right now. Try again in a minute.",
-    "authentication_failed": "The agent's model is not available right now.",
-    "auth": "The agent's model is not available right now.",
-    "billing_error": "The agent's model is not available right now.",
-    "billing": "The agent's model is not available right now.",
     "invalid_request": "The model refused the request. Send a message to try again.",
     "invalid": "The model refused the request. Send a message to try again.",
     "context": "This conversation has grown too long for the model, even summarized. Choose a model with a longer "
     "context in your settings, or start a new project.",
 }
 API_FAILURE = "The model could not be reached. Try again."
+# What the person is told where the model's provider refused Moody's own key or its billing (`KEY_REFUSED`): an
+# outage of the deployment's (`outage.py`), and a request it refuses costs nothing
+MODEL_REFUSED = (
+    "The agent's model is not available right now because of a problem on Moody's side, so the refused request cost "
+    "you nothing, and your projects, library, and files are all still here."
+)
 # The failures that say Anthropic refused the key a request was sent with, by either loop's name for them, and what the
 # person is told of them where that key is their own: theirs to fix, and never answered with Moody's key in its place
 KEY_REFUSED = frozenset({"authentication_failed", "auth", "billing_error", "billing"})
@@ -255,7 +267,7 @@ VIDEO_KEPT = {"message": "The rest of your free credits is kept for a glimpse of
 # What the page is shown, once a turn that goes on, of a call refused at a balance of nothing and of a cloud engine or
 # a video refused to an account without a plan or credits bought or granted (`service.Sessions.paid_for`), named in
 # `limit` so the page offers the way on (`agent.Agent.limited`); the second's words are also what a route refusing
-# the same answers (`service.PLAN_NEEDED`)
+# the same answers (`service_payments.PLAN_NEEDED`)
 CREDITS_NEEDED = {"message": "This step needs more credits.", "limit": "credits"}
 PLAN_STOPPED = {
     "message": "This step opens with a plan or with credits added to your account. What you have made is kept.",
@@ -271,7 +283,7 @@ TIME_REACHED = {
 # admin reports read (`admin.TurnFacts.outcome`)
 STOPPED = "Stopped"
 # What a call is answered that takes a file an earlier call of its message was to keep and did not, and the longest it
-# waits for one, past the longest a tool waits on its provider (`agent.RUN_SECONDS`)
+# waits for one, past the longest a tool waits on its provider (`agent_base.RUN_SECONDS`)
 NOT_MADE = (
     "This call did not run, and nothing was spent on it: {tags} {was} not made, because the call of this message that was "
     "to keep {it} there failed or did not run. Make {it} again, or make this call without {it}."
@@ -295,7 +307,7 @@ class BuiltIn:
     """One of the loop's own tools the agent keeps: its name there, how it looks while it runs, and its title.
 
     `outside` says a call brings content from outside Moody into the turn, as
-    a Moody tool's definition says it (`agent.tool`): the turn is told as
+    a Moody tool's definition says it (`agent_tools.tool`): the turn is told as
     the call starts (`BaseTurn.start_call`, `agent.Turn.took_in`).
     """
 
@@ -309,6 +321,9 @@ def host(url: str) -> str:
     """The host of an address, or the address itself where it has none."""
     return urlsplit(url).hostname or url
 
+
+# What a loop answers where a guide is asked for whose text the model still has in front of it
+GUIDE_OPEN = "You already have this guide open above: {name}. Use it."
 
 # The loop's own tools that stay on (`tool_search` only where the operator has tools found by search), by the name Moody gives each; the name the model knows each by is the SDK's,
 # on either loop, since the system prompt and the skills say "the Skill tool" and "the Read tool"
@@ -403,6 +418,8 @@ class Job:
     subagents: list[Subagent]
     # The skills the project is offered, each with the directory its files are read or copied from
     skills: list[Skill]
+    # The operations the turn serves (`merged.py`), each with what it is judged by; `tools` are what a request carries
+    operations: list[ToolSpec] = field(default_factory=list, kw_only=True)
 
 
 @dataclass(frozen=True)
@@ -536,7 +553,7 @@ def engines_note(engines: list[str]) -> str:
         "credits every minute it runs.\n"
         + "\n".join(engines)
         + "\nStop each one the work no longer needs with "
-        "engine_stop. For one that stays open, say in one line why (the person is using it, or the next step needs "
+        "engines.stop. For one that stays open, say in one line why (the person is using it, or the next step needs "
         "it). Then end your turn."
     )
 
@@ -1050,6 +1067,8 @@ class BaseTurn:
         self.flights: dict[str | None, Flight] = {}
         self.capped = False
         self.think_cuts = 0
+        # Whether a reply of the agent's was just ended for thinking, so the step it is told to act in carries no quiet note
+        self.cut_to_act = False
 
     # What a turn spends and how long it thinks, held while a reply is written (the module's docblock)
 
@@ -1098,6 +1117,8 @@ class BaseTurn:
         for who, flight in flights:
             if self.think_cuts < THINK_CUTS and not flight.why and self.can_redirect(who) and self.overlong(flight, now):
                 self.think_cuts += 1
+                self.cut_to_act = self.cut_to_act or who is None
+                self.turn.netted("think_cut")
                 flight.stop("think")
 
     def can_redirect(self, agent_id: str | None) -> bool:
@@ -1117,17 +1138,22 @@ class BaseTurn:
         `picture_reminders` times a turn (`controls.DIALS`). A note is added after the results
         it follows, never in place of anything, so the conversation stays a
         prefix of the next request. `step` is the number of the agent's
-        request whose results these are.
+        request whose results these are. The step after a reply was ended for
+        thinking carries no quiet note, which would ask for words where the
+        agent was just told to act; the note comes a step later.
         """
         notes = []
         dial = self.turn.dial
-        if self.quiet >= dial("quiet_steps") and self.reminded < dial("quiet_reminders"):
+        acting, self.cut_to_act = self.cut_to_act, False
+        if not acting and self.quiet >= dial("quiet_steps") and self.reminded < dial("quiet_reminders"):
             self.quiet = 0
             self.reminded += 1
+            self.turn.netted("quiet_note")
             notes.append(QUIET_NOTE)
         if self.turn.unseen >= dial("picture_seconds") and self.pictured < dial("picture_reminders"):
             self.turn.unseen_work(None)
             self.pictured += 1
+            self.turn.netted("picture_note")
             notes.append(PICTURE_NOTE)
         notes += await self.owed(ending=False, step=step)
         return " ".join(notes) or None
@@ -1148,13 +1174,17 @@ class BaseTurn:
         """
         correction = await self.correction(step)
         due = {
-            UNHEARD_NOTE: ending and self.turn.unheard,
-            MUTE_NOTE: ending and self.turn.mute,
-            BARE_NOTE: ending and correction is None and bare_no("\n".join(self.closing)),
+            "unheard_note": (UNHEARD_NOTE, ending and self.turn.unheard),
+            "mute_note": (MUTE_NOTE, ending and self.turn.mute),
+            "bare_note": (BARE_NOTE, ending and correction is None and bare_no("\n".join(self.closing))),
         }
         self.closing = [] if ending else self.closing
-        notes = [note for note, is_due in due.items() if is_due and note not in self.corrected]
-        self.corrected.update(notes)
+        notes = []
+        for net, (note, is_due) in due.items():
+            if is_due and note not in self.corrected:
+                self.corrected.add(note)
+                self.turn.netted(net)
+                notes.append(note)
         return [correction, *notes] if correction is not None else notes
 
     async def correction(self, step: int) -> str | None:
@@ -1181,6 +1211,7 @@ class BaseTurn:
                 note = await self.piece() if self.set_right == 3 else None
             if note is not None:
                 self.told = (step, note)
+                self.turn.netted("hand_back")
             return note
 
     async def piece(self) -> str | None:
@@ -1469,6 +1500,7 @@ class BaseTurn:
             return None
         if self.held is None:
             self.held = step
+            self.turn.netted("answer_first")
         if step != self.held:
             self.unanswered = False
             return None
@@ -1649,14 +1681,19 @@ class BaseTurn:
         deployment's word that the model is not available. On their own
         ChatGPT plan, a grant OpenAI did not take (`auth`) is theirs to
         connect again (`PLAN_REFUSED`), and a usage limit reached (`billing`)
-        theirs to review at ChatGPT (`PLAN_LIMITED`).
+        theirs to review at ChatGPT (`PLAN_LIMITED`). A key or billing of
+        Moody's refused is logged for the operator and marked `outage` in the
+        event, which the admin page reads.
         """
         if self.plan and kind == "auth":
             return {"message": PLAN_REFUSED}
         if self.plan and kind == "billing":
             return dict(PLAN_LIMITED)
-        if self.own_key and kind in KEY_REFUSED:
-            return {"message": OWN_KEY_REFUSED}
+        if kind in KEY_REFUSED:
+            if self.own_key:
+                return {"message": OWN_KEY_REFUSED}
+            outage.refused("the agent's model", kind)
+            return {"message": MODEL_REFUSED, "outage": "model"}
         return {"message": API_FAILURES.get(kind, API_FAILURE)}
 
     @staticmethod
@@ -1709,7 +1746,8 @@ class BaseTurn:
         OpenAI bills to them; the page tells the two apart by `model`. Any
         other turn is charged its cost here, once under the turn's id
         (`agent.Turn.charged`), and `credits` says what it was charged; a
-        turn that cost nothing has none.
+        turn that cost nothing has none. `nets` counts the safety nets that
+        fired (the module's docblock), and is there only where one did.
         """
         if problem:
             await self.emit("error", await self.about_the_work(problem))
@@ -1732,5 +1770,6 @@ class BaseTurn:
                 **self.waited(),
                 **({"own_key": True} if self.own_key else {}),
                 **({"credits": credits} if credits is not None else {}),
+                **({"nets": dict(self.turn.nets)} if self.turn.nets else {}),
             },
         )

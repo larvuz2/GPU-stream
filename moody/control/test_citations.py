@@ -55,6 +55,32 @@ def test_ordinary_words_come_through_untouched(text: str) -> None:
     assert cleaned(text) == text
 
 
+LOST_FORM = (
+    "Snappy. citeturn0search1 And filecite next. navlistturn2news0turn2news1, then videoturn1video4L2-L9 done "
+    "`citeturn0search1` kept, iturn0image0 gone.\n```\nciteturn0view2\n```\nIt is in city, i think"
+)
+
+
+def test_the_lost_form_goes_from_a_stream_however_it_is_cut_and_stays_in_code() -> None:
+    clean = cleaned(LOST_FORM)
+    assert "`citeturn0search1`" in clean and "\nciteturn0view2\n" in clean and "Snappy. And filecite next., then" in clean
+    assert "iturn0image0" not in clean and clean.endswith("in city, i think")
+    for first in range(len(LOST_FORM) + 1):
+        for second in range(first, len(LOST_FORM) + 1, 5):
+            assert streamed(LOST_FORM, [first, second]) == clean, (first, second)
+    assert streamed(LOST_FORM, list(range(len(LOST_FORM)))) == clean
+
+
+def test_only_an_end_that_may_grow_into_the_lost_form_is_held() -> None:
+    marks = Marks()
+    assert marks.feed("Look at this.") == "Look at this."
+    assert marks.feed(" Now cit") == " Now"
+    assert marks.feed("y lights") == " city lights", "let go as soon as it cannot be one"
+    assert marks.feed(" citeturn0search") == ""
+    assert marks.feed("3 ok") == " ok"
+    assert marks.flush() == ""
+
+
 def test_only_a_begun_mark_is_held_back() -> None:
     marks = Marks()
     assert marks.feed("Hello 【") == "Hello"

@@ -24,12 +24,12 @@ Pick the family, make its first real thing with that one call, then grow it.
 | A plan or part to size (house, room, bracket) | `workspace`: draw it to scale, `preview` | `cadcraft`; `blender` for 3D, STL |
 | Song, podcast intro, sound effect, voice-over | `generate_audio` | variations; `soundcraft` for parts |
 | Cartoon, ad, film, clip from their picture | `generate_image`: the key frame | the `video` skill: look, `media_route`, take |
-| Background removed, upscale, their picture restyled | `fal_run` (`fal-ai/bria/background/remove`, `fal-ai/seedvr/upscale/image`, references by tag) or `generate_image` with references | compare, more |
+| Background removed, upscale, their picture restyled | `fal.run` (`fal-ai/bria/background/remove`, `fal-ai/seedvr/upscale/image`, references by tag) or `generate_image` with references | compare, more |
 | Script, story, lyrics, deck, homework, spreadsheet, document | the text or table itself in your reply; a sheet: `workspace` | the file: `pdf`, `docx`, `pptx`, `xlsx` |
 | Money, growth, research | the plain answer, then the first asset that earns (an `artifact` landing page, a product picture) | `ads`, outside data |
 
 - Choose by what they will do with it (play, print, edit, post, send), then the cheapest route that shows something true within a minute. Browser before cloud machine; code before generation where it must work, move, or be exact; generation where it must look photographed or painted; `workspace` Blender before a Blender machine.
-- Nothing fits? Never a no: write it. `workspace` runs Python, Node, ffmpeg, and Blender; a page can be any program; `fal_models` finds a model for nearly anything. Say what you chose in a clause.
+- Nothing fits? Never a no: write it. `workspace` runs Python, Node, ffmpeg, and Blender; a page can be any program; `fal.search` finds a model for nearly anything. Say what you chose in a clause.
 - A request that mixes families starts with the part they would show a friend.
 - A greeting, a question, or a request for a plan gets its answer, not this.
 

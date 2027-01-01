@@ -18,7 +18,8 @@ from typing import Any
 import pytest
 
 from github_client import agent_branch
-from service import LINKED_REPO_LIMIT, Refused
+from service import Refused
+from service_github import LINKED_REPO_LIMIT
 from test_api import (
     ALICE, auth, connect, connect_alice, events, link_repo, message, new_project, reply, said, say, studio, tool_results, use,
 )

@@ -351,7 +351,7 @@ class Treg:
         if tool not in self.entries:
             response = self.http.get(f"/catalog/endpoints/{tool}")
             if response.status_code == 404:
-                raise TregRefused(404, f"treg's catalog has no tool {tool!r}; find its id with treg_search.")
+                raise TregRefused(404, f"treg's catalog has no tool {tool!r}; find its id with treg_tools.search.")
             if response.status_code >= 400:
                 raise TregRefused(response.status_code, f"treg's catalog did not answer ({response.status_code}).")
             self.entries[tool] = response.json()

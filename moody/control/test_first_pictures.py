@@ -9,7 +9,7 @@ import json
 from types import SimpleNamespace
 from typing import Any
 
-import agent as agent_module
+import gates
 from generation import IMAGE_MODELS
 from test_api import auth, message, new_project, reply, say, studio, tool_results, tools_shown, use
 
@@ -61,7 +61,7 @@ def test_a_picture_of_a_story_film_being_developed_is_part_of_showing_the_story_
     message(studio.client, film, "A short drama about a lighthouse keeper")
     told = tool_results(studio.model.requests[-1])
     assert [bool(told[call["id"]].get("is_error")) for call in (*pictures, video)] == [False] * 3 + [True]
-    assert agent_module.STORY_UNSHOWN in told[video["id"]]["content"]
+    assert gates.STORY_UNSHOWN in told[video["id"]]["content"]
     assert sorted(endpoint for endpoint, _ in studio.fal.calls) == sorted([OWN[0], QUICK[0], BEST[0]])
 
 
@@ -73,8 +73,8 @@ def test_past_development_only_a_quick_or_1k_picture_goes_ahead_of_the_story(stu
     studio.model.script(reply(plan), reply(*quick, own), reply(say("The first pictures.")))
     message(studio.client, film, "A short drama about a lighthouse keeper, just make it")
     told = tool_results(studio.model.requests[-1])
-    assert agent_module.STORY_UNSHOWN not in "".join(str(told[call["id"]]["content"]) for call in quick)
-    assert agent_module.STORY_UNSHOWN in told[own["id"]]["content"]
+    assert gates.STORY_UNSHOWN not in "".join(str(told[call["id"]]["content"]) for call in quick)
+    assert gates.STORY_UNSHOWN in told[own["id"]]["content"]
     assert [endpoint for endpoint, _ in studio.fal.calls] == [QUICK[0]], "named by its endpoint it is not held, and it reads the catalog"
 
 
@@ -88,7 +88,7 @@ def test_a_first_picture_at_1k_is_never_held_where_no_route_was_asked_for(studio
     message(studio.client, film, "A short drama about a lighthouse keeper")
     told = tool_results(studio.model.requests[-1])
     assert [bool(told[call["id"]].get("is_error")) for call in small] == [False, False], told
-    assert all(agent_module.STORY_UNSHOWN in told[call["id"]]["content"] for call in (unsized, large, video))
+    assert all(gates.STORY_UNSHOWN in told[call["id"]]["content"] for call in (unsized, large, video))
     assert [endpoint for endpoint, _ in studio.fal.calls] == [OWN[0], OWN[0]], "on the person's own model"
 
 

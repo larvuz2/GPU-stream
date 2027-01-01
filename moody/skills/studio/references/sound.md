@@ -43,18 +43,18 @@ out and write what is heard in each beat; a film that is one take also has its s
 | What is heard | How it is made |
 |---|---|
 | Music | `generate_audio`, `kind: "music"`. You describe the piece and Moody's music model (MiniMax Music 3) makes it: its length, mood, tempo, and instruments, where it grows, turns, and stops, and "no voice" for an instrumental |
-| Music whose sections must land on given seconds | ElevenLabs Music v2.5 through `fal_run`: a `composition_plan` in place of a prompt, whose `chunks` each give a section's name, its styles, and its exact length (below) |
+| Music whose sections must land on given seconds | ElevenLabs Music v2.5 through `fal.run`: a `composition_plan` in place of a prompt, whose `chunks` each give a section's name, its styles, and its exact length (below) |
 | A narrator or a line | `generate_audio`, `kind: "speech"`, a call a line, the direction in `style`; who narrates is [own-voice.md](own-voice.md)'s |
 | People speaking on screen | the video model: the words in quotation marks in the beat, with who says them and how, each voice described in words, or a recording the person gave as a reference (the `cinematic` skill) |
 | An effect | `generate_audio`, `kind: "sound"`: the source, the action, and the space, in the order they are heard |
-| A clip's own effects and ambience | the video model's sound, written in each beat; for a clip that has none, `fal_models` with the category `video-to-audio` |
+| A clip's own effects and ambience | the video model's sound, written in each beat; for a clip that has none, `fal.search` with the category `video-to-audio` |
 | A real place or thing | `cutroom sounds "rain on a window"`, then `cutroom sounds get`: openly licensed recordings, each with whom to name for it |
 | Music or atmosphere the person shapes themselves under their film, free in their tab | the `scoreroom` skill, where the project offers it |
 | Music in separate parts, or notes the person will change | a score written note by note: the `soundcraft` skill, or a `composer` subagent |
 
 ```text
 generate_audio(kind="music", seconds=50, prompt="Instrumental, no voice. A small-town morning, warm and curious, 92 bpm: plucked double bass and brushed snare alone, clarinet joins at 0:12, the full band at 0:30, one held chord to end at 0:42.", lyrics="[intro]\n[instrumental]\n[instrumental]\n[outro]", save_to={"section": "Music", "name": "Morning, score", "tag": "@morning-score"})
-fal_run(endpoint="elevenlabs/music/v2.5", input={"composition_plan": {"chunks": [{"text": "[Intro]", "duration_ms": 12000, "positive_styles": ["instrumental", "92 bpm", "plucked double bass and brushed snare alone"]}, {"text": "[Theme]", "duration_ms": 30000, "positive_styles": ["clarinet enters", "the full band"]}]}}, save_to={"section": "Music", "name": "Market, score", "tag": "@market-score"})
+fal(action="run", endpoint="elevenlabs/music/v2.5", input={"composition_plan": {"chunks": [{"text": "[Intro]", "duration_ms": 12000, "positive_styles": ["instrumental", "92 bpm", "plucked double bass and brushed snare alone"]}, {"text": "[Theme]", "duration_ms": 30000, "positive_styles": ["clarinet enters", "the full band"]}]}}, save_to={"section": "Music", "name": "Market, score", "tag": "@market-score"})
 generate_audio(kind="sound", prompt="A heavy shop door unlocks and swings open, a small brass bell rings twice, quiet street outside", seconds=4, save_to={"section": "Sounds", "name": "Shop door", "tag": "@shop-door"})
 ```
 
@@ -132,7 +132,7 @@ deliver, and name in a line what is heard, so the person knows to turn the sound
 Nothing here waits on the person: no plug-in, no connector, and no recording of theirs. A track they
 offer is used; the lack of one holds nothing up. When a call is refused or a way
 does not work, take the next row of the table that gives the same thing: another description, another
-model (`model: "elevenlabs/music/v2.5"` for music, else `fal_models` with `text-to-audio` or
+model (`model: "elevenlabs/music/v2.5"` for music, else `fal.search` with `text-to-audio` or
 `text-to-speech`), a public recording. The work goes out
 with its sound.
 

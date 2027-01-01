@@ -13,7 +13,7 @@ was not saved. Make one actor that draws every copy as instances of one mesh.
 1. `headless_save_all`.
 2. Write this to `/tmp/scatter.py`, set the four lines at its top, and run it with
    `selkies-modal-unreal-python /tmp/scatter.py`.
-3. `headless_save_all`, then `unreal_preview` of the level.
+3. `headless_save_all`, then `unreal_editor.picture` of the level.
 
 ```python
 import math
