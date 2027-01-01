@@ -22,6 +22,7 @@ import twin
 from moody_sound import cli, media, score, sheet, story
 from moody_sound import control as ct
 from moody_sound import mapping as mp
+from moody_sound.analyze import analyze
 from moody_sound.commands import map as command
 
 
@@ -89,6 +90,28 @@ def test_stems_are_measured_apart_and_a_returned_reverb_is_left_out(song: Path, 
 def test_a_wrong_option_is_refused_with_the_way_to_write_it(song: Path, words: list[str], said: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["map", str(song), *words]) == 1
     assert said in capsys.readouterr().err
+
+
+def test_a_drum_kit_with_a_hard_beater_and_full_hats_has_each_stroke_as_its_own() -> None:
+    rate, rng = 48000, np.random.default_rng(4)
+    time = np.arange(round(rate * 0.3)) / rate
+    noise = rng.standard_normal(len(time))
+    bright = np.diff(noise, prepend=0)
+    strokes = {
+        "kick": 0.8 * np.sin(2 * np.pi * 60 * time) * np.exp(-time * 14) + (0.12 * np.sin(2 * np.pi * 330 * time) + 0.1 * noise) * np.exp(-time * 90),
+        "snare": 0.5 * np.sin(2 * np.pi * 330 * time) * np.exp(-time * 22) + 0.12 * noise * np.exp(-time * 16),
+        "hat": 0.1 * bright * np.exp(-time * 40) + 0.015 * np.sin(2 * np.pi * 330 * time) * np.exp(-time * 40),
+    }
+    played = {"kick": np.arange(0.5, 10, 1.0), "snare": np.arange(1.0, 10, 1.0), "hat": np.arange(0.75, 10, 0.5)}
+    sound = np.zeros(rate * 11)
+    for kind, seconds in played.items():
+        for at in (seconds * rate).round().astype(int).tolist():
+            sound[at : at + len(time)] += strokes[kind]
+    made = analyze(sound[None], rate, title="kit", bands=0).mix.events
+    assert [at for at, _ in made["snare"]] == pytest.approx(played["snare"].tolist(), abs=0.02)
+    assert [at for at, _ in made["kick"]] == pytest.approx(played["kick"].tolist(), abs=0.02)
+    found = np.array([at for at, _ in made["hat"]])
+    assert all(np.abs(found - at).min() < 0.02 for at in played["hat"])
 
 
 def test_a_tempo_given_is_kept_with_its_first_bar_and_meter() -> None:

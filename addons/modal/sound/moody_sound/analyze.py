@@ -46,6 +46,8 @@ RUNS = {"all": (0, 24), "low": (0, 6), "body": (7, 10), "crack": (16, 21), "top"
 LAG = 2
 """How many hops back a hop is compared with."""
 RISES = {"onset": 0.035, "kick": 0.15, "snare": 0.2, "hat": 0.08}
+SNARE_OVER_LOW = 0.3
+"""How much a snare has in its body and its top, against its lows; a kick with a hard beater has less."""
 RUN_OF = {"onset": "all", "kick": "low", "snare": "crack", "hat": "top"}
 """The curve each kind of hit is picked from."""
 PICK_GAP = 5
@@ -237,11 +239,19 @@ def _moment(energy: np.ndarray, step: int, center: float, rate: int) -> float:
 
 
 def hits(sound: Sound, rises: Novelty) -> dict[str, list[Event]]:
-    """Section 4: the second and the strength of every onset, kick, snare, and hat."""
+    """Section 4: the second and the strength of every onset, kick, snare, and hat.
+
+    The curves are logarithms, so the quiet body of a real hat and the beater
+    of a real kick rise in them as a snare's does. What tells a snare is the
+    amplitude a hit adds: its body more than its top, and the two against its
+    lows.
+    """
     energy, step = _slope(sound)
     curves = rises.curves
     snares = pick(curves["crack"], RISES["snare"])
     snares = np.array([hop for hop in snares if curves["body"][max(0, hop - LAG) : hop + LAG + 1].max() >= 0.1], dtype=np.int64)
+    body, top = rises.gain("body", snares), rises.gain("top", snares)
+    snares = snares[(body >= top) & (body + top >= SNARE_OVER_LOW * rises.gain("low", snares))]
     hats = pick(curves["top"], RISES["hat"])
     hats = np.array([hop for hop in hats if not np.any(np.abs(snares - hop) <= PICK_GAP)], dtype=np.int64)
     kicks = pick(curves["low"], RISES["kick"])
