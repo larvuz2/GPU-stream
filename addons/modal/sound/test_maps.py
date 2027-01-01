@@ -67,6 +67,11 @@ def test_a_family_and_the_look_are_listed(ask) -> None:
     assert json.loads(ask("bloom", "--json"))["mappings"][0]["id"] == 3
 
 
+def test_a_sentence_is_read_for_the_words_that_say_something(ask) -> None:
+    assert ask("make it bloom with the echoes").startswith(" 3 reverb")
+    assert ask("some ghostly frames").startswith(" 1 feedback-echo")
+
+
 def test_what_is_nowhere_is_refused_with_where_to_look(ask) -> None:
     assert "lists the families" in ask("zither", status=1)
     assert "there are time, space" in ask("--family", "taste", status=1)

@@ -8,7 +8,7 @@
     moody-sound apply MAP IN OUT [--KNOB VALUE ...] [--with SECOND]
     moody-sound apply MAP IN OUT --both [OTHER]        the sound and the picture, by the same knobs
 
-MAP is a mapping's number or its name here (`21` or `comb`); `moody-sound
+MAP is a mapping's number or its name (`21` or `comb`); `moody-sound
 maps 21` says what it is for. What IN is decides the side: a WAV or another
 sound takes the sound side, a picture or a video the picture side. OUT's
 ending says what to write; a video keeps its own sound.
@@ -40,7 +40,7 @@ from typing import Any
 
 import numpy as np
 
-from moody_sound import media
+from moody_sound import kit, media
 from moody_sound.cli import Wrong
 from moody_sound.operations import OPERATIONS, Operation, operation
 from moody_sound.operations.core import STEP, Asked
@@ -69,6 +69,14 @@ def described(made: Operation) -> str:
         shown = knob.default if isinstance(knob.default, str) else f"{knob.default:g}"
         lines.append(f"  --{name:10s} {shown} {knob.unit}".rstrip() + f"  {knob.about}")
     return "\n".join(lines)
+
+
+def by_slug(word: str) -> Operation | None:
+    """An operation by the name its mapping has in the atlas, where the atlas is on this machine."""
+    try:
+        return next((operation(str(row["id"])) for row in kit.mappings() if row["slug"] == word), None)
+    except Wrong:
+        return None
 
 
 def decibels(x: np.ndarray) -> str:
@@ -193,7 +201,7 @@ def run(args: argparse.Namespace) -> int:
         for made in OPERATIONS.values():
             print(f"  {made.number:2d} {made.name:14s} {made.about}")
         return 0
-    made = operation(args.map)
+    made = operation(args.map) or by_slug(args.map)
     if made is None:
         raise Wrong(f"no mapping {args.map} can be run; `moody-sound apply` lists those that can")
     if args.input is None:

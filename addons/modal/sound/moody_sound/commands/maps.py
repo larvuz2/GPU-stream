@@ -28,6 +28,10 @@ from moody_sound import kit
 from moody_sound.cli import Wrong
 from moody_sound.operations import operation
 
+SMALL = frozenset("a an and as at be by do for from how i in is it its like make more my of on or so that the then this to when with".split())
+"""Words that say nothing of what is looked for."""
+MANY = 10
+"""The most rows a search prints."""
 ABOUT = "look up the 78 mappings between sound and picture, and the ready-made looks, by a word or a number"
 
 
@@ -39,11 +43,17 @@ def register(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--json", action="store_true", help="as data")
 
 
+def stem(word: str) -> str:
+    """A word without its ending, so that `brighter` finds bright and `echoes` echo."""
+    short = re.sub(r"(ings?|ers?|ed|es|ly|s)$", "", word.lower())
+    return short if len(short) >= 3 else word.lower()
+
+
 def score(row: dict[str, Any], words: list[str]) -> int:
-    """How well a row answers to every word: its name best, then its two sides, then what it says; 0 where a word is nowhere in it."""
+    """How well a row answers to the words: its name best, then its two sides, then what it says, and a row with more of the words over one with fewer."""
     total = 0
     for word in words:
-        made = re.compile(r"\b" + re.escape(word.lower().rstrip("s")))
+        made = re.compile(r"\b" + re.escape(stem(word)))
         places = [
             (8, " ".join(str(row.get(key, "")) for key in ("slug", "name", "title"))),
             (5, " ".join(str(row.get(key, "")) for key in ("sound", "picture", "fn", "family"))),
@@ -51,9 +61,7 @@ def score(row: dict[str, Any], words: list[str]) -> int:
             (1, json.dumps(row, ensure_ascii=False)),
         ]
         best = max((weight for weight, text in places if made.search(text.replace("-", " ").lower())), default=0)
-        if not best:
-            return 0
-        total += best
+        total += best + 20 if best else 0
     return total
 
 
@@ -69,7 +77,7 @@ def whole(row: dict[str, Any]) -> str:
     out += [f"  {knob['name']}: {knob['typical']}  {knob['does']}" for knob in row["knobs"]]
     out.append(f"breaks:  {row['breaks']}")
     if run := operation(str(row["id"])):
-        knobs = "".join(f" [--{name}]" for name in run.knobs)
+        knobs = "".join(f" [--{name} {knob.default if isinstance(knob.default, str) else format(knob.default, 'g')}]" for name, knob in run.knobs.items())
         out.append(f"here:    moody-sound apply {row['id']} IN OUT{knobs}{' --with SECOND' if run.second else ''}")
     out.append(f"page:    {row['use']['js']}")
     if row["use"].get("glsl"):
@@ -104,8 +112,10 @@ def shown(args: argparse.Namespace, rows: list[dict[str, Any]], looks: list[dict
     if len(rows) == 1:
         print(whole(rows[0]))
     else:
-        for row in rows:
+        for row in rows if args.family else rows[:MANY]:
             print(line(row) + (f"\n   {row['pictureDoes']}" if len(rows) <= 6 else ""))
+        if len(rows) > MANY and not args.family:
+            print(f"and {len(rows) - MANY} more that say it in passing")
     for row in looks:
         print(("look " if rows else "") + look(row))
     if len(rows) > 1:
@@ -116,6 +126,7 @@ def run(args: argparse.Namespace) -> int:
     """Finds and prints."""
     mappings, families = kit.mappings(), kit.families()
     words = " ".join(args.word).split()
+    words = [word for word in words if word.lower() not in SMALL] or words
     if args.looks:
         every = kit.looks()
         shown(args, [], [row for row in every if score(row, words)] if words else every)
@@ -141,8 +152,8 @@ def run(args: argparse.Namespace) -> int:
         exact = [row for row in mappings if row["slug"] == "-".join(words).lower()]
         ranked = sorted(((score(row, words), row["id"], row) for row in mappings), key=lambda made: (-made[0], made[1]))
         best = ranked[0][0] if ranked else 0
-        rows = exact or [row for points, _, row in ranked if points and points * 3 >= best]
-        looks = [] if exact else [row for row in kit.looks() if score(row, words) >= 2]
+        rows = exact or [row for points, _, row in ranked if points and points // 20 == best // 20 and (points % 20) * 3 >= best % 20]
+        looks = [] if exact else [row for row in kit.looks() if score(row, words) // 20 >= max(best // 20, 1)]
     if not rows and not looks:
         raise Wrong(f"nothing here answers to {' '.join(words)!r}; `moody-sound maps` lists the families")
     shown(args, rows, looks)
