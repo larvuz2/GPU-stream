@@ -95,7 +95,7 @@
     "mood": "heist",
     "key": "A minor",
     "bpm": 100,
-    "order": "Clock, pizzicato, the sting on the clue, low pulse, heart, and a cut to room tone.",
+    "order": "Clock, pizzicato, the stab on the clue, low pulse, heart, and a cut to room tone.",
     "sounds": [
       {"id": "clock-tick", "use": "the opening"},
       {"id": "pulse-low", "use": "once something is known"},
@@ -345,7 +345,7 @@
     "mood": "noir",
     "key": "C minor",
     "bpm": 84,
-    "order": "Rain, bass, piano, the sting, and only rain again.",
+    "order": "Rain, bass, piano, the stab, and only rain again.",
     "sounds": [
       {"id": "bass-noir", "use": "walking"},
       {"id": "nature-rain", "use": "the window"},
