@@ -11,12 +11,16 @@
     moody-sound plugin eq door.wav far.wav --automate 'Frequency 0=0:200 4:8000'
 
 `--params --ids` adds the number SoundCraft knows a parameter by, and its range
-there: `mix.insert_param {"track": "Verb", "slot": "a", "param": "4", "value":
-45}` sets it, and `automation.set_point {"track": "Verb", "param":
-"plugin:a:4", "at": seconds, "value": 45}` moves it. A range there of 0 to 1 is
-the way along the one shown, and the gains of LSP are factors: 1 is 0 dB, 0.5
-is -6 dB. Copy the number: an automation point for one that does not exist is
-taken, and does nothing.
+there. `mix.insert_param {"track": "Verb", "slot": "a", "param": "4", "value":
+45}` sets an effect's. To move it, set it once, and then give
+`automation.set_point {"track": "Verb", "param": "plugin:a:4", "at": samples,
+"value": 45}` for each point: a parameter that was never set does not follow
+its points, `at` counts samples, and a number that does not exist is taken and
+does nothing. A range there of 0 to 1 is the way along the one shown, and the
+gains of LSP are factors: 1 is 0 dB, 0.5 is -6 dB. An instrument's parameters
+cannot be set or moved there by a command: set them with `moody-sound play
+--set ... --soundcraft`, and what has to move is played here and goes there as
+sound.
 
 `--set` and `--automate` are those of `moody-sound play`. A sound comes out as
 long as it went in and in step with it; `--tail` is for what rings on after.
