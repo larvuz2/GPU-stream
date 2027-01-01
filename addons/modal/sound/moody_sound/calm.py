@@ -8,11 +8,14 @@ off a seizure (WCAG 2.2, success criterion 2.3.1). So what lights, darkens,
 or inverts the whole picture reads thinned hits, a pulse whose cycle doubles
 until it lasts a third of a second, and a channel that takes at least 0.1 s
 to rise and 0.35 s to fall. This limits how often the picture flashes; it is
-no measurement of the finished film.
+no measurement of the finished film. The web kit, which also hears a sound
+as it comes, thins going forward; here the whole track is known, so a weak hit
+never takes the place of a strong one.
 """
 
 from __future__ import annotations
 
+from bisect import bisect
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
@@ -26,11 +29,13 @@ ATTACK, RELEASE = 0.1, 0.35
 
 
 def hits(given: Sequence[Event]) -> list[Event]:
-    """Hits thinned, going forward, so that no second holds more than three."""
+    """Hits thinned so that no second holds more than three, the strongest kept first and of equals the earliest."""
     kept: list[Event] = []
-    for hit in given:
-        if len(kept) < MOST or hit[0] - kept[-MOST][0] >= 1:
-            kept.append(hit)
+    for hit in sorted(given, key=lambda hit: (-hit[1], hit[0])):
+        place = bisect(kept, hit)
+        near = [*kept[max(0, place - MOST) : place], hit, *kept[place : place + MOST]]
+        if all(last[0] - first[0] >= 1 for first, last in zip(near, near[MOST:], strict=False)):
+            kept.insert(place, hit)
     return kept
 
 

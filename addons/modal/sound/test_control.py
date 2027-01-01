@@ -15,6 +15,7 @@ pytest.importorskip("numpy", reason="a control track is NumPy arrays")
 
 import numpy as np
 
+from moody_sound import calm
 from moody_sound import control as ct
 
 
@@ -72,3 +73,13 @@ def test_the_file_holds_the_fields_of_the_format() -> None:
     assert data["tempo"] == {"bpm": 120, "offset": 0.25, "meter": 4, "confidence": 0.9}
     assert data["cues"] == [{"at": 1.0, "name": "whale"}]
     assert data["events"]["kick"] == [[0.5, 0.9]]
+
+
+def test_hits_are_thinned_to_three_a_second_and_the_strong_ones_stay() -> None:
+    beats = [(number * 0.25, 1.0 if number % 2 == 0 else 0.4) for number in range(40)]
+    assert set(beats[::2]) <= set(calm.hits(beats))
+    kept = calm.hits([(number * 0.11, (number * 7 % 10) / 10) for number in range(200)])
+    seconds = [at for at, _ in kept]
+    assert seconds == sorted(seconds)
+    assert all(later - first >= 1 for first, later in zip(seconds, seconds[3:], strict=False))
+    assert len(kept) >= 50
