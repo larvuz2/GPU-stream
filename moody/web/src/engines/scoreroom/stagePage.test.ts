@@ -9,7 +9,7 @@
  * (`npm test -- scoreroom/stagePage`). A failure throws.
  * @module
  */
-import { cameraMessage, packedPage, stageDocument, withKit } from './stagePage';
+import { besideNamed, cameraMessage, namedBeside, packedPage, stageDocument, withKit } from './stagePage';
 
 /**
  * Fails unless a condition holds.
@@ -30,12 +30,17 @@ check(withKit('<p>a</p>', 'KIT') === '<script>KIT</script><p>a</p>', 'a fragment
 check(withKit('', 'a="</script><!--"') === '<script>a="<\\/script><\\!--"</script>', 'nothing in the kit ends its script');
 check(withKit('<script src="soundmap.js"></script>', '$& $1') === '<script>$& $1</script>', 'the kit is written as it is');
 
-const document = stageDocument('<img src="moody-media://picture">', { picture: 'data:image/png;base64,AA' }, { kit: 'KIT', camera: 'CAMERA' });
+const document = stageDocument('<img src="moody-media://picture">', { picture: 'data:image/png;base64,AA' }, { kit: 'KIT', camera: 'CAMERA', outside: 'OUTSIDE' });
 check(document.includes('src="data:image/png;base64,AA"') && document.indexOf('CAMERA') < document.indexOf('KIT'), 'the page has its picture, and the camera hears it from its start');
 
-const packed = packedPage('<head></head><img src="moody-media://a"><img src="moody-media://b">', { a: 'data:,' }, 'KIT', { track: { title: '</script><script>alert(1)' }, bindings: { glow: null }, values: { glow: 1 } });
+const packed = packedPage('<head></head><img src="moody-media://a"><img src="moody-media://b">', { a: 'data:,' }, { kit: 'KIT', camera: 'CAMERA', outside: 'OUTSIDE' }, { track: { title: '</script><script>alert(1)' }, bindings: { glow: null }, values: { glow: 1 }, sound: 'UklGRg==' });
 check(packed.includes('src="data:,"') && packed.includes('moody-media://b'), 'a page taken away has the files it was given');
 check(!packed.includes('</script><script>alert') && packed.indexOf('soundmap-control') < packed.indexOf('KIT'), 'its track is ahead of the kit, and nothing in it is markup');
+check(packed.indexOf('UklGRg==') < packed.indexOf('KIT') && packed.indexOf('KIT') < packed.indexOf('OUTSIDE') && !packed.includes('CAMERA'), 'its sound is in it, and what runs it goes behind the kit');
+
+const named = '<img src="dot.png"><img src="my folder/dot.png"><i style="background:url(dot.png)"><img src="https://x.test/dot.png"><img src="a/dot.png">';
+check(namedBeside(named).join() === 'dot.png', 'a file beside the page is found by its name, and no address of another host or folder');
+check(besideNamed(named, { 'dot.png': 'beside-0' }).split('moody-media://beside-0').length === 3, 'it is named the way the stage gives files');
 
 check(cameraMessage({ moodyStage: 'shot', id: 1, png: 'https://x.test/a.png', width: 1, height: 1 }) === null, 'a picture is a picture and no address');
 check(cameraMessage({ moodyStage: 'error', error: 'e'.repeat(9000) })?.moodyStage === 'error' && JSON.stringify(cameraMessage({ moodyStage: 'error', error: 'e'.repeat(9000) })).length < 400, 'an error is cut to a length');

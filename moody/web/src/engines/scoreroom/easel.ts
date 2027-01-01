@@ -74,9 +74,10 @@ export class Easel implements EaselPort {
     if (shell === null) {
       return;
     }
-    const { clientWidth, clientHeight } = this.place;
-    const shape = clientWidth > 0 && clientHeight > 0 ? clientHeight / clientWidth : 9 / 16;
-    const [wide, tall, scale] = width === null ? ['', '', ''] : [`${width}px`, `${Math.round(width * shape)}px`, `scale(${clientWidth / width})`];
+    const box = this.place.getBoundingClientRect();
+    const shape = box.width > 0 && box.height > 0 ? box.height / box.width : 9 / 16;
+    // Of an even height, as a video has to be.
+    const [wide, tall, scale] = width === null ? ['', '', ''] : [`${width}px`, `${2 * Math.round((width * shape) / 2)}px`, `scale(${box.width / width})`];
     Object.assign(shell.style, { width: wide, height: tall, transform: scale, transformOrigin: '0 0' });
   }
 

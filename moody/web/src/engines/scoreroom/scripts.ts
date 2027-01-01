@@ -5,8 +5,8 @@
  */
 
 /**
- * The two scripts that go into every page on the stage: the music kit (`soundmap/global.ts`) and
- * the camera (`camera.ts`).
+ * The scripts that go into a page: the music kit (`soundmap/global.ts`), with the camera
+ * (`camera.ts`) on the stage and what runs the page by itself (`outside.ts`) where it leaves it.
  *
  * The page has no origin and no network, so it cannot load them: each is built to one classic
  * script, read here as text, and written into the page (`stagePage.ts`). Under `vite dev` they are
@@ -15,6 +15,7 @@
  */
 import kitUrl from '../../soundmap/global.ts?worker&url';
 import cameraUrl from './camera.ts?worker&url';
+import outsideUrl from './outside.ts?worker&url';
 import type { Scripts } from './stagePage';
 
 let scripts: Promise<Scripts> | null = null;
@@ -33,8 +34,8 @@ export function loadScripts(): Promise<Scripts> {
     }
     return response.text();
   };
-  scripts ??= Promise.all([read(kitUrl), read(cameraUrl)]).then(
-    ([kit, camera]) => ({ kit, camera }),
+  scripts ??= Promise.all([read(kitUrl), read(cameraUrl), read(outsideUrl)]).then(
+    ([kit, camera, outside]) => ({ kit, camera, outside }),
     (failure: unknown) => {
       scripts = null;
       throw failure;

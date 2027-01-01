@@ -38,7 +38,7 @@ import { command, object, seconds } from './commands';
 import type { ScoreRoomClock, ScoreRoomTool } from './contract';
 import type { PieceFacts, Tracks } from './control';
 import type { Hands, Part } from './part';
-import { cameraMessage, packedPage, stageDocument, type Scripts } from './stagePage';
+import { besideNamed, cameraMessage, namedBeside, packedPage, stageDocument, type Scripts } from './stagePage';
 
 /** The frame a page is shown in (`easel.ts`). */
 export interface EaselPort {
@@ -155,7 +155,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'stage.open',
     'Show a web creation',
-    'Shows an HTML page where the film shows, moved by the music as it plays, and laid over the film where there is one. Give template (an id of stage.templates), path (an .html file brought in with engine_import), tag (one of the library), or html (the page itself, to 8 MB, with a name). The page loads the kit with <script src="soundmap.js"></script> (put in by the stage), calls SoundMap.open({live: "parent"}), and names its knobs with expose(). files gives it the project’s pictures: {"picture": "/files/a.png"} stands for moody-media://picture in the page. It runs with scripts and nothing else: no network but the script, style, and font hosts of a published page. Answers the knobs, what moves each, the sounds a mapping can name, and the page’s errors.',
+    'Shows an HTML page where the film shows, moved by the music as it plays, and laid over the film where there is one. Give template (an id of stage.templates), path (an .html file brought in with engine_import), tag (one of the library), or html (the page itself, to 8 MB, with a name). The page loads the kit with <script src="soundmap.js"></script> (put in by the stage), calls SoundMap.open({live: "parent"}), and names its knobs with expose(). files gives it the project’s pictures: {"picture": "/files/a.png"} stands for moody-media://picture in the page; a picture brought in with engine_import that the page names as a file beside it ("a.png") is found by itself. It runs with scripts and nothing else: no network but the script, style, and font hosts of a published page. Answers the knobs, what moves each, the sounds a mapping can name, and the page’s errors.',
     false,
     object({
       template: { type: 'string' },
@@ -180,15 +180,15 @@ const COMMANDS: readonly ScoreRoomTool[] = [
     'A picture of the stage',
     'Writes what the page on the stage shows at a time to /frames/stage-<seconds>.png, as the finished film would have it: from the piece’s control track, which is made first where the piece changed since the last one (made: true, about as long as a render). live: true takes it from the page as it is heard now, at once. The page is laid out at the width of the picture (1280 where not given) while it is taken. A page that is one canvas is pictured from the canvas; any other is copied element by element, without images and fonts of other hosts. The film under a page is not in the picture.',
     true,
-    object({ atSec: seconds, width: { type: 'number', minimum: 64, maximum: SHOT_MOST }, live: { type: 'boolean' } }, ['atSec']),
+    object({ atSec: seconds, width: { type: 'number', minimum: 64, maximum: SHOT_MOST }, live: { type: 'boolean' } }),
   ),
   command('stage.info', 'About the stage', 'What is on the stage: the page, its knobs with their ranges, where each stands and what moves it, the sounds a mapping can name, and the page’s errors.', true, object({})),
   command(
     'stage.export',
     'Take the page away',
-    'Writes the page on the stage as one HTML file that runs anywhere without this page, /exports/<name>.html: the kit, the piece’s control track, the mappings as they are set, and the files it shows are in it. Makes the control track first where the piece changed since the last one.',
+    'Writes the page on the stage as one HTML file that runs anywhere without this page, /exports/<name>.html: the kit, the piece’s control track, the mappings as they are set, and the files it shows are in it. It plays when it is opened, and a click stops and starts it; window.seek(second) draws one moment, for a renderer. sound: true puts the finished WAV in too (about 9 MB for 30 s), which starts on the first click. Makes the control track first where the piece changed since the last one.',
     false,
-    object({ name: { type: 'string' } }),
+    object({ name: { type: 'string' }, sound: { type: 'boolean' } }),
   ),
   command('stage.close', 'Clear the stage', 'Takes the page off the stage. The piece and the film stay.', false, object({})),
 ];
@@ -277,6 +277,15 @@ function bytesOf(address: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(text, (character) => character.charCodeAt(0));
 }
 
+/** Bytes in base64. */
+function base64(bytes: Uint8Array): string {
+  let text = '';
+  for (let at = 0; at < bytes.length; at += 0x8000) {
+    text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  }
+  return btoa(text);
+}
+
 /** A file as a `data:` address, its kind told by its name. */
 function addressOf(name: string, bytes: Uint8Array): string {
   const ending = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
@@ -285,11 +294,7 @@ function addressOf(name: string, bytes: Uint8Array): string {
   if (kind === undefined) {
     throw new Error(`${name} is not a picture or a video a page can show (${Object.keys(kinds).join(', ')}).`);
   }
-  let text = '';
-  for (let at = 0; at < bytes.length; at += 0x8000) {
-    text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
-  }
-  return `data:${kind};base64,${btoa(text)}`;
+  return `data:${kind};base64,${base64(bytes)}`;
 }
 
 /** The stage. */
@@ -561,11 +566,23 @@ export class Stage implements Part {
     for (const [name, path] of Object.entries(page.files)) {
       media[name] = addressOf(path, await this.hands.read(path));
     }
+    const files = { ...page.files };
+    const beside: Record<string, string> = {};
+    for (const [index, file] of namedBeside(page.html).entries()) {
+      const bytes = await this.hands.read(`/files/${file}`).catch(() => null);
+      if (bytes !== null) {
+        const name = `beside-${index}`;
+        beside[file] = name;
+        files[name] = `/files/${file}`;
+        media[name] = addressOf(file, bytes);
+      }
+    }
+    const html = besideNamed(page.html, beside);
     if (Object.values(media).reduce((sum, one) => sum + one.length, 0) > MEDIA_LIMIT) {
       throw new Error('The files are too large to put into the page: 24 MB in all at most.');
     }
-    const document = stageDocument(page.html, media, await this.scripts());
-    const show: Show = { ...page, media, knobs: {}, own: {}, driven: false, errors: [] };
+    const document = stageDocument(html, media, await this.scripts());
+    const show: Show = { ...page, html, files, media, knobs: {}, own: {}, driven: false, errors: [] };
     this.clear();
     this.show = show;
     this.facts = this.hands.piece().strokes === 0 ? null : await this.tracks.facts().catch(() => null);
@@ -610,8 +627,17 @@ export class Stage implements Part {
     return this.show;
   }
 
+  /** The mappings that name a sound the piece does not have, which move nothing. */
+  private unheard(show: Show): string[] {
+    const sounds = this.sounds();
+    return Object.entries(this.bindings(show)).flatMap(([knob, one]) =>
+      one !== null && one.from.includes('.') && !one.from.startsWith('cue:') && soundOf(one.from, sounds) === null ? [`${knob}: the piece has no sound for ${one.from}`] : [],
+    );
+  }
+
   /** What is told of the stage. */
   private told(show: Show): Record<string, unknown> {
+    const unheard = this.unheard(show);
     return {
       title: show.title,
       ...(show.template === undefined ? { page: show.page } : { template: show.template }),
@@ -621,6 +647,7 @@ export class Stage implements Part {
         Object.entries(show.knobs).map(([name, knob]) => [name, { ...knob, ...(show.values[name] === undefined ? {} : { value: show.values[name] }), ...(this.meter[name] === undefined ? {} : { now: Math.round(this.meter[name] * 1000) / 1000 }) }]),
       ),
       bindings: this.bindings(show),
+      ...(unheard.length === 0 ? {} : { unheard }),
       sounds: this.sounds(),
       follows: this.track === null ? 'what is heard now' : 'the finished control track',
       errors: show.errors,
@@ -726,12 +753,12 @@ export class Stage implements Part {
 
   private async look(params: Record<string, unknown>): Promise<unknown> {
     const show = this.needShow();
-    if (!isNumber(params.atSec)) {
-      throw new Error('stage.look needs a number called atSec.');
-    }
-    const atSec = Math.min(Math.max(params.atSec, 0), this.tracks.seconds());
-    const width = Math.min(SHOT_MOST, Math.max(64, isNumber(params.width) ? Math.round(params.width) : SHOT_WIDTH));
     const live = params.live === true;
+    if (!live && !isNumber(params.atSec)) {
+      throw new Error('stage.look needs atSec, or live: true for the page as it is now.');
+    }
+    const atSec = Math.min(Math.max(isNumber(params.atSec) ? params.atSec : 0, 0), this.tracks.seconds());
+    const width = Math.min(SHOT_MOST, Math.max(64, isNumber(params.width) ? Math.round(params.width) : SHOT_WIDTH));
     const made = live ? false : (await this.finished(show)).made;
     this.shots += 1;
     const id = this.shots;
@@ -765,8 +792,8 @@ export class Stage implements Part {
     const show = this.needShow();
     const { track, made } = await this.finished(show);
     const name = (isString(params.name) ? params.name : show.title).replace(/^.*\//, '').replace(PAGE_NAME, '').trim() || 'Creation';
-    const { kit } = await this.scripts();
-    const file = new Blob([packedPage(show.html, show.media, kit, { track, bindings: this.bindings(show), values: show.values })], { type: 'text/html' });
+    const sound = params.sound === true ? base64((await this.hands.serial(() => this.hands.finished(null))).bytes) : null;
+    const file = new Blob([packedPage(show.html, show.media, await this.scripts(), { track, bindings: this.bindings(show), values: show.values, sound })], { type: 'text/html' });
     const path = `/exports/${name}.html`;
     this.hands.put(path, file);
     return { path, bytes: file.size, seconds: track.seconds, made };

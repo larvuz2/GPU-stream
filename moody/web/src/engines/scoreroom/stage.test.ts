@@ -87,7 +87,7 @@ const hands: Hands = {
   put: (path, file) => {
     files.set(path, file);
   },
-  finished: () => Promise.resolve({ path: '/exports/Tide.wav', bytes: wav, seconds: 4 }),
+  finished: () => Promise.resolve({ path: '/exports/Tide.wav', bytes: wav, seconds: 4, loudnessLufs: -20, truePeakDb: -3 }),
   scoreName: () => 'Tide',
   bring: (tag) => Promise.resolve(`/files/${tag}.html`),
   offer: (name) => {
@@ -147,7 +147,7 @@ const tracks = new Tracks(
   (channels, rate, options) => Promise.resolve(analyze(channels, rate, options)),
 );
 const template = { id: 'silk', name: 'Silk', line: 'Folds', read: () => Promise.resolve('<title>Silk</title>') };
-const stage = new Stage(hands, tracks, easel, hearing, [template], () => Promise.resolve({ kit: 'KIT', camera: 'CAMERA' }));
+const stage = new Stage(hands, tracks, easel, hearing, [template], () => Promise.resolve({ kit: 'KIT', camera: 'CAMERA', outside: 'OUTSIDE' }));
 /** What was said last of a kind. */
 const last = <K extends HostMessage['kind']>(kind: K): Extract<HostMessage, { kind: K }> | undefined =>
   said.filter((message): message is Extract<HostMessage, { kind: K }> => message.kind === kind).at(-1);
@@ -180,6 +180,10 @@ speak(posted({ kind: 'meter', values: { glow: 0.3 } }));
 const info = await stage.answer('stage.info', {});
 check(isRecord(info) && JSON.stringify(info.errors) === '["broke"]' && stage.view()?.meter.glow === 0.3, 'what the page breaks on is told, and where its knobs stand');
 
+const lost = await stage.answer('stage.map', { bindings: { glow: { from: 'Gong.level' } } });
+check(isRecord(lost) && JSON.stringify(lost.unheard) === '["glow: the piece has no sound for Gong.level"]', 'a mapping to a sound that is not there is told');
+await stage.answer('stage.map', { bindings: { glow: null } });
+
 const looked = await stage.answer('stage.look', { atSec: 1.25 });
 check(isRecord(looked) && looked.path === '/frames/stage-1.25.png' && looked.made === true && last('track')?.track?.title === 'Tide', 'a picture is taken from the finished track, which is made first');
 check(files.get('/frames/stage-1.25.png')?.size === 3, 'the picture is in the file table');
@@ -196,6 +200,9 @@ check(stage.view()?.bindings.glow === null, 'a piece brings its page back with w
 await stage.answer('stage.open', { html: '<p>mine</p>', name: 'Mine' });
 check(files.has('/files/Mine.html') && stage.uses().includes('Mine.html'), 'a page sent as text is a file the piece needs');
 check(await refuses(stage.answer('stage.open', { path: '/files/Mine.png' }), 'not an HTML page'), 'a picture is no page');
+files.set('/files/dot.png', new Blob([new Uint8Array([1])]));
+await stage.answer('stage.open', { html: '<img src="dot.png"><img src="gone.png">', name: 'Dot' });
+check(shown.includes('src="data:image/png;base64,AQ=="') && shown.includes('src="gone.png"') && stage.uses().includes('dot.png'), 'a picture the page names as lying beside it is found in the project');
 answers = false;
 speak(posted({ kind: 'meter', values: {} }));
 await stage.answer('stage.close', {});

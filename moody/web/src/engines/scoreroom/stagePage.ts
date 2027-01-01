@@ -64,6 +64,8 @@ export interface Scripts {
   kit: string;
   /** The camera. */
   camera: string;
+  /** What runs a page that left the stage (`outside.ts`). */
+  outside: string;
 }
 
 /** A page's own loading of the kit. */
@@ -85,17 +87,42 @@ function data(id: string, value: unknown): string {
  *
  * @param html The page.
  * @param kit The kit.
- * @param more What goes in beside it.
+ * @param more What goes in ahead of it.
+ * @param after What goes in behind it.
  * @returns The page.
  */
-export function withKit(html: string, kit: string, more = ''): string {
+export function withKit(html: string, kit: string, more = '', after = ''): string {
   const asked = html.split(KIT_TAG);
   if (asked.length > 1) {
-    return `${asked[0] ?? ''}${more}${inline(kit)}${asked.slice(1).join('')}`;
+    return `${asked[0] ?? ''}${more}${inline(kit)}${after}${asked.slice(1).join('')}`;
   }
   const head = /<head\b[^>]*>/i.exec(html) ?? /<html\b[^>]*>/i.exec(html) ?? /^\s*<!doctype[^>]*>/i.exec(html);
   const at = head === null ? 0 : head.index + head[0].length;
-  return `${html.slice(0, at)}${more}${inline(kit)}${html.slice(at)}`;
+  return `${html.slice(0, at)}${more}${inline(kit)}${after}${html.slice(at)}`;
+}
+
+/** A picture or a video a page names as a file beside itself: in quotes, in `url()`, or bare in an attribute. */
+const BESIDE = /(["'(=])(?:\.\/)?(\w[\w .-]*\.(?:png|jpe?g|webp|gif|avif|svg|mp4|webm))(?=["')\s>])/gi;
+
+/**
+ * The files a page names as lying beside it.
+ *
+ * @param html The page.
+ * @returns Their names, each once.
+ */
+export function namedBeside(html: string): string[] {
+  return [...new Set([...html.matchAll(BESIDE)].flatMap((match) => match[2] ?? []))];
+}
+
+/**
+ * Has a page name files beside it the way the stage gives it files.
+ *
+ * @param html The page.
+ * @param media The name after `moody-media://` of each file there is, by the file's own name.
+ * @returns The page.
+ */
+export function besideNamed(html: string, media: Readonly<Record<string, string>>): string {
+  return html.replace(BESIDE, (whole: string, ahead: string, file: string) => (Object.hasOwn(media, file) ? `${ahead}moody-media://${media[file] ?? ''}` : whole));
 }
 
 /**
@@ -119,6 +146,8 @@ export interface Packed {
   bindings: Record<string, unknown>;
   /** Where the knobs rest. */
   values: Record<string, number>;
+  /** The finished sound as a WAV in base64, where it goes too. */
+  sound: string | null;
 }
 
 /**
@@ -127,11 +156,13 @@ export interface Packed {
  *
  * @param html The page.
  * @param files The project's files it shows, as `data:` addresses by name.
- * @param kit The kit.
+ * @param use The scripts.
  * @param packed What goes with it.
  * @returns The file's text.
  */
-export function packedPage(html: string, files: Readonly<Record<string, string>>, kit: string, packed: Packed): string {
+export function packedPage(html: string, files: Readonly<Record<string, string>>, use: Scripts, packed: Packed): string {
   const shown = html.replace(/moody-media:\/\/([a-z0-9][a-z0-9_-]*)/g, (reference: string, name: string) => (Object.hasOwn(files, name) ? (files[name] ?? reference) : reference));
-  return withKit(shown, kit, [data('soundmap-control', packed.track), data('soundmap-bindings', packed.bindings), data('soundmap-values', packed.values)].join(''));
+  const sound = packed.sound === null ? '' : `<script type="audio/wav" id="soundmap-sound">${packed.sound}</script>`;
+  const kept = [data('soundmap-control', packed.track), data('soundmap-bindings', packed.bindings), data('soundmap-values', packed.values), sound].join('');
+  return withKit(shown, use.kit, kept, inline(use.outside));
 }
