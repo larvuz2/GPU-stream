@@ -151,3 +151,17 @@ def test_a_lane_no_frame_has_is_named_and_a_look_that_is_not_there_is_refused(so
     assert "NOTE: wobble is nothing a frame has" in said
     assert cli.main(["react", str(card), str(sound), "--preset", "nowhere", "--out", str(tmp_path / "y.mp4")]) == 1
     assert "punch, glow, shake" in capsys.readouterr().err
+
+
+def test_a_roll_of_hits_flashes_no_more_than_three_times_a_second(card: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    at = np.arange(3 * media.RATE) / media.RATE
+    roll = np.sin(2 * np.pi * 1500 * at) * np.exp(-(at % 0.125) * 60) * 0.8
+    media.write_sound(tmp_path / "roll.wav", np.stack([roll, roll]))
+    what = '{"flash": {"from": "onset", "release": 0.04, "to": [0, 0.9]}}'
+    for words, most in (((), 3), (("--flashes",), 9)):
+        out = tmp_path / f"{most}.mp4"
+        asked(capsys, card, tmp_path / "roll.wav", "--map", what, "--fps", 30, "--out", out, *words)
+        rises = (np.flatnonzero(np.diff(gray(out).mean(axis=(1, 2))) > 20) + 1) / 30
+        fullest = max(int(((rises >= rise) & (rises < rise + 1)).sum()) for rise in rises)
+        assert fullest <= most
+        assert most == 3 or fullest >= 7
