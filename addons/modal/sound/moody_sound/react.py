@@ -47,6 +47,26 @@ EFFECTS = {
     "flash": 0.0,
 }
 """Every value that can be driven, with its rest."""
+UNITS: dict[str, tuple[str, float, float]] = {
+    "scale": ("times the size", 0.05, 20),
+    "x": ("share of the picture's width, right above 0", -2, 2),
+    "y": ("share of the picture's height, down above 0", -2, 2),
+    "shake": ("share of the picture's size, the furthest it jolts", 0, 0.5),
+    "rotate": ("degrees", -np.inf, np.inf),
+    "pixelate": ("share of the picture's width, a block's side", 0, 1),
+    "blur": ("share of the picture's width, the blur's radius", 0, 0.5),
+    "split": ("share of the picture's width red and blue part by", -0.5, 0.5),
+    "echo": ("how much of each earlier picture stays, 0 to 1", 0, 1),
+    "glow": ("how much halo is added, 1 being strong", 0, 20),
+    "exposure": ("stops", -12, 12),
+    "dim": ("times the light", 0, 20),
+    "saturation": ("times the color, 0 being gray", 0, 20),
+    "hue": ("degrees", -np.inf, np.inf),
+    "contrast": ("times the contrast", 0, 20),
+    "invert": ("0 to 1, 1 being the negative", 0, 1),
+    "flash": ("0 to 1, 1 being white", 0, 1),
+}
+"""What each value counts in, and the least and the most that mean anything; past them a mapping was written in another unit."""
 ALIASES = {"zoom": "scale", "opacity": "dim", "brightness": "dim", "shake-x": "x", "shake-y": "y", "rotation": "rotate", "bloom": "glow"}
 """Other names for some of them."""
 FLASHES = {"exposure", "dim", "flash", "invert"}

@@ -7,13 +7,15 @@ The picture is measured small and in gray: `light`, its mean, and `motion`,
 how much of it changed since the frame before. Each is laid against what is
 heard: the hits one by one, and the channels as curves.
 
-**Hits.** Each strong hit looks for a jump of the picture's motion, all of
-them at one lag, and the lag up to `FAR` at which most find one within `NEAR`
-is how late the picture is. What counts is how many do against how many would
-by chance, a picture that flickers all the time being near every hit; of two
-lags that do as well the smaller is taken, since on a steady beat a whole
-beat off fits too. A picture that is in time shows a hit on the next frame it
-has, so it is half a frame late on average and never early.
+**Hits.** The picture's motion has jumps, and the strong hits are laid over
+them at every lag up to `FAR`. At each lag the kinds of hit that count are
+those that find a jump within `NEAR` well more often than chance would, a
+picture that flickers all the time being near every hit. The lag taken is the
+one where those hits find jumps and the jumps, by their size, find those hits:
+on a steady beat a kind the picture does not follow finds every jump too, a
+part of a beat away, but leaves the others unexplained. Of two that do about
+as well the smaller is taken. A picture that is in time shows a hit on the
+next frame it has, so it is half a frame late on average and never early.
 
 **Curves.** The correlation of a channel with the light, or of its rise with
 the motion, at every shift up to `MOST` either way. The best shift is read
@@ -24,6 +26,7 @@ about as high.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -34,6 +37,14 @@ NEAR = 0.045
 """How far from a hit, moved by the lag, a jump may be to be its own, in seconds."""
 FAR = 0.4
 """The furthest lag looked at for the hits, in seconds."""
+OVER_CHANCE = 0.4
+"""How far over chance the share of a kind's hits with a jump is for the picture to follow it: the best of many lags is well over chance with a picture that follows nothing."""
+ALONG = 0.25
+"""The same for a further kind to be named beside one that is followed, at the lag of that one."""
+FARTHER = 0.5
+"""What the furthest lag costs against none, where 1 is a perfect fit."""
+CLOSE = 0.15
+"""How near to the best lag's fit another's is for the two to be hard to tell apart."""
 MOST = 0.5
 """The furthest shift looked at, in seconds."""
 ALIKE = 0.4
@@ -58,14 +69,33 @@ class Picture:
 
 @dataclass(frozen=True)
 class Hits:
-    """How a kind of hit is answered: how many there are, how many by a jump, how many would be by chance, and how late, in seconds."""
+    """How a kind of hit is answered at the picture's lag: how many there are, how many by a jump, and the share that would be by chance."""
 
     kind: str
     count: int
     answered: int
     chance: float
-    late: float
-    spread: float
+
+    @property
+    def over(self) -> float:
+        """How far the share answered is over chance."""
+        return self.answered / self.count - self.chance
+
+
+@dataclass(frozen=True)
+class Followed:
+    """How late a picture is for the hits it follows, in seconds, or nothing where it follows none, and each kind of hit.
+
+    `by` names the kinds it follows, the best answered first. `other` is a lag
+    that fits about as well with the kinds `others`, as an even beat has one
+    between its hits.
+    """
+
+    late: float | None
+    kinds: list[Hits]
+    by: tuple[str, ...] = ()
+    other: float | None = None
+    others: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -102,30 +132,51 @@ def jumps(picture: Picture) -> np.ndarray:
     return picture.times[(over > floor) & (over >= before) & (over > after)]
 
 
-def answered(kind: str, hits: list[Event], picture: Picture) -> Hits | None:
-    """How the strong hits of a kind are answered, or nothing where there are too few."""
-    first, last = picture.times[0] + FAR, picture.times[-1] - FAR
-    strong = np.array([at for at, strength in hits if strength >= STRONG and first <= at <= last])
-    if len(strong) < 3:
-        return None
-    seen = jumps(picture)
-    if not len(seen):
-        return Hits(kind, len(strong), 0, 0.0, 0.0, 0.0)
+def nearest(seen: np.ndarray, at: np.ndarray) -> np.ndarray:
+    """How far the nearest of the seconds seen is from each of `at`, later ones above 0."""
+    around = np.concatenate([[-np.inf], seen, [np.inf]])
+    index = np.searchsorted(around, at, side="right")
+    before, after = around[index - 1] - at, around[index] - at
+    return np.where(-before < after, before, after)
 
-    def nearest(at: np.ndarray) -> np.ndarray:
-        index = np.clip(np.searchsorted(seen, at), 1, len(seen) - 1) if len(seen) > 1 else np.zeros(len(at), int)
-        before, after = seen[index - 1] if len(seen) > 1 else seen[index], seen[index]
-        return np.where(np.abs(before - at) < np.abs(after - at), before, after) - at
+
+def followed(events: Mapping[str, Sequence[Event]], picture: Picture) -> Followed:
+    """How late a picture is for the hits it follows, and how each kind is answered at that lag; kinds with fewer than three strong hits are left out."""
+    first, last = picture.times[0] + FAR, picture.times[-1] - FAR
+    strong = {kind: np.array([at for at, strength in hits if strength >= STRONG and first <= at <= last]) for kind, hits in events.items()}
+    strong = {kind: rows for kind, rows in strong.items() if len(rows) >= 3}
+    seen = jumps(picture)
+    if not strong or not len(seen):
+        return Followed(None, [Hits(kind, len(rows), 0, 0.0) for kind, rows in strong.items()])
+    chance = float((np.abs(nearest(seen, np.arange(first, last, 0.01))) <= NEAR).mean())
+    weight = np.interp(seen, picture.times, picture.motion)
+
+    def at_lag(lag: float) -> tuple[float, list[str]]:
+        kinds = [kind for kind, rows in strong.items() if (np.abs(nearest(seen, rows + lag)) <= NEAR).mean() - chance > OVER_CHANCE]
+        if not kinds:
+            return 0.0, []
+        due = np.unique(np.concatenate([strong[kind] for kind in kinds])) + lag
+        inside = (seen >= due[0] - NEAR) & (seen <= due[-1] + NEAR)
+        explained = weight[inside & (np.abs(nearest(due, seen)) <= NEAR)].sum() / max(weight[inside].sum(), 1e-9)
+        found = (np.abs(nearest(seen, due)) <= NEAR).mean()
+        return 2 * explained * found / max(explained + found, 1e-9), kinds
+
+    def settled(lag: float, kinds: list[str]) -> float:
+        off = np.concatenate([nearest(seen, strong[kind] + lag) for kind in kinds])
+        return lag + float(np.median(off[np.abs(off) <= NEAR]))
 
     lags = np.arange(-round(FAR * 100), round(FAR * 100) + 1) / 100
-    share = np.array([(np.abs(nearest(strong + lag)) <= NEAR).mean() for lag in lags])
-    lag = float(lags[(share - 0.12 * np.abs(lags) / FAR).argmax()])
-    chance = float((np.abs(nearest(np.arange(first, last, 0.01))) <= NEAR).mean())
-    off = nearest(strong + lag)
-    found = off[np.abs(off) <= NEAR] + lag
-    middle = float(np.median(found)) if len(found) else 0.0
-    spread = float(np.median(np.abs(found - middle))) if len(found) else 0.0
-    return Hits(kind, len(strong), len(found), chance, middle, spread)
+    tried = [at_lag(lag) for lag in lags.tolist()]
+    fits = np.array([fit for fit, _ in tried])
+    worth = np.where(fits > 0, fits - FARTHER * np.abs(lags) / FAR, -np.inf)
+    best = int(worth.argmax())
+    late = settled(float(lags[best]), tried[best][1]) if tried[best][1] else None
+    second = int(np.where(np.abs(lags - lags[best]) > 2 * NEAR, worth, -np.inf).argmax())
+    rows = [Hits(kind, len(hits), int((np.abs(nearest(seen, hits + (late or 0.0))) <= NEAR).sum()), chance) for kind, hits in strong.items()]
+    by = tuple(made.kind for made in sorted(rows, key=lambda made: -made.over) if made.kind in tried[best][1] or late is not None and made.over > ALONG)
+    if not tried[second][1] or fits[second] < fits[best] - CLOSE:
+        return Followed(late, rows, by)
+    return Followed(late, rows, by, settled(float(lags[second]), tried[second][1]), tuple(tried[second][1]))
 
 
 def together(a: np.ndarray, b: np.ndarray, rate: float) -> tuple[float, float, float]:

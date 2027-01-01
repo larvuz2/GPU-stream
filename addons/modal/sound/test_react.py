@@ -153,6 +153,18 @@ def test_a_lane_no_frame_has_is_named_and_a_look_that_is_not_there_is_refused(so
     assert "punch, glow, shake" in capsys.readouterr().err
 
 
+def test_every_value_says_its_unit_and_a_mapping_written_in_another_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    assert react.UNITS.keys() == react.EFFECTS.keys()
+    assert all(least <= react.EFFECTS[name] <= most for name, (_, least, most) in react.UNITS.items())
+    for lane, high in (("split", 10), ("blur", 8), ("shake", 12), ("x", -40), ("flash", 255)):
+        assert cli.main(["react", "a.mp4", "a.wav", "--map", json.dumps({lane: {"from": "snare", "to": [0, high]}}), "--out", "a.mp4"]) != 0
+        assert react.UNITS[lane][0] in "".join(capsys.readouterr())
+    with pytest.raises(SystemExit):
+        cli.main(["react", "--help"])
+    told = capsys.readouterr().out
+    assert all(name in told and unit in told for name, (unit, _, _) in react.UNITS.items())
+
+
 def test_a_roll_of_hits_flashes_no_more_than_three_times_a_second(card: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     at = np.arange(3 * media.RATE) / media.RATE
     roll = np.sin(2 * np.pi * 1500 * at) * np.exp(-(at % 0.125) * 60) * 0.8

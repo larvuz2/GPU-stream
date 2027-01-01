@@ -50,12 +50,37 @@ def lit(late: float) -> follow.Picture:
 @pytest.mark.parametrize("late", [-0.2, -0.05, 0.0, 0.08, 0.25])
 def test_a_known_shift_comes_back_within_a_frame(track: Path, late: float) -> None:
     control, picture = read(track), lit(late)
-    hits = follow.answered("onset", control.mix.events["onset"], picture)
-    assert hits is not None and hits.answered == hits.count and hits.chance < 0.5
-    assert 0 <= hits.late - late + 0.003 <= 1 / FPS + 0.003
+    found = follow.followed({"onset": control.mix.events["onset"]}, picture)
+    assert found.late is not None and found.kinds[0].answered == found.kinds[0].count and found.kinds[0].chance < 0.5
+    assert 0 <= found.late - late + 0.003 <= 1 / FPS + 0.003
     best = follow.curves(control, picture)[0]
     assert best.r > 0.8
     assert abs(best.late - late) < 1 / FPS
+
+
+@pytest.mark.parametrize("late", [0.02, 0.15, 0.2])
+def test_a_beat_the_picture_does_not_follow_is_not_taken_for_its_own(late: float) -> None:
+    kicks, snares = [(at, 1.0) for at in np.arange(1, 12, 1.0).tolist()], [(at, 1.0) for at in np.arange(1.5, 12, 1.0).tolist()]
+    hats = [(at, 0.6) for at in np.arange(0.75, 12, 0.5).tolist()]
+    times = np.arange(13 * FPS) / FPS
+    since = times[:, None] - np.array([at for at, _ in [*kicks, *snares]])[None, :] - late
+    light = 0.1 + 0.6 * np.where(since >= -1e-9, np.exp(-np.maximum(since, 0) * 12), 0).sum(axis=1)
+    picture = follow.Picture(times, light, np.abs(np.diff(light, prepend=light[0])))
+    some = follow.followed({"kick": kicks[::2], "snare": snares, "hat": hats[::3]}, picture)
+    assert some.late is not None and 0 <= some.late - late + 0.003 <= 1 / FPS + 0.003
+    every = follow.followed({"kick": kicks[::2], "snare": snares, "hat": hats}, picture)
+    assert any(lag is not None and -0.01 <= lag - late <= 1 / FPS + 0.01 for lag in (every.late, every.other))
+    assert late > 0.1 or every.late is not None and abs(every.late - late) <= 1 / FPS
+
+
+def test_a_picture_that_follows_nothing_is_seldom_said_to_hit() -> None:
+    rng, times, said = np.random.default_rng(1), np.arange(12 * FPS) / FPS, 0
+    events = {"kick": [(at, 1.0) for at in np.arange(0.5, 12, 1.0).tolist()], "hat": [(at, 0.6) for at in np.arange(0.25, 12, 0.5).tolist()]}
+    for _ in range(40):
+        since = times[:, None] - rng.uniform(0, 12, 12)[None, :]
+        light = 0.1 + 0.5 * np.where(since >= 0, np.exp(-np.maximum(since, 0) * 9), 0).sum(axis=1)
+        said += follow.followed(events, follow.Picture(times, light, np.abs(np.diff(light, prepend=light[0])))).late is not None
+    assert said <= 4
 
 
 def film(path: Path, light: np.ndarray) -> Path:
@@ -87,8 +112,7 @@ def test_a_picture_that_moves_on_its_own_is_not_taken_for_one_that_follows(track
     times = np.arange(round(8.2 * FPS)) / FPS
     light = np.random.default_rng(3).random(len(times)) * 0.2
     picture = follow.Picture(times, light, np.abs(np.diff(light, prepend=light[0])))
-    hits = follow.answered("onset", control.mix.events["onset"], picture)
-    assert hits is None or hits.answered / hits.count - hits.chance < 0.45
+    assert all(made.over < 0.45 for made in follow.followed(control.mix.events, picture).kinds)
     assert all(abs(row.r) < 0.5 for row in follow.curves(control, picture))
 
 
@@ -109,12 +133,12 @@ def watched(track: Path):
     if shutil.which("google-chrome") is None or importlib.util.find_spec("playwright") is None:
         pytest.skip("needs Chrome and Playwright")
 
-    def watch(mode: str, late: float) -> tuple[follow.Hits, str]:
+    def watch(mode: str, late: float) -> tuple[follow.Followed, str]:
         path = track.parent / "page.html"
         path.write_text(PAGE.replace("HITS", str(HITS.tolist())).replace("LATE", str(late)).replace("MODE", mode), encoding="utf-8")
         frames, times, how = page.watch(path, 7.9, FPS)
-        found = follow.answered("onset", read(track).mix.events["onset"], follow.pictured(frames, times))
-        assert found is not None
+        found = follow.followed({"onset": read(track).mix.events["onset"]}, follow.pictured(frames, times))
+        assert found.late is not None
         return found, how
 
     return watch
@@ -122,15 +146,15 @@ def watched(track: Path):
 
 @pytest.mark.parametrize("late", [0.0, 0.1])
 def test_a_page_that_seeks_is_stepped_frame_by_frame(watched, late: float) -> None:
-    hits, how = watched("window.seek = draw;", late)
+    found, how = watched("window.seek = draw;", late)
     assert "stepped" in how
-    assert hits.answered == hits.count
-    assert -0.003 <= hits.late - late <= 1 / FPS + 0.003
+    assert found.kinds[0].answered == found.kinds[0].count
+    assert -0.003 <= found.late - late <= 1 / FPS + 0.003
 
 
 def test_a_page_that_plays_is_timed_by_the_sound_it_plays(watched) -> None:
     live = "document.onclick = () => a.play(); (function next() { draw(a.currentTime); requestAnimationFrame(next); })();"
-    hits, how = watched(live, 0.15)
+    found, how = watched(live, 0.15)
     assert "played live" in how
-    assert hits.answered >= 0.75 * hits.count
-    assert -0.02 <= hits.late - 0.15 <= 0.12
+    assert found.kinds[0].answered >= 0.75 * found.kinds[0].count
+    assert -0.02 <= found.late - 0.15 <= 0.12

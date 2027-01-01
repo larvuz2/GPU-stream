@@ -64,6 +64,15 @@ def register(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--flashes", action="store_true", help="do not hold flashes to three a second")
     parser.add_argument("--quick", action="store_true", help="a draft at half the size")
     parser.add_argument("--out", type=Path, help="the video to write")
+    parser.epilog = driven()
+
+
+def driven() -> str:
+    """What a mapping can drive, each with its rest and its unit."""
+    lines = ["what a mapping drives, with its rest and what it counts in:"]
+    lines += [f"  {name:10s} {rest:g}  {react.UNITS[name][0]}" for name, rest in react.EFFECTS.items()]
+    lines.append("other names: " + ", ".join(f"{other} for {name}" for other, name in react.ALIASES.items()))
+    return "\n".join(lines)
 
 
 def listed() -> str:
@@ -80,7 +89,7 @@ def listed() -> str:
         lines.append(f"looks a page has too (`moody-sound maps --looks` tells them): {', '.join(whole)}")
     if part:
         lines.append(f"those with a lane only a page can draw, which is left out: {', '.join(part)}")
-    lines.append("a mapping drives (its rest): " + ", ".join(f"{name} {rest:g}" for name, rest in react.EFFECTS.items()))
+    lines.append(driven())
     return "\n".join(lines)
 
 
@@ -109,10 +118,19 @@ def chosen(args: argparse.Namespace) -> tuple[list[lanes.Lane], str]:
             print(f"NOTE: {lane.name} is nothing a frame has, and is left out; it has {', '.join(react.EFFECTS)}")
             continue
         rest = react.EFFECTS[name] if lane.base is None else lane.base
-        made[name] = lanes.Lane(name, lane.maps, rest, (lane.flash or name in react.FLASHES) and not args.flashes)
+        made[name] = within(lanes.Lane(name, lane.maps, rest, (lane.flash or name in react.FLASHES) and not args.flashes))
     if given and not made:
         raise Wrong("none of these lanes moves a picture")
     return list(made.values()), cut
+
+
+def within(lane: lanes.Lane) -> lanes.Lane:
+    """The lane, where what it can come out at means something in its unit."""
+    unit, least, most = react.UNITS[lane.name]
+    low, high = lane.span
+    if low < least or high > most:
+        raise Wrong(f"{lane.name} goes from {low:g} to {high:g}, and it counts in: {unit} (rest {react.EFFECTS[lane.name]:g}, {least:g} to {most:g} at most)")
+    return lane
 
 
 def heard(args: argparse.Namespace) -> tuple[Path, ct.Control]:

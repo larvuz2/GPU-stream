@@ -8,9 +8,10 @@
     moody-sound check page.html x.control.json      a page, stepped by window.seek or played in Chrome
 
 It measures the picture itself: how bright it is and how much of it changes,
-frame by frame. It then says, for each kind of hit, how many of the strong
-ones the picture jumps on, how many it would by chance, and how late the
-jumps are; and for the channels, which goes best with the picture, how
+frame by frame. It finds the one lag at which the picture's jumps and the
+strong hits answer each other best, the least of those about as good, and
+says for each kind of hit how many are answered there and how many would be
+by chance; and for the channels, which goes best with the picture, how
 closely (r, from 0 to 1 either way), and at what lag.
 
 A picture in time shows a hit on its next frame, so about half a frame late
@@ -20,8 +21,9 @@ and one before it as wrong sooner.
 
 - `--within 50` fails (status 1) where the hits come further off than that.
 - `--seconds` is how much is watched (20), from `--start`.
-- A lag near a whole beat means the picture follows another beat than the
-  one it should. A strong `r` with few hits answered is a picture that swells
+- On an even beat a picture that is late for the kicks may be as early for the
+  hats. Where a second lag fits about as well it is named too: look at a
+  frame on a hit before moving anything. A strong `r` with few hits answered is a picture that swells
   with the sound and does not hit with it, which may be what you want.
 """
 
@@ -34,7 +36,6 @@ from pathlib import Path
 import numpy as np
 
 from moody_sound import follow, media, page
-from moody_sound import control as ct
 from moody_sound.cli import Wrong
 from moody_sound.commands.bake import track_of
 
@@ -73,16 +74,6 @@ def timing(late: float) -> str:
     return "on it" if size < 0.5 else f"{size:.0f} ms {'late' if late > 0 else 'early'}"
 
 
-def answers(control: ct.Control, picture: follow.Picture) -> list[follow.Hits]:
-    """How each kind of hit of the mix and of the stems is answered."""
-    out = []
-    for stem, part in {"": control.mix, **control.stems}.items():
-        for kind, hits in part.events.items():
-            if made := follow.answered(f"{stem}.{kind}" if stem else kind, hits, picture):
-                out.append(made)
-    return out
-
-
 def run(args: argparse.Namespace) -> int:
     """Watches, measures, and says."""
     if args.sound is None and Path(args.picture).suffix.lower() in (".html", ".htm"):
@@ -93,12 +84,14 @@ def run(args: argparse.Namespace) -> int:
     if picture.motion.max() < 0.002 and np.ptp(picture.light) < 0.004:
         print("the picture does not change, so nothing follows")
         return 1 if args.within is not None else 0
-    found = answers(control, picture)
-    best = max(found, key=lambda made: (round(made.answered / made.count - made.chance, 1), -abs(made.late), made.count), default=None)
-    for made in found:
-        by = f"{made.answered} of {made.count} strong {made.kind}s answered by a jump (by chance {made.chance * made.count:.0f})"
-        print(f"  {by}" + (f", {timing(made.late)}, give or take {made.spread * 1000:.0f} ms" if made.answered else ""))
-    if not found:
+    events = {f"{stem}.{kind}" if stem else kind: hits for stem, part in {"": control.mix, **control.stems}.items() for kind, hits in part.events.items()}
+    found = follow.followed(events, picture)
+    late = found.late
+    if found.kinds and late is not None:
+        print(f"  with the picture {timing(late)}:")
+    for made in found.kinds:
+        print(f"  {made.answered} of {made.count} strong {made.kind}s answered by a jump (by chance {made.chance * made.count:.0f})")
+    if not found.kinds:
         print("  too few strong hits in this stretch to go by")
     rows = follow.curves(control, picture)
     if not rows:
@@ -106,14 +99,16 @@ def run(args: argparse.Namespace) -> int:
     for row in rows[:2]:
         print(f"  {row.channel} with the {row.side}: r {row.r:+.2f}, the picture {timing(row.late)} (r {row.still:+.2f} unshifted)")
     frame = 1 / picture.fps
-    follows = best is not None and best.answered / best.count - best.chance > 0.25
-    if follows:
-        fair = -0.25 * frame <= best.late <= 1.25 * frame
-        print(f"the picture hits with the {best.kind}s and is {'in time' if fair else timing(best.late) + f', {abs(best.late) / frame:.1f} frames'}")
+    if late is not None:
+        fair = -0.25 * frame <= late <= 1.25 * frame
+        kinds = " and ".join(f"{kind}s" for kind in found.by)
+        print(f"the picture hits with the {kinds} and is {'in time' if fair else timing(late) + f', {abs(late) / frame:.1f} frames'}")
         if not fair:
-            print(f"  move the picture {'earlier' if best.late > 0 else 'later'} by {round(abs(best.late - frame / 2) * 1000)} ms")
+            print(f"  move the picture {'earlier' if late > 0 else 'later'} by {round(abs(late - frame / 2) * 1000)} ms")
+            if found.other is not None:
+                print(f"  NOTE: {timing(found.other)}, with the {' and '.join(kind + 's' for kind in found.others)}, fits about as well; look at a frame on a hit before moving it")
     else:
         print("the picture does not hit with the sound's hits; the curves above say what it moves with, if anything")
     if args.within is None:
         return 0
-    return 0 if follows and abs(best.late) * 1000 <= args.within else 1
+    return 0 if late is not None and abs(late) * 1000 <= args.within else 1
