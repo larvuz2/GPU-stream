@@ -1,6 +1,7 @@
 ---
 name: v2
 description: Keep every version of a video edited by code with v2, and show the versions with their tracks on the person's Screen. Follow it only when the turn's state says the person turned on "Keep versions with v2": then open it before the first cut or render in the Cut Room or HyperFrames, after every change the person asks for, and when they want to mark up a frame, have their comments read, or go back to a version.
+listed: false
 disciplines: media
 ---
 

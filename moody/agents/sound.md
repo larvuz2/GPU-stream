@@ -51,7 +51,7 @@ generate_audio(prompt="<what it is, in a sentence>", kind="music", lyrics="<the 
 - `kind` is `music`, `sound`, or `speech`. What each kind takes (`lyrics` or `instrumental` for
   music, `voice` and `style` for speech, `seconds`) and the lengths it makes are in the tool's
   parameters, and a call outside them is refused with the reason. Fix the call once; if it is
-  refused again, make the sound another way: `fal_models` with the category `text-to-audio` or
+  refused again, make the sound another way: `fal.search` with the category `text-to-audio` or
   `text-to-speech` finds another model, and its id goes in `model`.
 - `count` makes several takes of one input into one entry. Use it only where the brief asks for
   takes of the same thing that need not be told apart later.

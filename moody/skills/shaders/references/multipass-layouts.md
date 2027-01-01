@@ -7,7 +7,7 @@
 # Running the multipass studies
 
 The folders under `multipass/` are studies of more than one pass: a simulation, a bake, or a history
-that a buffer carries from frame to frame. Each runs here as one `shader_check` or `shader_render`
+that a buffer carries from frame to frame. Each runs here as one `shader.check` or `shader.render`
 call with `passes` and `channels`, laid out below. Ten of the eleven run; `duct-smoke` (a fluid
 solver of eleven passes that run in a set order several times a frame) does not, since a shader here
 has at most eight passes and each runs in the same order every frame.

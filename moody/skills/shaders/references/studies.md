@@ -1,7 +1,7 @@
 # Studies
 
 184 complete shaders to start from, each a working scene of one subject: a material, a natural
-phenomenon, a mechanism, a landscape, or an effect. Each is one `mainImage` in `studies/` that `shader_check`
+phenomenon, a mechanism, a landscape, or an effect. Each is one `mainImage` in `studies/` that `shader.check`
 takes as it stands. They come from the glsl-studies collection by Gökay Aydoğan (MIT), adapted to this
 skill's entry point; `studies/CREDITS.md` names the sources each study drew on.
 
@@ -50,7 +50,7 @@ study can take but does not need.
   (objects). *Ray-traced*: rays hit analytic shapes (spheres, boxes, glass interfaces). *Volume*:
   density integrated along each ray (clouds, smoke, fire). *Particles*: many small moving elements.
   *Strand volume*: fur or fiber marched as shells over a body.
-- **CPU ms**: milliseconds one 640x360 frame took on the renderer behind `shader_render` (Mesa
+- **CPU ms**: milliseconds one 640x360 frame took on the renderer behind `shader.render` (Mesa
   llvmpipe on the CPU), after compiling. A GPU is far faster; read it as relative weight. A study over
   2,000 ms renders stills well but makes slow clips there: render them smaller or shorter.
 - **Moves**: whether the frame at 2.2 seconds differs from the one at 1.2. A study that does not move

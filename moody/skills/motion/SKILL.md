@@ -1,6 +1,6 @@
 ---
 name: motion
-description: Make a motion-graphics video drawn in code in the Cut Room (`cutroom motion`) from an idea, a script, or a voice-over, every piece landing on the word that names it, in a style made for the video from the person's words or pictures (a screenshot, a brand sheet, their artwork) or one of seven ready-made styles (map story, bold kinetic words, evidence board, whiteboard sketch, chart story, paper theater, shadow play). Its first three seconds pay off, and a script left to you takes its hook from what is trending now. Open it whenever someone wants a motion-graphics video, an animated explainer, kinetic type, a map story, data in motion, or a fable or a history told with paper puppets or shadows, and as an Animation project whose format is Motion graphics begins. It renders MP4 video; a small looping GIF for chat is slack-gif-creator's.
+description: Motion graphics drawn in code, timed to a voice or script: maps, kinetic type, charts, whiteboard, paper theater. Animated explainers as MP4. A feed piece pays in its first three seconds, hooked on what is trending.
 disciplines: media, animation
 ---
 
@@ -28,7 +28,7 @@ turn's state names a motion style (`mo-*`); in an Animation project whose format
 graphics you start here.
 
 Not here: longer work made of generated shots is the `movie` skill's, and a short animated
-from generated pictures (a painted story, a 3D cutaway) the `animated-short` skill's; footage that is cut,
+from generated pictures (a painted story, a 3D cutaway) the `video` skill's `references/animated-short.md`; footage that is cut,
 captioned, and narrated is the `cutroom` skill's; a video composed as HTML and animation is
 `hyperframes`' where the person turned it on. The story's craft (the hook, the beats, the end)
 is the `storytelling` skill's: read it before you write a script.
@@ -47,7 +47,7 @@ a website), so it gives before it asks:
   style's guide says how its first beat does it.
 - **The hook comes from what people are watching now**, where the subject or the angle is yours to
   choose: before the script, in the same message as `media_route` where you call it, make the two
-  `treg_call` reads written out in the `video` skill's [radar.md](../video/references/radar.md),
+  `treg_tools.call` reads written out in the `video` skill's [radar.md](../video/references/radar.md),
   "What is trending now, for a hook". Take the question people are asking or the format they watch,
   answer it with your subject, and say in a line the hook and what you read. Where the `video`
   skill's opening made the reads, use them; do not make them again.
@@ -148,7 +148,7 @@ Say what each is for and get a yes before you make it; the pipeline's
 
 ## The loop
 
-A video of about a minute or less is made whole from the ask, as the `studio` skill's "A video"
+A video of about a minute or less is made whole from the ask, as the `studio` skill's `references/video.md`
 says: one question at most, and only the style, besides the narrator question of step 3.
 
 1. **The script**, one short sentence a beat, its first sentence the hook ([Made for a

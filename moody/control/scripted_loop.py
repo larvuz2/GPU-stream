@@ -63,7 +63,7 @@ import copy
 import itertools
 import json
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable
 
@@ -88,6 +88,8 @@ from claude_agent_sdk import (
     project_key_for_directory,
 )
 from claude_agent_sdk._internal.sdk_mcp_bridge import SdkMcpBridge
+
+import merged
 
 PREFIX = "mcp__"
 # What one request of the scripted model is counted as, which a turn's `usage` adds up
@@ -532,7 +534,25 @@ class ScriptedClient:
             counted[name] += amount
         counted["costUSD"] += REQUEST_COST
         self.cost += REQUEST_COST
-        return reply, f"msg_{next(loop.ids):04d}"
+        return replace(reply, content=[self.as_offered(block, agent) for block in reply.content]), f"msg_{next(loop.ids):04d}"
+
+    def as_offered(self, block: dict[str, Any], agent: str | None) -> dict[str, Any]:
+        """A scripted call of an operation as a model makes it: of the merged tool that offers it, with its action.
+
+        A script names what it has the agent do (`github_merge`), and the
+        program only ever offers the tool that does it (`merged.py`), so the
+        call goes through the hooks and the permission rules as one a model
+        wrote would.
+        """
+        moody = f"{PREFIX}moody__"
+        if block["type"] != "tool_use" or not block["name"].startswith(moody):
+            return block
+        op = block["name"].removeprefix(moody)
+        name, action = merged.offered(op), merged.action_of(op)
+        if block["name"] in self.offered(agent) or f"{moody}{name}" not in self.offered(agent):
+            return block
+        given = {**block["input"], **({"action": action} if action else {})}
+        return {**block, "name": f"{moody}{name}", "input": given}
 
     @staticmethod
     def calls(reply: Reply) -> list[dict[str, Any]]:

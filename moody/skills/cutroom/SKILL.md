@@ -1,6 +1,6 @@
 ---
 name: cutroom
-description: Edit video by code in the Cut Room, an engine with no application to click, or with the same commands on your workspace: map footage (a frame a second, scene cuts, a transcript with word times), find its moments, cut vertical clips with captions and a hook, cut narrated explainers with subtitles, a headline, and music, assemble an edit of several clips and take the person's notes on it, lay and master voices, mute swearing, translate, check, and fit to a size. Open it whenever the turn's state names the Cut Room for video edited by code (the default for Social Media and Education), for the edit of any film, episode, commercial, or music video the movie or cinematic skill made, and whenever footage or generated shots have to be cut, captioned, voiced, or measured without a timeline. A motion-graphics video (`cutroom motion`) is the motion skill's.
+description: Edit video by code: map footage, find moments, cut clips with captions, assemble a film, add voice and music, and check the file. Motion graphics are motion's.
 ---
 
 <!--
@@ -145,7 +145,7 @@ the person approved, and anything that leaves the studio. Nothing is posted unle
 a post (`social_post`).
 
 A video of about a minute or less made whole from the ask, or a `cinematic` movie of up to
-three minutes (the `studio` skill's "A video"), skips these, all but the last two: its one voice and one score are chosen, not asked, its glimpse is
+three minutes (the `studio` skill's `references/video.md`), skips these, all but the last two: its one voice and one score are chosen, not asked, its glimpse is
 your own check, and it is rendered in full and delivered without "Assemble?" or "Render it in
 full?"; the person asks for changes after.
 
@@ -194,7 +194,7 @@ cut made in either place is the same cut. What differs is who starts it and who 
 | Starting it | `engine_start`, which shows the person its Screen | your first call starts it, in about a minute |
 | What the person sees | its Screen, the newest picture or video in the project folder, and your previews | your previews only; never name it or offer to show it |
 | One command | `engine_exec`, five minutes at most | `workspace`, five minutes unless its `seconds` gives more, up to the deployment's longest |
-| Stopping | `engine_stop` when its work is done; it also stops itself after ten minutes unused | it stops itself after ten minutes unused, and cannot be stopped |
+| Stopping | `engines.stop` when its work is done; it also stops itself after ten minutes unused | it stops itself after ten minutes unused, and cannot be stopped |
 
 A running job counts as use on both.
 
@@ -474,7 +474,7 @@ The rules a cut is held to. cutting.md has each with its reason and how to do it
 ## Time
 
 The engine runs on the `cpu` tier for every minute it is open, working or not. Start it when
-there is footage to map, and stop it (`engine_stop`) when the cuts are approved or you are
+there is footage to map, and stop it (`engines.stop`) when the cuts are approved or you are
 waiting on the person for more than a few minutes; the project folder keeps everything, and a
 new engine opens on it in seconds. The scripts call no outside service. Voices, music, and
 pictures are `generate_audio`'s and `generate_image`'s.
@@ -556,7 +556,7 @@ tag); a sign or a logo for an overlay is `generate_image`'s, asked for on a flat
 background, or magenta when the art is green, and cut out here with `cutroom key`. The person's
 real logo is never generated: it is their upload or a file of their brand kit's `@brand` entry
 (the `brand` skill), laid as it is. From another
-running engine, `engine_send(from_engine_id, path, engine_id)` carries a file across; from a
+running engine, `engine_files(action="send", from_engine_id, path, engine_id)` carries a file across; from a
 folder of the project that an earlier engine wrote, it is simply there.
 
 **Out.** A finished cut is an H.264 MP4 with AAC sound. Confirm it with
@@ -567,7 +567,7 @@ folder of the project that an earlier engine wrote, it is simply there.
   post beside it.
 - To FilmCraft, for a cut that goes on with color, a mix, or other shots: copy the master into
   the hand-off folder, then start FilmCraft, which opens on the folder and imports it. A
-  FilmCraft that is already running gets it with `engine_send`.
+  FilmCraft that is already running gets it with `engine_files.send`.
 
 ```text
 engine_exec(engine_id, "cd \"$(selkies-modal-project)\" && mkdir -p handoff/cutroom-to-filmcraft && cp edits/explainer.mp4 handoff/cutroom-to-filmcraft/explainer-v1.mp4")

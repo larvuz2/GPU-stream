@@ -244,7 +244,7 @@ edit's render; the `soundcraft` skill's "Working with the other engines" has tha
    mix against dialogue and effects at the film's loudness target.
 
 SoundCraft does not export video and does not know FilmCraft's project: the hand-off is files
-and times. Two engines running at once do not see each other's new files, so `engine_send`
+and times. Two engines running at once do not see each other's new files, so `engine_files.send`
 carries them across (SKILL.md, "Working with the other engines").
 
 ## Podcasts and voice

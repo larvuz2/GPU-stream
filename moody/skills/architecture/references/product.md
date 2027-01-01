@@ -51,8 +51,8 @@ Each is one turn. Skip what they already said.
        {"type": "field", "id": "what", "label": "What is it, and what does it have to do?",
         "placeholder": "A stool that stacks, a wall hook for a bicycle, a lamp for a desk", "lines": 2, "required": true},
        {"type": "upload", "id": "drawing", "label": "A drawing or a sketch of it, if you have one", "accept": "any", "section": "Drawings"},
-       {"type": "number", "id": "size", "label": "Its largest dimension", "min": 1, "max": 300, "step": 1, "value": 45, "unit": "cm"},
-       {"type": "select", "id": "material", "label": "Material", "options": [
+       {"type": "field", "id": "size", "label": "Its largest dimension, in cm", "value": "45"},
+       {"type": "pick", "id": "material", "label": "Material", "options": [
          "Plywood", "Solid wood", "Steel", "Aluminum", "Acrylic", "PLA", "PETG", "You propose"], "value": "You propose"}]},
      "submit": "Start",
      "waits": true

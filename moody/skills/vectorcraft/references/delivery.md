@@ -229,10 +229,10 @@ Checked with VectorCraft, Blender, and PhotoCraft engines on one project folder:
   VectorCraft did not see what they had written either.
 - After a stop and a start, an engine sees everything all of them wrote.
 
-- `engine_send(from_engine_id, path, to_engine_id)` carries a file or a folder from one running
+- `engine_files(action="send", from_engine_id, path, to_engine_id)` carries a file or a folder from one running
   engine into another's folder, with no stop.
 
-So: export, confirm with `engine_files` on the VectorCraft engine, then `engine_send` the file to
+So: export, confirm with `engine_files` on the VectorCraft engine, then `engine_files.send` the file to
 a receiver that is running, or start the receiver; confirm there, then open. "Started after the
 export" in the recipes above covers both. When work comes back (a render from Blender to place in
-a layout), the same holds the other way: `engine_send` it to VectorCraft.
+a layout), the same holds the other way: `engine_files.send` it to VectorCraft.

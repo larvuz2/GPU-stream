@@ -114,7 +114,7 @@ be replaced independently.
   export a shot-only motion reference, and carry its continuity stills into a
   short replacement. Rebase endpoint reference numbers for this call. Keep
   earlier takes so the failed revision can be compared and reverted.
-- For an existing cut, use `shot_redo` for a new performance, `shot_dialogue`
+- For an existing cut, use `shot.redo` for a new performance, `shot.dialogue`
   for a supported line change, or `cutroom edit` for the local replacement and
   track adjustments. Check both joins and recheck the final total duration.
   Grade, grain, captions, and sound can be finished in the edit.

@@ -289,7 +289,7 @@ def _written(
                    "and who stands on which side. Look at frames at the planned times beside the draft's. Listen to every "
                    "line against its time." + ("" if audio else " The model always makes sound: mute the take in the edit.")),
         "patch": ("Regenerate only the part that fails, with its own draft, and keep the good parts. For a single shot inside "
-                  "a part, cut its own draft from the plan's shot and replace it in the edit with shot_redo."),
+                  "a part, cut its own draft from the plan's shot and replace it in the edit with shot.redo."),
     }
 
 
@@ -380,7 +380,7 @@ def package(
         "verify": ("Inspect the encoded draft with Cut Room. Compare the first, middle, and last frames of each shot and "
                    "both sides of each cut to the guide. Check identities and styling against the stills, establish that "
                    "each reveal lands on time, and verify aspect, runtime, frame count, and audio before approving the cut."),
-        "patch": ("Identify the failing shot and its frame range in the edit. Use shot_redo for a single timeline shot "
+        "patch": ("Identify the failing shot and its frame range in the edit. Use shot.redo for a single timeline shot "
                   "or generate only that range from the guide and its look stills. Reuse the approved first and last "
                   "frames as explicit anchors when a reveal depends on them. Match neighboring frames, trim the take to "
                   "the original slot, and replace it with Cut Room. Keep the approved dialogue and sound in the edit "

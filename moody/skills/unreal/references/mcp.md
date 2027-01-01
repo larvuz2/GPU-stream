@@ -21,7 +21,7 @@ change, goes through MCP. Never rebuild a turntable or a shot from fifty MCP cal
 project, with Moody's scene tools beside Epic's (`headless_inspect_scene`, `headless_upsert_actor`,
 `headless_apply_scene`, `headless_import_asset`, `headless_save_all`, and the rest; the skill lists
 them). Moody's picture tools answer `needs: editor` there, so a request that ends in a picture ends
-with `unreal_preview` or the published game instead. Epic's toolsets that capture or show the view
+with `unreal_editor.picture` or the published game instead. Epic's toolsets that capture or show the view
 (`SceneCaptureToolset`), act on the editor's windows (`WidgetExecutor`, Slate), or play in the
 editor need the Unreal Editor; the rest work. Save with `headless_save_all`.
 
@@ -52,7 +52,7 @@ saved under `renders/mcp/`: show it with `preview`, and never ask for it as text
 **When it fails.** A refusal in the editor's own words means the arguments did not match the
 schema, or the object does not exist: read the schema and call again. A call waits on its own
 for an editor that is still opening; "not answering" after that says what the editor is doing, or
-that no project is open, which `unreal_open` fixes. Calls run one at a time on the editor's game
+that no project is open, which `unreal_project.open` fixes. Calls run one at a time on the editor's game
 thread, so don't fire many at once.
 
 ## What to reach for

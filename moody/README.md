@@ -76,7 +76,11 @@ a social post), never about spending, and keeps the conversation as
 a session in the database, so a turn resumes on any machine. The mechanism is
 in the docblocks of [`control/agent.py`](control/agent.py),
 [`control/loop.py`](control/loop.py), and
-[`control/service.py`](control/service.py).
+[`control/service.py`](control/service.py). The agent's tools are in the
+`control/agent_*.py` modules, one per concern, and its holds before a paid or
+public action are in [`control/gates.py`](control/gates.py). Payments, the
+ChatGPT and GitHub connections, socials, and ads are the service's
+`control/service_*.py` modules.
 
 Where the person asks for it by name, the agent writes a 3D scene, a shader
 piece, or a visual that moves to sound in the Blood language, on its own or as
@@ -85,9 +89,9 @@ person's browser ([`skills/blood`](skills/blood/SKILL.md); the compiler and kit
 its workspace holds are in [`addons/modal/blood`](../addons/modal/blood)).
 
 By name too, it makes a video written in that language: with Bloodshot in any
-style ([`skills/bloodshot`](skills/bloodshot/SKILL.md)), or with Retina, a path
+style ([`skills/blood/references/bloodshot.md`](skills/blood/references/bloodshot.md)), or with Retina, a path
 tracer, for 3D character and object films
-([`skills/retina`](skills/retina/SKILL.md)).
+([`skills/blood/references/retina.md`](skills/blood/references/retina.md)).
 
 ## Setting it up
 

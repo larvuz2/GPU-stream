@@ -27,13 +27,16 @@ from typing import Any
 import pytest
 
 import agent as agent_module
+import agent_games
 import game
 import service as service_module
-from agent import TOOLS, artifact_description
+from agent import TOOLS
+from agent_tools import artifact_description
 from genui import catalog as ui_catalog
 from scripted_fal import PROP
 from service import BUILD_STOPPED, GAME_UNSHARED, Refused
 from test_api import (
+    unmerged,
     SITE,
     Tab,
     auth,
@@ -365,7 +368,7 @@ def test_a_change_with_no_page_open_is_saved_and_said_unseen_and_a_thing_with_no
     crate = written["world"]["things"][-1]
     assert crate["at"] == [0.0, 0.0, game.PLACE_AHEAD], "no page: ahead of the world's middle"
     text = tool_results(model.requests[1])[add["id"]]["content"]
-    assert agent_module.GAME_UNSEEN in text and json.loads(text.splitlines()[-1])["seen"] is False
+    assert agent_games.GAME_UNSEEN in text and json.loads(text.splitlines()[-1])["seen"] is False
 
     tab = settled_tab(studio, quest["id"], position=[3.0, 1.25, -2.0])
     two = use("game_world", add=[{"id": "a", "shape": "sphere"}, {"id": "b", "shape": "sphere"}])
@@ -379,7 +382,7 @@ def test_a_change_with_no_page_open_is_saved_and_said_unseen_and_a_thing_with_no
 
 
 def test_a_page_that_takes_the_change_and_does_not_answer_in_time_leaves_it_saved(studio, monkeypatch):
-    monkeypatch.setattr(agent_module, "SETTLE_SECONDS", 0.2)
+    monkeypatch.setattr(agent_games, "SETTLE_SECONDS", 0.2)
     client, model = studio.client, studio.model
     quest = new_project(client, **THREE)
     tab = settled_tab(studio, quest["id"])
@@ -650,7 +653,7 @@ def test_the_play_route_signs_only_files_the_manifest_names_in_the_projects_own_
 
 
 def test_the_skill_and_every_text_the_agent_reads_say_the_game_on_the_screen_is_the_game():
-    skill = (game.HERE.parent / "skills" / "games" / "SKILL.md").read_text()
+    skill = unmerged((game.HERE.parent / "skills" / "games" / "SKILL.md").read_text())
     for held in ("game_world", "game_prop", "game_script", "references/game-scripts.md", "Share"):
         assert held in skill, held
     assert "can't change" not in skill and "has one character and one world" not in skill
@@ -757,7 +760,7 @@ def test_a_page_that_answers_without_the_revision_leaves_the_change_saved_and_un
     assert isinstance(text, str), "no picture of a game that did not take the change"
     assert "the person does not see it yet" in text and json.loads(text.splitlines()[-1])["seen"] is False
     assert [one["op"] for one in tab.requests] == ["call"]
-    assert agent_module.SETTLE_SECONDS > 30, "longer than the page's own 30 s bound"
+    assert agent_games.SETTLE_SECONDS > 30, "longer than the page's own 30 s bound"
 
 
 def test_a_world_holds_no_more_lights_than_the_table_allows(tables):
@@ -807,8 +810,8 @@ def test_things_with_no_place_stand_ahead_along_the_way_the_player_faces_and_spr
     content = tool_results(model.requests[1])[two["id"]]["content"]
     facts = json.loads((content if isinstance(content, str) else content[0]["text"]).splitlines()[-1])
     assert facts["facing"] == [1.0, 0, 0.0] and facts["player_at"] == [2.0, 0.0, 2.0]
-    assert agent_module.facing_of({"facing": [0, 0, float("nan")]}) is None and agent_module.facing_of({"facing": [0, 1, 0]}) is None
-    assert agent_module.facing_of(None) is None
+    assert agent_games.facing_of({"facing": [0, 0, float("nan")]}) is None and agent_games.facing_of({"facing": [0, 1, 0]}) is None
+    assert agent_games.facing_of(None) is None
 
 
 def test_a_scripts_files_are_named_as_it_reads_them_and_a_renamed_one_is_said(studio):
@@ -944,7 +947,7 @@ def test_a_browser_game_becomes_an_unreal_one_in_place_and_keeps_what_it_holds_a
     assert client.get(f"/v1/projects/{quest['id']}/library", headers=auth("alice-token")).json()["assets"] == held
     said_of = tool_results(model.requests[1])[switch["id"]]["content"]
     assert "unreal skill" in said_of and "kept" in said_of
-    assert 'call unreal_new at once with template "third-person"' in said_of and "no card of templates" in said_of
+    assert 'call unreal_project.new at once with template "third-person"' in said_of and "no card of templates" in said_of
     assert log_of(studio, quest["id"], "library")[-1]["format"] == "Unreal Engine game"
     held_game = client.get(f"/v1/projects/{quest['id']}/game", headers=auth("alice-token")).json()
     assert held_game["game"]["world"] is not None and held_game["share"] == share, "its page still has the browser game to play"
@@ -965,7 +968,7 @@ def test_a_hunt_seen_through_the_eyes_goes_to_unreal_as_the_first_person_shooter
     switch = use("project_kind", kind="Unreal Engine game")
     model.script(reply(hunt), reply(switch), reply(say("Now in Unreal.")))
     message(client, quest["id"], "a hunting game, like full unreal")
-    assert 'call unreal_new at once with template "shooter"' in tool_results(model.requests[2])[switch["id"]]["content"]
+    assert 'call unreal_project.new at once with template "shooter"' in tool_results(model.requests[2])[switch["id"]]["content"]
 
 
 def test_a_browser_game_stays_one_where_cloud_engines_are_closed_and_a_kind_the_discipline_lacks_is_refused(studio, monkeypatch):

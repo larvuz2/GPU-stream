@@ -13,7 +13,7 @@ nothing else: no network, no page, no `fetch`, no `setTimeout` (use `game.after`
 
 Write the world first (`game_world`): a thing that is just there, spins, or bobs needs no script.
 A script is for what reacts or changes. The first version of a game sends its scripts in the same
-`game_world` call, as `scripts` (`[{"name": "rules", "code": "..."}]`); `game_script` replaces one
+`game_world` call, as `scripts` (`[{"name": "rules", "code": "..."}]`); `game_play.script` replaces one
 later.
 
 **Keep that first call short**, under about 7,000 characters, up to about 9,000 where it needs a
@@ -25,7 +25,7 @@ a loop each.
 ## The rules
 
 - The one browser feature a script may also use is Web MIDI (`navigator.requestMIDIAccess()`, the
-  `studio` skill, "Playing a page from a MIDI keyboard"). Its listener outlives a replaced script,
+  `studio` skill's `references/artifacts.md`). Its listener outlives a replaced script,
   so have it only collect notes, and act on them in `game.onFrame`.
 - A script runs once, top to bottom, when it starts. It reacts later only through the hooks it
   registers (`game.onFrame`, `game.onTouch`, `game.after`, `game.every`).
@@ -228,7 +228,7 @@ pickup and jumps near a roof's edge.
 
 ## Files a script reads
 
-A script reads only the files it was given. Give `game_script` the Library tags of what it reads in
+A script reads only the files it was given. Give `game_play.script` the Library tags of what it reads in
 `files` (`files: ["@theme"]`): each entry's newest file joins the game's files under its own file
 name (`theme.mp3`, or `theme-2.mp3` where the game already has a file of that name), as the
 result says, and the script reads it by that name with `game.file` or `game.sound.play`. A file the
@@ -307,7 +307,7 @@ game.onTouch((thing) => {
 
 ```js
 // Loops the game's music quietly once the player presses a key or touches the screen.
-// game_script was given files: ["@theme"], and its result named the file theme.mp3.
+// game_play.script was given files: ["@theme"], and its result named the file theme.mp3.
 const music = game.sound.play('theme.mp3', { loop: true, volume: 0.4 });
 game.hud('♪');
 game.every(1, () => game.hud(music.playing ? '♪ Music' : '♪'));

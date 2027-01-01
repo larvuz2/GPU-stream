@@ -1,6 +1,6 @@
 ---
 name: movie
-description: Make longer work with the person as director, generated shot by shot from the first idea to the cut - a film over three minutes, an episode or a series planned as a whole, a vertical show's season planned as a whole, a commercial with a brand library, the pictures of a music video, or work with a production's own library - the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends longer work here, and as an Animation project's series or its film over three minutes begins. A short video is never this skill's - it goes on its short road (the video skill's roads) - nor is a generated, acted film of up to three minutes or a vertical show made episode by episode in long takes, which are the cinematic skill's; the edit is the cutroom skill's and a timeline's work the filmcraft skill's.
+description: For longer work shot by shot from a library: a film over three minutes, a series or season, a brand campaign, a music video. A short video is never this skill's, and an acted film up to three minutes is the cinematic skill's.
 disciplines: media, animation
 ---
 
@@ -41,13 +41,13 @@ a music video, or work with a production's own library.
 
 A short video never comes here, whatever its kind: an explainer, a short ad, a clip for a feed,
 a mini film, a short drama, a generated, acted movie of up to three minutes, or an animated
-short is made whole on its own road, as the `video` skill's roads table says, and the `studio` skill's "A video" holds how. In a
+short is made whole on its own road, as the `video` skill's roads table says, and the `studio` skill's `references/video.md` holds how. In a
 Media project the `video` skill comes first and its kind's reference says where this skill takes
 over; start from what the person already said, and do not ask it again.
 
 When the person asks for the cinematic process, or a generated story acted with dialogue of up
 to three minutes, open the `cinematic` skill and follow it instead; for an animated short of 20 to 45 seconds for a
-feed, the `animated-short` skill. Otherwise this skill stays the path for longer work.
+feed, the `video` skill's `references/animated-short.md`. Otherwise this skill stays the path for longer work.
 
 Not here: the edit's commands (the `cutroom` skill, and the `filmcraft` skill for what the Cut
 Room does not do); a poster, exact vector artwork, and 3D, which are other engines' work.
@@ -59,7 +59,7 @@ Your instructions list the engines and their skills; offer one when the film cal
 |---|---|---|---|
 | 1. Brief | The story in a line, the main characters, the art style; then format, length, and audience | You, in conversation | Every answer |
 | 2. Story | Logline, beats, script, breakdown | You; `story` for a draft or a breakdown, `research` for facts | The logline, the beats, the script |
-| 3. Look and cast | The key picture beside the look card, then the film on one card: the story in numbered lines, its key picture, the style line, and one face for each lead, at `resolution="1K"` | You, in one message | The look, then that card |
+| 3. Look and cast | The film on one card: the story in numbered lines, its key picture, one face for each lead, and the look picker, at `resolution="1K"` | You, in one message | That card |
 | 4. Library | A sheet for each main character, and one picture for each environment, prop, and logo, as tagged entries, at 2K | You, in one message; `character-design` and `production-design` for more than about six entries at once; `librarian` afterwards | What to change in what they are shown |
 | 5. Animation tests | A few seconds of each main character and key place in motion, at the lowest resolution | `animation` | Whether the look holds in motion |
 | 6. Shot list | Every shot with its references, length, resolution, and sound: who speaks, the music, effects, and ambience (the `studio` skill's `references/sound.md`) | You; `review` before the lock | The lock |
@@ -136,7 +136,7 @@ one and when to stop it are in the `studio` skill.
 ## The opening conversation
 
 When someone says "let's make a movie", settle the story in a question at most, then open as every
-production does: the brief card, the key picture, and the look card, then the film on one card, both written out in the
+production does: the brief card, the key picture, and the film on one card with the look, all written out in the
 [opening](../cinematic/references/development.md) of the `cinematic` skill, in under five minutes.
 Skip what they already told you:
 
@@ -151,17 +151,15 @@ Skip what they already told you:
      story.md); they change it there or on the film card.
    - Nothing yet: three loglines that differ in genre and tone, each one a film of this format;
      for an ad, three concepts in the `storytelling` skill's form.
-2. **The brief card, the key picture, and the look card**, in one message: the story, the main characters (two to four
-   people: for each a name, an age, one sentence of how they look, and what they want), and the parts;
-   then the `look_picker`, with `"scene": "person"`. Neither card where the turn's state names a video
-   style or the person already chose a look: the film's own card comes first. Each character's sentence becomes their description in
-   the library. The light and the colors picked are fixed for the film and travel with every picture
-   and shot; a scene lit differently is fixed under its own name with `scene_look` and named as
-   `scene` in its calls.
-3. **The film on one card**, in one message, each picture at `resolution="1K"`: the key picture (made again only where
-   another look was picked), one face for each main
-   character made from it, and the card that locks them, kept here as `@look` in Look and each
-   character's own entry in Characters. Another face, or options, when they ask.
+2. **The brief card, the key picture, and the film card**, in one message, each picture at `resolution="1K"`: the story,
+   the main characters (two to four people: for each a name, an age, one sentence of how they look, and what they
+   want), and the parts; the key picture in the look you recommend; one face for each main character made from it; and
+   the card that locks them, with the `look_picker` (`"scene": "person"`) on it, kept here as `@look` in Look and each
+   character's own entry in Characters. No picker where the turn's state names a video style or the person already
+   chose a look. Each character's sentence becomes their description in the library. The light and the colors picked
+   are fixed for the film and travel with every picture and shot; a scene lit differently is fixed under its own name
+   with `scene_look` and named as `scene` in its calls. Another face, or options, when they ask; another look picked
+   means the key picture and faces again in it, shown once and locked before any sheet.
    Their own story in several looks, only when they ask, is one message of yours too.
 
    The look's one sentence is the film's **style line**, the description of `@look`, which every later
@@ -281,7 +279,7 @@ go to subagents.
 The library holds the media; the project's repository holds the words. With a repository linked,
 `github_save(path, content, message)` after each locked stage. It commits to your own branch,
 never the default one: the first save tells the person the branch. When they ask for the work to be
-reviewed, `github_pr` opens a pull request; `github_merge` brings it in when they say so and its
+reviewed, `github_pr` opens a pull request; `github_pr.merge` brings it in when they say so and its
 checks passed. `github_read(path, ref: "agent")` reads what you saved, and
 `github_read(path)` the default branch, before you edit a file someone may have changed there.
 
@@ -305,7 +303,7 @@ GitHub) keeps the script and the plans safe outside the studio.
 late, leave early. Show a reaction before you explain it.
 
 **Look.** One style line for the whole film. A look is chosen from pictures, not from adjectives,
-which is what the look card is for, and never photoreal by default.
+which is what the film card's picker is for; recommend what fits, as the `video` skill's opening says.
 
 **Shots.** Establish, then move in as tension rises; save the tightest close-up for the turn. One
 idea and at most one motivated camera move per shot. Keep eyelines and screen direction consistent

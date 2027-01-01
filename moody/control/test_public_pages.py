@@ -18,7 +18,7 @@ import secrets
 from typing import Any
 
 import service as service_module
-from agent import TOOLS, artifact_description
+from agent_tools import TOOLS, artifact_description
 import shaders
 from genui import catalog as ui_catalog
 from service import NO_PAGE, PAGE_UNSHARED

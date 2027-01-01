@@ -17,7 +17,8 @@
  * at work (Pixel Snake, running round its square as the ring it stands for); between two of its
  * readings it is still, a ring with a dot. Once the turn has ended, however it ended, no step is
  * under way: the step it was on is drawn as one not started ({@link planStepShown}). A step
- * finishing is announced politely.
+ * finishing is announced politely. The conversation folds the card behind the answer's progress line
+ * (`turnFold.ts`), so it shows once that is opened.
  *
  * Only the conversation's newest turn shows its plan as the card ({@link PlanCard}). An earlier
  * turn's plan is history: it folds to one quiet line set as the other folded lines are

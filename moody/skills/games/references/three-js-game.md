@@ -64,7 +64,7 @@ is already playable. Then one line ("It's already playable. Who do you want to p
 ```
 
 It answers `{"who": "..."}` and any upload's entry: draw one picture to the model's rules, then
-`game_character`.
+`game_model.character`.
 
 ## Other first versions
 
@@ -100,12 +100,12 @@ One step at a time, each seen before the next. Offer the one that fits in a line
 | The weapon's feel | `play`: `ammo`, `reload`, `cooldown`, `spread`, `damage`, `knockback`, `zoom` (a scope), `auto` |
 | Time of day and weather | `look` (sky, sun, fog, ambient) and `play.ambience`: `night`, `wind`, or `rain` |
 | Another viewpoint | `play.view`: `first`, `shoulder`, `third`, `top`, `side`, or `fixed` |
-| A score, a timer, waves, a boss | One `game_script` with `onKill`, `every`, `hud`, and `banner` ([game-scripts.md](game-scripts.md)) |
+| A score, a timer, waves, a boss | One `game_play.script` with `onKill`, `every`, `hud`, and `banner` ([game-scripts.md](game-scripts.md)) |
 | Blood lighter or gone | `play.gore`: `none`, `little`, `moderate`, or `much`; `play.blood` for its color |
 | How they look | `play.outfit`: `hunter`, `soldier`, `explorer`, `villager`, `zombie`, `robot`; then `top`, `trousers`, `boots`, `hat`, `hair`, `skin`, `build` |
 | People in the world | `animal` things with `"species": "person"`, an `outfit`, and `color` for the jacket |
 | Another language | `play`'s words (`downText`, `scoreText`, `winText`, `fireText`, and the rest), and a `label` on each target |
-| Their own creature or prop | A picture, then `game_prop` under the same id as the made one |
-| Their own character | `game_character`, then `"view": "third"` to see it |
+| Their own creature or prop | A picture, then `game_model.prop` under the same id as the made one |
+| Their own character | `game_model.character`, then `"view": "third"` to see it |
 
 After a step that changes how it plays, run `game_play` again before saying it works.

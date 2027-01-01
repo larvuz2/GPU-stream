@@ -15,7 +15,8 @@ import pytest
 
 import board
 import free
-from agent import CLIP_OPENS, TAKE_FIRST
+from agent import CLIP_OPENS
+from agent_base import TAKE_FIRST
 from definitions import read_skills, skills_directory
 from service import PLAN_NEEDED_CALL, Refused, User
 from scripted_fal import H3_FRAME, KLING
@@ -152,7 +153,7 @@ def test_the_free_clip_waits_for_no_choice_of_look(studio, fal_catalog):
     assert studio.agent.look_unsettled(turn)
 
 
-def test_a_first_message_opens_on_the_picture_where_the_free_clip_waits_and_on_the_look_card_where_it_is_paid_for(studio, fal_catalog):
+def test_a_first_message_opens_on_the_picture_where_the_free_clip_waits_and_with_the_film_cards_picker_where_it_is_paid_for(studio, fal_catalog):
     # The real skills, whose `video` holds the opening card a Film & TV project's first turn is handed
     studio.agent.skills = read_skills(skills_directory())
     free_account(studio)
@@ -164,8 +165,8 @@ def test_a_first_message_opens_on_the_picture_where_the_free_clip_waits_and_on_t
         studio.model.script(reply(say("Drawing it.")))
         assert message(studio.client, film["id"], "A knight crosses a frozen lake at dusk").status_code == 202
         opened.append(json.dumps(studio.model.requests[-1]["messages"]))
-    assert CLIP_OPENS in opened[0] and "The look card of a filmed" not in opened[0]
-    assert CLIP_OPENS not in opened[1] and "The look card of a filmed" in opened[1]
+    assert CLIP_OPENS in opened[0] and "The look picker of a generated video" not in opened[0]
+    assert CLIP_OPENS not in opened[1] and "The look picker of a generated video" in opened[1]
 
 
 def test_a_free_video_asked_for_in_full_quality_is_made_at_the_free_resolution(studio, fal_catalog):

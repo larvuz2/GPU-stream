@@ -20,7 +20,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import game
-from agent import TOOL_NAMES, system_prompt
+from agent import system_prompt
+from agent_tools import OFFERED_NAMES
 from definitions import opening_card, read_skills, skills_directory
 from generation import GenerationStopped
 from genui import GAME_FRAME, GAME_FRAME_POLICY
@@ -576,7 +577,7 @@ def test_three_js_is_no_engine_to_start_and_both_loops_are_given_the_game_tools(
         and "threejs" not in CATALOG.browser_apps
         and "threejs" in CATALOG.tab_apps
     )
-    assert {"game_character", "game_set"} <= set(TOOL_NAMES), (
+    assert {"game_model", "game_set"} <= set(OFFERED_NAMES), (
         "the loop serves TOOL_NAMES alone, as test_own_loop holds for the other"
     )
 

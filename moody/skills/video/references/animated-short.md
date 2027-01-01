@@ -1,9 +1,3 @@
----
-name: animated-short
-description: Make an animated short of 20 to 45 seconds for a feed, or one shot of it, from generated pictures and video - a painted 2D story, a 3D character short, a cutaway or x-ray explainer, a one-take motion piece, a physics or action moment, or an animated ad - by locking the look in stills (a hero keyframe with exact colors, subjects cut out from their backgrounds, turnarounds), drafting the motion at low resolution, then making the final. Its first three seconds pay off, and a story left to you takes its hook from what is trending now. Open it when the person asks for an animated short, a living x-ray or cutaway shot, a painted or 3D animated story, or one continuous animated take. Motion graphics drawn in code are the motion skill's, a photoreal short (a mini film or an acted drama) the cinematic skill's, and a film or series built shot by shot the movie skill's.
-disciplines: media, animation
----
-
 <!--
   This Source Code Form is subject to the terms of the Mozilla Public
   License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -22,14 +16,14 @@ The detail a step needs is in a reference. Read it before that step:
 
 | Reference | Read it before |
 |---|---|
-| [references/sheet.md](references/sheet.md) | the hero keyframe, cutouts, turnarounds, and the reference sheet the takes are made from |
-| [references/prompts.md](references/prompts.md) | the first video call, a draft, a final, and fixing a take |
-| [references/painted.md](references/painted.md) | a painted, inked, watercolor, or picture-book 2D story |
-| [references/character.md](references/character.md) | a 3D character short: a creature, a toy, a small hero with a big feeling |
-| [references/cutaway.md](references/cutaway.md) | a cutaway, x-ray, or exploded explainer, and callout lines drawn over it |
-| [references/one-take.md](references/one-take.md) | one continuous take that travels through places or ideas |
-| [references/action.md](references/action.md) | a physics, chase, or impact moment where weight and timing are the point |
-| [references/ads.md](references/ads.md) | an animated ad: a product or a brand in one of the looks above |
+| [sheet.md](animated-short/sheet.md) | the hero keyframe, cutouts, turnarounds, and the reference sheet the takes are made from |
+| [prompts.md](animated-short/prompts.md) | the first video call, a draft, a final, and fixing a take |
+| [painted.md](animated-short/painted.md) | a painted, inked, watercolor, or picture-book 2D story |
+| [character.md](animated-short/character.md) | a 3D character short: a creature, a toy, a small hero with a big feeling |
+| [cutaway.md](animated-short/cutaway.md) | a cutaway, x-ray, or exploded explainer, and callout lines drawn over it |
+| [one-take.md](animated-short/one-take.md) | one continuous take that travels through places or ideas |
+| [action.md](animated-short/action.md) | a physics, chase, or impact moment where weight and timing are the point |
+| [ads.md](animated-short/ads.md) | an animated ad: a product or a brand in one of the looks above |
 
 ## When this applies
 
@@ -54,10 +48,10 @@ asks:
   cactus hugs bursts in its arms, a fish slaps down by a sleeping cat's nose. No slow view of the
   place, no character standing ready, no title comes first. Then something small pays every five to
   eight seconds, and one large question stays open to the last shot (the `video` skill's
-  [first-seconds.md](../video/references/first-seconds.md), "The payoff comes at once").
+  [first-seconds.md](first-seconds.md), "The payoff comes at once").
 - **The hook comes from what people are watching now**, where what happens is yours to make up:
-  before the look card, in the same message as `media_route` where you call it, make the two
-  `treg_call` reads written out in the `video` skill's [radar.md](../video/references/radar.md),
+  before the first take card, in the same message as `media_route` where you call it, make the two
+  `treg_tools.call` reads written out in the `video` skill's [radar.md](radar.md),
   "What is trending now, for a hook". Take the situation, the question, or the feeling, give it to
   your own character, and say in a line the hook and what you read. Where the `video` skill's
   opening made the reads, use them; do not make them again.
@@ -88,16 +82,13 @@ asks:
 
 ### What is asked
 
-A short is made whole from the ask, as the `studio` skill's "A video" says: at most one question,
-the look, and none when the turn's state names a video style or the person said to just go.
-Show the story in a line and its beats with seconds in the message that starts the work, then
-make it through to the final without waiting.
+A short is made whole from the ask, as the `studio` skill's `references/video.md` says: no look question and no stop before the
+take card. Show the story in a line and its beats with seconds in the message that starts the work, then make it
+through to the take card.
 
-- **The look** is the one question, asked in the same message as a first picture of their strongest moment (in the
-  card's first style, `resolution="1K"`) and before any sheet or take: the look card, a `look_picker`
-  with art styles, 3D animated (`mf-3d`) first and then three to five of the animated, painted, and
-  handmade ones that suit the story (the `video` skill's "Which looks the card offers"), and the
-  lights and colors that suit it. Where another look is chosen, redraw that one hero keyframe in it, its look line word for word in the prompt, and go on.
+- **The look** is chosen on the take card. Recommend one (3D animated, `mf-3d`, or an animated, painted, or handmade
+  style that suits the story), draw the hero keyframe in it, its look line word for word, and give `show_take` its id as
+  `style`. Another pick on the card comes back as a change to write again.
 - **The reference sheet and the draft** are your own checks: look at them (`look: true`), fix
   what is wrong, and go on to the final. Nothing moves before the sheet holds.
 - **After delivery** the person asks for changes: a new look, one take again, another length.
@@ -113,7 +104,7 @@ What the person did not already say is decided by you and stated in a line, neve
 |---|---|
 | What happens, in a line, and how it ends | Theirs written back sharper, or your own where they gave only a subject, its hook from what is trending |
 | What the first three seconds pay | The event the take opens on, and its result, said first in the beats |
-| How it looks | The one question, or the chosen style; the family references say which |
+| How it looks | The chosen style, or your recommendation on the take card; the family references say which |
 | The shape and the length | Vertical 9:16 for a feed; 20 to 30 seconds for a story, 6 to 15 for one explainer shot |
 | Sound | The take's own ambience and effects. A piece of one take from references has its score written into the take, by seconds; a piece of several takes has no music in them and one score laid after. A voice where it has something to say (the `studio` skill's `references/sound.md`) |
 
@@ -126,7 +117,7 @@ length.
 | Step | You do | The person sees | Stored |
 |---|---|---|---|
 | 1. The idea | The hook, from what is trending where the story is yours; the story in a line and its beats with seconds, the first beat the event | The line and the beats, as the work starts | Plan items |
-| 2. The look | A first keyframe beside the look card; redrawn where another look is picked | The card, the one question; the keyframe | `@hero` in Look |
+| 2. The look | A first keyframe in the look you recommend; redrawn where another is picked on the card | The keyframe | `@hero` in Look |
 | 3. The sheet | Cutouts, turnarounds, a clean plate, as the piece needs; you look at it | The sheet | Look entries |
 | 4. The draft | Each take at 480p, from the approved stills; you look at the motion | The draft | Drafts |
 | 5. The final | The drafts they like made in 1080p with `finish_draft`, as soon as they say so (another model: the same takes again) | The finished piece; changes after | Finals |
@@ -142,7 +133,7 @@ the light, and the colors named as hex values, in the piece's shape. Make one wi
 at `resolution="1K"`, in the look the person picked, and show it: it is `@hero`, and it is made again from their
 word. Two or three directions side by side are made only when they ask to compare. A piece whose first
 frame is the keyframe has it made once more at 2K (`resolution` left out), from `@hero`, before the take.
-[references/sheet.md](references/sheet.md) has the prompt and the call, and the family
+[sheet.md](animated-short/sheet.md) has the prompt and the call, and the family
 reference has the look in words.
 
 ## Step 3: the reference sheet
@@ -151,7 +142,7 @@ From the hero keyframe, as the piece needs them: each recurring subject cut out 
 transparent background, so it never melts into the scene when it moves; a turnaround on flat
 neutral gray for a character seen from more than one side; the place again with nobody in it.
 Show the sheet together, look at it, and make no video before it holds. A single shot made from
-its first frame needs only the hero keyframe. [references/sheet.md](references/sheet.md) has
+its first frame needs only the hero keyframe. [sheet.md](animated-short/sheet.md) has
 each recipe.
 
 ## Step 4: two ways to make motion
@@ -166,7 +157,7 @@ Every take is made one of two ways, never both in one call:
   bring in several subjects (at most 9 pictures), each held to its cutout and turnaround. Best for a story with a
   recurring character or a one-take journey.
 
-[references/prompts.md](references/prompts.md) has both calls, the prompt structure, and the
+[prompts.md](animated-short/prompts.md) has both calls, the prompt structure, and the
 settings.
 
 ## Step 5: draft, then final
@@ -182,7 +173,7 @@ from the same prompt and stills, so its motion can differ from the draft's.
 ## Step 6: finishing
 
 - **Callouts, labels, titles**: drawn in code over the final, never by the video or image
-  model, which garbles letters ([references/cutaway.md](references/cutaway.md), "Callouts").
+  model, which garbles letters ([cutaway.md](animated-short/cutaway.md), "Callouts").
 - **The score, and a voice**: a score the take does not carry, and any voice, are made with `generate_audio` and laid
   in the Cut Room (the `cutroom` skill).
 - **Several takes**: cut in the Cut Room in order, by the `cutroom` skill.

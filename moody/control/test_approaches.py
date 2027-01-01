@@ -22,7 +22,7 @@ import pytest
 import approaches
 import media_route
 from agent import TOOLS
-from definitions import deployed_skills, read_skills, skills_directory
+from definitions import deployed_skills, read_skills, skills_directory, moved_skills
 from generation import AUDIO_MODELS, IMAGE_MODELS, IMAGE_PRESETS, VIDEO_MODELS, VIDEO_PRESETS
 from test_api import ALICE, admin_auth, admin_get, operated, world
 
@@ -46,7 +46,8 @@ def test_every_entry_has_its_own_id():
 
 
 def test_every_skill_and_reference_file_an_entry_names_is_there():
-    skills = {skill.name: skill for skill in deployed_skills()}
+    deployed = deployed_skills()
+    skills = {skill.name: skill for skill in [*deployed, *moved_skills(deployed)]}
     missing = []
     for entry in ENTRIES:
         skill = skills.get(entry["skill"])

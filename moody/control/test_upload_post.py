@@ -28,12 +28,13 @@ from fastapi.testclient import TestClient
 import socials
 import uploadpost
 from api import create_app
-from service import MAX_SOCIALS, Sessions
+from service import Sessions
+from service_socials import MAX_SOCIALS
 from test_api import (
     CATALOG, SECRET, SITE, FakeLauncher, FakeStore, InlineJobs, answering, auth, config, events, message, new_project,
     reply, said, say, studio, tool_results, use,
 )
-from test_socials import FakeDiscord, base, listed, paste
+from test_socials import keep_teaser, FakeDiscord, base, listed, paste
 
 # The backend a test runs on, which pytest finds by name in this module
 __all__ = ["studio"]
@@ -463,7 +464,8 @@ def test_the_agent_neither_lists_nor_posts_to_an_account_connected_in_another_pr
 def test_a_post_waits_for_the_person_who_is_told_where_it_goes_and_how_public_it_is(upload):
     film = new_project(upload.client, asks=True)
     tiktok = connected(upload, film["id"], "tiktok", "mara")
-    call = use("social_post", social=tiktok["id"], text="Hi", privacy="private", files=[{"tag": "@nothing"}])
+    keep_teaser(upload, film["id"])
+    call = use("social_post", social=tiktok["id"], text="Hi", privacy="private", files=[{"tag": "@teaser"}])
     upload.model.script(reply(call), reply(say("Not posted.")))
     waiter = answering(upload, film["id"], "deny")
     message(upload.client, film["id"], "Post it privately")

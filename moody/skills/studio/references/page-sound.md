@@ -77,7 +77,7 @@ requestAnimationFrame(frame);
 
 ## In a Three.js game
 
-The game is given the file: `game_script` with `files: ["@tide-music"]`, and
+The game is given the file: `game_play.script` with `files: ["@tide-music"]`, and
 `game.sound.play('tide.mp3', { loop: true, volume: 0.4 })` in the script (the `games` skill's
 `references/game-scripts.md`). It starts at the player's first key or touch.
 A loop has to end where it begins: render it with its tail folded over its start, and listen to

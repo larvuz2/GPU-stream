@@ -533,9 +533,9 @@ def test_the_block_orders_what_is_known_within_its_bounds_and_counts_what_is_lef
     assert "- Topic: Learned 99" in block and '- "Session 0", Film & TV, Mar 4: d' in block
     assert memory.day(f"{this_year - 1}-03-04T10:00:00+00:00") == f"Mar 4, {this_year - 1}", "another year's day says its year"
     shown = block.count("\n- Topic:")
-    assert shown < 41 and f"({41 - shown} more notes not shown here; memory_list" in block
+    assert shown < 41 and f"({41 - shown} more notes not shown here; memory.list" in block
     listed = block.count('\n- "Session')
-    assert listed < 12 and f"({17 - listed} more sessions not shown here; sessions_list finds them.)" in block
+    assert listed < 12 and f"({17 - listed} more sessions not shown here; sessions.list finds them.)" in block
     learned_part = block[block.index(memory.LEARNED_HEADING):block.index("Notes, newest first:")]
     assert len(learned_part) <= memory.LEARNED_CHARACTERS
     assert len(block[block.index(memory.SESSIONS_HEADING):]) <= memory.SESSIONS_CHARACTERS + len("</account_memory>")

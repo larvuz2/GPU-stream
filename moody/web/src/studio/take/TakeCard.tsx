@@ -9,13 +9,21 @@
  * person approves with Generate (a `ui` event of kind `take`, which `show_take` in
  * `moody/control/agent.py` writes).
  *
- * The card opens folded, every time and also as the log is read back, on one sentence of what is
- * about to be made (`madeLine` in `take.ts`: "A 43-second video in 9 shots, made with Kling 4.5
- * draft."), how long that takes, a row of small squares of the pictures the video is made from
- * (`madeFrom`; each opens in the studio's viewer, whose arrows move through the row), and two
- * controls: Generate and View details. Nothing else of a take shows folded, the price included, so
- * the card reads at a glance; the wait does, because the card is approved folded and the wait may
- * be most of an hour.
+ * The card opens folded, every time and also as the log is read back, on what a person needs to
+ * press Generate with their eyes open: the look in one row (`TakeLook.tsx`: a small picture, its
+ * name, and Change), what is seen in at most three short lines with their seconds (`shotLines` in
+ * `take.ts`), a row of small squares of the pictures the video is made from (`madeFrom`; each opens
+ * in the studio's viewer, whose arrows move through the row), one sentence of the length and the
+ * model (`madeLine`: "A 43-second video in 9 shots, made with Kling 4.5 draft.") with how long that
+ * takes, and two controls: Generate, with its price in credits, and View details. It fits a phone
+ * without scrolling past most of the screen.
+ *
+ * The look arrives chosen: their words, the project's, a reference they gave, else the one the
+ * agent recommends. The takes are written in it, so another cannot be swapped into the words: a
+ * pick of another turns the button into "Update the take", which sends it to the agent to write
+ * them again (`{ action: 'revise', takes, look }`), and Generate comes back with the card that
+ * follows. Picking the first one again brings Generate back. No look goes ahead on a countdown,
+ * and nothing is generated without the press.
  *
  * View details unfolds it in place. Each take then shows what it makes (length, model, frame, and
  * resolution, each model bringing its own, and no control where it leaves no choice), how long it
@@ -63,6 +71,9 @@
  * @module
  */
 import {
+  lazy,
+  Suspense,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -124,6 +135,7 @@ import {
   askFastWords,
   BEAT_PARTS,
   canAddShot,
+  choiceWords,
   entryTagged,
   fastFirst,
   fastWords,
@@ -141,11 +153,14 @@ import {
   readShots,
   redone,
   removeShot,
+  sameLook,
   secondsSaid,
   setCut,
   setDuration,
   setModel,
   setPart,
+  shotLines,
+  shownChoice,
   shotsText,
   timelineProblem,
   undone,
@@ -153,8 +168,13 @@ import {
   waitText,
   type FastOffer,
   type History,
+  type LookChoice,
 } from "./take";
 import "./take.css";
+import type { Attaching } from "../useAttachments";
+
+/** The look row, loaded with the style library the first time a card shows a look. */
+const TakeLook = lazy(() => import("./TakeLook"));
 
 /** How long the card waits after an edit before asking for the take's prompt and price, in milliseconds. */
 const PREVIEW_DELAY_MS = 400;
@@ -209,8 +229,11 @@ export interface TakeCardProps {
    * Locks the card in, or sends its answer again.
    *
    * @param value The answer.
+   * @param attached Whether the files being attached to the next message go with it.
    */
-  onSubmit: (value: unknown) => void;
+  onSubmit: (value: unknown, attached?: boolean) => void;
+  /** The files being attached to the next message, which a style of their own takes a picture from. */
+  attachments?: Attaching | null;
 }
 
 /** Checks a value into takes, as a card keeps them and an answer carries them. */
@@ -277,6 +300,7 @@ export function TakeCard({
   live,
   again,
   onSubmit,
+  attachments = null,
 }: TakeCardProps) {
   const title = useId();
   const shown = useMemo(() => ui.takes ?? [], [ui.takes]);
@@ -290,6 +314,20 @@ export function TakeCard({
     ? (lockedTakes(locked.value, shown) ?? opened)
     : history.present;
   const answer = frozen ? readAnswer(locked.value) : null;
+  const written = ui.look === undefined ? null : shownChoice(ui.look);
+  const [picked, setPicked] = useState<LookChoice | null>(() => {
+    const stored = readPreference(`${kept}.look`, isRecord);
+    return stored === undefined ? null : (readAnswer({ action: "revise", look: stored })?.look ?? null);
+  });
+  const [carries, setCarries] = useState(false);
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const choice = (frozen ? (answer?.look ?? null) : picked) ?? written;
+  // Another look than the takes were written in: they are written again before anything is made.
+  const restyled = !frozen && written !== null && choice !== null && !sameLook(choice, written) ? choice : null;
+  const choose = useCallback((next: LookChoice, attached: boolean): void => {
+    setPicked(next);
+    setCarries(attached);
+  }, []);
   const [approve, setApprove] = useState<ReadonlySet<string>>(
     () => new Set(shown.map((take) => take.take_id)),
   );
@@ -308,6 +346,10 @@ export function TakeCard({
   useEffect(() => {
     writePreference(kept, !frozen && changed ? history.present : undefined);
   }, [kept, frozen, changed, history.present]);
+
+  useEffect(() => {
+    writePreference(`${kept}.look`, restyled === null ? undefined : picked);
+  }, [kept, restyled, picked]);
 
   const pictures = useMemo(() => {
     const files = new Map(
@@ -423,9 +465,9 @@ export function TakeCard({
           (problem, index) =>
             problem !== null && approve.has(takes[index]?.take_id ?? ""),
         ) ?? null);
-  const send = (value: unknown): void => {
+  const send = (value: unknown, attached = false): void => {
     sent();
-    onSubmit(value);
+    onSubmit(value, attached);
   };
   const labelOf = (take: TakeFields): string => {
     const offered = shown.find((each) => each.take_id === take.take_id);
@@ -508,10 +550,13 @@ export function TakeCard({
   const single = takes.length === 1 ? takes[0] : undefined;
   const hint = !live
     ? "This cannot be sent right now: the agent is working, or the conversation has moved past it."
-    : (blocked ??
+    : restyled !== null
+      ? (waiting ?? "The take is written again in this look. Generate comes back with it.")
+      : (blocked ??
       (unfolded
         ? `Makes ${String(chosen.length)} ${chosen.length === 1 ? "video" : "videos"} for ${chargeText(total)}.`
         : null));
+  const summary = shotLines(said, shown);
   const details = (
     <button
       type="button"
@@ -554,16 +599,32 @@ export function TakeCard({
             (single?.title ?? ui.title)
           )}
         </h3>
-        <p className="take-made">
-          {line}
-          {wait === null ? null : (
-            <>
-              {" "}
-              <span className="take-wait">{wait}</span>
-            </>
-          )}
-        </p>
       </header>
+      {ui.look === undefined || choice === null ? null : (
+        <Suspense fallback={<p className="take-look-row ui-hint">Look {choiceWords(choice)}</p>}>
+          <TakeLook
+            look={ui.look}
+            choice={choice}
+            picture={
+              ui.look.tag === undefined ? null : (pictures.get(ui.look.tag.toLowerCase())?.thumb ?? null)
+            }
+            disabled={frozen || !live || sending}
+            attachments={attachments}
+            onChoose={choose}
+            onHold={setWaiting}
+          />
+        </Suspense>
+      )}
+      {unfolded ? null : (
+        <ul className="take-lines" aria-label="What is seen">
+          {summary.lines.map((each, index) => (
+            <li key={index}>
+              <span className="take-when">{each.when}</span> {each.seen}
+            </li>
+          ))}
+          {summary.more > 0 ? <li>and {String(summary.more)} more</li> : null}
+        </ul>
+      )}
       {unfolded || row.length === 0 ? null : (
         <ul className="take-shown" aria-label="Pictures the video is made from">
           {row.map(({ tag, shows }, index) => (
@@ -585,6 +646,15 @@ export function TakeCard({
           ))}
         </ul>
       )}
+      <p className="take-made">
+        {line}
+        {wait === null ? null : (
+          <>
+            {" "}
+            <span className="take-wait">{wait}</span>
+          </>
+        )}
+      </p>
       {unfolded
         ? takes.map((take, index) => {
             const offered = shown.find((each) => each.take_id === take.take_id);
@@ -658,9 +728,11 @@ export function TakeCard({
             <p className="ui-locked-line">
               <Lock className="size-3.5 flex-none" aria-hidden="true" />
               <span>
-                {answer?.action === "revise"
-                  ? `You asked for changes${answer.note === "" ? "" : `: ${answer.note}`}`
-                  : "You approved these takes."}
+                {answer?.action !== "revise"
+                  ? "You approved these takes."
+                  : answer.look !== null
+                    ? `You changed the look to ${choiceWords(answer.look)}.`
+                    : `You asked for changes${answer.note === "" ? "" : `: ${answer.note}`}`}
               </span>
             </p>
             <div className="take-actions">
@@ -730,8 +802,21 @@ export function TakeCard({
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                disabled={!live || blocked !== null || sending}
+                disabled={!live || sending || (restyled === null ? blocked !== null : waiting !== null)}
                 onClick={() => {
+                  if (restyled !== null) {
+                    send(
+                      {
+                        action: "revise",
+                        takes: takes.map(fieldsOf),
+                        approve: [],
+                        note: note.trim(),
+                        look: restyled,
+                      },
+                      carries,
+                    );
+                    return;
+                  }
                   send({
                     action: "generate",
                     takes: takes.map(fieldsOf),
@@ -744,8 +829,8 @@ export function TakeCard({
                 ) : (
                   <Check className="size-4" aria-hidden="true" />
                 )}
-                {ui.submit ?? "Generate"}
-                {unfolded && total > 0 ? (
+                {restyled === null ? (ui.submit ?? "Generate") : "Update the take"}
+                {restyled === null && total > 0 ? (
                   <span className="take-price">{chargeText(total)}</span>
                 ) : null}
               </button>
@@ -760,7 +845,8 @@ export function TakeCard({
                     takes: takes.map(fieldsOf),
                     approve: [],
                     note: note.trim(),
-                  });
+                    ...(restyled === null ? {} : { look: restyled }),
+                  }, restyled !== null && carries);
                 }}
               >
                 <label className="ui-hint" htmlFor={`${title}-note`}>

@@ -1,6 +1,6 @@
 ---
 name: scoreroom
-description: Music and atmosphere painted under the person's film in the Score Room, in their own browser tab at no cost: drones, textures, ambience, sound design, and quiet emotional scores they can see on a timeline, hear against the picture, and keep changing by hand or by words. Open it when they want to shape the sound themselves, ask for atmosphere or a score "under my video", or want a note on such a piece changed. A finished song in one go is generate_audio; tracks and MIDI mixing is SoundCraft.
+description: The Score Room, in the person's own browser tab at no cost: music and atmosphere painted under their film on a timeline they see, hear, and change by hand or by words. Open it when they want to shape the sound themselves. A finished song in one go is generate_audio; tracks and mixing are soundcraft's.
 ---
 
 <!--

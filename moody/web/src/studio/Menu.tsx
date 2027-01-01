@@ -50,7 +50,7 @@ interface MenuProps {
   /** The items, or a node for a menu with content of its own. */
   items: MenuAction[] | ReactNode;
   /** Where the menu opens, relative to its button. */
-  placement?: 'below-end' | 'below-start' | 'above-start';
+  placement?: 'below-end' | 'below-start' | 'above-start' | 'above-end';
   /** Classes for the menu. */
   menuClassName?: string;
 }
@@ -60,6 +60,7 @@ const PLACEMENTS = {
   'below-end': 'top-full right-0 mt-1.5',
   'below-start': 'top-full left-0 mt-1.5',
   'above-start': 'bottom-full left-0 mb-2',
+  'above-end': 'bottom-full right-0 mb-1.5',
 } as const;
 
 /**
