@@ -356,7 +356,8 @@
   anyone's. It runs as an artifact does, two frames deep in an opaque origin with `allow-scripts` alone, under the
   artifact policy less its media hosts and with no device delegated, so it has no cookie, storage, or window of the
   site, no `fetch` or socket, and may load scripts, style sheets, and fonts from the artifact hosts; what it could put
-  into such an address is the numbers of the piece being played. The room takes messages from that window alone, and only
+  into such an address is the numbers of the piece being played, and the pictures and videos written into it: those the
+  call names, and those among the files opened in the Score Room that the page's own text names as lying beside it. The room takes messages from that window alone, and only
   a bounded list of knobs, mappings, and numbers, error text shown as text, and a PNG written to the file table; a page
   can lie in all of these, its picture included, and no message makes the room run a command. `stage.export` writes the
   page with the kit and the track as a file, which runs under whatever policy it is then opened with.
