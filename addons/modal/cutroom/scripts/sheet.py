@@ -18,7 +18,9 @@ An agent cannot watch a video, so this turns one into what it can read.
 - **Scene cuts.** The seconds at which the picture changes by more than
   `--scene` (0.3), as FFmpeg's scene score measures it (`scene_cuts`, which
   `cutroom edit add --shots` splits a generated chunk by as well). A cut made
-  on one of these is never in the middle of a shot. A flash (lightning, a
+  on one of these is never in the middle of a shot. That score counts levels
+  of brightness, so a cut between two dark shots hardly has one; those are
+  found again with the shadows lifted (`dark_cuts`). A flash (lightning, a
   muzzle, one white frame a video model leaves) scores as two cuts a few
   frames apart, into it and out of it; those are kept out of `scene_cuts`
   and listed under `flashes` (`settled`).
@@ -62,6 +64,9 @@ from common import font_file, run, save_json, tool
 FLASH = 0.3
 SAME = 12
 SIDE = 0.1
+LIFT = "format=gray,lutyuv=y='255*pow(val/255,0.5)'"
+DARK = 80
+DARK_SHARE = 1 / 3
 
 
 class Cuts(NamedTuple):
@@ -117,21 +122,43 @@ def scene_cuts(
     through; `showinfo` prints six significant digits, so a caller that
     needs a frame rounds the second to the frame grid of the video.
     """
-    log = ffmpeg_log(
-        [
-            *window(start, end),
-            "-i",
-            video,
-            "-an",
-            "-vf",
-            f"select='gt(scene,{threshold:g})',showinfo",
-        ],
+    log = scene_log(video, f"select='gt(scene,{threshold:g})'", start, end)
+    lifted = scene_log(
+        video, f"{LIFT},select='gt(scene,{threshold * DARK_SHARE:g})'", start, end
+    )
+    bright = scene_times(log)
+    dark = [t for t in dark_cuts(lifted) if t not in bright]
+    found = sorted((round(t + start, 3), t in dark) for t in [*bright, *dark])
+    return settled(video, [at for at, _ in found], {at for at, d in found if d})
+
+
+def scene_log(video: str, chosen: str, start: float, end: float | None) -> str:
+    """What `showinfo` prints of the frames the filter `chosen` lets through between two seconds."""
+    return ffmpeg_log(
+        [*window(start, end), "-i", video, "-an", "-vf", f"{chosen},showinfo"],
         f"cutroom sheet: finding the scene cuts of {video} failed",
     )
-    return settled(video, [round(t + start, 3) for t in scene_times(log)])
 
 
-def settled(video: str, found: list[float]) -> Cuts:
+def dark_cuts(log: str) -> list[float]:
+    """The seconds `showinfo` printed for frames that are dark, of those a scene filter let through with the shadows lifted.
+
+    Two night shots may differ by seven levels of 255, which scores 0.07.
+    `LIFT` takes the square root of the brightness, which sets such a cut
+    well apart from the motion and the grain around it: on finished films
+    darkened to a fifth of their light, with and without grain, motion
+    scored 0.09 at most and most cuts more than 0.1, so a dark cut is asked
+    for `DARK_SHARE` of the threshold. A frame is dark whose lifted mean is
+    under `DARK`, a tenth of full light; a brighter one is judged by the
+    plain score alone.
+    """
+    found = re.findall(r"pts_time:\s*(\d+(?:\.\d+)?).*?mean:\[(\d+)", log)
+    return [round(float(t), 3) for t, mean in found if int(mean) < DARK]
+
+
+def settled(
+    video: str, found: list[float], dark: frozenset[float] | set[float] = frozenset()
+) -> Cuts:
     """Scene cuts with flashes taken out, and each run of cuts under `FLASH` seconds apart made one.
 
     FFmpeg's scene score is how much more a frame differs from the one
@@ -145,6 +172,8 @@ def settled(video: str, found: list[float]) -> Cuts:
     goes on through it; otherwise it is one cut at the run's first second,
     where the picture first changes. A flash, and a run of more than one
     cut, is listed in `flashes`, so whoever cuts on these can look at it.
+    The cuts among `dark` are compared with their shadows lifted, since two
+    dark pictures are alike in plain levels whatever they show.
     """
     runs: list[list[float]] = []
     for at in found:
@@ -154,7 +183,12 @@ def settled(video: str, found: list[float]) -> Cuts:
             runs.append([at])
     cuts, flashes = [], []
     for run_ in runs:
-        flash = alike(video, max(0.0, run_[0] - SIDE), run_[-1] + FLASH)
+        flash = alike(
+            video,
+            max(0.0, run_[0] - SIDE),
+            run_[-1] + FLASH,
+            lifted=dark.issuperset(run_),
+        )
         if not flash:
             cuts.append(run_[0])
         if flash or len(run_) > 1:
@@ -162,18 +196,20 @@ def settled(video: str, found: list[float]) -> Cuts:
     return Cuts(cuts, flashes)
 
 
-def alike(video: str, before: float, after: float) -> bool:
-    """Whether a video's frames at two seconds show the same picture: under `SAME` levels of 255 apart on average, as 32 by 18 grays.
+def alike(video: str, before: float, after: float, lifted: bool = False) -> bool:
+    """Whether a video's frames at two seconds show the same picture: under `SAME` levels of 255 apart on average, as 32 by 18 grays, with their shadows `lifted` or plain.
 
     Two sides of a flash in one shot differ by the motion of a fraction of
     a second, two shots by their whole picture. A cut that changes only
     the color and keeps the brightness scores low on FFmpeg's scene score
     as well, and is not found at all.
     """
+    last = f",{LIFT}" if lifted else ""
     done = subprocess.run(
         [tool("ffmpeg"), "-v", "error"]
         + ["-ss", f"{before:.3f}", "-i", video, "-ss", f"{after:.3f}", "-i", video]
-        + ["-filter_complex", f"{small('0', 'a')};{small('1', 'b')};[a][b]vstack[v]"]
+        + ["-filter_complex"]
+        + [f"{small('0', 'a')};{small('1', 'b')};[a][b]vstack{last}[v]"]
         + ["-map", "[v]", "-frames:v", "1", "-f", "rawvideo", "-"],
         capture_output=True,
         check=False,
