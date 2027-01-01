@@ -64,13 +64,17 @@ function scene(options: SceneOptions = {}): Scene {
   check(whole.length === 2 && (whole[0] ?? 0) > 1, 'a scale is set as a whole');
   check(sprite.style.transform === 'rotate(54deg)' && Number(sprite.style.opacity) === 0.6, 'a style is written with its text');
   check(called.length === 1, 'a binding that is taken off is written no more');
-  let refused = '';
-  try {
-    sm.bind(sprite, 'material.color', 'kick');
-  } catch (error) {
-    refused = error instanceof Error ? error.message : '';
-  }
-  check(refused.includes('There is no material'), 'a path that is not there is refused by its part');
+  const refusal = (target: object, path: string): string => {
+    try {
+      sm.bind(target, path, 'kick');
+      return '';
+    } catch (error) {
+      return error instanceof Error ? error.message : '';
+    }
+  };
+  check(refusal(sprite, 'material.color').includes('There is no material'), 'a path that is not there is refused by its part');
+  check(refusal(new Date(), 'scale').includes('There is no scale'), 'a field that a library object does not have is refused');
+  check(refusal({}, 'scale') === '', 'a plain object is filled');
 }
 
 // every hit, beat, and cue is told once over a render, in the frame it falls in

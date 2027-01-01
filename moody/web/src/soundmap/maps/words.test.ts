@@ -106,8 +106,9 @@ async function run(body: string, given: Readonly<Record<string, unknown>>): Prom
   }
 }
 
-// there are 24 looks or more; each binds whole, moves, stays a number, and marks what flashes
+// there are 24 looks or more; each binds whole, moves, stays a number, and marks what lights, darkens, or inverts the whole picture on a hit
 {
+  const struck = new Set<string>(EVENT_NAMES);
   const sources = new Set<string>([...CHANNEL_NAMES, ...EVENT_NAMES, 'beat', 'bar', 'lfo', 'time']);
   check(LOOKS.length >= 24 && new Set(LOOKS.map(({ name }) => name)).size === LOOKS.length, `${LOOKS.length} looks`);
   for (const look of LOOKS) {
@@ -126,7 +127,8 @@ async function run(body: string, given: Readonly<Record<string, unknown>>): Prom
       const source = look.lanes.find((lane) => lane.drives === drives)?.map.from ?? '';
       check((seen[drives]?.size ?? 0) > 1 || source === 'width', `${look.name} moves ${drives}`);
       check(sources.has(source) || /^(?:until|since|hit|cue):(?:drop|next)$/u.test(source), `${look.name} reads ${source}`);
-      check(flash === (drives === 'flash' || drives === 'invert'), `${look.name} marks ${drives}`);
+      const whole = drives === 'flash' || drives === 'invert' || ((drives === 'exposure' || drives === 'dim') && struck.has(source));
+      check(flash === whole, `${look.name} marks ${drives}`);
     }
   }
 }
@@ -145,6 +147,6 @@ async function run(body: string, given: Readonly<Record<string, unknown>>): Prom
   near(at('riser-to-white', 7.999).scale ?? 0, 1.4, 0.01, 'and grown');
   near(at('riser-to-white', 8).flash ?? 1, 0, 1e-9, 'gone at the cue');
   near(at('riser-to-white', 8.01).scale ?? 0, 1, 1e-6, 'and as it was');
-  check(at('drop-shockwave', 7.9).flash === 0 && (at('drop-shockwave', 8.01).flash ?? 0) > 0.8 && (at('drop-shockwave', 10).flash ?? 1) < 0.01, 'one flash');
+  check(at('drop-shockwave', 7.9).flash === 0 && (at('drop-shockwave', 8.01).flash ?? 0) > 0.6 && (at('drop-shockwave', 10).flash ?? 1) < 0.01, 'one flash');
   check(isString(lookOf('kick-punch').title), 'a look is found by its name');
 }

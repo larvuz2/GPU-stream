@@ -55,12 +55,14 @@
           "about": "size, 1 as it is",
           "map": {
             "from": "sub",
+            "low": 0.3,
+            "high": 0.8,
             "attack": 0.15,
             "release": 0.6,
             "curve": "smooth",
             "to": [
               1,
-              1.05
+              1.07
             ]
           }
         },
@@ -69,11 +71,13 @@
           "about": "brightness, in stops",
           "map": {
             "from": "sub",
+            "low": 0.3,
+            "high": 0.8,
             "attack": 0.2,
             "release": 0.7,
             "to": [
-              -0.25,
-              0.2
+              -0.35,
+              0.25
             ]
           }
         }
@@ -95,6 +99,8 @@
           "about": "brightness, in stops",
           "map": {
             "from": "mid",
+            "low": 0.2,
+            "high": 0.7,
             "attack": 0.02,
             "release": 0.08,
             "to": [
@@ -112,7 +118,7 @@
             "release": 0.08,
             "to": [
               0,
-              0.006
+              0.01
             ]
           }
         },
@@ -121,11 +127,13 @@
           "about": "red against blue, in shares of the width",
           "map": {
             "from": "high",
+            "low": 0.05,
+            "high": 0.5,
             "attack": 0.02,
             "release": 0.2,
             "to": [
-              0.0005,
-              0.003
+              0.001,
+              0.005
             ]
           }
         },
@@ -134,6 +142,8 @@
           "about": "1 as it is, 0 gray",
           "map": {
             "from": "level",
+            "low": 0.35,
+            "high": 0.8,
             "attack": 0.3,
             "release": 0.8,
             "to": [
@@ -204,7 +214,7 @@
       "needs": [
         "kick"
       ],
-      "flashes": false,
+      "flashes": true,
       "lanes": [
         {
           "drives": "dim",
@@ -218,7 +228,8 @@
               1,
               0.35
             ]
-          }
+          },
+          "flash": true
         },
         {
           "drives": "blur",
@@ -317,6 +328,8 @@
           "about": "their speed, in shares of the width a second",
           "map": {
             "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
             "attack": 0.02,
             "release": 0.3,
             "to": [
@@ -330,6 +343,8 @@
           "about": "how long each lives, in seconds",
           "map": {
             "from": "level",
+            "low": 0.35,
+            "high": 0.8,
             "attack": 0.1,
             "release": 0.6,
             "to": [
@@ -343,6 +358,8 @@
           "about": "added light around what is bright, from 0 up",
           "map": {
             "from": "air",
+            "low": 0.05,
+            "high": 0.5,
             "attack": 0.01,
             "release": 0.2,
             "to": [
@@ -409,6 +426,8 @@
           "about": "degrees around the color wheel",
           "map": {
             "from": "bright",
+            "low": 0.3,
+            "high": 0.9,
             "attack": 1.5,
             "release": 3,
             "to": [
@@ -544,8 +563,8 @@
       "flashes": true,
       "lanes": [
         {
-          "drives": "flash",
-          "about": "the whole picture toward white, from 0 to 1",
+          "drives": "exposure",
+          "about": "brightness, in stops",
           "map": {
             "from": "snare",
             "attack": 0,
@@ -553,7 +572,7 @@
             "curve": "ease-out",
             "to": [
               0,
-              0.55
+              1.6
             ]
           },
           "flash": true
@@ -601,6 +620,8 @@
           "about": "how far lines bend, in shares of the width",
           "map": {
             "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
             "attack": 0.01,
             "release": 0.12,
             "to": [
@@ -614,6 +635,8 @@
           "about": "red against blue, in shares of the width",
           "map": {
             "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
             "attack": 0.01,
             "release": 0.1,
             "to": [
@@ -627,6 +650,8 @@
           "about": "1 as it is",
           "map": {
             "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
             "attack": 0.02,
             "release": 0.15,
             "to": [
@@ -666,6 +691,8 @@
           "about": "red against blue, in shares of the width",
           "map": {
             "from": "mid",
+            "low": 0.2,
+            "high": 0.7,
             "attack": 0.05,
             "release": 0.3,
             "to": [
@@ -679,6 +706,8 @@
           "about": "1 as it is, 0 gray",
           "map": {
             "from": "level",
+            "low": 0.35,
+            "high": 0.8,
             "attack": 0.3,
             "release": 1,
             "to": [
@@ -692,6 +721,8 @@
           "about": "the strength of noise, from 0 to 1",
           "map": {
             "from": "air",
+            "low": 0.05,
+            "high": 0.5,
             "attack": 0.02,
             "release": 0.2,
             "to": [
@@ -722,14 +753,14 @@
             "release": 0.1,
             "to": [
               0,
-              0.9
+              0.75
             ]
           },
           "flash": true
         },
         {
           "drives": "invert",
-          "about": "the whole picture toward its negative, from 0 to 1",
+          "about": "the whole picture toward its negative, from 0 to 1, put on after the flash",
           "map": {
             "from": "snare",
             "attack": 0,
@@ -760,6 +791,8 @@
           "about": "how much of the last frame is kept, from 0 to 0.95",
           "map": {
             "from": "level",
+            "low": 0.35,
+            "high": 0.8,
             "attack": 0.1,
             "release": 0.5,
             "to": [
@@ -799,6 +832,8 @@
           "about": "how much of the last frame is kept, from 0 to 0.95",
           "map": {
             "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
             "attack": 0.05,
             "release": 0.4,
             "to": [
@@ -852,6 +887,8 @@
           "about": "the height of the broad hills, in units of the scene",
           "map": {
             "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
             "attack": 0.02,
             "release": 0.35,
             "to": [
@@ -865,6 +902,8 @@
           "about": "the height of the middle ones",
           "map": {
             "from": "mid",
+            "low": 0.2,
+            "high": 0.7,
             "attack": 0.02,
             "release": 0.25,
             "to": [
@@ -878,6 +917,8 @@
           "about": "the height of the finest ones",
           "map": {
             "from": "high",
+            "low": 0.05,
+            "high": 0.5,
             "attack": 0.01,
             "release": 0.15,
             "to": [
@@ -999,6 +1040,8 @@
           "about": "the size of a ring or a wave around the speaker, from 0 to 1",
           "map": {
             "from": "level",
+            "low": 0.35,
+            "high": 0.8,
             "attack": 0.03,
             "release": 0.25,
             "to": [
@@ -1024,6 +1067,8 @@
           "about": "1 as it is, 0 gray",
           "map": {
             "from": "width",
+            "low": 0.01,
+            "high": 0.25,
             "attack": 0.4,
             "release": 1.2,
             "curve": "smooth",
@@ -1038,6 +1083,8 @@
           "about": "red against blue, in shares of the width",
           "map": {
             "from": "width",
+            "low": 0.01,
+            "high": 0.25,
             "attack": 0.4,
             "release": 1.2,
             "to": [
@@ -1063,6 +1110,8 @@
           "about": "degrees around the color wheel",
           "map": {
             "from": "bright",
+            "low": 0.3,
+            "high": 0.9,
             "attack": 0.1,
             "release": 0.5,
             "to": [
@@ -1076,6 +1125,8 @@
           "about": "brightness, in stops",
           "map": {
             "from": "bright",
+            "low": 0.3,
+            "high": 0.9,
             "attack": 0.1,
             "release": 0.5,
             "to": [
@@ -1129,6 +1180,8 @@
           "about": "1 as it is, 0 gray",
           "map": {
             "from": "level",
+            "low": 0.35,
+            "high": 0.8,
             "attack": 0.05,
             "release": 0.3,
             "to": [
@@ -1154,7 +1207,7 @@
           "about": "in shares of the width",
           "map": {
             "from": "level",
-            "low": 0.1,
+            "low": 0.45,
             "high": 0.7,
             "attack": 0.05,
             "release": 0.6,
@@ -1270,10 +1323,10 @@
           "about": "the whole picture toward white, from 0 to 1",
           "map": {
             "from": "hit:drop",
-            "release": 0.3,
+            "release": 0.2,
             "to": [
               0,
-              0.9
+              0.7
             ]
           },
           "flash": true
@@ -1346,6 +1399,8 @@
           "about": "its strength, from 0 to 1",
           "map": {
             "from": "level",
+            "low": 0.35,
+            "high": 0.8,
             "attack": 0.05,
             "release": 0.5,
             "to": [

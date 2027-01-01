@@ -116,6 +116,21 @@ const JUST_SEC = 0.001;
 /** The frames a second a render is taken to have where it does not say. */
 const RENDER_FPS = 30;
 
+/**
+ * Finds an element by its selector.
+ *
+ * @param selector The selector.
+ * @returns The first that fits.
+ * @throws {Error} Where none does.
+ */
+function found(selector: string): Element {
+  const element = document.querySelector(selector);
+  if (element === null) {
+    throw new Error(`Nothing on the page fits ${selector}.`);
+  }
+  return element;
+}
+
 /** A sound and a picture on one clock. */
 export class Scene {
   /** The moment everything is drawn from, in seconds. */
@@ -331,18 +346,19 @@ export class Scene {
    * Binding the same number twice runs both mappings in turn, the second's `blend` meeting what the
    * first gave; the first meets what the target held.
    *
-   * @param target The object, or a function called with the value.
+   * @param named The object, an element's selector, or a function called with the value.
    * @param property The path of the number in it (`bind.ts`); `''` for a function.
    * @param mapping The mapping.
    * @param options How it is written.
    * @returns Takes the mapping off again.
-   * @throws {Error} Where the path or the mapping is wrong.
+   * @throws {Error} Where the path or the mapping is wrong, or nothing fits the selector.
    */
-  bind(target: object | ((value: number) => unknown), property: string, mapping: Mapping | string, options: BindOptions = {}): () => void {
+  bind(named: object | string | ((value: number) => unknown), property: string, mapping: Mapping | string, options: BindOptions = {}): () => void {
+    const target = typeof named === 'string' ? found(named) : named;
     const lane: Lane = { mapping: this.#checked(mapping), flash: options.flash ?? false };
     const held = this.#bounds.find((bound) => bound.target === target && bound.property === property);
     if (held === undefined) {
-      const slot: Slot = typeof target === 'function' && property === '' ? { read: () => null, write: (value) => void target(Number(value)) } : slotOf(target, property);
+      const slot = slotOf(target, property);
       this.#bounds.push({ target, property, slot, base: options.base ?? slot.read() ?? 0, lanes: [lane], options });
     } else {
       held.lanes.push(lane);
@@ -371,7 +387,7 @@ export class Scene {
    * @returns Takes the look off again.
    * @throws {Error} Where no lane of it has a place.
    */
-  look({ lanes }: { readonly lanes: readonly LookLane[] }, parts: Readonly<Record<string, readonly [object, string, BindOptions?] | ((value: number) => unknown)>>): () => void {
+  look({ lanes }: { readonly lanes: readonly LookLane[] }, parts: Readonly<Record<string, readonly [object | string, string, BindOptions?] | ((value: number) => unknown)>>): () => void {
     const undo = lanes.flatMap((lane) => {
       const part = parts[lane.drives];
       if (part === undefined) {
