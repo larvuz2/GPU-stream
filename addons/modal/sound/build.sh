@@ -105,8 +105,9 @@ case "${1-}" in
     jobs="$(grep -c ^processor /proc/cpuinfo)"
     [ "${jobs}" -le 10 ] || jobs=10
     checkout shortcircuit
-    cmake -S "${own}/shortcircuit" -B "${own}/sc" -GNinja -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=TRUE \
-      -DSCXT_BUILD_STANDALONE=OFF -DSCXT_BUILD_AUV2=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    # From its own folder, where it asks Git for the commit its version names
+    (cd "${own}/shortcircuit" && cmake -S . -B "${own}/sc" -GNinja -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=TRUE \
+      -DSCXT_BUILD_STANDALONE=OFF -DSCXT_BUILD_AUV2=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
     ninja -j "${jobs}" -C "${own}/sc" scxt_clapfirst_vst3
     plugin "$(find "${own}/sc" -name 'Shortcircuit XT.vst3' | head -n 1)"
     license shortcircuit "${own}/shortcircuit/LICENSE.md" "${own}/shortcircuit/README.md"
