@@ -113,15 +113,24 @@ jobs:
           # The Cut Room's packages are not the control plane's to have: beside
           # them its client decodes Brotli, and it finds a Whisper to listen with
           - name: Workspace tools
-            tests: addons/modal --ignore=addons/modal/cutroom/test_listen.py --ignore=addons/modal/cutroom/test_look.py
+            tests: addons/modal --ignore=addons/modal/cutroom/test_listen.py --ignore=addons/modal/cutroom/test_look.py --ignore=addons/modal/sound/test_check.py --ignore=addons/modal/sound/test_kit_page.py
             # These time what a page plays in Chrome, which a render beside them delays
-            alone: addons/modal/cutroom/test_listen.py addons/modal/cutroom/test_look.py
+            alone: addons/modal/cutroom/test_listen.py addons/modal/cutroom/test_look.py addons/modal/sound/test_check.py addons/modal/sound/test_kit_page.py
             packages: -r addons/modal/cutroom/python.lock
+            # The sound tools' tests build the web kit and compare the two analyzers
+            site: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: matrix.site
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install the site's packages
+        if: matrix.site
+        run: scripts/ci/retry.sh 5 60 npm ci --prefix moody/web --no-audit --no-fund
       - name: Install what the control plane's image and a workspace carry
         env:
           PACKAGES: ${{ matrix.packages }}
