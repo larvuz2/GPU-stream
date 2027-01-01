@@ -62,6 +62,8 @@ export function cameraMessage(data: unknown): CameraMessage | null {
 export interface Scripts {
   /** The music kit, which puts `SoundMap` on the page's window. */
   kit: string;
+  /** What adds the looks and the mappings to it, for a page that loads `soundmap-maps.js`. */
+  maps: string;
   /** The camera. */
   camera: string;
   /** What runs a page that left the stage (`outside.ts`). */
@@ -70,6 +72,9 @@ export interface Scripts {
 
 /** A page's own loading of the kit. */
 const KIT_TAG = /<script\b[^>]*\bsrc\s*=\s*["']?[^"'>]*soundmap(?:\.min)?\.js[^>]*>\s*<\/script\s*>/gi;
+
+/** A page's own loading of the kit's looks and mappings. */
+const MAPS_TAG = /<script\b[^>]*\bsrc\s*=\s*["']?[^"'>]*soundmap-maps\.js[^>]*>\s*<\/script\s*>/gi;
 
 /** A script written into a page, which nothing in its text can end early. */
 function inline(text: string): string {
@@ -125,6 +130,11 @@ export function besideNamed(html: string, media: Readonly<Record<string, string>
   return html.replace(BESIDE, (whole: string, ahead: string, file: string) => (Object.hasOwn(media, file) ? `${ahead}moody-media://${media[file] ?? ''}` : whole));
 }
 
+/** Puts the looks and the mappings into a page where it loads them. */
+function withMaps(html: string, maps: string): string {
+  return html.replace(MAPS_TAG, () => inline(maps));
+}
+
 /**
  * Writes the document a page runs as on the stage.
  *
@@ -135,7 +145,7 @@ export function besideNamed(html: string, media: Readonly<Record<string, string>
  */
 export function stageDocument(html: string, files: Readonly<Record<string, string>>, use: Scripts): string {
   // A document of another color scheme than its frame is given an opaque ground, which would hide the film under it.
-  return pageDocument(`<style>:root{color-scheme:dark}</style>${inline(use.camera)}${withKit(html, use.kit)}`, files, policy([], CATALOG.artifact ?? null));
+  return pageDocument(`<style>:root{color-scheme:dark}</style>${inline(use.camera)}${withKit(withMaps(html, use.maps), use.kit)}`, files, policy([], CATALOG.artifact ?? null));
 }
 
 /** What goes with a page that leaves the stage. */
@@ -164,5 +174,5 @@ export function packedPage(html: string, files: Readonly<Record<string, string>>
   const shown = html.replace(/moody-media:\/\/([a-z0-9][a-z0-9_-]*)/g, (reference: string, name: string) => (Object.hasOwn(files, name) ? (files[name] ?? reference) : reference));
   const sound = packed.sound === null ? '' : `<script type="audio/wav" id="soundmap-sound">${packed.sound}</script>`;
   const kept = [data('soundmap-control', packed.track), data('soundmap-bindings', packed.bindings), data('soundmap-values', packed.values), sound].join('');
-  return withKit(shown, use.kit, kept, inline(use.outside));
+  return withKit(withMaps(shown, use.maps), use.kit, kept, inline(use.outside));
 }

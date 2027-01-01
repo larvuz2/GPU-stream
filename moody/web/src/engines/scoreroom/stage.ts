@@ -37,6 +37,7 @@ import { readMapping, type Mapping } from '../../soundmap/mapper';
 import { command, object, seconds } from './commands';
 import type { ScoreRoomClock, ScoreRoomTool } from './contract';
 import type { PieceFacts, Tracks } from './control';
+import { Pacer } from './pace';
 import type { Hands, Part } from './part';
 import { besideNamed, cameraMessage, namedBeside, packedPage, stageDocument, type Scripts } from './stagePage';
 
@@ -155,7 +156,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'stage.open',
     'Show a web creation',
-    'Shows an HTML page where the film shows, moved by the music as it plays, and laid over the film where there is one. Give template (an id of stage.templates), path (an .html file brought in with engine_import), tag (one of the library), or html (the page itself, to 8 MB, with a name). The page loads the kit with <script src="soundmap.js"></script> (put in by the stage), calls SoundMap.open({live: "parent"}), and names its knobs with expose(). files gives it the project’s pictures: {"picture": "/files/a.png"} stands for moody-media://picture in the page; a picture brought in with engine_import that the page names as a file beside it ("a.png") is found by itself. It runs with scripts and nothing else: no network but the script, style, and font hosts of a published page. Answers the knobs, what moves each, the sounds a mapping can name, and the page’s errors.',
+    'Shows an HTML page where the film shows, moved by the music as it plays, and laid over the film where there is one. Give template (an id of stage.templates), path (an .html file brought in with engine_import), tag (one of the library), or html (the page itself, to 8 MB, with a name). The page loads the kit with <script src="soundmap.js"></script> (put in by the stage, as is soundmap-maps.js, the looks and the mappings, where the page loads it), calls SoundMap.open({live: "parent"}), and names its knobs with expose(). files gives it the project’s pictures: {"picture": "/files/a.png"} stands for moody-media://picture in the page; a picture brought in with engine_import that the page names as a file beside it ("a.png") is found by itself. It runs with scripts and nothing else: no network but the script, style, and font hosts of a published page. Answers the knobs, what moves each, the sounds a mapping can name, and the page’s errors.',
     false,
     object({
       template: { type: 'string' },
@@ -314,6 +315,7 @@ export class Stage implements Part {
   private heldAt: number | null = null;
   private shots = 0;
   private readonly waiting = new Map<number, (message: { png: string; width: number; height: number } | { error: string }) => void>();
+  private pacer = new Pacer();
   private greeting: ReturnType<typeof setInterval> | undefined;
   private readonly heardOf = new Map<string, number[]>();
   /** Files of inline pages the studio has not been asked to keep. */
@@ -494,6 +496,9 @@ export class Stage implements Part {
       return;
     }
     this.follow();
+    if (this.pacer.frame(clock.playing && this.heldAt === null, clock.positionSec, now)) {
+      this.easel.say({ moodyPace: this.pacer.every });
+    }
     const at = this.heldAt ?? clock.positionSec;
     const playing = clock.playing && this.heldAt === null;
     const still = at === this.at && playing === this.playing;
@@ -605,6 +610,7 @@ export class Stage implements Part {
     this.show = null;
     this.meter = {};
     this.heardOf.clear();
+    this.pacer = new Pacer();
     this.track = null;
     this.at = -1;
     this.hearing.rest();
@@ -650,6 +656,7 @@ export class Stage implements Part {
       ...(unheard.length === 0 ? {} : { unheard }),
       sounds: this.sounds(),
       follows: this.track === null ? 'what is heard now' : 'the finished control track',
+      ...(this.pacer.every === 1 ? {} : { pace: `The page is drawn on one in ${this.pacer.every} of the screen’s frames: this computer lost sound while it was drawn on more.` }),
       errors: show.errors,
     };
   }
@@ -771,12 +778,14 @@ export class Stage implements Part {
     });
     this.heldAt = live ? null : atSec;
     this.easel.size(width);
+    this.easel.say({ moodyPace: 1 });
     this.resent = true;
     // Some frames of the room's own, so the page has the moment and its size before it is asked.
     await pause(SETTLE_MS);
     this.easel.say({ moodyShot: id, width });
     const shot = await answered;
     this.easel.size(null);
+    this.easel.say({ moodyPace: this.pacer.every });
     this.heldAt = null;
     this.resent = true;
     if ('error' in shot) {

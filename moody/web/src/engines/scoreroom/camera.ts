@@ -17,6 +17,9 @@
  * (`shot.ts`), and that copy is drawn as an image. Two things are missing from such a picture,
  * because this frame may not read them: images and fonts that came from another host.
  *
+ * It also stands between the page and the browser's frames, so that the stage can have the page drawn
+ * less often where the music would suffer for it (`moodyPace`, `pace.ts`).
+ *
  * The camera runs in a page that may be anyone's and can be rewritten by it, so what it answers is
  * the page's word and no more: the stage takes it as a file to write, and reads it as a PNG.
  *
@@ -24,6 +27,7 @@
  * @module
  */
 import { isNumber, isRecord } from '../../lib/narrow';
+import { paced } from './pace';
 import { copyOf } from './shot';
 import type { CameraMessage } from './stagePage';
 
@@ -95,6 +99,10 @@ async function shoot(width: number): Promise<{ png: string; width: number; heigh
 function start(): void {
   // The stage is two windows up: the frame's parent is the shell that confines it.
   const stage = window.parent.parent;
+  const ownFrame = window.requestAnimationFrame.bind(window);
+  const frames = paced(ownFrame);
+  window.requestAnimationFrame = frames.request;
+  window.cancelAnimationFrame = frames.cancel;
   const say = (message: CameraMessage): void => {
     stage.postMessage(message, '*');
   };
@@ -110,7 +118,13 @@ function start(): void {
   });
   window.addEventListener('message', (event: MessageEvent<unknown>) => {
     const asked = event.data;
-    if (event.source !== stage || !isRecord(asked) || !isNumber(asked.moodyShot) || !isNumber(asked.width)) {
+    if (event.source !== stage || !isRecord(asked)) {
+      return;
+    }
+    if (isNumber(asked.moodyPace)) {
+      frames.every(asked.moodyPace);
+    }
+    if (!isNumber(asked.moodyShot) || !isNumber(asked.width)) {
       return;
     }
     const { moodyShot: id, width } = asked;

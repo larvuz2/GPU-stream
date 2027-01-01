@@ -5,7 +5,8 @@
  */
 
 /**
- * The scripts that go into a page: the music kit (`soundmap/global.ts`), with the camera
+ * The scripts that go into a page: the music kit (`soundmap/global.ts`) and, for a page that asks for them, its looks and mappings
+ * (`soundmap/maps/global.ts`), with the camera
  * (`camera.ts`) on the stage and what runs the page by itself (`outside.ts`) where it leaves it.
  *
  * The page has no origin and no network, so it cannot load them: each is built to one classic
@@ -14,6 +15,7 @@
  * @module
  */
 import kitUrl from '../../soundmap/global.ts?worker&url';
+import mapsUrl from '../../soundmap/maps/global.ts?worker&url';
 import cameraUrl from './camera.ts?worker&url';
 import outsideUrl from './outside.ts?worker&url';
 import type { Scripts } from './stagePage';
@@ -34,8 +36,8 @@ export function loadScripts(): Promise<Scripts> {
     }
     return response.text();
   };
-  scripts ??= Promise.all([read(kitUrl), read(cameraUrl), read(outsideUrl)]).then(
-    ([kit, camera, outside]) => ({ kit, camera, outside }),
+  scripts ??= Promise.all([read(kitUrl), read(mapsUrl), read(cameraUrl), read(outsideUrl)]).then(
+    ([kit, maps, camera, outside]) => ({ kit, maps, camera, outside }),
     (failure: unknown) => {
       scripts = null;
       throw failure;

@@ -147,7 +147,7 @@ const tracks = new Tracks(
   (channels, rate, options) => Promise.resolve(analyze(channels, rate, options)),
 );
 const template = { id: 'silk', name: 'Silk', line: 'Folds', read: () => Promise.resolve('<title>Silk</title>') };
-const stage = new Stage(hands, tracks, easel, hearing, [template], () => Promise.resolve({ kit: 'KIT', camera: 'CAMERA', outside: 'OUTSIDE' }));
+const stage = new Stage(hands, tracks, easel, hearing, [template], () => Promise.resolve({ kit: 'KIT', maps: 'MAPS', camera: 'CAMERA', outside: 'OUTSIDE' }));
 /** What was said last of a kind. */
 const last = <K extends HostMessage['kind']>(kind: K): Extract<HostMessage, { kind: K }> | undefined =>
   said.filter((message): message is Extract<HostMessage, { kind: K }> => message.kind === kind).at(-1);
