@@ -7,7 +7,7 @@
 # SoundCraft alone: Shortcircuit XT, PaulXStretch, and Granade, from the commits
 # build.lock pins, each with what its submodules pin. Run once as the image is
 # built, in one layer of its own under everything else (sandbox.py,
-# `with_plugins`), since it takes an hour:
+# `with_plugins`), since it takes a quarter of an hour:
 #
 #     build.sh tools
 #     build.sh plugins LOCK
@@ -17,7 +17,9 @@
 #   from Ubuntu's snapshot of the minute the base image was made, whose
 #   versions are the ones that fit the libraries it holds. Today's would have
 #   apt upgrade the C library, Mesa, and more under the application. The step
-#   fails where apt would change anything that is there.
+#   fails where apt would change anything that is there. It makes the plug-ins'
+#   folders too: the packages that follow are unpacked by the user this step
+#   runs as, into folders that have to be that user's.
 # - `plugins`: the three, with their licenses in /opt/sound/licenses. They are
 #   built for any x86-64 processor since 2009, without a browser or the network
 #   in them. Shortcircuit XT is its CLAP plug-in, which its VST3 one only
@@ -96,7 +98,7 @@ plugin() {
 case "${1-}" in
   tools)
     made="$(date -u -d "@$(stat -c %Y /var/lib/dpkg/status)" +%Y%m%dT%H%M%SZ)"
-    mkdir -p "${BUILD}"
+    mkdir -p "${BUILD}" "${VST3}" "${CLAP}"
     dpkg-query -W -f '${binary:Package}\n' | sort > "${BUILD}/packages"
     apt-get update -S "${made}"
     # shellcheck disable=SC2086
