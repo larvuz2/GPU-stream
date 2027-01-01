@@ -265,7 +265,7 @@ OPERATIONS = [
               modulated_sound, frames=scanned, knobs={"delay": DELAY, "hz": HZ}),
     Operation(53, "ping-pong", "Sends each echo to the other side: left and right, red and green",
               bounced, frames=lambda frames, k: looped_frames(frames, k, 1.0, lambda out: np.float32(k.back) * crossed(out)), knobs={"delay": DELAY, "back": Knob(0.6, "", "each against the one before it", 0, 0.999)}),
-    Operation(54, "flange", "Mixes in a copy that slides to and fro: a sweep, a double image",
+    Operation(54, "flange", "Mixes in a copy that slides back and forth: a sweep, a double image",
               flanged, flanged_picture, knobs={"reach": Knob(12, "px", "how far the copy goes", 0), "hz": HZ, "mix": Knob(0.5, "", "how much of the copy there is", 0, 1)}),
     Operation(55, "fade", "Takes the level from one value to another in a straight line",
               *envelope(faded), knobs={"first": Knob(-60, "dB", "the level it starts at", -120, 24), "last": Knob(0, "dB", "the level it ends at", -120, 24), "start": START, "seconds": SECONDS,

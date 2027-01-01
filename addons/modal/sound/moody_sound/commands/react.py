@@ -218,6 +218,8 @@ def run(args: argparse.Namespace) -> int:
         print(f"  {name}: {row.min():.3g} to {row.max():.3g}, its furthest at {most / float(fps):.2f} s")
     if cuts:
         print(f"  {len(cuts)} cuts on {cut}, the first at {cuts[0] / float(fps):.2f} s")
+        if any(last - first < float(fps) for first, last in zip(cuts, cuts[calm.MOST :], strict=False)):
+            print("  NOTE: more than three cuts fall in one second; between light and dark shots that flashes")
     calmed = sorted({lane.name for lane in known if lane.flash and any(len(calm.hits(hits)) < len(hits) for hits in read_hits(lane, control))})
     if calmed:
         print(f"  {', '.join(calmed)} is held to three flashes a second")
