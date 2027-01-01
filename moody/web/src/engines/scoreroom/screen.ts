@@ -80,7 +80,8 @@ export class Projector implements Screening {
   }
 
   async load(file: Blob): Promise<FilmInfo> {
-    const address = URL.createObjectURL(file);
+    // An object URL has nothing to encode; encoded, whatever file it stands for is an address and no markup.
+    const address = encodeURI(URL.createObjectURL(file));
     const probe = document.createElement('video');
     probe.preload = 'auto';
     probe.muted = true;
