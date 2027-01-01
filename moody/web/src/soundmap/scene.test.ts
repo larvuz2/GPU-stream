@@ -119,13 +119,17 @@ function scene(options: SceneOptions = {}): Scene {
   check(part.size === bound, 'a look taken off writes nothing');
 }
 
-// no second holds more than three of the hits that flash, and the first of them is kept
+// no second holds more than three of the hits that flash, and of a track the strong ones are kept
 {
-  const hats: Hit[] = Array.from({ length: 64 }, (_, index) => [index * 0.11, 1]);
-  const kept = calmHits(hats);
-  check(kept[0]?.[0] === 0 && kept.length >= 18, `${kept.length} hits are kept of 7 s`);
-  for (const [second] of kept) {
-    check(kept.filter((hit) => hit[0] >= second && hit[0] < second + 1).length <= 3, `three at most in the second from ${second}`);
+  const hats: Hit[] = Array.from({ length: 64 }, (_, index) => [index * 0.11, index % 9 === 4 ? 1 : 0.4]);
+  for (const strongest of [true, false]) {
+    const kept = calmHits(hats, strongest);
+    check(kept.length >= 14, `${kept.length} hits are kept of 7 s`);
+    for (const [second] of kept) {
+      check(kept.filter((hit) => hit[0] >= second && hit[0] < second + 1).length <= 3, `three at most in the second from ${second}`);
+    }
+    check(kept[0]?.[0] === 0 || strongest, 'heard as they come, the first is kept');
+    check(!strongest || kept.filter((hit) => hit[1] === 1).length === 7, 'of a track, every strong one is');
   }
 }
 
@@ -135,19 +139,23 @@ function scene(options: SceneOptions = {}): Scene {
   const channel = calmMapping({ from: 'level' }, 0.5, 4);
   check(channel.attack === 0.1 && channel.release === 0.35, 'a channel rises and falls slowly');
   check(calmMapping({ from: 'kick', release: 0.1 }, 0.5, 4, true).release === 0.1, 'a hit keeps its shape');
-  const flashes = (calm: boolean): number => {
+  const crowded = (calm: boolean): boolean => {
     const sm = scene({ calm });
     const light = { on: 0 };
     sm.bind(light, 'on', { from: 'hat', release: 0.02, curve: 'steps:2' }, { flash: true });
-    let [count, last] = [0, 0];
+    const flashes: number[] = [];
+    let last = 0;
     for (let n = 0; n < 600; n += 1) {
       sm.frame(n, 60);
-      count += Number(light.on > 0.5 && last <= 0.5);
+      if (light.on > 0.5 && last <= 0.5) {
+        flashes.push(n / 60);
+      }
       last = light.on;
     }
-    return count;
+    check(flashes.length > 10, `${flashes.length} flashes in 10 s`);
+    return flashes.some((second, index) => (flashes[index + 3] ?? Infinity) - second < 1 - 1 / 60 - 1e-9);
   };
-  check(flashes(true) < 0.8 * flashes(false), `10 s flash ${flashes(false)} times as played and ${flashes(true)} times calmed`);
+  check(crowded(false) && !crowded(true), 'a flash on the hats comes four times a second as played, and not once it is calmed');
 }
 
 // a shader is given every number, and only those it has

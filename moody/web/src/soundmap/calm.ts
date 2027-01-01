@@ -11,8 +11,9 @@
  * seizure (WCAG 2.2, success criterion 2.3.1), and a drum pattern at 128 BPM has eight hats in two.
  * So whatever lights, darkens, or inverts the whole picture is read through a {@link calmReader}:
  *
- * - Hits are thinned so that no second holds more than three, going forward and keeping each hit
- *   that three kept ones do not already crowd ({@link calmHits}); the same from any frame.
+ * - Hits are thinned so that no second holds more than three ({@link calmHits}): the strongest are
+ *   kept first where the whole piece is known, and the earliest where it is heard as it comes. Of a
+ *   control track, the same are kept from any frame.
  * - `beat`, `bar`, and `lfo` keep their pulse but double their cycle until it is a third of a second
  *   or longer, and a channel is given at least 0.1 s to rise and 0.35 s to fall ({@link calmMapping}).
  * - Where the person asked their system for less motion (`prefers-reduced-motion`), the flash does
@@ -22,7 +23,7 @@
  * make a film safe to broadcast: that takes a measurement of the finished picture.
  * @module
  */
-import type { Hit } from './control';
+import { countUntil, type Hit } from './control';
 import type { Mapping, Reader } from './mapper';
 
 /** The most flashes a second may hold. */
@@ -31,18 +32,24 @@ export const MOST_FLASHES = 3;
 const CALM_LAG = { attack: 0.1, release: 0.35 } as const;
 
 /**
- * Thins hits so that no second holds more than a few.
+ * Thins hits so that no second holds more than three.
  *
  * @param hits The hits, in order.
- * @param most The most any second may hold.
- * @returns Those kept.
+ * @param strongest Whether the strongest are kept first, of two as strong the earlier, which needs
+ *   all of them to be known; otherwise the earliest are.
+ * @returns Those kept, in order.
  */
-export function calmHits(hits: readonly Hit[], most: number = MOST_FLASHES): Hit[] {
+export function calmHits(hits: readonly Hit[], strongest = true): Hit[] {
   const kept: Hit[] = [];
-  for (const hit of hits) {
-    const crowding = kept.at(-most);
-    if (crowding === undefined || hit[0] - crowding[0] >= 1) {
-      kept.push(hit);
+  for (const hit of strongest ? [...hits].sort((one, other) => other[1] - one[1] || one[0] - other[0]) : hits) {
+    const place = countUntil(kept.length, (index) => kept[index]?.[0] ?? 0, hit[0]);
+    kept.splice(place, 0, hit);
+    // Any stretch that holds one too many now holds this one.
+    const crowded = Array.from({ length: MOST_FLASHES + 1 }, (_, index) => place - index).some(
+      (first) => first >= 0 && first + MOST_FLASHES < kept.length && (kept[first + MOST_FLASHES]?.[0] ?? 0) - (kept[first]?.[0] ?? 0) < 1,
+    );
+    if (crowded) {
+      kept.splice(place, 1);
     }
   }
   return kept;
@@ -99,7 +106,7 @@ export function calmReader(reader: Reader): Reader {
       if (held !== undefined && held.last === hits.at(-1)) {
         return held.hits;
       }
-      const kept = calmHits(hits);
+      const kept = calmHits(hits, reader.rate !== null);
       thinned.set(hits, { last: hits.at(-1), hits: kept });
       return kept;
     },
