@@ -21,7 +21,7 @@
  */
 import type { Knob } from '../../soundmap/link';
 import type { Mapping } from '../../soundmap/mapper';
-import type { Stage, StageView } from './stage';
+import { ofMarker, type Stage, type StageView } from './stage';
 
 /** What of a sound can be listened to, and what the panel calls it. */
 const CHANNELS = [
@@ -107,7 +107,7 @@ export function readChoice(mapping: Mapping | null, knob: Knob, sounds: readonly
   if (low === 1 && high === 0 && (from === 'beat' || (from === 'bar' && every === 1)) && (every === 1 || every === 2)) {
     return { ...rest, sound: BEAT, what: every === 2 ? 'beat:2' : from };
   }
-  const dot = from.lastIndexOf('.');
+  const dot = ofMarker(from) ? -1 : from.lastIndexOf('.');
   const sound = dot < 0 ? MIX : from.slice(0, dot);
   const what = from.slice(dot + 1);
   const known = dot < 0 ? [...CHANNELS, ...MIX_EVENTS] : [...CHANNELS, ...SOUND_EVENTS];
@@ -163,7 +163,7 @@ function wordsOf(choice: Choice): string {
     case MIX:
       return named([...CHANNELS, ...MIX_EVENTS]);
     case OTHER:
-      return choice.what.replace(/^cue:/, 'From ');
+      return choice.what.replace(/^(?:cue|since):/, 'From ').replace(/^until:/, 'Up to ').replace(/^hit:/, 'At ');
     default:
       return `${choice.sound}, ${named([...CHANNELS, ...SOUND_EVENTS]).toLowerCase()}`;
   }

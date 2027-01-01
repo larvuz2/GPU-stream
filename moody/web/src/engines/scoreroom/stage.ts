@@ -146,7 +146,7 @@ const PAGE_NAME = /\.html?$/i;
 
 const mapping = {
   description:
-    'What moves the knob, or null for nothing: {from, to: [a, b], low, high, attack, release, curve, blend}. from is a channel of the mix (level, sub, bass, low, mid, high, air, bright, noise, flux, width), one of a sound ("Wonder bed.level"), an event (onset, kick, snare, hat, start, note, or "Wonder bed.note"), beat, bar, time, lfo, or "cue:<marker>".',
+    'What moves the knob, or null for nothing: {from, to: [a, b], low, high, attack, release, over, curve, blend}. from is a channel of the mix (level, sub, bass, low, mid, high, air, bright, noise, flux, width), one of a sound ("Wonder bed.level"), an event (onset, kick, snare, hat, start, note, or "Wonder bed.note"), beat, bar, time, lfo, or a marker of the piece: "until:<marker>" climbs from 0 to 1 over the `over` seconds (4) before it, "since:<marker>" over those after it and stays, "hit:<marker>" strikes at it and dies away by release, "cue:<marker>" is 0 before and 1 after.',
   anyOf: [{ type: 'object' }, { type: 'null' }],
 };
 
@@ -237,6 +237,9 @@ function readValues(value: unknown): Record<string, number> {
 function readNames(value: unknown): Record<string, string> {
   return isRecord(value) ? Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => isString(entry[1]))) : {};
 }
+
+/** Whether a mapping follows a marker of the piece, whose name may have a dot in it as a sound's address has. */
+export const ofMarker = (address: string): boolean => /^(?:cue|until|since|hit):/.test(address);
 
 /**
  * The sound an address names, where it names one of these.
@@ -637,7 +640,7 @@ export class Stage implements Part {
   private unheard(show: Show): string[] {
     const sounds = this.sounds();
     return Object.entries(this.bindings(show)).flatMap(([knob, one]) =>
-      one !== null && one.from.includes('.') && !one.from.startsWith('cue:') && soundOf(one.from, sounds) === null ? [`${knob}: the piece has no sound for ${one.from}`] : [],
+      one !== null && one.from.includes('.') && !ofMarker(one.from) && soundOf(one.from, sounds) === null ? [`${knob}: the piece has no sound for ${one.from}`] : [],
     );
   }
 

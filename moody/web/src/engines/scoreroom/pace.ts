@@ -22,7 +22,7 @@ const WATCH_MS = 1500;
 const KEPT = 0.96;
 /** What is not counted: the start of playing, and gaps in which the page was not drawn at all. */
 const SETTLE_MS = 700;
-const GAP_MS = 400;
+const GAP_MS = 1000;
 /** The longest step between two frames that is no seek, in seconds; the clock steps back a little where it ran ahead of sound that was lost. */
 const STEP_SEC = 0.5;
 /** The fewest frames a page is left: every fourth. */

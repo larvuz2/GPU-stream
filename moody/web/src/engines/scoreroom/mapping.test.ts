@@ -43,5 +43,5 @@ const made = { from: 'Wonder bed.level', low: 0.1, high: 0.4, curve: 'db', blend
 const choice = readChoice(made, knob, sounds);
 check(choice.sound === 'Wonder bed' && choice.what === 'level' && choice.amount === 0.5, 'a mapping made elsewhere is read in the panel’s words');
 check(same(withChoice({ ...choice, amount: 0.2 }, knob, 2, made, null), { ...made, to: [0, 2], attack: 0, release: 0 }), 'turning it keeps what the panel does not show');
-check(readChoice({ from: 'cue:Logo' }, knob, sounds).sound === ' other' && readChoice({ from: 'Gone.level' }, knob, sounds).sound === ' other', 'what the panel has no words for is shown as it was set');
+check(readChoice({ from: 'until:Logo v1.2' }, knob, sounds).sound === ' other' && readChoice({ from: 'Gone.level' }, knob, sounds).sound === ' other', 'what the panel has no words for is shown as it was set');
 check(withChoice({ ...base, sound: '', what: 'level' }, knob, 2, made, null) === null, 'nothing moves a knob that is set to nothing');
