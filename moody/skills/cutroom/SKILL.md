@@ -113,7 +113,7 @@ FilmCraft: it is drawn in code on your workspace, by the `studio` skill's
 `references/footage.md`. The cut's voice, music, effects, and ambience are planned with it and
 made with `generate_audio`, as the `studio` skill's `references/sound.md` says; sounds found in public
 libraries (`cutroom sounds`) and a score written note by note (`cutroom score`) are the `soundcraft`
-skill's. A motion-graphics video drawn in code (an animated explainer, a map story, a story
+skill's; where the person wants to shape the music under their film themselves, that is the `scoreroom` skill's. A motion-graphics video drawn in code (an animated explainer, a map story, a story
 told with paper puppets) is made here with `cutroom motion`, by the `motion` skill: open it
 before the first `cutroom motion` command. A video composed from HTML and animation is
 HyperFrames' (`hyperframes`), where the person has switched it on.

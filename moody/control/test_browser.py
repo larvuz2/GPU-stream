@@ -88,12 +88,15 @@ def test_the_build_the_catalog_names_for_the_browser_is_the_one_the_cloud_engine
     }
     catalog = Catalog(MOODY / "catalog.json")
     assert "filmcraft" in catalog.browser_apps
-    for app in catalog.browser_apps:
+    # An app that runs in the browser alone has no cloud engine to be built from
+    for app in set(catalog.browser_apps) - set(catalog.tab_only_apps):
         built = catalog.apps[app]["browser"]
         assert built["version"] == pinned.get(f"{app.upper()}_VERSION"), (
             f"the catalog's browser build of {app} and addons/modal/sandbox.py name different releases"
         )
         assert len(built["sha256"]) == 64 and int(built["sha256"], 16) >= 0
+    for app in catalog.tab_only_apps:
+        assert len(catalog.apps[app]["browser"]["sha256"]) == 64
 
 
 def test_every_app_the_catalog_runs_in_the_browser_has_its_measured_limits_and_no_other_app_has_any():

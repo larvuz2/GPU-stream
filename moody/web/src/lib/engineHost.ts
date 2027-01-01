@@ -21,12 +21,22 @@
  * ({@link EngineNotice}): the program could not be loaded, or stopped after it ran, which the
  * app cannot say for itself.
  *
+ * **An app that works beside the project's films** (the Score Room) asks the studio for more, in
+ * the same way, and any app may: `<id>:pick` for the library's files of some kinds, answered
+ * `<id>:choices`; `<id>:bring` to have one of them imported as `engine_import` imports it, and
+ * `<id>:add` for a file the person added to the app from their own computer to be kept in the
+ * library, both answered `<id>:brought`; and `<id>:deliver` with a finished file to be kept in the
+ * library and laid under a film by the project's agent, answered `<id>:delivered`. The app's page
+ * reads those answers with {@link studioMessage}. A `<id>:save` of such an app may also say which
+ * of the files it was given the saved project still `uses`; the studio then stops keeping the
+ * others for it. An app that says nothing keeps them all.
+ *
  * Both directions are posted to the site's own origin alone and believed only from the framed
  * window, so no other page can stand in for either side.
  * @module
  */
 import type { BrowserBuild, CatalogApp } from './catalog';
-import { isBoolean, isRecord, isString } from './narrow';
+import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from './narrow';
 
 /** The `type` of the message the app's page sends about the program itself. */
 export const ENGINE_NOTICE = 'moody:engine';
@@ -46,10 +56,35 @@ export interface EngineNotice {
 /** What the app, or its page, told the studio page. */
 export type HostMessage =
   | { kind: 'ready'; version: string }
-  | { kind: 'save'; name: string; saveAs: boolean; bytes: ArrayBuffer }
+  | { kind: 'save'; name: string; saveAs: boolean; bytes: ArrayBuffer; uses: string[] | null }
   | { kind: 'dirty'; dirty: boolean }
   | { kind: 'failed'; error: string }
-  | { kind: 'stopped'; error: string };
+  | { kind: 'stopped'; error: string }
+  | { kind: 'pick'; kinds: string[] }
+  | { kind: 'bring'; tag: string }
+  | { kind: 'add'; name: string }
+  | { kind: 'deliver'; name: string; bytes: ArrayBuffer; under: string | null; seconds: number };
+
+/** A file of the project's library the app may bring in. */
+export interface Choice {
+  /** What `<id>:bring` names it by: its tag, or its identifier where it has none. */
+  tag: string;
+  /** Its name. */
+  title: string;
+  /** Its kind of media, such as `video`. */
+  kind: string;
+  /** A small picture of it, or `null`. */
+  picture: string | null;
+  /** Where it is served, for reading how long it runs. */
+  url: string;
+}
+
+/** What the studio page told the app's page. */
+export type StudioMessage =
+  | { kind: 'open'; name: string; bytes: ArrayBuffer }
+  | { kind: 'choices'; entries: Choice[]; error: string | null }
+  | { kind: 'brought'; tag: string | null; name: string | null; error: string | null }
+  | { kind: 'delivered'; name: string; tag: string | null; error: string | null };
 
 /**
  * Reads a message from the framed page as one of the app's, or of its page's.
@@ -72,12 +107,31 @@ export function hostMessage(app: string, data: unknown): HostMessage | null {
       return { kind: 'ready', version: isString(data.appVersion) ? data.appVersion : '' };
     case `${app}:save`:
       return isString(data.name) && data.bytes instanceof ArrayBuffer
-        ? { kind: 'save', name: data.name, saveAs: data.saveAs === true, bytes: data.bytes }
+        ? {
+            kind: 'save',
+            name: data.name,
+            saveAs: data.saveAs === true,
+            bytes: data.bytes,
+            uses: arrayOf(isString)(data.uses) ? data.uses : null,
+          }
         : null;
     case `${app}:dirty`:
       return isBoolean(data.dirty) ? { kind: 'dirty', dirty: data.dirty } : null;
     case `${app}:failed`:
       return { kind: 'failed', error: isString(data.error) ? data.error : 'It could not start.' };
+    case `${app}:pick`:
+      return arrayOf(isString)(data.kinds) ? { kind: 'pick', kinds: data.kinds } : null;
+    case `${app}:bring`:
+      return isString(data.tag) ? { kind: 'bring', tag: data.tag } : null;
+    case `${app}:add`:
+      return isString(data.name) ? { kind: 'add', name: data.name } : null;
+    case `${app}:deliver`:
+      return isString(data.name) &&
+        data.bytes instanceof ArrayBuffer &&
+        nullable(isString)(data.under) &&
+        isNumber(data.seconds)
+        ? { kind: 'deliver', name: data.name, bytes: data.bytes, under: data.under, seconds: data.seconds }
+        : null;
     default:
       return null;
   }
@@ -93,6 +147,56 @@ export function hostMessage(app: string, data: unknown): HostMessage | null {
  */
 export function openMessage(app: string, name: string, bytes: ArrayBuffer): Record<string, unknown> {
   return { type: `${app}:open`, name, bytes };
+}
+
+/** Checks a value into a {@link Choice}. */
+const isChoice: Guard<Choice> = (value): value is Choice =>
+  isRecord(value) &&
+  isString(value.tag) &&
+  isString(value.title) &&
+  isString(value.kind) &&
+  nullable(isString)(value.picture) &&
+  isString(value.url);
+
+/**
+ * Reads a message from the studio page, in the app's page.
+ *
+ * @param app The app's identifier.
+ * @param data What the message carries.
+ * @returns What it says, or `null` for anything else.
+ */
+export function studioMessage(app: string, data: unknown): StudioMessage | null {
+  if (!isRecord(data)) {
+    return null;
+  }
+  const error = isString(data.error) ? data.error : null;
+  const tag = isString(data.tag) ? data.tag : null;
+  switch (data.type) {
+    case `${app}:open`:
+      return isString(data.name) && data.bytes instanceof ArrayBuffer
+        ? { kind: 'open', name: data.name, bytes: data.bytes }
+        : null;
+    case `${app}:choices`:
+      return arrayOf(isChoice)(data.entries) ? { kind: 'choices', entries: data.entries, error } : null;
+    case `${app}:brought`:
+      return { kind: 'brought', tag, name: isString(data.name) ? data.name : null, error };
+    case `${app}:delivered`:
+      return isString(data.name) ? { kind: 'delivered', name: data.name, tag, error } : null;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Writes the studio's answer to the app.
+ *
+ * @param app The app's identifier.
+ * @param answer What it says.
+ * @returns The message, for the framed window.
+ */
+export function answerMessage(app: string, answer: Exclude<StudioMessage, { kind: 'open' }>): Record<string, unknown> {
+  const { kind, ...said } = answer;
+  return { type: `${app}:${kind}`, ...said };
 }
 
 /**

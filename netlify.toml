@@ -170,6 +170,13 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# The Score Room's program (moody/scoreroom): every file under its assets/ is named after a hash of
+# its content; its page and the credits beside it are revalidated.
+[[headers]]
+  for = "/engines/scoreroom/app/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 # Art and logos keep their names when they change, so they are cached for a day and revalidated.
 [[headers]]
   for = "/media/*"

@@ -1,0 +1,13 @@
+With no model to ask, Find only finds: it offers no row that hands words to an agent.
+
+--- a/app/frontend/pages/live/index.tsx
++++ b/app/frontend/pages/live/index.tsx
+@@ -8105,7 +8105,7 @@
+           onClose={() => setPaletteOpen(false)}
+           commands={paletteCommands}
+           places={palettePlaces()}
+-          ask={paletteAsk}
++          ask={askOut === 'no-model' ? undefined : paletteAsk}
+         />
+         <AgentWindow
+           model={agent.window}
