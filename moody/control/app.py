@@ -105,8 +105,9 @@ from __future__ import annotations
 
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Callable, TypeVar
+from typing import Any, Callable, Iterator, TypeVar
 
 import modal
 
@@ -514,8 +515,18 @@ class ModalJobs:
     shader_lanes = SHADER_LANES
 
     def shader_segments(self, segments: list[Any]) -> list[Any]:
-        """Draw a shader clip's segments, each on a renderer's container (`shader_segment`), in order."""
-        return list(shader_segment.map(segments, order_outputs=True))
+        """Draw a shader clip's segments, each on a renderer's container (`shader_segment`), in order.
+
+        A thread reads each renderer's pieces as they come. The first segment
+        that fails fails the clip at once, without waiting for the rest.
+        """
+        import shaders
+
+        pool = ThreadPoolExecutor(max(1, len(segments)))
+        try:
+            return list(pool.map(lambda one: shaders.received(shader_segment.remote_gen(one)), segments))
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
 
 
 def sessions(sees_build: Callable[[str], bool] | None = None, reads_volume: Callable[[str], bytes | None] | None = None) -> Any:
@@ -546,11 +557,16 @@ def stop_job(session_id: str, reason: str) -> None:
 
 
 @app.function(image=image, cpu=SHADER_SEGMENT_CPUS, memory=SHADER_SEGMENT_MEMORY_MB, timeout=SHADER_SEGMENT_SECONDS, block_network=True)
-def shader_segment(segment: Any) -> Any:
-    """Draw one segment of a shader clip (`shaders.draw_segment`): with no Secret and no network, since the shader is code a model wrote."""
+def shader_segment(segment: Any) -> Iterator[Any]:
+    """Draw one segment of a shader clip (`shaders.draw_segment`): with no Secret and no network, since the shader is code a model wrote.
+
+    It answers in pieces (`shaders.sent`): Modal hands back a result past
+    2 MiB through storage on the internet, which this container cannot reach,
+    so a detailed clip's segment returned whole would fail.
+    """
     import shaders
 
-    return shaders.draw_segment(segment)
+    yield from shaders.sent(shaders.draw_segment(segment))
 
 
 @app.function(image=image, secrets=[secret], timeout=600)
