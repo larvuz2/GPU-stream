@@ -243,11 +243,15 @@ const isProgramMarker: Guard<{ positionSec: number; name: string }> = (value): v
 /**
  * Reads what the page needs from the program's `get_state`.
  *
+ * The state tells the piece's length to four decimals, up as often as down, and the program refuses
+ * a stroke or a marker a hair past the real one, so the length is its clock's.
+ *
  * @param state The tool's result.
+ * @param pieceSec How long the piece is, as the program's clock has it.
  * @returns It, with what the program left out at its usual value.
  * @throws Error where it is no state.
  */
-export function toldOf(state: unknown): Told {
+export function toldOf(state: unknown, pieceSec: number): Told {
   if (!isRecord(state) || !isRecord(state.transport) || !isRecord(state.timeline)) {
     throw new Error('The program did not say what is open.');
   }
@@ -258,7 +262,7 @@ export function toldOf(state: unknown): Told {
     markers: arrayOf(isProgramMarker)(transport.markers)
       ? transport.markers.map((marker) => ({ atSec: marker.positionSec, name: marker.name }))
       : [],
-    pieceSec: number(transport.loopLengthSec, 0),
+    pieceSec,
     loop: isBoolean(transport.loop) ? transport.loop : true,
     bpm: number(transport.bpm, 120),
     barBeats: number(time.barBeats, 4),
@@ -511,7 +515,8 @@ export class Room {
 
   /** Reads the program's state anew, and tells the studio of a change of what is saved. */
   async refresh(): Promise<void> {
-    this.told = toldOf(await this.tool('get_state'));
+    const state = await this.tool('get_state');
+    this.told = toldOf(state, this.app.clock().lengthSec);
     this.mark();
   }
 
