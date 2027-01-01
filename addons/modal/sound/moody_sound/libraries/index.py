@@ -17,6 +17,7 @@ first.
 
 from __future__ import annotations
 
+import html
 import json
 import os
 import re
@@ -52,8 +53,15 @@ MEANS = {
     "ambient": ("atmosphere", "slow", "held", "wide"), "gritty": ("noisy", "distorted", "dirty"), "lush": ("wide", "warm", "slow"), "long": ("ringing", "held"),
     "percussive": ("drums", "fast", "dying"), "choir": ("choir", "voice"), "frozen": ("frozen", "still", "held"), "riser": ("riser", "rise", "swell", "sweep"),
     "impact": ("hit", "impact", "drums", "stab"), "horror": ("horror", "scrape", "dissonant", "bowed"), "vintage": ("vintage", "analog", "tape"),
+    "braam": ("brass", "stab", "horn", "low"), "trailer": ("impact", "hit", "stab", "big"), "boom": ("boom", "sub", "impact", "kick"), "texture": ("atmosphere", "texture", "moving"),
+    "scary": ("horror", "scrape", "dissonant"), "eerie": ("horror", "ghost", "bowed", "glass"), "creepy": ("horror", "ghost", "scrape"), "ethereal": ("air", "voice", "wide", "slow"),
+    "epic": ("epic", "wide", "big", "brass"), "sad": ("slow", "soft", "felt", "cello"), "dreamy": ("slow", "wide", "warm", "dream"), "icy": ("ice", "glass", "bright", "pure"),
+    "aggressive": ("distorted", "noisy", "growl", "hard"), "thin": ("mono", "bright"), "thick": ("warm", "wide", "fat"), "whoosh": ("sweep", "wind", "noise"), "pulse": ("pulse", "sequence", "moving"),
+    "heartbeat": ("kick", "sub"), "metal": ("metal", "gong", "bell"), "scifi": ("sci", "space", "fx"), "orchestral": ("strings", "brass", "winds", "orchestra"),
 }  # fmt: skip
 """Words people use, and what they are looked for as."""
+ADDRESS = re.compile(r"\S+@\S+\.\w+|https?://\S+|www\.\S+")
+"""What an author left in a comment to be reached by, which is no word about the sound."""
 IDLE = {"a", "an", "and", "the", "with", "of", "for", "in", "to", "sound", "sounds", "very", "some", "like"}
 
 
@@ -168,9 +176,13 @@ def _from_file(path: Path) -> Entry:
 
 
 def search(words: str = "", library: str = "", category: str = "") -> list[Entry]:
-    """The instruments that answer the most of the words, the best first; all of them where there are none."""
+    """The instruments that answer more than half of the words, the best first; all of them where there are no words.
+
+    Where no instrument answers that many, those that answer one.
+    """
     asked = [word for word in re.findall(r"[a-z0-9#'-]+", words.lower()) if word not in IDLE]
-    found = []
+    found: list[tuple[float, Entry]] = []
+    some: list[tuple[float, Entry]] = []
     for made in everything():
         if made.kind != "instrument" or library and plain(library) not in plain(made.library) or category and plain(category).rstrip("s") not in made.category:
             continue
@@ -178,9 +190,11 @@ def search(words: str = "", library: str = "", category: str = "") -> list[Entry
             found.append((0.0, made))
             continue
         marks = [_mark(word, made) for word in asked]
-        if sum(mark > 0 for mark in marks) * 2 > len(asked) or plain(words) in plain(made.name):
-            found.append((-sum(marks) - 3 * sum(mark > 0 for mark in marks) - (5 if plain(words) == plain(made.name) else 0), made))
-    return [made for _, made in sorted(found, key=lambda row: (row[0], row[1].name))]
+        answered = sum(mark > 0 for mark in marks)
+        if answered or plain(words) in plain(made.name):
+            rows = found if answered * 2 > len(asked) or plain(words) in plain(made.name) else some
+            rows.append((-sum(marks) - 3 * answered - (5 if plain(words) == plain(made.name) else 0), made))
+    return [made for _, made in sorted(found or some, key=lambda row: (row[0], row[1].name))]
 
 
 def _mark(word: str, made: Entry) -> float:
@@ -235,7 +249,8 @@ def _surge() -> Iterator[Entry]:
             text = path.read_bytes()[60:].decode("utf-8", errors="replace")
             comment = re.search(r'<meta [^>]*comment="([^"]*)"', text)
             labels = [label for label in re.findall(r'<entry i="\d" bipolar="\d" v="[^"]*" label="([^"]+)"', text) if label != "-"]
-            about = " ".join((comment[1] if comment else "").replace("&#x0A;", " ").split())[:160]
+            labels = [html.unescape(label) for label in labels]
+            about = " ".join(ADDRESS.sub("", html.unescape(comment[1] if comment else "")).split())[:160]
             turns = f"macros: {', '.join(labels)}" if labels else ""
             yield Entry(path.stem, "surge", "instrument", "Surge XT.vst3", "", str(path), category, author, "; ".join(part for part in (about, turns) if part), KEYS.get(category, 60))
 

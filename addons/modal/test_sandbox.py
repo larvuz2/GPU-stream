@@ -9,14 +9,17 @@ the folder the control plane tells the agent their scripts are in, every
 source's skills together by name, with the proof that the one whose renderer
 runs on the studio's Python draws, in the layer above that Python; and where
 it writes the walkable-worlds kit from its page and proves it, above that;
-and that every image with Blender has Moody's Blender tools whole.
+where the sound libraries, the sound kit, and its page kit are put, on the
+workspace and under SoundCraft; and that every image with Blender has Moody's Blender tools whole.
 """
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -197,7 +200,7 @@ def test_the_cut_rooms_image_alone_proves_the_shader_renderer_and_does_so_above_
     steps = sandbox.with_session(Layers(), "cutroom").steps
     assert steps.index(render) == steps.index(studio) + 1, "Playwright is the studio's Python's, so the proof follows it"
     above = [step for step in steps[steps.index(render) + 1 :] if step[0] == "run"]
-    assert above == [*world_kit_steps(), *blood_steps(), *bloodshot_steps(), *retina_steps()], "only the kits and their proofs run above it"
+    assert above == [*world_kit_steps(), *blood_steps(), *bloodshot_steps(), *retina_steps(), *sound_steps()], "only the kits and their proofs run above it"
     assert render not in sandbox.with_session(Layers(), "blender").steps, "an image without the skills proves none"
 
 
@@ -221,7 +224,7 @@ def test_the_cut_rooms_image_writes_the_world_kit_from_its_page_and_proves_it_un
     assert given < kit == walk - 1, "the kit is written from the page it was given, then proven"
     assert steps.index(("file", str(extractor), f"{sandbox.SHARE}/skills/world_kit.py")) < given, "the page, which changes most, comes last"
     above = [step for step in steps[walk + 1 :] if step[0] == "run"]
-    assert above == [*blood_steps(), *bloodshot_steps(), *retina_steps()], "and only Blood's, Bloodshot's, and Retina's steps run above the proof"
+    assert above == [*blood_steps(), *bloodshot_steps(), *retina_steps(), *sound_steps()], "and only Blood's, Bloodshot's, Retina's, and the sound kit's steps run above the proof"
     assert world_kit_steps()[0] not in sandbox.with_session(Layers(), "blender").steps
 
 
@@ -323,10 +326,140 @@ def test_the_workspace_image_alone_gets_retina_above_bloodshot_and_the_kit_above
     assert steps.index(bloodshot_steps()[-1]) < script < packages < patch < lock < engine < given < kit == prove - 1, (
         "Retina takes Bloodshot's compiler, and a change to the kit downloads no engine"
     )
-    assert all(step[0] == "file" for step in steps[prove + 1 :]), "and only the small files change above the proof"
+    assert steps[prove + 1] == sound_core()[0], "and the sound kit's layers alone are above the proof"
     heavy = sandbox.with_score_instruments(Layers()).steps
     assert str(folder) not in str(heavy) and f"{sandbox.SHARE}/retina" not in str(heavy), "nothing of it is under the instruments"
     assert retina_steps()[0] not in sandbox.with_session(Layers(), "blender").steps
+
+
+SOUND = Path(__file__).with_name("sound")
+SOUND_INSTALL = f"sh {sandbox.SHARE}/sound/install.sh"
+
+
+def sound_core() -> list[tuple[str, ...]]:
+    """The files the sampled instruments and the index are made with, and nothing of the other commands."""
+    core = f"{sandbox.SHARE}/sound/core"
+    return [
+        *(("file", str(SOUND / "moody_sound" / name), f"{core}/moody_sound/{name}") for name in sandbox.SOUND_CORE),
+        ("dir", str(SOUND / "moody_sound" / "libraries"), f"{core}/moody_sound/libraries"),
+        ("dir", str(SOUND / "instruments"), f"{core}/instruments"),
+    ]
+
+
+def sound_steps() -> tuple[tuple[str, str], ...]:
+    """The steps that make the sound kit's instruments, index, and page kit on the workspace, and prove them."""
+    shared = f"{sandbox.SHARE}/sound"
+    return (
+        ("run", f"RUN {SOUND_INSTALL} samples {shared}/sound.lock {shared}/core"),
+        ("run", f"RUN {SOUND_INSTALL} index {shared}/core"),
+        ("run", f"RUN {SOUND_INSTALL} web {shared}/web {sandbox.SOUND_KIT}"),
+        ("run", f"RUN {SOUND_INSTALL} kit {sandbox.SOUND_KIT}"),
+        ("run", f"RUN {SOUND_INSTALL} verify {sandbox.SOUND_KIT}"),
+    )
+
+
+def library_steps(extent: str = "") -> list[tuple[str, str]]:
+    """The steps that put the downloaded sound libraries on a machine."""
+    lock = f"{sandbox.SHARE}/sound/sound.lock{extent}"
+    return [
+        ("run", f"RUN selkies-privileged-files run {SOUND_INSTALL} packages"),
+        ("run", f"RUN {SOUND_INSTALL} surge {lock}"),
+        ("run", f"RUN {SOUND_INSTALL} plugins {lock}"),
+    ]
+
+
+def test_the_workspace_gets_the_sound_libraries_under_the_skills_and_the_sound_kit_above_every_other(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sandbox, "cutroom_tools", Layers)
+    heavy = sandbox.cutroom_image().steps
+    at = [heavy.index(step) for step in library_steps()]
+    instruments = heavy.index(sandbox.with_score_instruments(Layers()).steps[-1])
+    skills = next(index for index, step in enumerate(heavy) if step[-1].startswith(f"{sandbox.SKILLS_ROOT}"))
+    assert instruments < at[0] < at[1] < at[2] < skills, "a change above them downloads none again"
+    steps = sandbox.with_session(Layers(), "cutroom").steps
+    core = [steps.index(step) for step in sound_core()]
+    made = [steps.index(step) for step in sound_steps()]
+    given = steps.index(("dir", str(SOUND), sandbox.SOUND_KIT))
+    assert steps.index(retina_steps()[-1]) < core[0] < core[-1] < made[0] < made[1] < given < made[2], "a change to another command measures no patch again"
+    assert made[2:] == [made[2], made[2] + 1, made[2] + 2] and all(step[0] == "file" for step in steps[made[-1] + 1 :])
+    assert sound_steps()[0] not in sandbox.with_session(Layers(), "blender").steps
+
+
+def test_the_sound_kits_core_imports_nothing_that_is_not_given_with_it() -> None:
+    given = {name.removesuffix("/__init__.py").removesuffix(".py") for name in sandbox.SOUND_CORE} | {"libraries"}
+    for file in [*(SOUND / "moody_sound" / name for name in sandbox.SOUND_CORE), *(SOUND / "moody_sound" / "libraries").glob("*.py")]:
+        if file.name == "notes.py":
+            continue
+        for module, names in re.findall(r"^ *from moody_sound(?:\.(\w+))?[\w.]* import ([\w, ]+)", file.read_text(), re.MULTILINE):
+            assert {module or name.split(" as ")[0].strip() for name in names.split(",")} <= given, file
+
+
+def test_the_page_kit_is_built_into_the_workspace_and_the_build_fails_where_a_file_of_it_is_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    steps = sandbox.with_sound(Layers()).steps
+    web = Path(__file__).resolve().parents[2] / "moody" / "web"
+    shared = f"{sandbox.SHARE}/sound/web"
+    built = steps.index(sound_steps()[2])
+    for given in (
+        ("dir", str(web / "src" / "soundmap"), f"{shared}/src/soundmap"),
+        ("file", str(web / "src" / "lib" / "narrow.ts"), f"{shared}/src/lib/narrow.ts"),
+        ("file", str(web / "scripts" / "soundmap.ts"), f"{shared}/scripts/soundmap.ts"),
+        ("file", str(SOUND / "bundler" / "package-lock.json"), f"{shared}/package-lock.json"),
+    ):
+        assert steps.index(given) < built
+    names = ("soundmap.js", "soundmap.mjs", "soundmap-maps.js", "soundmap-maps.mjs", "mappings.json", "presets.json")
+    kit = tmp_path / "kit"
+    (kit / "web").mkdir(parents=True)
+    (kit / "moody-sound").write_text("")
+    (tmp_path / "usr/local/bin").mkdir(parents=True)
+    run = ["sh", str(SOUND / "install.sh"), "kit", str(kit)]
+    for name in names:
+        refused = subprocess.run(run, env={**os.environ, "DESTDIR": str(tmp_path)}, capture_output=True, text=True, check=False)
+        assert refused.returncode == 1 and f"no {name}" in refused.stderr
+        (kit / "web" / name).write_text("{}")
+    subprocess.run(run, env={**os.environ, "DESTDIR": str(tmp_path)}, check=True)
+    assert (tmp_path / "usr/local/bin/moody-sound").resolve() == kit / "moody-sound"
+
+
+def test_the_bundler_the_workspace_builds_the_page_kit_with_is_the_sites() -> None:
+    lock = json.loads((SOUND / "bundler" / "package-lock.json").read_text())["packages"]
+    site = json.loads((Path(__file__).resolve().parents[2] / "moody" / "web" / "package-lock.json").read_text())["packages"]
+    assert lock["node_modules/rolldown"]["integrity"] == site["node_modules/rolldown"]["integrity"]
+
+
+def test_soundcraft_alone_gets_the_plug_ins_a_person_plays_under_the_application(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sandbox.modal.Image, "from_registry", lambda _reference: Layers())
+    monkeypatch.setattr(sandbox, "with_session", lambda image, app: image)
+    steps = sandbox.session_image("soundcraft").steps
+    heavy = [steps.index(step) for step in library_steps(" full")]
+    built = next(index for index, step in enumerate(steps) if f"{SOUND_INSTALL} built" in step[-1])
+    samples = next(index for index, step in enumerate(steps) if f"{SOUND_INSTALL} samples" in step[-1])
+    application = next(index for index, step in enumerate(steps) if "craft/install.sh soundcraft" in step[-1])
+    assert heavy == sorted(heavy) and heavy[-1] < built < samples < steps.index(("run", f"RUN {SOUND_INSTALL} verify")) < application
+    assert "unbuild && rm -rf" in steps[built][-1] and steps[samples][-1].endswith("rm -rf /var/tmp/moody-sound"), "neither the compilers nor the downloads stay"
+    assert all(Path(step[1]).exists() for step in steps if step[0] != "run")
+    assert SOUND_INSTALL not in str(sandbox.session_image("filmcraft").steps)
+
+
+def test_every_download_of_the_sound_libraries_is_pinned_and_checked_before_it_is_opened() -> None:
+    lock = [line for line in (SOUND / "sound.lock").read_text().splitlines() if line and not line.startswith("#")]
+    for line in lock:
+        assert re.fullmatch(
+            r"(archive|freepats) \S+ [0-9a-f]{64} https://\S+|commit \w+ [0-9a-f]{40} https://\S+\.git|source \w+ https://\S+/[0-9a-f]{40}|[0-9a-f]{64}  (vsco|vcsl)/.+", line
+        ), line
+    recipes = (SOUND / "instruments" / "samples.txt").read_text()
+    for line in lock:
+        if re.match(r"[0-9a-f]{64}  ", line):
+            assert line.split("  ", 1)[1] in recipes, "no recording is downloaded that nothing is made of"
+
+
+def test_the_control_planes_layout_gives_the_page_kits_sources_it_carries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sandbox, "HERE", tmp_path / "root" / "launcher")
+    with pytest.raises(FileNotFoundError, match="no moody/web/src/soundmap"):
+        sandbox.soundmap_sources()
+    web = tmp_path / "root" / "soundmap-web"
+    for name in ("src/soundmap/index.ts", "src/lib/narrow.ts", "scripts/soundmap.ts"):
+        (web / name).parent.mkdir(parents=True, exist_ok=True)
+        (web / name).touch()
+    assert sandbox.soundmap_sources() == (web / "src" / "soundmap", web / "src" / "lib" / "narrow.ts", web / "scripts" / "soundmap.ts")
 
 
 def test_the_control_planes_layout_gives_the_world_kit_from_the_skills_it_carries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

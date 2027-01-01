@@ -326,6 +326,11 @@ def carried(base: modal.Image) -> modal.Image:
     # The look library's pictures, which the site serves and a scene's look keeps a copy of (`looks.picture`); the
     # small ones beside them are the page's alone
     made = made.add_local_dir(HERE.parent / "web" / "public" / "media" / "looks", "/root/looks", ignore=["small"])
+    # The page kit of moody-sound, which the workspace's image builds (`soundmap_sources` in addons/modal/sandbox.py)
+    web = HERE.parent / "web"
+    made = made.add_local_dir(web / "src" / "soundmap", "/root/soundmap-web/src/soundmap", ignore=["fixtures", "**/*.test.ts"])
+    for name in ("src/lib/narrow.ts", "scripts/soundmap.ts"):
+        made = made.add_local_file(web / name, f"/root/soundmap-web/{name}")
     for name in DEFINITIONS:
         if (HERE.parent / name).is_dir():
             made = made.add_local_dir(HERE.parent / name, f"/root/{name}")

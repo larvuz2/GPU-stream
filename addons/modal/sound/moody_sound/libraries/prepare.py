@@ -5,8 +5,8 @@
 
     python -m moody_sound.libraries.prepare samples INSTRUMENTS RAW OUT
     python -m moody_sound.libraries.prepare recorded OUT
-    python -m moody_sound.libraries.prepare used OUT KEEP
     python -m moody_sound.libraries.prepare index
+    python -m moody_sound.libraries.prepare verify
 
 `samples` makes what `instruments/samples.txt` lists, from the files
 `sound.lock` names and the recordings `cutroom score` has: trimmed to where
@@ -17,8 +17,8 @@ backward, and some are held still by `stretch`, in a loop without a seam.
 recorded, so a sampler in SoundCraft or `moody-sound play` plays the same
 recordings at the same pitch, loop, and strength; the files are not copied.
 
-`used` copies to KEEP only the recordings the instruments of OUT name, for a
-machine that has no score player.
+`index` measures every patch there is (`index.build`), and `verify` fails
+where something of them makes no sound.
 """
 
 from __future__ import annotations
@@ -26,8 +26,6 @@ from __future__ import annotations
 import json
 import math
 import os
-import re
-import shutil
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
@@ -36,6 +34,7 @@ from typing import Any
 
 import numpy as np
 
+from moody_sound.cli import Wrong
 from moody_sound.libraries import index, places, stretch
 
 LOUD = -20.0
@@ -43,6 +42,10 @@ LOUD = -20.0
 CEILING = -1.0
 REFERENCE = -16.0
 """What a recorded instrument's SFZ file takes off each region, so that a chord stays under full level."""
+HEARD = -60.0
+"""The level, in dBFS, a note has to have to count as sounding."""
+QUIET = ("PaulXStretch", "Shortcircuit XT", "Cardinal FX")
+"""The plug-ins that are silent until a person gives them a recording or a patch."""
 DEFAULTS = {"start": 0.0, "end": 1e9, "seconds": 16.0, "window": 0.5}
 
 
@@ -203,21 +206,40 @@ def _spans(keys: list[tuple[int, float]], undamped: int) -> list[tuple[int, int,
     return [(span[0][0], span[-1][0], sum(gain for _, gain in span) / len(span)) for span in spans]
 
 
-def used(out: Path, keep: Path) -> int:
-    """Copies the recordings that the instruments in a folder name, and the notices they came with."""
-    files = set()
-    for path in sorted(out.glob("*.sfz")):
-        text = path.read_text(encoding="utf-8")
-        base = re.search(r"default_path=(\S+)", text)
-        files |= {((path.parent / (base[1] if base else "")) / name).resolve() for name in re.findall(r"sample=(\S+\.(?:flac|ogg))", text)}
-    root = places.RECORDED.resolve()
-    wanted = [file for file in files if file.is_relative_to(root)]
-    wanted += [file for file in (root / "licenses").rglob("*") if file.is_file()]
-    for file in wanted:
-        target = keep / file.relative_to(root)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(file, target)
-    return len(wanted)
+def verify() -> int:
+    """Has every kind of thing on the machine make a sound, and says what each measured.
+
+    One patch of each synthesizer, every SFZ instrument of ours and of
+    FreePats, and every effect on a second of noise; an effect that is given
+    nothing to do until its window is used (`QUIET`) has only to open.
+
+    Returns:
+        How many failed.
+    """
+    from moody_sound.libraries import measure, render, survey
+
+    noise = np.random.default_rng(1).normal(0, 0.1, (2, render.RATE)).astype(np.float32)
+    seen: set[str] = set()
+    failed = 0
+    for entry in index.listed():
+        if entry.library in ("surge", "obxf", "dexed", "cardinal"):
+            if entry.library in seen or not (entry.file or entry.set):
+                continue
+            seen.add(entry.library)
+        elif entry.library == "recorded" or entry.library == "lsp" and entry.name not in ("Limiter Stereo", "Parametric Equalizer x16 Stereo"):
+            continue
+        try:
+            if entry.kind == "effect":
+                made = render.effect(entry, noise, tail=1.0)
+            else:
+                made = render.play(entry, survey.note(entry.key), survey.LENGTH)
+            level = measure.level(made.sound)
+            good, said = level > HEARD or entry.name in QUIET, f"RMS {level:.1f} dBFS, peak {measure.peak(made.sound):.1f} dBFS"
+        except Wrong as problem:
+            good, said = False, str(problem)
+        failed += not good
+        print(f"{'ok' if good else 'FAILED'}  {entry.library}: {entry.name}: {said}", flush=True)
+    return failed
 
 
 def main(argv: list[str]) -> int:
@@ -227,8 +249,8 @@ def main(argv: list[str]) -> int:
         print(f"{samples(rest[0], rest[1], rest[2])} samples")
     elif step == "recorded":
         print(f"{recorded(rest[0])} recorded instruments")
-    elif step == "used":
-        print(f"{used(rest[0], rest[1])} recordings kept")
+    elif step == "verify":
+        return min(1, verify())
     elif step == "index":
         print(json.dumps(index.build()))
     else:

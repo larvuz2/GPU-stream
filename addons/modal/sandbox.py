@@ -386,6 +386,11 @@ BLOODSHOT_KIT = "/opt/moody-bloodshot"
 # Where the workspace holds Moody's part of Retina, `retina/` as it stands, with its `moody-retina` command
 # (`with_retina`). The engine's pins are `retina/retina.lock`
 RETINA_KIT = "/opt/moody-retina"
+# Where the workspace holds `sound/` as it stands, with its `moody-sound` command and the page kit built into it
+# (`with_sound`), and the modules its instruments are made and measured with, the one part of it the index stands on.
+# The libraries' pins are `sound/sound.lock`
+SOUND_KIT = "/opt/moody-sound"
+SOUND_CORE = ("__init__.py", "cli.py", "control.py", "mapping.py", "media.py", "commands/__init__.py")
 CUTROOM_LOG = "/tmp/selkies-modal/cutroom.log"
 
 # Where HyperFrames is installed in its image, and the log of its commands and its session's update, a file no
@@ -563,7 +568,8 @@ def session_image(app: str = "blender") -> modal.Image:
     GitHub releases, each checked against the hash its release publishes
     (`craft/install.sh`), with what finds the session's project folder
     (`craft/project.sh`); FilmCraft and SoundCraft each add the client of their
-    control channel (`filmcraft/control.sh`, `soundcraft/control.sh`). Unreal's
+    control channel (`filmcraft/control.sh`, `soundcraft/control.sh`), and
+    SoundCraft the plug-ins it hosts (`with_plugins`). Unreal's
     is the desktop its editor runs beside, without the editor
     (`unreal_desktop`), or over the editor and the SDK that packages its
     projects for the browser where the workspace keeps Epic's download
@@ -589,8 +595,9 @@ def session_image(app: str = "blender") -> modal.Image:
         return with_session(hyperframes_image(), app)
     if app in CRAFT_RELEASES:
         version, sha256 = CRAFT_RELEASES[app]
+        base = modal.Image.from_registry(BASE_IMAGE)
         image = (
-            modal.Image.from_registry(BASE_IMAGE)
+            (with_plugins(base) if app == "soundcraft" else base)
             .add_local_file(HERE / "craft" / "install.sh", f"{SHARE}/craft/install.sh", copy=True)
             .dockerfile_commands(f"RUN selkies-privileged-files run sh {SHARE}/craft/install.sh {app} {version} {sha256}")
             .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
@@ -669,11 +676,12 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
     (`with_skills_proven`), then the walkable-worlds kit with its own proof
     (`with_world_kit`), then Blood and its kit with theirs (`with_blood`), then
     Bloodshot and its kit with theirs (`with_bloodshot`), then Retina and its
-    kit with theirs (`with_retina`).
+    kit with theirs (`with_retina`), then the sound kit with its instruments
+    (`with_sound`).
     """
     image = with_studio_python(image)
     if app == "cutroom":
-        image = with_retina(with_bloodshot(with_blood(with_world_kit(with_skills_proven(image)))))
+        image = with_sound(with_retina(with_bloodshot(with_blood(with_world_kit(with_skills_proven(image))))))
     return (
         image.add_local_file(HERE / "session.sh", "/usr/local/bin/selkies-modal-session", copy=True)
         .add_local_file(HERE / "run.sh", "/usr/local/bin/selkies-modal-run", copy=True)
@@ -797,6 +805,8 @@ def cutroom_image() -> modal.Image:
       the tools are.
     - **The score's instruments** (`with_score_instruments`): the recordings
       `cutroom score` plays, pinned and checked likewise.
+    - **The sound libraries** (`with_sound_libraries`): the synthesizers,
+      samplers, and effects `moody-sound` plays, pinned and checked likewise.
     - **The skills taken from upstream** (`with_skills`), since the agent's
       own workspace runs this image: their files at `SKILLS_ROOT`, and the
       programs and Node packages their recipes call; and, above the
@@ -811,12 +821,12 @@ def cutroom_image() -> modal.Image:
     project folder (`cutroom/autostart`), until the versions page is put over
     it. The layers
     are ordered by how often they change: the tools (`cutroom_tools`), v2,
-    the motion assets, the score's instruments, the skills, then the small
-    files and the scripts, so a changed script rebuilds a layer of kilobytes.
+    the motion assets, the score's instruments, the sound libraries, the
+    skills, then the small and the scripts, so a changed script rebuilds a layer of kilobytes.
     """
     cutroom = HERE / "cutroom"
     return (
-        with_work_page(with_blender_tools(with_skills(with_score_instruments(with_motion_assets(with_v2(cutroom_tools()))))))
+        with_work_page(with_blender_tools(with_skills(with_sound_libraries(with_score_instruments(with_motion_assets(with_v2(cutroom_tools())))))))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(cutroom / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(cutroom / "run.sh", "/usr/local/bin/cutroom", copy=True)
@@ -979,6 +989,78 @@ def with_score_instruments(image: modal.Image) -> modal.Image:
             f"{install} instruments {shared}/instruments.lock {shared}/score",
             f"{install} verify {shared}/score",
         )
+    )
+
+
+def with_sound_libraries(image: modal.Image, extent: str = "") -> modal.Image:
+    """`image` with the sound libraries that are downloaded whole: VST3 plug-ins with their patches, each at its pin.
+
+    Surge XT, Cardinal, sfizz, OB-Xf, Dexed, and CHOW Tape Model from their
+    releases, checked against `sound/sound.lock`, and Dragonfly Reverb and LSP
+    Plugins from the distribution (`sound/install.sh` documents each step).
+    All are programs of their own under their own licenses, which are kept in
+    `/opt/sound/licenses`. About 480 MB, in layers that change with the lock.
+
+    Args:
+        extent: `full` for SoundCraft, where a person also sees the
+            synthesizers' skins and can insert Cardinal as an effect.
+    """
+    folder = HERE / "sound"
+    install = f"sh {SHARE}/sound/install.sh"
+    wanted = f"{SHARE}/sound/sound.lock {extent}".rstrip()
+    return (
+        image.add_local_file(folder / "install.sh", f"{SHARE}/sound/install.sh", copy=True)
+        .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(folder / "sound.lock", f"{SHARE}/sound/sound.lock", copy=True)
+        .dockerfile_commands(f"RUN {install} surge {wanted}", f"RUN {install} plugins {wanted}")
+    )
+
+
+def with_sound_core(image: modal.Image) -> modal.Image:
+    """`image` with what the recorded instruments are made with: our SFZ, and the modules that make, play, and measure them."""
+    folder = HERE / "sound"
+    core = f"{SHARE}/sound/core"
+    for module in SOUND_CORE:
+        image = image.add_local_file(folder / "moody_sound" / module, f"{core}/moody_sound/{module}", copy=True)
+    return image.add_local_dir(
+        folder / "moody_sound" / "libraries", f"{core}/moody_sound/libraries", copy=True, ignore=["**/__pycache__"]
+    ).add_local_dir(folder / "instruments", f"{core}/instruments", copy=True)
+
+
+def with_plugins(image: modal.Image) -> modal.Image:
+    """`image`, the base container, with the instruments and effects SoundCraft hosts and a person sees in its lists.
+
+    The workspace's libraries whole (`with_sound_libraries`), the three that
+    only a window makes useful, and the recordings, at the same paths as on
+    the workspace, so that a track `moody-sound play --soundcraft` writes
+    finds its samples:
+
+    - **Shortcircuit XT, PaulXStretch, and Granade,** which publish no lasting
+      build for Linux, built from their pinned commits in one step that
+      leaves no compiler behind.
+    - **The recorded instruments** of `cutroom score` and ours, made in one
+      step with a Python of its own that is removed again.
+
+    They come under the application, since a release of it changes none.
+    """
+    cutroom = HERE / "cutroom"
+    shared = f"{SHARE}/sound"
+    install = f"sh {shared}/install.sh"
+    made = "/var/tmp/moody-sound"
+    image = with_sound_libraries(image, "full").dockerfile_commands(
+        f"RUN selkies-privileged-files run {install} packages build && {install} built {shared}/sound.lock "
+        f"&& selkies-privileged-files run {install} unbuild && rm -rf {made}"
+    )
+    for module in SCORE_CONVERTER:
+        image = image.add_local_file(cutroom / "scripts" / "scorekit" / module, f"{shared}/score/scorekit/{module}", copy=True)
+    for name in ("instruments.lock", "python.lock", "score-assets.sh"):
+        image = image.add_local_file(cutroom / name, f"{shared}/score/{name}", copy=True)
+    return with_sound_core(image).dockerfile_commands(
+        f"RUN {install} python {shared}/score/python.lock "
+        f"&& DESTDIR={made} sh {shared}/score/score-assets.sh instruments {shared}/score/instruments.lock {shared}/score "
+        f"&& mkdir -p {CUTROOM_ROOT} && mv {made}{CUTROOM_ROOT}/instruments {CUTROOM_ROOT}/instruments "
+        f"&& {install} samples {shared}/sound.lock {shared}/core && rm -rf {made}",
+        f"RUN {install} verify",
     )
 
 
@@ -1226,6 +1308,62 @@ def with_retina(image: modal.Image) -> modal.Image:
         .dockerfile_commands(f"RUN {install} engine {SHARE}/retina/retina.lock")
         .add_local_dir(folder, RETINA_KIT, copy=True, ignore=["**/__pycache__", "test_retina.py"])
         .dockerfile_commands(f"RUN {install} kit {RETINA_KIT}", f"RUN {install} prove {RETINA_KIT}")
+    )
+
+
+def soundmap_sources() -> tuple[Path, Path, Path]:
+    """The page kit's folder, the one module of the site it imports, and the script that builds it.
+
+    All are the site's (`moody/web`) when this runs from a checkout, or where
+    the control plane's image carries them beside this file's own copy, in
+    the same places under `soundmap-web` (`carried` in moody/control/app.py).
+
+    Raises:
+        FileNotFoundError: Neither place holds them.
+    """
+    for web in (HERE.parent.parent / "moody" / "web", HERE.parent / "soundmap-web"):
+        found = (web / "src" / "soundmap", web / "src" / "lib" / "narrow.ts", web / "scripts" / "soundmap.ts")
+        if all(path.exists() for path in found):
+            return found
+    raise FileNotFoundError(f"no moody/web/src/soundmap with its script beside {HERE}")
+
+
+def with_sound(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with the sound libraries on it, with `sound/` at `SOUND_KIT` and its instruments, proven.
+
+    `moody-sound` measures a track into a control track, bakes that for
+    whatever draws, and plays and processes sound without a screen
+    (`sound/install.sh` documents each step):
+
+    - **The sampled instruments:** FreePats' picks, and ours in SFZ over
+      recordings in the public domain, made here from the pinned files.
+    - **The index:** every patch there is, each played once and measured, so
+      that the agent finds a sound by what it is like. This and the step
+      before it stand on `SOUND_CORE` and the libraries' modules alone, so a
+      change to another command measures nothing again.
+    - **The page kit** (`moody/web/src/soundmap`), built by the site's own
+      script with the site's version of its bundler, which is not kept.
+    - **The kit,** read-only, with `moody-sound` on PATH.
+
+    The proof plays a note through every kind of instrument and effect.
+    """
+    folder = HERE / "sound"
+    shared = f"{SHARE}/sound"
+    install = f"sh {shared}/install.sh"
+    image = with_sound_core(image).dockerfile_commands(
+        f"RUN {install} samples {shared}/sound.lock {shared}/core", f"RUN {install} index {shared}/core"
+    )
+    kit, narrow, script = soundmap_sources()
+    for name in ("package.json", "package-lock.json"):
+        image = image.add_local_file(folder / "bundler" / name, f"{shared}/web/{name}", copy=True)
+    return (
+        image.add_local_dir(folder, SOUND_KIT, copy=True, ignore=["**/__pycache__", "test_*.py", "twin.py", "bundler", "install.sh", "sound.lock"])
+        .add_local_file(narrow, f"{shared}/web/src/lib/narrow.ts", copy=True)
+        .add_local_file(script, f"{shared}/web/scripts/soundmap.ts", copy=True)
+        .add_local_dir(kit, f"{shared}/web/src/soundmap", copy=True, ignore=["fixtures", "**/*.test.ts"])
+        .dockerfile_commands(
+            f"RUN {install} web {shared}/web {SOUND_KIT}", f"RUN {install} kit {SOUND_KIT}", f"RUN {install} verify {SOUND_KIT}"
+        )
     )
 
 
