@@ -53,10 +53,12 @@ function times(from: number, every: number, count: number): number[] {
   return Array.from({ length: count }, (_, index) => from + index * every);
 }
 
-// clicks at 93.7 BPM are each found within 3 ms, and so is their tempo
+// clicks at 93.7 BPM are each found within 3 ms, and so is their tempo; bright and with little body, they are hats and no snares
 {
   const track = read('clicks-93.7');
   matches('click', track.events.onset, times(0.37, 60 / 93.7, 31));
+  matches('hat', track.events.hat, times(0.37, 60 / 93.7, 31));
+  matches('snare', track.events.snare, []);
   near(track.tempo?.bpm ?? 0, 93.7, 0.01, 'the tempo of the clicks');
   near(track.tempo?.offset ?? 0, 0.37, 0.003, 'the offset of the clicks');
 }

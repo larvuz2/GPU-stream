@@ -24,12 +24,12 @@ interface Listening {
 /**
  * Plays a recipe to a listener.
  *
- * @param name The recipe.
+ * @param recipe The recipe, or its name.
  * @param fps The frames a second, each of which comes up to 40 % early or late.
  * @returns What was heard.
  */
-function listen(name: string, fps: number): Listening {
-  const { channels, sampleRate, seconds } = render(name);
+function listen(recipe: Parameters<typeof render>[0], fps: number): Listening {
+  const { channels, sampleRate, seconds } = render(recipe);
   const listener = new Listener(sampleRate);
   const [left, right] = [new Float32Array(KEPT), new Float32Array(KEPT)];
   const heard: Heard[] = [];
@@ -74,6 +74,18 @@ for (const name of ['drums-128', 'drums-93.7']) {
     check(right >= struck.length - 1 && wrong <= 1, `${name}: ${right} ${kind}s of ${struck.length} are heard, and ${wrong} more`);
   }
   near(bpm ?? 0, track.tempo?.bpm ?? 0, 0.3, `the tempo of ${name} heard live`);
+}
+
+// a short burst of noise, with something in every band, is a hat live as in a track, and not a snare
+{
+  const at = Array.from({ length: 20 }, (_, index) => 0.3 + index * 0.4);
+  const bursts = { about: 'Bursts of noise.', seconds: 9, voices: [{ kind: 'noise', at, length: 0.05, rise: 0.002, gain: 0.3 }] } as const;
+  const { channels, sampleRate } = render(bursts);
+  const { hat = [], snare = [] } = analyze(channels, sampleRate).events;
+  check(hat.length === at.length && snare.length === 0, `${hat.length} bursts of ${at.length} are hats of the track, and ${snare.length} snares`);
+  const { heard } = listen(bursts, 60);
+  const [hats, snares] = [count(heard, 'hat', at), count(heard, 'snare', [])];
+  check(hats.right >= at.length - 1 && hats.wrong <= 1 && snares.wrong === 0, `${hats.right} bursts of ${at.length} are heard as hats, and ${snares.wrong} as snares`);
 }
 
 // a level heard live is the track's of the same samples, 10 ms ago, and the low bands the track's of 21 ms before it says

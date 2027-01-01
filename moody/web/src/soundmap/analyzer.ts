@@ -60,8 +60,10 @@
  *   `m = min(n + 1, last hop)`.
  * - **onset**: picks of *all* at 0.035. **kick**: picks of *low* at 0.15 where
  *   `gain(low) >= 0.4 gain(all)`. **snare**: picks of *crack* at 0.2 where the largest of *body* from
- *   2 hops before to 2 after is at least 0.1. **hat**: picks of *top* at 0.08 with no snare pick
- *   within 5 hops.
+ *   2 hops before to 2 after is at least 0.1, `gain(body) >= gain(top)`, and
+ *   `gain(body) + gain(top) >= 0.3 gain(low)`: on the scale of `K` the little body of a hat, or of a
+ *   kick's beater, passes for a snare's. **hat**: picks of *top* at 0.08 with no snare pick within 5
+ *   hops.
  * - The hit's second: `step = round(fs / 1000)`, and `e[j]` sums over each step's samples the squares
  *   of `x[s] - x[s-1]` in both channels. Around `floor((n - 1) * hop / step)`, the step `j` of the 51
  *   within 25 of it (inside the sound) with the largest
@@ -110,8 +112,8 @@
  * double what a musician would say (a rock beat at 70 reads as 140), and the bar is a guess from
  * the kicks, so a piece whose tempo is known should be given it ({@link AnalyzeOptions.tempo}). A
  * piece whose tempo moves by a tenth over its length is followed; one that moves by a fifth has none.
- * Kick, snare, and hat are told apart by where the energy is, so a bass note may read as a kick: a
- * drum stem tells better than a mix. Against the Python twin, on the recipes of `fixtures/`, the
+ * Kick, snare, and hat are told apart by where the energy is, so a bass note may read as a kick, and a
+ * kick with a hard beater as a hat too: a drum stem tells better than a mix. Against the Python twin, on the recipes of `fixtures/`, the
  * channels agree within 0.002, hits within 1 ms and 0.01 of strength, and the tempo within 0.01 BPM.
  * @module
  */
@@ -348,6 +350,8 @@ export const RISES: Readonly<Record<EventName, number>> = { onset: 0.035, kick: 
 export const SNARE_BODY = 0.1;
 /** The share of a hit's amplitude that must be below 144 Hz for a kick, which a snare's is not. */
 export const KICK_SHARE = 0.4;
+/** The least of what a snare adds in its body and its top, against what it adds in the lows; a kick with a hard beater has less. */
+const SNARE_OVER_LOW = 0.3;
 /** The decibels below the strongest hit of its kind at which a hit's strength reaches its floor. */
 export const STRENGTH_DB = 40;
 /** The least strength a hit is given. */
@@ -377,6 +381,17 @@ function gain(novelty: Novelty, name: keyof typeof RUNS, hop: number): number {
 }
 
 /**
+ * Whether what a hit adds is spread as a snare's is, and not as a hat's or a kick's.
+ *
+ * @param added Reads how much the hit adds within a run of bands.
+ * @returns Whether its body outweighs its top, and the two are not lost beside its lows.
+ */
+export function isSnare(added: (name: 'body' | 'top' | 'low') => number): boolean {
+  const [body, top] = [added('body'), added('top')];
+  return body >= top && body + top >= SNARE_OVER_LOW * added('low');
+}
+
+/**
  * Finds the hits of a sound.
  *
  * @param novelty Its curves.
@@ -400,7 +415,7 @@ function eventsOf(novelty: Novelty, left: Samples, right: Samples, sampleRate: n
     }
     return hits;
   };
-  const snares = pick(novelty.crack, RISES.snare).filter((hop) => near(novelty.body, hop) >= SNARE_BODY);
+  const snares = pick(novelty.crack, RISES.snare).filter((hop) => near(novelty.body, hop) >= SNARE_BODY && isSnare((name) => gain(novelty, name, hop)));
   const hats = pick(novelty.top, RISES.hat).filter((hop) => !snares.some((snare) => Math.abs(snare - hop) <= PICK_GAP));
   const kicks = pick(novelty.low, RISES.kick).filter((hop) => gain(novelty, 'low', hop) >= KICK_SHARE * gain(novelty, 'all', hop));
   return { onset: hitsOf('all', pick(novelty.all, RISES.onset)), kick: hitsOf('low', kicks), snare: hitsOf('crack', snares), hat: hitsOf('top', hats) };

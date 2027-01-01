@@ -23,13 +23,15 @@
  *   forgotten by half every 20 s) in place of the whole piece, so the first hits read strong.
  * - **Hits** are told when a curve passes its threshold, without the look ahead that places a hit
  *   within a few milliseconds: a kick or an onset 10 to 30 ms after it is struck, a snare or a hat
- *   one reading later, which telling them apart takes. Their thresholds are the analyzer's.
+ *   one reading later, which telling them apart takes. Their thresholds are the analyzer's, but a
+ *   snare whose body comes up after its rattle is then told as a hat, or not at all; waiting for the
+ *   body finds no more of them and tells them all later.
  * - **The pulse** is looked for in the last 12 s, from 6 s in and every 2 s, and may settle on
  *   another tempo on the way. A tempo that is known should be given to the scene.
  * - A page that stalls for over 170 ms misses what was louder in between.
  * @module
  */
-import { AUDIBLE, COMPRESSION, LEAST_FLUX, LEAST_STRENGTH, RISES, RUNS, SNARE_BODY, SPECTRUM_BANDS, SPECTRUM_HIGH, SPECTRUM_LOW, STRENGTH_DB } from './analyzer';
+import { AUDIBLE, COMPRESSION, LEAST_FLUX, LEAST_STRENGTH, RISES, RUNS, isSnare, SNARE_BODY, SPECTRUM_BANDS, SPECTRUM_HIGH, SPECTRUM_LOW, STRENGTH_DB } from './analyzer';
 import { clamp01, type ChannelName, type EventName, type Hit, type Tempo } from './control';
 import { Meter, ONSET_BANDS } from './meter';
 import { findPulse } from './pulse';
@@ -230,7 +232,7 @@ export class Listener {
     if (jumps('low', RISES.kick, now.low) && gain('low') >= EARLY_KICK_SHARE * gain('all')) {
       tell('kick', 'low');
     }
-    const snare = Math.max(now.crack, last.crack) >= RISES.snare && Math.max(now.body, last.body) >= SNARE_BODY;
+    const snare = Math.max(now.crack, last.crack) >= RISES.snare && Math.max(now.body, last.body) >= SNARE_BODY && isSnare(gain);
     if (snare && jumps('crack', RISES.snare, last.crack)) {
       tell('snare', 'crack');
     } else if (!snare && jumps('top', RISES.hat, last.top) && since('snare') >= HIT_GAP_SEC) {
