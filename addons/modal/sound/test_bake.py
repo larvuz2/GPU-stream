@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import base64
 import csv
-import importlib.util
 import json
 import os
 import shutil
@@ -133,11 +132,6 @@ def test_a_page_and_a_module_read_the_lanes_by_second_and_by_frame(wrote, track:
 
 @pytest.mark.parametrize("ending", ["png", "exr"])
 def test_a_shader_reads_the_texture_to_its_sixteen_bits(wrote, track: Path, tmp_path: Path, ending: str) -> None:
-    chrome = next((path for name in ("google-chrome", "chromium", "chrome") if (path := shutil.which(name))), None)
-    if chrome is None or importlib.util.find_spec("playwright") is None:
-        pytest.skip("needs Chrome and Playwright")
-    from playwright.sync_api import sync_playwright
-
     texture, _ = wrote("glsl", f"x.{ending}")
     code = texture.with_suffix(".glsl").read_text()
     fragment = f"""#version 300 es
@@ -174,11 +168,8 @@ void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 -
       return Array.from(out).filter((_, index) => index % 4 === 0);
     }"""
     ).replace("LOAD", load)
-    with sync_playwright() as player:
-        browser = player.chromium.launch(executable_path=chrome, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"])
-        page = browser.new_page()
+    with twin.chrome() as page:
         said = np.array(page.evaluate(page_code, {"fragment": fragment, "data": data})).reshape(2, 96)
-        browser.close()
     for row, wanted in zip(said, truth(track).values(), strict=True):
         between = np.interp(np.arange(96) + 0.25, np.arange(96), wanted)
         assert np.abs(row - between).max() < 2e-5

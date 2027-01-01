@@ -9,8 +9,9 @@ come from the first in seconds, and the tempo from it where it is one number.
 A tempo that changes is read from the MIDI file by the Cut Room's own reader
 (`scorekit.midi`), and the beats are then written one by one.
 
-`scripts` puts the Cut Room's scripts within reach of an import: they are at
-`CUTROOM_ROOT/scripts` in the image, and beside this folder in the repository.
+`scripts` puts the Cut Room's scripts within reach of an import: they are in
+`cutroom/scripts` beside this folder in the repository, and at
+`/opt/cutroom/scripts` in the image. `CUTROOM_SCRIPTS` names another folder.
 """
 
 from __future__ import annotations
@@ -30,7 +31,8 @@ CUTROOM = Path("/opt/cutroom/scripts")
 def scripts() -> Path | None:
     """The Cut Room's scripts, made importable, or nothing where they are not on this machine."""
     beside = Path(__file__).resolve().parents[2] / "cutroom" / "scripts"
-    for folder in (Path(os.environ.get("CUTROOM_SCRIPTS", CUTROOM)), beside):
+    given = os.environ.get("CUTROOM_SCRIPTS")
+    for folder in ([Path(given)] if given else [beside, CUTROOM]):
         if (folder / "scorekit").is_dir():
             if str(folder) not in sys.path:
                 sys.path.append(str(folder))

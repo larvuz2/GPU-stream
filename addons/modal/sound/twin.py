@@ -6,18 +6,23 @@
 A recipe of `moody/web/src/soundmap/fixtures/recipes.json` is a small piece of
 sound written as data; `render` makes it the way `fixtures/recipe.ts` says,
 sample for sample. `in_node` runs a few lines against the kit's modules as
-they stand in the tree, Node stripping their types.
+they stand in the tree, Node stripping their types; `built` is the kit as the
+image has it, and `chrome` a page to open it in.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import shutil
 import subprocess
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pytest
 
 KIT = Path(__file__).resolve().parents[3] / "moody" / "web" / "src" / "soundmap"
 LENGTHS = {"click": 0.02, "kick": 1, "snare": 0.6, "hat": 0.25}
@@ -100,3 +105,27 @@ def in_node(code: str, given: Any = None) -> Any:
     done = subprocess.run(command, input=json.dumps(given), capture_output=True, text=True, timeout=300)
     assert done.returncode == 0, done.stderr[-2000:]
     return json.loads(done.stdout)
+
+
+def built(folder: Path) -> Path:
+    """The kit built for a page, as the image has it, in a folder; the test skipped where the web's packages are not installed."""
+    web = KIT.parents[1]
+    if shutil.which("node") is None or not (web / "node_modules" / "rolldown").is_dir():
+        pytest.skip("needs Node and the web's packages")
+    done = subprocess.run(["node", "--experimental-strip-types", str(web / "scripts" / "soundmap.ts"), str(folder)], capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    return folder
+
+
+@contextmanager
+def chrome(**options: Any) -> Iterator[Any]:
+    """A page of a headless Chrome; the test skipped where there is none."""
+    found = next((path for name in ("google-chrome", "chromium", "chrome") if (path := shutil.which(name))), None)
+    if found is None or importlib.util.find_spec("playwright") is None:
+        pytest.skip("needs Chrome and Playwright")
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as player:
+        browser = player.chromium.launch(executable_path=found, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"])
+        yield browser.new_page(**options)
+        browser.close()
