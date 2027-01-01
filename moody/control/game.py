@@ -1054,8 +1054,8 @@ def state_lines(manifest: dict[str, Any] | None, engine_id: str, shared: bool = 
     lines = [
         f"Game: the Three.js game on the person's Screen, playing in their page now as `{engine_id}`. It is the "
         "game: change it in place, never as an artifact, a page, or a file. Its world and look change with game_world, "
-        "a 3D model from a picture with game_prop, its rules, behavior, and sound with game_script, its character "
-        "with game_character, and how it moves with game_set. Look at it with engine_screenshot, and read what it "
+        "a 3D model from a picture with game_model.prop, its rules, behavior, and sound with game_play.script, its character "
+        "with game_model.character, and how it moves with game_set. Look at it with engine_screenshot, and read what it "
         f"shows with engine_call method game.state, both with engine_id `{engine_id}`. "
         + ("It is shared by link: the person stops sharing with the Share button at the top of the Screen."
            if shared else "It is not shared; the Share button at the top of the Screen makes a link anyone can play.")

@@ -27,6 +27,8 @@ from collections import Counter
 from collections.abc import Collection
 from typing import Any, Protocol, TypeVar
 
+from merged import offered
+
 SELECT = "select:"
 # The most tools one search brings where it does not say, and the most it may ask for
 FOUND, FOUND_MOST = 5, 20
@@ -98,7 +100,8 @@ def find(query: str, tools: Collection[Tool], most: int = FOUND) -> list[Tool]:
     """The tools a query brings, best first: those it names, or those its words are nearest to."""
     query = query.strip()
     if query.lower().startswith(SELECT):
-        named = [name.strip() for name in query[len(SELECT):].split(",")]
+        # An operation's own name brings the tool that offers it
+        named = [offered(name.strip()) for name in query[len(SELECT):].split(",")]
         by_name = {tool.name: tool for tool in tools}
         return [by_name[name] for name in dict.fromkeys(named) if name in by_name]
     wanted = set(words(query))

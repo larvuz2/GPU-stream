@@ -15,7 +15,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent import Agent, Refused, catalog_answer, unreal_mcp_catalog
+from agent import Agent, Refused
+from agent_unreal import catalog_answer, unreal_mcp_catalog
 
 CATALOG = {
     "captured_at": "2026-12-01T22:10:00Z",
@@ -70,7 +71,7 @@ def test_a_tools_schema_comes_whole_and_a_request_without_names_says_what_it_nee
 
 
 def test_the_tool_reads_the_catalog_without_an_engine_and_never_asks_a_machine(monkeypatch):
-    monkeypatch.setattr("agent.unreal_mcp_catalog", lambda skills=None: CATALOG)
+    monkeypatch.setattr("agent_unreal.unreal_mcp_catalog", lambda skills=None: CATALOG)
     no_machine = SimpleNamespace(sessions=SimpleNamespace(running_unreal=lambda *_: pytest.fail("a machine was asked")),
                                  unreal_catalog_result=Agent.unreal_catalog_result)
     result = Agent.tool_unreal_mcp(no_machine, SimpleNamespace(), action="toolsets", match="actors")

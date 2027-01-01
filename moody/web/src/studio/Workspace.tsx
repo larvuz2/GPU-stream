@@ -109,7 +109,8 @@ import { useDepartment } from './ads/useDepartment';
 import { ArtifactViewer } from './ArtifactViewer';
 import { pageAddress, pageInAddress, withoutPage } from './artifactTab';
 import { useCreditsWay } from './billing/credits';
-import { Composer } from './Composer';
+import { DraftComposer } from './Composer';
+import { draftStore } from './draft';
 import { Conversation } from './Conversation';
 import { AgentEnvironment } from './EnvironmentAgent';
 import { EngineSection, GitHubSection, type EpicReturn, type GitHubReturn } from './EnvironmentPanel';
@@ -416,8 +417,8 @@ export function Workspace(props: WorkspaceProps) {
   const asking = project.format === '' && discipline !== undefined && asksKind(discipline);
   // A first message waits here where it is not to be sent at once: the kind is asked first, or the
   // person picked a kind or attached files before sending anything.
-  const [draft, setDraft] = useState(() =>
-    props.firstMessage !== null && (asking || !props.firstMessage.send) ? props.firstMessage.text : '',
+  const [draft] = useState(() =>
+    draftStore(props.firstMessage !== null && (asking || !props.firstMessage.send) ? props.firstMessage.text : ''),
   );
   const [screenId, setScreenId] = useState<string | null>(takenOver === null ? null : browserEngineId(takenOver));
   // When the person last put an engine on screen, which one that had already ended is shown from.
@@ -461,8 +462,6 @@ export function Workspace(props: WorkspaceProps) {
   const socialsRef = useRef<HTMLDivElement>(null);
   const libraryRef = useRef<HTMLDivElement>(null);
   const workingRef = useRef<HTMLDivElement>(null);
-  // Each time the person types in the composer, which stops a question counting down to its recommendation.
-  const [typed, setTyped] = useState(0);
   const firstTaken = useRef(false);
 
   const work = useMemo(() => workNow(data.events, running, playable), [data.events, running, playable]);
@@ -561,7 +560,6 @@ export function Workspace(props: WorkspaceProps) {
     running,
     canSend: blocked === null && (props.onHeld ?? null) === null,
     draft,
-    onDraft: setDraft,
     onShow: () => {
       if (narrow) {
         onPaneCollapsed(true);
@@ -605,9 +603,9 @@ export function Workspace(props: WorkspaceProps) {
     }
     send(firstMessage.text).catch(() => {
       // Refused (a turn already running, say): the message waits in the composer instead.
-      setDraft(firstMessage.text);
+      draft.write(firstMessage.text);
     });
-  }, [firstMessage, onFirstMessageTaken, send, attach, blocked, data.eventsStatus, data.running, data.runningRead, asking]);
+  }, [firstMessage, onFirstMessageTaken, send, attach, blocked, data.eventsStatus, data.running, data.runningRead, asking, draft]);
 
   useNaming(
     client,
@@ -877,8 +875,8 @@ export function Workspace(props: WorkspaceProps) {
               if (takesFiles(event)) {
                 const files = Array.from(event.dataTransfer.files);
                 attaching.add(files);
-                if (items.length === 0 && draft === '') {
-                  setDraft(askFor(files, startsFor(project.discipline, project.format)));
+                if (items.length === 0 && draft.text() === '') {
+                  draft.write(askFor(files, startsFor(project.discipline, project.format)));
                 }
               }
               setDropping(false);
@@ -999,30 +997,24 @@ export function Workspace(props: WorkspaceProps) {
               onStart={(ask) => {
                 data.send(ask).catch(() => {
                   // Refused (a turn already running, say): the words wait in the composer instead.
-                  setDraft(ask);
+                  draft.write(ask);
                 });
               }}
               onStartFiles={(files, ask) => {
                 attaching.add(files);
-                setDraft(ask);
+                draft.write(ask);
               }}
               left={unfinished(projects.list, project.id, catalog.untitled)}
               onContinue={props.onContinue}
               me={account.me}
               onPlay={game === null ? null : playGame}
               agent={props.agent}
-              typed={typed}
+              draft={draft}
             />
             <AskNote note={adsAsks.note} />
-            <Composer
-              value={draft}
-              onChange={(value) => {
-                setDraft(value);
-                if (value !== '') {
-                  setTyped((count) => count + 1);
-                  data.warm();
-                }
-              }}
+            <DraftComposer
+              draft={draft}
+              onTyped={data.warm}
               running={data.running}
               blocked={blocked}
               onHeld={props.onHeld ?? null}
@@ -1031,10 +1023,6 @@ export function Workspace(props: WorkspaceProps) {
               pointer={pointer}
               onStop={data.stop}
               attachments={attaching}
-              subagents={working.length}
-              onSubagents={() => {
-                reveal('working', workingRef);
-              }}
               autoFocus={props.arrived === true}
             />
             {props.arrived === true ? (

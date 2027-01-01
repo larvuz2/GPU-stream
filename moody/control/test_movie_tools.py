@@ -23,6 +23,8 @@ from typing import Any, Callable
 import pytest
 
 import agent as agent_module
+import agent_base
+import agent_editing
 import movie
 from generation import Endpoint, GenerationStopped, Price, call_cost, schema_of, video_kilotokens
 from scripted_fal import FILES, openapi
@@ -367,12 +369,12 @@ def test_the_same_shot_made_again_by_two_calls_at_once_is_refused_to_the_second(
     client, model = studio.client, studio.model
     film = new_project(client)
     on_workspace(studio, film["id"])
-    agent_module.REDOING.add((film["id"], "movie", "c7"))
+    agent_editing.REDOING.add((film["id"], "movie", "c7"))
     try:
         model.script(reply(use("shot_redo", edit="movie", shot="c7", how="change", prompt="Rain.")), reply(say("Waiting.")))
         client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "Rain"})
     finally:
-        agent_module.REDOING.discard((film["id"], "movie", "c7"))
+        agent_editing.REDOING.discard((film["id"], "movie", "c7"))
     (end,) = ended(client, film["id"])
     assert not end["ok"] and "is being made again by another call" in end["summary"] and not ran(studio, "edit movie shot ")
 
@@ -495,7 +497,7 @@ def test_stems_of_a_file_with_no_sound_or_none_there_are_refused_and_cost_nothin
     film = new_project(client)
     fal = on_workspace(studio, film["id"])
     studio.launcher.answers.insert(0, ("-i ./silent.mp4 -vn", (movie.NO_SOUND, "")))
-    studio.launcher.answers.insert(0, ("[ -e ./gone.mp4 ]", (agent_module.NO_SUCH_PATH, "")))
+    studio.launcher.answers.insert(0, ("[ -e ./gone.mp4 ]", (agent_base.NO_SUCH_PATH, "")))
     model.script(
         reply(use("audio_stems", path="silent.mp4")),
         reply(use("audio_stems", path="gone.mp4")),

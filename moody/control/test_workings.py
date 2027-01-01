@@ -19,6 +19,7 @@ from controls import CORE_TOOLS, DIALS, RULES
 from definitions import deployed_skills
 from scripted_provider import ScriptedProvider, failing, reply
 from service import Sessions
+import merged
 import toolbox
 from test_api import ADMIN_PASSWORD, CATALOG, FakeLauncher, FakeStore, InlineJobs, admin_auth, admin_get, auth, config
 
@@ -141,7 +142,7 @@ def test_settings_that_cannot_be_read_for_a_moment_stay_as_they_were(admin, monk
 
 def test_a_preview_says_what_code_decides_under_settings_not_saved(admin):
     shipped = tried(admin, "preview").json()
-    assert "shader_render" in shipped["searched"] and "shader_render" not in shipped["carried"]
+    assert "shader" in shipped["searched"] and "shader" not in shipped["carried"]
     plain = tried(admin, "preview", {"dials": {"tool_loading": "up_front"}}).json()
     assert plain["searched"] == [] and "generate_video" in plain["carried"]
     assert all(way["score"] == way["base"] for way in plain["ways"]) and plain["picked"] == plain["ways"][0]["id"]
@@ -151,7 +152,7 @@ def test_a_preview_says_what_code_decides_under_settings_not_saved(admin):
         "tools": {"ads": {"on": False}}, "house_rules": "Never use the word epic.",
     }).json()
     assert tuned["picked"] == runner == tuned["ways"][0]["id"] and tuned["ways"][0]["score"] == pytest.approx(3 * tuned["ways"][0]["base"], abs=0.02)
-    assert set(tuned["carried"]) == toolbox.start("media") and "shader_render" not in tuned["carried"] and "shader_render" in tuned["searched"] and "ads" not in tuned["searched"]
+    assert set(tuned["carried"]) == {merged.offered(name) for name in toolbox.start("media")} and "shader" not in tuned["carried"] and "shader" in tuned["searched"] and "ads" not in tuned["searched"]
     assert tuned["tokens"]["tools"] < plain["tokens"]["tools"] / 2
     assert 0 < tuned["asks"]["usd"] < plain["asks"]["usd"] / 2 and plain["asks"]["model"].startswith("Claude")
     assert tuned["skills"][0] == {"name": "movie", "priority": 95}

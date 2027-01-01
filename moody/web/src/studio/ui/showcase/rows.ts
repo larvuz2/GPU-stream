@@ -272,11 +272,12 @@ export interface Fold {
  * @param rows The rows.
  * @param width The showcase's width in pixels.
  * @param pages How many pages were asked for; `0` for a showcase as it opens.
+ * @param tallest The most height the screen leaves it as it opens, in pixels, where that is less.
  * @returns Where it is cut, which is after the last row where everything shows.
  */
-export function fold(rows: readonly Row<unknown>[], width: number, pages: number): Fold {
+export function fold(rows: readonly Row<unknown>[], width: number, pages: number, tallest = Infinity): Fold {
   const heights = rows.map((row) => heightOf(row, width));
-  const limit = width < NARROW ? FOLDED_NARROW : FOLDED;
+  const limit = Math.min(width < NARROW ? FOLDED_NARROW : FOLDED, tallest);
   let whole = pages * PAGE_ROWS;
   if (pages === 0) {
     const total = heights.reduce((sum, height) => sum + height + GAP, -GAP);

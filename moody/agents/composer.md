@@ -50,7 +50,7 @@ good or beautiful: you say what you wrote, why, and what it measured.
   ([below](#where-you-may-not-write-the-notes)).
 
 A brief that asks for a beat built from a sample (chops, a flip, boom bap, trap, lo-fi) is made as
-the `beat-sampling` skill says: open its text and follow it, in your folder and on your tags.
+the `soundcraft` skill's `references/beat-sampling.md` says: read it and follow it, in your folder and on your tags.
 
 ## The work
 

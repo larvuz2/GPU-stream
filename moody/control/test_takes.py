@@ -20,11 +20,16 @@ from typing import Any
 
 import pytest
 
+import styles
 import takes
-from agent import DETAIL_HELD, MADE_ITEMS, TAKE_FIRST, TAKE_MADE, TAKE_SETTING, credits_said, replace_tags
+from agent_base import MADE_ITEMS, TAKE_FIRST, credits_said
+from agent_generation import replace_tags
+from agent_prompt import CLIP_STANDARD, TAKE_STANDARD
+from agent_video import DETAIL_HELD, TAKE_MADE
+from gates import TAKE_SETTING
 from generation import KLING, VIDEO_MODELS, VIDEO_PRESETS
 from guide_spec import WRITTEN_CAMERA
-from test_api import ALICE, auth, ended, events, fal_catalog, message, new_project, picture_entry, reply, said, say, studio, use
+from test_api import ALICE, auth, ended, events, fal_catalog, message, new_project, picture_entry, reply, said, say, studio, tool_results, use
 from test_own_loop import moody, on, stand_in
 from models import CLAUDE_SDK, MOODY
 
@@ -453,7 +458,7 @@ def video_runs(studio: SimpleNamespace) -> list[dict[str, Any]]:
     return [arguments for model, arguments in studio.fal.calls if model in endpoints]
 
 
-def test_a_video_is_refused_before_its_take_is_approved_made_from_what_was_approved_once_and_refused_again_once_changed(studio):
+def test_a_video_is_refused_before_its_take_is_approved_shown_with_the_cards_look_line_made_once_and_refused_once_changed(studio):
     client, model, agent = studio.client, studio.model, studio.agent
     agent.takes_first = True
     film = film_with_cast(studio)
@@ -472,7 +477,10 @@ def test_a_video_is_refused_before_its_take_is_approved_made_from_what_was_appro
     (shown,) = card["takes"]
     assert card["submit"] == "Generate" and card["waits"] is True and [item["name"] for item in card["media"]] == ["@mara", "@kitchen"]
     assert shown["headline"] == "A 10-second video on Seedance 2.5, 9:16 at 720p" and shown["family"] == "timed"
-    assert shown["prompt"] == takes.assemble(takes.read_take(door()), NAMES)
+    # The card names the project's look, so the prompt opens its look paragraph on that style's line
+    assert card["look"]["id"] == "mf-hyperreal"
+    assert shown["prompt"] == takes.assemble(takes.in_art_look(takes.read_take(door()), "mf-hyperreal"), NAMES)
+    assert styles.by_id("mf-hyperreal")["look"] in shown["prompt"]
     assert [reference["name"] for reference in shown["references"]] == ["Mara", "Mara's kitchen at night"]
     assert shown["credits"] == studio.sessions.price(MADE_ITEMS["video"], round(0.473 * 10, 4)), "the card's price is fal's for its units"
     assert events(client, film["id"])["events"][-1]["kind"] == "turn_end", "the card ends the turn"
@@ -959,3 +967,36 @@ def test_a_long_film_is_offered_a_fast_first_version_unless_it_is_already_a_draf
 
     assert offered("kling-draft") is None
     assert offered("kling") is not None and offered("happy-wan") is not None
+
+
+def test_a_thin_clip_is_sent_back_with_the_short_standard_and_a_thin_staged_film_take_with_the_long_one(studio):
+    studio.agent.takes_first = studio.agent.takes_in_full = True
+    film = film_with_cast(studio)
+    clip = door()
+    clip.update(duration_seconds=5, model="standard", beats=[{"start": 0, "end": 5, "action": "She waits.", "camera": "Close", "sound": "A clock."}])
+    long = {**door(), "model": "cinematic", "duration_seconds": 15,
+            "beats": [{"start": 0, "end": 15, "action": "She waits.", "camera": "Close", "sound": "A clock."}]}
+    assert not takes.staged(takes.read_take(clip)) and takes.staged(takes.read_take(long))
+    for take, standard in ((clip, CLIP_STANDARD), (long, TAKE_STANDARD)):
+        call = use("show_take", title="The knock", takes=[take])
+        studio.model.script(reply(call), reply(say("Rewriting.")))
+        message(studio.client, film["id"], "Animate it")
+        told = tool_results(studio.model.requests[-1])[call["id"]]["content"]
+        assert "too thin to film well" in told and standard in told, told
+
+
+def test_the_card_names_one_art_style_and_the_prompt_says_that_one_alone():
+    watercolor, clay = styles.by_id("mf-watercolor"), styles.by_id("mf-clay")
+    written = takes.read_take({**door(), "standing": {"look": f"{watercolor['look']} A cold blue window."}})
+    made = takes.in_art_look(written, "mf-clay").standing_text("look")
+    assert made.startswith(clay["look"]) and watercolor["look"] not in made and "A cold blue window." in made
+    assert takes.in_art_look(written, "") == written and takes.in_art_look(written, "mo-map") == written
+
+
+def test_a_look_in_an_answer_is_an_art_style_or_a_line_of_their_own():
+    assert takes.read_look(None) is None
+    assert takes.read_look({"id": "mf-3d", "name": "made up"}) == {"id": "mf-3d", "name": "3D animated"}
+    assert takes.read_look({"own": "  like an old   home video "}) == {"own": "like an old home video"}
+    for wrong in ({"id": "mo-map"}, {"own": " "}, "mf-3d"):
+        with pytest.raises(takes.Invalid):
+            takes.read_look(wrong)

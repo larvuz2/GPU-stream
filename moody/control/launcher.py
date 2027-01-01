@@ -74,7 +74,8 @@ import sys
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
-from service import IDLE_SECONDS, LIFETIME_SECONDS, READY_SECONDS, Clone, OwnCopy
+from service import IDLE_SECONDS, LIFETIME_SECONDS, READY_SECONDS, OwnCopy
+from service_github import Clone
 
 LAUNCHER_DIR = "/root/launcher"
 # How long one call of an engine's command channel may take

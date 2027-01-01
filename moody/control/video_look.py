@@ -1,18 +1,19 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""How a generated video looks is chosen by the person before a take of it is shown: what settles a look, and the card that asks.
+"""How a generated video looks, which the person chooses on its take card: what settles a look, and the picker that asks.
 
-A take card asks a person to approve a video second by second. One whose look
-nobody chose asks them to approve the agent's guess, and the one thing they
-would have changed is the one thing the card does not offer. So a take is
-held back while the look is open (`Agent.tool_show_take`), and a plan for a
-new video leads with the question (`media_route.look_first`). Both hand the agent
-the same card, written ready to send (`card`), so the way past the gate is
-one call and no lookup. It is the look picker: the art style, the light, and
-the colors as pictures, each with a pick already made, so the person can press
-its button at once. A drawn explainer is not lit, so its card stays the style
-picker alone.
+A take card shows the video second by second and, in one row, its look, with a
+control that changes it (`Agent.take_look`, `TakeCard.tsx`). So a clip stops
+once: the look is already chosen (the person's words, the project's video
+style, a reference they gave, else the one the agent recommends and writes the
+take in), and pressing Generate settles it. A take with no look to show is
+refused (`refusal`), so no card asks a person to approve a video in a look it
+does not name. A film's look is a picker on the one card that locks its story
+and its faces (`media_route.look_first`). The look picker alone (`card`) is
+for a person who asks to compare looks: art style, light, and colors as
+pictures, each with a pick already made. A drawn explainer is not lit, so its
+card stays the style picker alone.
 
 What settles a look is read from what the project holds, never taken from the
 agent's word (`Agent.look_unsettled`):
@@ -21,6 +22,7 @@ agent's word (`Agent.look_unsettled`):
 - a style card or a look card that asks a style, shown in the conversation
   (`settled_in`), answered or not: the person was asked, and what they write
   after it is their answer;
+- a look picked on a take card;
 - a look fixed for a scene or the film (`looks.fixed`);
 - a take they approved, whose look the next one goes on with;
 - the style picture of a film (`media_route.STYLE_TAG`), or a reference the
@@ -107,22 +109,18 @@ def fitting(animated: bool = False) -> str:
     )
 
 
-def question(scene: str = "place", brief: str = "") -> str:
-    """The look card of a filmed or animated video as a sentence that says the call, and how to fit it."""
-    return f"show_ui with {json.dumps(card(scene, brief=brief))}. {fitting()}"
-
-
-def refusal(scene: str, problem: str = "", brief: str = "") -> str:
-    """What the agent is told of a take it may not show yet: the card to show now, and the person's words that stand in for it.
+def refusal(problem: str = "") -> str:
+    """What the agent is told of a take it may not show yet: it names no look, and the card has to.
 
     `problem` is what is wrong with words it gave (`unheard`), if it gave any.
     """
     return (
-        "This was not shown: the look of this video is still open, and the person chooses it before they see a take. "
-        f"{problem}{' ' if problem else ''}Show the look card now, after a line of your own: {question(scene, brief)} Their pick "
-        "comes back as their next message and is the look: show the take then, written in it. Only where their own words "
-        "already settled the look (\"as an anime\", \"just make it\", \"tú elige\"), call show_take again with look set to "
-        "those words, copied from their message; a subject, a mood, a time of day, or a length is not a look."
+        "This was not shown: the take card shows the video's look, and this call names none. "
+        f"{problem}{' ' if problem else ''}Ask the person nothing: show the take again with style set to the art style you "
+        "recommend for this video (hyper-realistic, mf-hyperreal, when nothing suggests otherwise) and write the take in it; "
+        "the card shows it chosen and they can change it there. Where their own words settled the look, also give look: "
+        "those words, copied from their message (a subject, a mood, a time of day, or a length is not a look). "
+        f"The art styles: {styles.looks_line()}."
     )
 
 
@@ -131,7 +129,7 @@ def settled_in(events: Iterable[Mapping[str, Any]]) -> bool:
 
     A card with a style picker, or a look picker with styles, asked it, a take card carrying the person's
     words (`WORDS_KEY`) was let through by them, and an answer that generates
-    a take approved its look.
+    a take, or picks another look for one, settled it.
     """
     shown = set()
     for event in events:
@@ -145,7 +143,7 @@ def settled_in(events: Iterable[Mapping[str, Any]]) -> bool:
         locked = data.get("ui")
         if isinstance(locked, dict) and locked.get("ui_id") in shown:
             value = locked.get("value")
-            if isinstance(value, dict) and value.get("action") == "generate":
+            if isinstance(value, dict) and (value.get("action") == "generate" or value.get("look")):
                 return True
     return False
 

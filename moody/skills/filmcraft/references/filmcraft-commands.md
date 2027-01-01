@@ -15,7 +15,7 @@ Parameter docs below are copied from the registry; `?` marks an optional key, `=
 
 ## Calling FilmCraft
 
-`filmcraft(engine_id, method, params)` sends one request on FilmCraft's control channel:
+`engine_call(engine_id, method, params)` sends one request on FilmCraft's control channel:
 
 - `engine.execute` `{command, params}`: runs any command id, UI ones included
   (`window.workspace.color`), and returns its result.

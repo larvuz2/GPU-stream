@@ -20,6 +20,7 @@ from collections.abc import Iterator
 
 import pytest
 
+import toolbox
 from definitions import agents_directory, read_agents, read_skills, skills_directory
 from generation import AUDIO_MODELS
 from proving import asks_for_plugin
@@ -83,17 +84,20 @@ def standard() -> str:
 
 @pytest.mark.parametrize("name", MOVING)
 def test_every_skill_whose_work_moves_names_the_sound_standard(name):
-    assert STANDARD in flat(SKILLS[name].body)
+    home, moved = toolbox.MOVED.get(name, (name, ""))
+    text = (SKILLS[home].directory / moved).read_text() if moved else SKILLS[home].body
+    assert STANDARD in flat(text)
 
 
-def test_the_studio_skill_makes_sound_part_of_the_work_from_the_first_plan():
+def test_the_studio_skill_sends_to_its_video_page_which_makes_sound_part_of_the_work_from_the_first_plan():
     studio = SKILLS["studio"]
     assert "(references/sound.md)" in studio.description, "the description says when the standard is read"
-    video = flat(studio.body[studio.body.index("\n## A video") :])
-    assert "**Sound is part of the work from the first plan.**" in video and "[sound.md](references/sound.md)" in video
+    assert "(references/video.md)" in studio.body
+    video = flat((studio.directory / "references" / "video.md").read_text())
+    assert "**Sound is part of the work from the first plan.**" in video and "[sound.md](sound.md)" in video
     assert "silent only where the person asks for silence in their own words, or as a loop behind something else" in video
     assert "captions go with a voice, never in its place" in video
-    assert "never a bare no" in video and "never waits for a plug-in, a connector, or a recording" in video
+    assert "never answer with a bare no" in flat(standard()) and "Nothing here waits on the person" in flat(standard())
 
 
 def test_the_standard_plans_makes_lays_and_measures_every_kind_of_sound_with_what_the_agent_has():
@@ -160,7 +164,8 @@ def test_no_text_puts_the_sound_on_the_person(path):
     ],
 )
 def test_sound_is_among_the_checks_before_a_delivery(name, check):
-    assert check in flat(SKILLS[name].body)
+    home, moved = toolbox.MOVED.get(name, (name, ""))
+    assert check in flat((SKILLS[home].directory / moved).read_text() if moved else SKILLS[home].body)
 
 
 def test_the_review_agent_holds_a_cut_that_lost_its_sound():

@@ -24,7 +24,7 @@ from agent import SPECS
 from definitions import skills_directory
 from media_route import STYLE_TAG, resolve
 from scripted_fal import H3_FRAME
-from test_api import PRICE_TALK, ended, events, fal_catalog, message, new_project, reply, say, studio, tool_results, use
+from test_api import unmerged, PRICE_TALK, ended, events, fal_catalog, message, new_project, reply, say, studio, tool_results, use
 from test_free import free_account
 from test_genui import checked, written_cards
 from test_takes import door, film_with_cast
@@ -36,7 +36,7 @@ REFERENCES = skills_directory() / "cinematic" / "references"
 PAGE = REFERENCES / "development.md"
 # The most lines of the page, which is read whole before a film's first card
 PAGE_LINES = 255
-LAST_REPLY = "\n## Reply 3"
+LAST_REPLY = "\n## The references and the film"
 # What every picture after the key picture says beside the style picture it attaches
 DOUBLE_REFERENCE = ("Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its "
                     "framing.")
@@ -45,7 +45,7 @@ DOUBLE_REFERENCE = ("Style from @style: its medium, palette, light, and texture 
 def whole_calls(text: str) -> list[tuple[str, dict[str, Any]]]:
     """Every call the page writes out in a ```text block, as its tool and its arguments, however many lines it runs over."""
     calls = []
-    for block in re.findall(r"```text\n(.*?)```", text, re.S):
+    for block in re.findall(r"```text\n(.*?)```", unmerged(text), re.S):
         for written in re.split(r"\n(?=[a-z_]+\()", block):
             if not re.match(r"[a-z_]+\(", written):
                 continue
@@ -67,7 +67,7 @@ def test_the_page_is_short_and_opens_nothing_else_until_the_cast_is_locked():
     assert not re.search(r"\b[a-z][a-z-]*\.md\b", before), "no other page is named before the references are made"
     flat = " ".join(before.split())
     assert "Until the cast is locked, open nothing else" in flat and "under a minute" in flat and "under 90 seconds" in flat
-    never = flat[flat.index("never makes or does any of this unasked") : flat.index("## Reply 1")]
+    never = flat[flat.index("never makes or does any of this unasked") : flat.index("## Their moment")]
     for held in ("second candidate", "emotions", "props", "places", "voices", "music", "storyboards", "plan card", "subagent"):
         assert held in never, held
     assert not re.search(PRICE_TALK, text, re.I)
@@ -93,20 +93,19 @@ def test_a_reference_is_kept_approved_with_what_it_is_in_the_call_that_makes_it(
     assert emotions["tag"] == f"{emotions['metadata']['variant_of']}-emotions", "one picture holds every feeling"
 
 
-def test_the_first_reply_reads_what_is_trending_then_shows_the_key_picture_beside_the_brief_and_the_look_card():
+def test_the_opening_reads_what_is_trending_shows_the_key_picture_and_stops_once_on_a_card_that_holds_the_look():
     text = page()
-    first = text[text.index("## Reply 1") : text.index("## Reply 2")]
+    first = text[text.index("## Their moment") : text.index("## The film card")]
     *reads, (tool, key) = whole_calls(first)
     assert {read for read, _ in reads} == {"treg_call"}, "nothing else is called before the picture"
     assert tool == "generate_image" and key["save_to"]["tag"] == STYLE_TAG and key["resolution"] == "1K", "one quick picture, no more"
-    assert first.index("generate_image(") < first.index('"look_picker"'), "shown before it is asked"
-    brief, look, _ = written_cards(PAGE)
+    brief, film = written_cards(PAGE)
     assert not {"submit", "waits", "media"} & brief.keys(), "the brief is read and never asks"
-    assert look["waits"] is True and look["submit"]
-    picker = look["components"]
-    assert picker["type"] == "look_picker" and picker["styles"][:2] == ["mf-hyperreal", "mf-3d"] and 5 <= len(picker["styles"]) <= 7
-    assert key["save_to"]["description"].startswith("Hyper-realistic"), "the picture is in the style the card opens on"
-    for card in (brief, look):
+    assert film["waits"] is True and film["submit"], "the one earlier stop"
+    (picker,) = (node for node in film["components"]["children"] if node["type"] == "look_picker")
+    assert picker["styles"][:2] == ["mf-hyperreal", "mf-3d"] and 5 <= len(picker["styles"]) <= 7
+    assert key["save_to"]["description"].startswith("Hyper-realistic"), "the picture is in the style the picker opens on"
+    for card in (brief, film):
         checked(card)
 
 
@@ -121,7 +120,7 @@ def test_the_film_card_shows_and_locks_what_the_calls_beside_it_make_at_1k():
         assert face["references"] == [STYLE_TAG] and face["scene"] == "none"
         assert DOUBLE_REFERENCE in face["prompt"] and look_line in face["prompt"], "the style is attached and said"
 
-    brief, _, film = written_cards(PAGE)
+    brief, film = written_cards(PAGE)
     checked(film)
     shown = [one["tag"] for one in film["media"]]
     assert film["approves"] == shown and film["waits"] is True, "the button locks every picture the card shows"

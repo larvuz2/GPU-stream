@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-import agent as agent_module
+import agent_base
 import turn as turn_module
 from agent import Turn
 from models import CLAUDE_SDK, MOODY
@@ -106,7 +106,7 @@ def test_a_turn_that_goes_on_a_long_conversation_is_not_cut_short_for_reading_it
     film = new_project(moody.client)
     model = script(moody, MOODY, Reply([say("Read.")]))
     model.script(Reply([say("And again.")]))
-    assert message(moody.client, film["id"], "A storm at sea. " * 12_000).status_code == 202
+    assert message(moody.client, film["id"], "A storm at sea. " * 12_200).status_code == 202
     assert message(moody.client, film["id"], "Go on").status_code == 202
     first, second = model.requests
     assert first.max_tokens == LEAST_REPLY_TOKENS, "the first reading is written to the cache, which takes most of the cap"
@@ -153,7 +153,7 @@ def test_what_a_stopped_turn_says_is_saved_and_left():
 
 @pytest.mark.parametrize("loop", LOOPS)
 def test_a_running_commands_last_line_is_shown_and_leaves_nothing_in_the_log(moody, loop, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(agent_module, "PROGRESS_SECONDS", 0.0)
+    monkeypatch.setattr(agent_base, "PROGRESS_SECONDS", 0.0)
     shown: list[dict[str, Any]] = []
     written = Turn.event
 

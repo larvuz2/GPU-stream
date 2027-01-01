@@ -34,15 +34,15 @@ treg's tools too.
 
 ## How to call it
 
-1. `treg_search` with the job in plain words ("tiktok profile", "youtube video comments", "meta
+1. `treg_tools.search` with the job in plain words ("tiktok profile", "youtube video comments", "meta
    ad library", "keyword search volume", "text to speech"), not a provider's name. It lists each
    tool's id, what it does, its price, and its inputs; the price is what `max_usd` is set from.
 2. Prefer a tool whose id starts with `treg.` for a common job (`treg.web.extract`,
    `treg.web.search`, the social profiles): treg chooses the provider, moves on when one fails,
    and bills only the answer it returns. Name a provider's own tool only for a field only it has.
-3. `treg_tool` on the one you choose: its inputs with their types, choices, and limits, its
+3. `treg_tools.read` on the one you choose: its inputs with their types, choices, and limits, its
    price, whether it is a task (a generation that runs for a while), and an example answer.
-4. `treg_call` with `input` by those field names, and `max_usd` a little over the price; for a
+4. `treg_tools.call` with `input` by those field names, and `max_usd` a little over the price; for a
    routed `treg.` tool, enough for its dearer providers. A call that would cost more is refused
    and nothing is charged.
 
@@ -71,12 +71,12 @@ here. There are two ways, and both work:
   there; plain `treg` says it is connected. This is the way for a person's script, for steps that
   read and write files (bring library files in first with `engine_import` naming `"workspace"`),
   and for anything else on the command line. Each call from there may spend up to $0.25, and the
-  workspace $5 in all; a dearer call is made with `treg_call`. Keep a
+  workspace $5 in all; a dearer call is made with `treg_tools.call`. Keep a
   file a command writes (a voice line) in the library with `library_keep` naming `"workspace"`.
   Every engine Moody starts has the same `treg`, so commands about files an engine already holds
   (recordings it just cleaned) run there with `engine_exec`. Starting an engine for them never is
   the way.
-- **As tool calls**, translate each command into `treg_call`: `--upload NAME=@file` is an entry of
+- **As tool calls**, translate each command into `treg_tools.call`: `--upload NAME=@file` is an entry of
   `files`, `--upload NAME=value` and `--data` are `input`, `-p NAME=value` is `input` too, and
   `-H 'Name: value'` is `headers`. Keep their files in the library first, or name them where they
   already are.
@@ -99,9 +99,9 @@ one fails, say the exact refusal, fix what it names, and go on.
 Moody also holds an account with other services, and `connectors` lists the ones this deployment
 has: what each is for, its hosts, and its API documentation. ElevenLabs (speech in many voices,
 voice cloning and design, sound effects, music) is one where it is connected; fal is another,
-though `generate_*` and `fal_run` stay the way to generate with it.
+though `generate_*` and `fal.run` stay the way to generate with it.
 
-- **`connector_call`** makes one request to one, any path its documentation gives: `connector`,
+- **`connectors.call`** makes one request to one, any path its documentation gives: `connector`,
   `method`, `path` (or the whole https address), `query`, `headers`, and `body` (an object goes as
   JSON). `files` upload library entries or workspace files as a multipart form whose other fields
   are `body`'s, the way a voice is cloned from recordings. A file the service answers with (a voice

@@ -132,7 +132,7 @@ k.finish("lamp", view=-14)
 ## Another route: a model made from a picture
 
 For a one-off organic thing seen whole or from a distance (a statue, a mascot, a rock, their own
-toy from a photo), a generated model beats parts: in a game, `catalog_search` then `game_prop`;
+toy from a photo), a generated model beats parts: in a game, `catalog.search` then `game_model.prop`;
 elsewhere, a picture-to-3D tool where one is offered to you. Then `bring` it, add what must be
 crisp with the verbs (a base, lettering, a part that moves), and `finish` it. Without such a tool,
 build it with the kit. Never generate a thing with flat faces, moving parts, or stated sizes.

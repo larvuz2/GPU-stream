@@ -11,6 +11,9 @@
  * The viewer takes the right column's place (`studio.css`, `.artifact-view`), sliding in from the
  * right, while the conversation stays where it is; on a narrow screen, and expanded, it fills the
  * window. The workspace keeps the right column mounted under it, inert, so a stream there goes on.
+ * The studio's own layout makes room for it by a mark the viewer leaves on the studio's element while
+ * it is open (`data-viewer`), never by a `:has()` there: one on an element around the whole page has
+ * the browser restyle the page with each letter typed in it.
  * Its header is the app's, the same for every page: the title, who may open the page (private, or
  * public through a link, which its button changes: `SharePage.tsx`), and Download, Open in a new
  * tab, Expand, and Close. Escape closes it too, and focus goes back where
@@ -23,7 +26,7 @@
  * is read the viewer's body is empty, and a page that cannot be read is said so in a line.
  * @module
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppWindow, Download, ExternalLink, Maximize2, Minimize2, X } from 'lucide-react';
 import type { ArtifactData } from '../lib/api';
 import { artifactFrameUrl } from '../lib/env';
@@ -128,6 +131,17 @@ export function ArtifactViewer({ version, shareCalls, expanded, tabAddress, onEx
     },
     [opener],
   );
+
+  useLayoutEffect(() => {
+    const studio = root.current?.closest<HTMLElement>('.studio') ?? null;
+    if (studio === null) {
+      return undefined;
+    }
+    studio.dataset.viewer = expanded ? 'expanded' : 'open';
+    return () => {
+      delete studio.dataset.viewer;
+    };
+  }, [expanded]);
 
   const closing = useRef<() => void>(() => undefined);
   /** Ends the viewer: the parent takes it away, and the focus goes back where it was. */

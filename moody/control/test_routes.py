@@ -17,7 +17,7 @@ from definitions import (
     ROUTES_REFERENCE, ROUTES_SKILL, deployed_skills, opening_card, routes_card, skills_directory,
 )
 import test_api as api
-from test_api import CATALOG
+from test_api import unmerged, CATALOG
 from test_loop import AGENT, PREFIX, message, new_project, reply, say, studio
 from test_own_loop import moody
 
@@ -59,7 +59,7 @@ def test_every_tool_skill_reference_command_and_model_the_card_names_is_in_the_t
         elif name.startswith("."):
             continue
         else:
-            assert name in SPECS or name in SKILLS, name
+            assert unmerged(name) in SPECS or name in SKILLS, name
     whole = REFERENCE.read_text()
     for link in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", whole):
         assert (REFERENCE.parent / link).is_file(), link
@@ -101,13 +101,14 @@ def test_a_game_can_only_be_started_where_one_can_be_played():
 
 
 def test_the_tools_a_routed_start_leaves_on_the_shelf_are_brought_by_the_skills_that_use_them():
-    for skill in ("video", "cinematic", "movie", "animated-short", "cards", "games", "motion"):
+    for skill in ("video", "cinematic", "movie", "cards", "games", "motion"):
         assert "show_ui" in toolbox.SKILLS[skill], skill
-    for skill in ("video", "cinematic", "movie", "animated-short"):
+    for skill in ("video", "cinematic", "movie"):
         assert "show_take" in toolbox.SKILLS[skill], skill
     for skill in ("video", "cinematic"):
         assert "media_route" in toolbox.SKILLS[skill], skill
     assert "show_ui" in toolbox.brings("media_route", {"intent": "film"})
+    assert toolbox.wanted_by("Skill", {"skill": "animated-short"}) == toolbox.wanted_by("Skill", {"skill": "video"}), "an old name brings what its page's guide does"
 
 
 def carried(body: dict[str, Any]) -> list[str]:

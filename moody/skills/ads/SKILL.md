@@ -1,6 +1,6 @@
 ---
 name: ads
-description: Read and manage the person's Meta Ads and Google Ads campaigns through the ad accounts they connected in this project, with the ads tool - how campaigns perform (spend, results, cost per result, ROAS) over a date range, why one underperforms, what to change and what that should do, and making the change safely, paused and one at a time, after the person agrees. Open it whenever someone asks about their ads, ad spend, campaigns, ad sets, audiences, budgets, bids, ROAS or CPA, Meta, Facebook, or Instagram ads, Google Ads, or wants to launch, pause, or promote something with ads, when they want to set an ads budget or goal or see how it is going, and when they ask to connect an ad account.
+description: Read and manage the person's Meta Ads and Google Ads through their connected accounts: results, why an ad underperforms, what to change, and safe changes after they agree. Open it for anything about ad campaigns, spend, budgets, or connecting an ad account.
 disciplines: all
 ---
 

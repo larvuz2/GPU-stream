@@ -1,9 +1,3 @@
----
-name: bloodshot
-description: Make a video written in code with Bloodshot, a film studio in the Blood language, rendered to an mp4 with its sound - kinetic type, explainers, charts, cut-out illustration, path-traced 3D, simulation, in any style. Open it ONLY when the person names Bloodshot as the tool in this conversation ("use Bloodshot", "in Bloodshot", "a Bloodshot film"), the project already has a film under bloodshot/ that they are changing, or they named Blood and want a video file. Never choose it or suggest it otherwise - a video, animation, or motion-graphics request that names none of these goes where it always does, and bloodshot eyes are a subject, not the tool.
-disciplines: all
----
-
 <!--
   This Source Code Form is subject to the terms of the Mozilla Public
   License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -29,8 +23,8 @@ take it as the subject and say in a line that Bloodshot the film studio is there
 | They named | Use |
 |---|---|
 | Bloodshot | this |
-| Retina | the `retina` skill |
-| Blood, and want a video | this for 2D, type, charts, illustration, simulation, a product shot, and anything whose sound and edit are built in; the `retina` skill for a 3D film of characters or objects that lives on path-traced light |
+| Retina | [retina.md](retina.md) |
+| Blood, and want a video | this for 2D, type, charts, illustration, simulation, a product shot, and anything whose sound and edit are built in; [retina.md](retina.md) for a 3D film of characters or objects that lives on path-traced light |
 
 A page that runs live in their browser is not a Bloodshot film.
 
@@ -96,7 +90,7 @@ For a long render, the Cut Room's engine runs the same image and project folder 
 `engine_start("cutroom", "builder")`, 4 cores, about twice the workspace's speed. Start it after the
 film's files are written, since an engine sees the folder as it was when it started; run the commands
 with `engine_exec`, from the project folder's full path, the long one as a job; bring the video back
-with `engine_send` (`to_engine_id: "workspace"`); then `engine_stop` it. If the start is refused,
+with `engine_files.send` (`to_engine_id: "workspace"`); then `engines.stop` it. If the start is refused,
 say why and render here, smaller or shorter. A GPU tier does not make it faster: these films are
 drawn on the processor.
 

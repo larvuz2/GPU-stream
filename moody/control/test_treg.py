@@ -56,7 +56,7 @@ def test_reading_a_tool_gives_its_inputs_in_detail_an_example_and_a_routed_tools
     assert sum(request.url.path.endswith(PROFILE) for request in scripted.requests) == 1, "an entry is read once"
     with pytest.raises(TregRefused) as missing:
         client.tool("no.such.tool")
-    assert missing.value.status == 404 and "treg_search" in missing.value.message
+    assert missing.value.status == 404 and "treg_tools.search" in missing.value.message
 
 
 def test_a_call_sends_its_input_where_the_tool_takes_it_with_its_ceiling_and_ledger_tags_and_reads_its_cost(client, scripted):

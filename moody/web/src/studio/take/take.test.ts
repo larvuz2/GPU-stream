@@ -31,6 +31,7 @@ import {
   askFastWords,
   BEAT_PARTS,
   canAddShot,
+  choiceOf,
   entryTagged,
   fastFirst,
   fastWords,
@@ -48,10 +49,13 @@ import {
   readShots,
   redone,
   removeShot,
+  sameLook,
   setCut,
   setDuration,
   setModel,
   setPart,
+  shotLines,
+  shownChoice,
   shotsText,
   timelineProblem,
   undone,
@@ -520,3 +524,53 @@ check("the offer names the takes it is of where the card has others, and the tak
 console.log(
   `${String(passed.length)} checks passed:\n${passed.map((name) => `  ${name}`).join("\n")}`,
 );
+
+{
+  // The folded card says at most three lines, however many shots, each with the seconds it covers.
+  const beat = (start: number, end: number, action: string): TakeBeat => ({
+    start, end, camera: "", action, sound: "",
+  });
+  const many: TakeFields = {
+    ...TAKE,
+    duration_seconds: 8,
+    references: [{ tag: "@mara", role: "character", name: "Mara" }],
+    beats: [beat(0, 2, "@mara knocks. She waits."), beat(2, 4, "The door opens."), beat(4, 6, "A cat slips out."), beat(6, 8, "Rain starts.")],
+  };
+  const { lines, more } = shotLines([many]);
+  same(more, 0);
+  same(lines.length, 3);
+  same(lines[0]?.seen, "Mara knocks.");
+  same(shotLines([{ ...many, references: [] }], [many]).lines[0]?.seen, "Mara knocks.");
+  same(lines.map((line) => line.when).join(" "), "0–2s 2–6s 6–8s");
+  // A card of several takes says one line a take, and how many more there are.
+  const several = shotLines([many, many, many, many, many]);
+  same(several.lines.length, 3);
+  same(several.more, 2);
+}
+{
+  // A look picked on the card is another look only where it names another style or line.
+  const look = { id: "mf-hyperreal", name: "Hyper-realistic", source: "recommended" };
+  const other = choiceOf({ style: { id: "mf-3d", name: "3D animated" } });
+  same(other !== null && sameLook(other, shownChoice(look)), false);
+  same(sameLook(shownChoice(look), shownChoice(look)), true);
+  same(JSON.stringify(choiceOf({ own: { line: "  " } })), JSON.stringify({ own: "Like the attached picture" }));
+  same(
+    answerWords("The knock", { action: "revise", note: "", look: other }),
+    "Change the look of The knock to 3D animated.",
+  );
+}
+
+{
+  // A long line stops at a clause or a word, never mid-word and never on a comma or "and".
+  const said = (action: string): string =>
+    shotLines([{ ...TAKE, references: [], beats: [{ start: 0, end: 5, camera: "", action, sound: "" }] }]).lines[0]?.seen ?? "";
+  same(
+    said("Mara stands at the door of the glasshouse at blue hour, coat buttoned to the chin, and lifts her hand."),
+    "Mara stands at the door of the glasshouse at blue hour",
+  );
+  same(said("She knocks three times and waits, breath fogging; her eyes go to the dark panes."), "She knocks three times and waits, breath fogging");
+  same(
+    said("The slow grey tide carries every one of the little painted wooden boats past the old harbor wall"),
+    "The slow grey tide carries every one of the little painted wooden boats…",
+  );
+}

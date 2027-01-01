@@ -1,6 +1,7 @@
 ---
 name: hyperframes
 description: Make video in HyperFrames, an engine with no application to click, where a video is written as HTML, CSS, and animation and rendered frame by frame to MP4: titles, captions, charts, and motion design composed in code, with the library's footage, sound, and pictures as layers. Open it only when the turn's state names HyperFrames as where video edited by code is made, which is the person's setting and never a question; a motion-graphics video is still the motion skill's, and a film's takes are cut in the Cut Room.
+listed: false
 ---
 
 <!--
@@ -232,7 +233,7 @@ and `captions.md` for the piece you are making. What holds whatever they say:
 ## Time
 
 The engine runs on the `cpu` tier for every minute it is open. Start it when there is something
-to write, and stop it (`engine_stop`) when the render is approved or you are waiting on the
+to write, and stop it (`engines.stop`) when the render is approved or you are waiting on the
 person for more than a few minutes; the project folder keeps the project.
 
 Measured on the `cpu` tier:
@@ -280,7 +281,7 @@ selkies-modal-job wait render-01 --timeout 240
 
 **In.** Footage, sound, and pictures arrive as library entries: `engine_import(engine_id, tags)`
 copies each to `library/<tag>/NN-<name>` and answers with the paths. From another running
-engine, `engine_send(from_engine_id, path, engine_id)` carries a file across. A clip the Cut
+engine, `engine_files(action="send", from_engine_id, path, engine_id)` carries a file across. A clip the Cut
 Room cut is an MP4 in the project folder and is used like any other.
 
 **Out.** A render is an H.264 MP4. Confirm it with `engine_files(engine_id, "renders")`.
@@ -293,7 +294,7 @@ Room cut is an MP4 in the project folder and is used like any other.
 cd "$(selkies-modal-project)" && mkdir -p handoff/hyperframes-to-filmcraft && cp renders/first-video.mp4 handoff/hyperframes-to-filmcraft/first-video-v1.mp4
 ```
 
-  then start FilmCraft, which opens on the folder, or `engine_send` the file to one that is
+  then start FilmCraft, which opens on the folder, or `engine_files.send` the file to one that is
   already running.
 - To the Cut Room, for captions burned from speech, a swear check, or a copy fitted to a size:
   the render is a source there like any footage.

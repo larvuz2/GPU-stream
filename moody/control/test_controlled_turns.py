@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 import json
 from types import SimpleNamespace
 from typing import Any
@@ -220,8 +221,10 @@ def test_with_tools_on_demand_the_agent_starts_with_the_core_ones_and_a_found_on
     )
     message(moody.client, film, "Make Mara say this line")
     first, second, third = moody.provider.requests[-3:]
-    assert set(offered(first)) == CORE_TOOLS | toolbox.FILM | {"engine_list", "Skill", "Read", "Agent", "ToolSearch"}
-    assert "\n- media_edit: " in first.system and "\n- generate_video: " not in first.system and "\n- ads:" not in first.system
+    assert set(offered(first)) == CORE_TOOLS | toolbox.FILM | {"engines", "Skill", "Read", "Agent", "ToolSearch"}
+    listing = first.system.split("# Finding a tool")[1]
+    loadable = re.findall(r"(?:^|, )(\w+)", listing.split("\n")[-1])
+    assert "media_edit" in loadable and "generate_video" not in loadable and "ads" not in loadable
     assert offered(second)[: len(first.tools)] == offered(first), "what is found goes after, so a request begins as the last did"
     assert "media_edit" in offered(second)
     answered = [part for request in (second, third) for part in request.messages[-1]["parts"] if part["type"] == "tool_result"]

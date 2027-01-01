@@ -5,7 +5,7 @@
 
 A person who posts a picture rarely says what is in it, and the agent is
 told a file's facts, not shown it, past the first few pictures of a message
-(`agent.ATTACHED_PICTURES`). So the control plane reads each picture itself,
+(`agent_library.ATTACHED_PICTURES`). So the control plane reads each picture itself,
 whatever the person asks of it, and hands the reading to the agent with the
 message: what the picture is and why it was likely posted, then what a
 cinematographer and a designer see in it (composition, light, placement,

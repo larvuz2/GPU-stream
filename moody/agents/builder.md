@@ -45,13 +45,13 @@ your report.
   whole step in one command. Longer work runs as a job: `selkies-modal-job start NAME -- COMMAND`,
   then `selkies-modal-job wait NAME --timeout S`. Never `sleep`, never poll. The machine is small
   and shared with the other workers: one heavy process at a time.
-- **A game changes with `game_world`, `game_script`, `game_set`, and `catalog_add`**, at once, in
+- **A game changes with `game_world`, `game_play.script`, `game_set`, and `catalog.add`**, at once, in
   the person's own page. What is simply there is world data, in one `game_world` call for a whole
   area; a script is for what reacts or changes. Read what each call answers: a script the page
   turned off has not been delivered.
 - **A piece with motion is heard too.** Play the sounds the brief names as the `studio` skill's
   `references/page-sound.md` says; where it names none, report which moments want one.
-- **Ready-made before made:** search the shelf (`catalog_search`) before you build scenery from
+- **Ready-made before made:** search the shelf (`catalog.search`) before you build scenery from
   shapes.
 - **An error is read, then its cause changed.** The same call again gives the same answer. After
   three different tries at one problem, stop on it, finish what does not depend on it, and report

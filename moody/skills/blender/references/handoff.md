@@ -8,7 +8,7 @@
 
 Work moves between engines as files in `handoff/<from app id>-to-<to app id>/` of the project's
 folder. The rule that decides whether a file arrives is the studio skill's: an engine sees the
-folder as it was when it started, so export, then either `engine_send(from_engine_id, path,
+folder as it was when it started, so export, then either `engine_files(action="send", from_engine_id, path,
 to_engine_id)` to a receiver that is already running or start the receiver, and confirm with
 `engine_files(receiving_engine_id, "handoff/…")` before anything opens the file. Each route
 below says what was run and what was not.
@@ -95,7 +95,7 @@ cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && blen
 
 It printed `OUTLINE {"file": "handoff/blender-to-cadcraft/house-outline.dxf", "bytes": 16100,
 "cut_at_m": 1.2, "layers": {"B-A-WALL": {"loops": 3, "points": [8, 6, 6]}}}`. Carried to a
-running CADCraft engine (`engine_send`, 2 s) and opened there with `open {"path":
+running CADCraft engine (`engine_files.send`, 2 s) and opened there with `open {"path":
 "handoff/blender-to-cadcraft/house-outline-v2.dxf"}`, it was three closed polylines on layer
 `B-A-WALL`, in millimeters (`INSUNITS` 4), within 0 to 4600 by 0 to 4000, whose areas (`shapes`)
 were 1,180,000, 780,000, and 500,000 mm²: the walls at 1.2 m with the door and both windows open.

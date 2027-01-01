@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-import agent
+import agent_browser
 import browser
 from service import BROWSER_TIER, Catalog, Refused, User, machine_of
 from definitions import read_skills, skills_directory
@@ -149,4 +149,4 @@ def test_nothing_is_sent_to_the_score_room_and_a_shell_is_refused_in_words_that_
 
     results = tool_results(model.requests[1])
     assert results[sent["id"]]["is_error"] and results[shell["id"]]["is_error"]
-    assert agent.NO_MACHINE_EVER.format(name="Score Room") == results[shell["id"]]["content"]
+    assert agent_browser.NO_MACHINE_EVER.format(name="Score Room") == results[shell["id"]]["content"]

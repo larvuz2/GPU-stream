@@ -1,9 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The beat-sampling skill: read for every project, naming only what exists, and crediting the method it restates.
+"""The beat-sampling page: reached from every project, naming only what exists, and crediting the method it restates.
 
-The skill (`moody/skills/beat-sampling`) is written over `cutroom chop`,
+The page (`moody/skills/soundcraft/references/beat-sampling.md` and its folder) is written over `cutroom chop`,
 `cutroom score`, and the generation tools. What is held here is that every tool
 and `cutroom` verb its text names is one the agent and the scripts have, that
 its links lead to files of the folder, that the tutorial it restates is
@@ -18,8 +18,8 @@ import json
 import re
 from pathlib import Path
 
-from agent import TOOL_NAMES
-from definitions import read_skills, skills_directory, skills_for
+from agent_tools import TOOL_NAMES
+from definitions import moved_skills, read_skills, skills_directory, skills_for
 from service import Catalog
 
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
@@ -27,20 +27,21 @@ SCRIPTS = Path(__file__).resolve().parents[2] / "addons" / "modal" / "cutroom" /
 CREDIT = ("Nobody & The Computer", "https://www.youtube.com/watch?v=6a_1vLkNc7g")
 
 
-def skill():
-    """The beat-sampling skill as the loader reads it."""
-    return next(one for one in read_skills(skills_directory()) if one.name == "beat-sampling")
+def page() -> Path:
+    """The page soundcraft keeps the method on; its folder of the same name holds the rest."""
+    return skills_directory() / "soundcraft" / "references" / "beat-sampling.md"
 
 
 def texts() -> dict[Path, str]:
-    """The skill's Markdown files, by path."""
-    return {path: path.read_text() for path in sorted(skill().directory.rglob("*.md"))}
+    """The method's Markdown files, by path."""
+    return {path: path.read_text() for path in [page(), *sorted(page().with_suffix("").rglob("*.md"))]}
 
 
-def test_the_beat_sampling_skill_is_offered_to_every_discipline():
+def test_the_old_name_opens_the_page_for_every_discipline():
     skills = read_skills(skills_directory())
     for discipline in CATALOG.disciplines:
-        assert "beat-sampling" in [one.name for one in skills_for(skills, CATALOG, discipline)], discipline
+        offered = skills_for(skills, CATALOG, discipline)
+        assert "beat-sampling" in [one.name for one in moved_skills(offered)], discipline
 
 
 def test_every_tool_the_skill_calls_is_one_the_agent_has():
@@ -70,8 +71,8 @@ def test_every_link_leads_to_a_file_of_the_folder_and_the_json_parses():
 
 
 def test_the_method_is_credited_and_the_skill_never_speaks_of_money():
-    credits = (skill().directory / "CREDITS.md").read_text()
+    credits = (page().with_suffix("") / "CREDITS.md").read_text()
     for part in CREDIT:
-        assert part in credits and part in (skill().directory / "SKILL.md").read_text()
+        assert part in credits and part in page().read_text()
     for path, text in texts().items():
         assert not re.search(r"\b(costs?|price[ds]?|budgets?|credits? balance|dollars?)\b|\$\d", text, re.I), path.name

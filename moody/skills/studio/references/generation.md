@@ -9,7 +9,7 @@
 How a model is chosen for a picture, a clip, a sound, or a 3D model; how a model the person names
 is found and run; how a picture made from a render, a drawing, or a photo keeps
 the design it was made from; and how every such picture says how it was made. It serves every
-`generate_image`, `generate_video`, `generate_audio`, and `fal_run` call, whoever makes it.
+`generate_image`, `generate_video`, `generate_audio`, and `fal.run` call, whoever makes it.
 
 ## Route by the requested change
 
@@ -27,8 +27,8 @@ remains pinned. Inspect the live schema before using a new model. A route reserv
   When using cast, wardrobe or location references, name every tag and what it controls in
   the prompt. Keep role-specific media on distinct tags when an entry holds several types.
 - A fresh cinematic production runs its [opening](../../cinematic/references/development.md) first:
-  the look picked on the look card, then the story, its key picture kept as `@style`, and the faces
-  locked on one card; then the sheets, the places, and the storyboard,
+  the brief, the key picture kept as `@style`, and one film card with the story, the faces, and the look,
+  locked together; then the sheets, the places, and the storyboard,
   before any take. Every picture of it attaches `@style` and says the look line. A camera rehearsal
   in gray shapes ([motion guide](../../cinematic/references/motion-guide.md)) is made only when the
   person asks for one, after the storyboard; it sets the staging and timing of the takes.
@@ -42,7 +42,7 @@ remains pinned. Inspect the live schema before using a new model. A route reserv
   pass the additional seconds required. The route's `seconds` is the finished runtime.
   Use the validated endpoint for execution. Keep every
   supplied role. When a provider lacks a field, look for a compatible mode or use explicit
-  `fal_run` fields inspected with `fal_model`. Never discard an anchor or turn a mask into
+  `fal.run` fields inspected with `fal.read`. Never discard an anchor or turn a mask into
   appearance guidance. A timestamped sketch requires an edit mode that actually accepts the
   requested timing, or a local isolated edit of that region. Verify the result.
 - Other `media_edit` operations include upscale, outpaint, reframe, remove_background,
@@ -76,9 +76,9 @@ again. Reserve creative retakes for an observed defect within the brief.
 | The situation | The model |
 |---|---|
 | The person named nothing | Their own video or image model: leave `model` out |
-| The person named a model | That model, found with `fal_models` |
+| The person named a model | That model, found with `fal.search` |
 | A supported transformation of existing media | `media_edit` with the source and references by role |
-| Other jobs, including a 3D model | Find the endpoint by job with `fal_models` |
+| Other jobs, including a 3D model | Find the endpoint by job with `fal.search` |
 | A picture drifted from the render or the drawing it was made from | An edit endpoint that changes less of its input ([below](#a-picture-of-something-being-designed)) |
 
 - **The person's own model is the default.** Leave `model` and `resolution` out: a picture is made
@@ -110,20 +110,20 @@ again. Reserve creative retakes for an observed defect within the brief.
 
 ## Finding and reading an endpoint
 
-- **`fal_models(query, category)`** searches fal's catalog: each endpoint that matches, with its
+- **`fal(action="search", query, category)`** searches fal's catalog: each endpoint that matches, with its
   id, name, category, description, and price. `query` is a few words of the name or of the job
   ("gpt image 2.5", "upscale", "background", "lipsync", "sound effects"); `category` is one of
   fal's: `text-to-image`, `image-to-image`, `text-to-video`, `image-to-video`, `video-to-video`,
   `text-to-audio`, `text-to-speech`, `audio-to-audio`, `video-to-audio`, `text-to-3d`,
   `image-to-3d`, `speech-to-text`. The catalog is large and gains endpoints every week, so search
   it by the job; never pick from memory.
-- **`fal_model(endpoint)`** reads one endpoint: its inputs, with their limits (how many reference
+- **`fal(action="read", endpoint)`** reads one endpoint: its inputs, with their limits (how many reference
   images, which sizes, how long), and its status. Read it before the endpoint's first run, and
   before you tell the person what it can or cannot do.
 - **Run it.** A picture, a clip, or a sound made from words and references: `generate_image`,
   `generate_video`, or `generate_audio` with the endpoint id as `model`, so references,
   `save_to`, and `look` work as they do with a preset. Anything else (an upscale, a cutout, a 3D
-  model, lip sync, a clip changed): `fal_run(endpoint, input)`, with the input as `fal_model`
+  model, lip sync, a clip changed): `fal(action="run", endpoint, input)`, with the input as `fal.read`
   lists it; its definition says how library entries go in and where the result is kept.
 
 ## Good current choices
@@ -137,7 +137,7 @@ curl -s "https://api.fal.ai/v1/models?q=<q>&category=<c>&limit=20"
 Each row was picked from what fal lists first for the job, by fal's own description; none was
 compared here, but for "A clip changed", which the note under the table measures.
 Endpoints are added every week and retired with notice (`retires_at` in the listing): search
-again with `fal_models` before you trust a row.
+again with `fal.search` before you trust a row.
 
 | Job | Search | Endpoints |
 |---|---|---|
@@ -177,7 +177,7 @@ for at least 720 pixels on each side and 23 frames a second: for a smaller or sl
 
 ## Running
 
-- **What the person asked for runs at once**: a picture, a clip, a sound, or a `fal_run` asks
+- **What the person asked for runs at once**: a picture, a clip, a sound, or a `fal.run` asks
   nothing of them, and the result comes in when it is made.
 - **A call that takes minutes is announced first**, never run in silence: what it will make (a
   video's timed, labeled beats), what it references, and the usual wait. A picture takes seconds;

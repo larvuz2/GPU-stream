@@ -14,14 +14,14 @@ its first frame takes no other references, and a take made from references has n
 | Way | Tool and model | References | Length | Shape | Resolution | Sound |
 |---|---|---|---|---|---|---|
 | From its first frame | `generate_video`, `model="kling/v4.5-preview/image-to-video"` | the approved still's tag, one | `duration_seconds` 3 to 45 | leave `aspect_ratio` out: the still sets it | `"480p"` to draft (left out it may be 1080p); `finish_draft` for the final | always on |
-| From its first and last frames | `fal_run`, `endpoint="kling/v4.5-preview/image-to-video"` | `references={"start_image_url": ["@a"], "end_image_url": ["@b"]}` | `input.duration` 3 to 45 | the stills set it | `input.resolution` as above | always on |
+| From its first and last frames | `fal.run`, `endpoint="kling/v4.5-preview/image-to-video"` | `references={"start_image_url": ["@a"], "end_image_url": ["@b"]}` | `input.duration` 3 to 45 | the stills set it | `input.resolution` as above | always on |
 | From references | `generate_video`, `model="cinematic"` | up to 9 stills | `duration_seconds` 3 to 43; always give it | `aspect_ratio="9:16"` | leave `resolution` out: a 480p draft, then `finish_draft` | on: leave `audio` out |
 
 Both makers write their own sound with the picture. `cinematic` is the film route: the person's
 own video model makes the take, Kling 4.5 draft unless they chose another, and it keeps a cast
 steady across cuts, so it is the default for this skill. A recorded voice, a reference clip, or
 more than 9 pictures sends the take to Happy Wan by itself (2 to 45 seconds). Where the person
-chose another video model, take a first frame on its image-to-video endpoint (`fal_models`).
+chose another video model, take a first frame on its image-to-video endpoint (`fal.search`).
 
 ## The prompt, in order
 
@@ -64,10 +64,10 @@ generate_video(model="kling/v4.5-preview/image-to-video", references=["@hero"],
 ```
 
 As soon as they like it, the final is `finish_draft(draft="@shark-draft")`: the same video in 1080p, kept on the same
-entry. With an end frame, the same take through `fal_run`:
+entry. With an end frame, the same take through `fal.run`:
 
 ```text
-fal_run(endpoint="kling/v4.5-preview/image-to-video",
+fal(action="run", endpoint="kling/v4.5-preview/image-to-video",
   input={"prompt": "<the prompt>", "duration": 8, "resolution": "480p"},
   references={"start_image_url": ["@seed-closed"], "end_image_url": ["@seed-open"]},
   save_to={"section": "Drafts", "name": "Seed opens, draft", "tag": "@seed-draft"})

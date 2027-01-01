@@ -2457,6 +2457,20 @@ export interface UiMedia {
   thumb_url?: string;
 }
 
+/** The look a take card shows in one row (`look_row` in `agent.py`). */
+export interface TakeLook {
+  /** The art style's id in the style library, or empty for a look in words or a picture. */
+  id: string;
+  /** What the look is called: the style's name, the person's own line, or what it is like. */
+  name: string;
+  /** Where it came from: `words`, `saved`, `own`, `reference`, or `recommended`. */
+  source: string;
+  /** The library entry it is taken from, where it is a picture's. */
+  tag?: string;
+  /** What the style is shown on. */
+  scene?: "person" | "place";
+}
+
 /**
  * An interactive card the agent put in the conversation, such as a slider over a picture or a
  * form, which the person locks in to send its state back as their next message.
@@ -2482,6 +2496,8 @@ export interface UiData {
   roles?: string[];
   /** The frames a take may be made in, for a card of kind `take`. */
   aspects?: string[];
+  /** The look the takes are written in, for a card of kind `take`, where one is settled. */
+  look?: TakeLook;
   /** The height it asks for, in CSS pixels. */
   height?: number;
   /** The lock-in button's label, or `null` for a card with nothing to send back. */

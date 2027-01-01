@@ -16,10 +16,10 @@ OpenAI's sign-in server and on a lock; a failure there is already a
 nowhere else, so no error this module raises can carry it.
 
 A request (`ChatGPTProvider.body`) is the neutral conversation as input
-items: the system prompt as `instructions` (the route rejects a `system`
-message), the person's words and pictures as a `user` message of
-`input_text` and `input_image` parts (a picture as a `data:` URL), each tool
-result as a `function_call_output` naming its call (a string, or a list of
+items: the system prompt as a `developer` message, the first item (the route
+rejects a `system` message, and no `instructions` is sent), the person's words
+and pictures as a `user` message of `input_text` and `input_image` parts (a
+picture as a `data:` URL), each tool result as a `function_call_output` naming its call (a string, or a list of
 parts where the result holds pictures; an error is said in its words, since
 the item has no flag for one), and each model message as the items it came
 as. Moody's tools are `function` tools declared inside one `namespace` tool
@@ -30,6 +30,20 @@ the declared tool's bare name (`resolved`). Web search is OpenAI's own
 declared. The reasoning effort is the request's, moved to the nearest one the
 model lists, and a summary of the reasoning is asked for where the person
 wants to see thinking.
+
+Every request is stateless, so what OpenAI's prompt cache can spare is the
+request's beginning, which stays the same from one request of a conversation
+to the next. Two things let the route find it, neither documented by OpenAI
+and both measured on a plan with a conversation of 107,000 tokens: a
+`session-id` header naming the conversation
+(`ChatGPTProvider.cache_headers`, from `Request.cache_key`, the same at every
+step and turn of one and another for each helper), and the system prompt as a
+`developer` item rather than `instructions`. With both, 99% of the input was
+reused at each step and the first words came in 2.1 s against 3.9 s; without
+the header nothing of Moody's was reused. With the header left out a request
+is answered all the same. A change of effort keeps what is reused; a request
+whose tools grew reads all of its input again once, so the loop loads tools
+in as few steps as it can and keeps their order.
 
 What only OpenAI understands is kept so that it goes back as it came, and in
 its place. A reasoning item (its `id`, `summary`, and `encrypted_content`,
@@ -659,6 +673,13 @@ class ChatGPTProvider:
             tools.append({"type": "web_search"})
         return tools
 
+    def cache_headers(self, request: Request) -> dict[str, str]:
+        """The headers that only help the prompt cache find a conversation, none of which changes what is asked for.
+
+        `session-id` is measured, not documented by OpenAI (the module's docblock).
+        """
+        return {"session-id": request.cache_key} if request.cache_key else {}
+
     def body(self, request: Request) -> dict[str, Any]:
         """The Responses request for a neutral one."""
         model = request.model
@@ -681,7 +702,8 @@ class ChatGPTProvider:
             "include": ["reasoning.encrypted_content"],
         }
         if request.system:
-            body["instructions"] = request.system
+            said = {"type": "input_text", "text": request.system}
+            items.insert(0, {"type": "message", "role": "developer", "content": [said]})
         tools = self.tools(request)
         if tools:
             body["tools"] = tools
@@ -715,7 +737,10 @@ class ChatGPTProvider:
         while True:
             body = self.body(request)
             token = await anyio.to_thread.run_sync(self.token)
-            headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json", "Accept": "text/event-stream"}
+            headers = {
+                "Authorization": f"Bearer {token}", "Content-Type": "application/json", "Accept": "text/event-stream",
+                **self.cache_headers(request),
+            }
             narrowed = False
             try:
                 async with self.client.stream("POST", self.url, json=body, headers=headers) as response:

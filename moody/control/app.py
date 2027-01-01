@@ -22,7 +22,9 @@ origin of its own, with the workspace Volume mounted read-only, whose address
 the API learns as it learns its own (`own_address`), and which also answers at
 a custom domain where the deploy names one (`PLAY_DOMAIN`). `reconcile`
 runs once a minute and is the service's upkeep (`Sessions.reconcile`), which
-hands `away_job` the work it claims for people who are away (`away.py`). `check`
+hands `away_job` the work it claims for people who are away (`away.py`).
+`watch_storage` runs once an hour and mails the operator, and nobody else,
+before the workspace Volume fills up (`storage_watch.py`). `check`
 is for an operator: it starts and stops one session the way the service does,
 and so are `publish_catalog`, which publishes the ready-made catalog from a
 staging folder of the workspace Volume, mounted read-only as `play` and
@@ -120,6 +122,13 @@ DEFINITIONS = ("skills", "skills-upstream", "agents")
 COST_STUDY = HERE.parent / "catalog" / "fal_costs.json"
 MODULES = (
     "service.py",
+    # What `Sessions` is put together from (`service.py`)
+    "service_base.py",
+    "service_payments.py",
+    "service_chatgpt.py",
+    "service_github.py",
+    "service_socials.py",
+    "service_ads.py",
     "made_with.py",
     "account_secrets.py",
     "approval.py",
@@ -139,10 +148,31 @@ MODULES = (
     "api.py",
     "admin.py",
     "agent.py",
+    # The agent's tools, one module per concern, and what they share (`agent.py`)
+    "gates.py",
+    "agent_base.py",
+    "agent_prompt.py",
+    "agent_tools.py",
+    "agent_library.py",
+    "agent_generation.py",
+    "agent_video.py",
+    "agent_guides.py",
+    "agent_editing.py",
+    "agent_games.py",
+    "agent_services.py",
+    "agent_engines.py",
+    "agent_preview.py",
+    "agent_shaders.py",
+    "agent_browser.py",
+    "agent_github.py",
+    "agent_schedule.py",
+    "agent_ads.py",
+    "agent_unreal.py",
     "loop.py",
     "turn.py",
     "tool_search.py",
     "toolbox.py",
+    "merged.py",
     "controls.py",
     "workings.py",
     "own_loop.py",
@@ -150,6 +180,7 @@ MODULES = (
     "providers.py",
     "provider_anthropic.py",
     "citations.py",
+    "outage.py",
     "provider_openrouter.py",
     "provider_chatgpt.py",
     "chatgpt_plan.py",
@@ -160,6 +191,8 @@ MODULES = (
     "away.py",
     "rhythm.py",
     "schedule.py",
+    "storage_watch.py",
+    "volume_walk.py",
     "replying.py",
     "scoring.py",
     "proving.py",
@@ -215,7 +248,7 @@ MODULES = (
     "github_client.py",
     "unreal.py",
     "playsite.py",
-    # Data the tools read beside the code: every tool of the Unreal Editor's MCP (`agent.unreal_mcp_catalog`)
+    # Data the tools read beside the code: every tool of the Unreal Editor's MCP (`agent_unreal.unreal_mcp_catalog`)
     "unreal_mcp_catalog.json",
     # Moody's catalog of video styles as the agent's `video_styles` looks it up (`styles.py`)
     "video_styles.json",
@@ -260,6 +293,12 @@ LEARN_JOB_SECONDS = 1500
 # that deploys: Modal attaches a domain to a web function when the app is deployed, so the Secret, which reaches only
 # the running containers, cannot name it. Empty, the play site has Modal's address alone
 PLAY_DOMAIN = os.environ.get("MOODY_PLAY_DOMAIN", "").strip()
+# How long one check of the workspace Volume may run: its walk of some 290,000 entries takes about half a minute
+STORAGE_WATCH_SECONDS = 900
+# What it is given for that walk, which peaks at 365 MB
+STORAGE_WATCH_MEMORY_MB = 512
+# The Modal Dict that keeps which storage mail went out last (`storage_watch.check`)
+STORAGE_MAILS = "moody-storage-mails"
 # How long publishing the ready-made catalog may run: thousands of small files, uploaded a few at a time
 CATALOG_PUBLISH_SECONDS = 3600
 # The folder of the workspace Volume that holds every person's own files, which a catalog is never published from
@@ -320,7 +359,7 @@ def carried(base: modal.Image) -> modal.Image:
     # it the offers show no examples
     if COST_STUDY.exists():
         made = made.add_local_file(COST_STUDY, "/root/fal_costs.json")
-    # The pre-built Unreal templates (`agent.unreal_templates`), read from their one home beside the machine command
+    # The pre-built Unreal templates (`agent_tools.unreal_templates`), read from their one home beside the machine command
     # that copies them, never kept a second time in this folder
     made = made.add_local_file(REPO / "addons" / "modal" / "unreal" / "templates.json", "/root/unreal_templates.json")
     # The look library's pictures, which the site serves and a scene's look keeps a copy of (`looks.picture`); the
@@ -409,6 +448,7 @@ def config() -> Any:
         stripe_webhook_secret=os.environ.get("STRIPE_WEBHOOK_SECRET", ""),
         resend_key=os.environ.get("RESEND_API_KEY", ""),
         mail_from=os.environ.get("MOODY_MAIL_FROM", "").strip(),
+        alert_email=os.environ.get("MOODY_ALERT_EMAIL", "").strip(),
         site_url=os.environ.get("MOODY_SITE_URL", "").rstrip("/"),
         capacity=int(os.environ.get("MOODY_CAPACITY", "10")),
         tiers=frozenset(filter(None, os.environ.get("MOODY_TIERS", "cpu").split(","))),
@@ -741,6 +781,30 @@ def reconcile() -> None:
     did = service.reconcile()
     if any(did.values()):
         print(f"reconcile: {did}")
+
+
+# At a minute of its own rather than every hour from the deploy, which a day of many deploys would keep putting off
+@app.function(
+    image=image, secrets=[secret], schedule=modal.Cron("17 * * * *"), timeout=STORAGE_WATCH_SECONDS, memory=STORAGE_WATCH_MEMORY_MB,
+    volumes={PLAY_ROOT: workspace.with_mount_options(read_only=True)},
+)
+def watch_storage(test: bool = False) -> dict[str, Any] | None:
+    """One check of how full the workspace Volume is, mailed to the operator where it is due; `test` mails whatever it finds.
+
+    For a test mail, call it on the deployed app:
+    `modal.Function.from_name("moody-control", "watch_storage").remote(test=True)`.
+    """
+    from datetime import datetime, timezone
+
+    from storage_watch import check as check_storage
+
+    service = sessions()
+    if service is None:
+        return None
+    mails = modal.Dict.from_name(STORAGE_MAILS, create_if_missing=True)
+    found = check_storage(service, PLAY_ROOT, mails, datetime.now(timezone.utc), test)
+    print(f"watch_storage: {found}")
+    return found
 
 
 @app.function(image=image, secrets=[secret], timeout=900)

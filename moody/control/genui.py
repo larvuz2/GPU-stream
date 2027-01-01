@@ -334,8 +334,29 @@ class UiCatalog:
             for name, spec in properties.items()
         )
 
+    @property
+    def offered(self) -> dict[str, dict[str, Any]]:
+        """The components the agent is offered.
+
+        A `retired` one is in no reference the agent reads. The page still
+        draws it and a card that names it is still checked and shown, so the
+        cards of a stored conversation replay as they were.
+        """
+        return {name: entry for name, entry in self.components.items() if not entry.get("retired")}
+
+    def offered_shapes(self) -> dict[str, dict[str, Any]]:
+        """The shapes of list items that an offered component takes, or that such a shape itself takes."""
+        named: list[str] = []
+        waiting = [spec for entry in self.offered.values() for spec in entry["props"].values()]
+        while waiting:
+            of = waiting.pop().get("of")
+            if isinstance(of, str) and of in self.shapes and of not in named:
+                named.append(of)
+                waiting.extend(self.shapes[of]["props"].values())
+        return {name: shape for name, shape in self.shapes.items() if name in named}
+
     def reference(self, brief: bool = False) -> str:
-        """The catalog written out: a line per component, then the vocabulary they share.
+        """The offered part of the catalog written out: a line per component, then the vocabulary they share.
 
         The tool's definition carries the `brief` one, each component's
         signature with its `brief` words where it has them, and the `cards`
@@ -348,17 +369,17 @@ class UiCatalog:
             + self.data["common"]["when"]["doc"],
         ]
         for group in dict.fromkeys(
-            entry["group"] for entry in self.components.values()
+            entry["group"] for entry in self.offered.values()
         ):
             lines.append(f"{group.capitalize()}:")
-            for name, entry in self.components.items():
+            for name, entry in self.offered.items():
                 if entry["group"] == group:
                     answer = f" Answer: {entry['input']}." if "input" in entry else ""
                     lines.append(
                         f"- {name}({self.signature(entry['props'])}): {entry.get('brief', entry['doc']) if brief else entry['doc']}{answer}"
                     )
         lines.append("List items:")
-        for name, shape in self.shapes.items():
+        for name, shape in self.offered_shapes().items():
             words = shape.get("brief", shape["doc"]) if brief else shape["doc"]
             lines.append(f"- {name} {{{self.signature(shape['props'])}}}: {words}")
         ranges = ", ".join(
@@ -1060,8 +1081,9 @@ class Check:
 
     def single_choice(self) -> str | None:
         """Why the card cannot be instant, or `None` where its one input is a single choice."""
-        allowed = instant_inputs(self.catalog)
-        kinds = alternatives(allowed)
+        # A retired component that was instant stays so, and only the offered ones are named
+        allowed = [name for name, entry in self.catalog.components.items() if entry.get("instant")]
+        kinds = alternatives(instant_inputs(self.catalog))
         if len(self.inputs) != 1:
             has = (
                 f"{len(self.inputs)} inputs: {', '.join(self.inputs)}"
@@ -1340,12 +1362,16 @@ def sendable_as_shown(catalog: UiCatalog, data: dict[str, Any]) -> bool:
     required input is empty (`missing` in `moody/web/src/studio/ui/answer.ts`),
     required by the node's own `required` or else the catalog's default for
     it, so every required input in the tree has to start with a value that is
-    not empty. Conditions (`when`) are not followed: an input a condition
+    not empty. A card that asks a look (`STYLE_PICKER`, `LOOK_PICKER`) is never
+    sendable so: how a video looks is the person's to choose, never a countdown's.
+    Conditions (`when`) are not followed: an input a condition
     hides counts as if shown, which can only withhold a card that would have
     been sendable, never pass one that would not. An input the catalog marks
     `starts_picked` opens with a choice made, so it is never empty.
     """
     if data.get("kind") != KINDS[0] or not data.get("submit") or data.get("instant"):
+        return False
+    if any(node.get("type") in (STYLE_PICKER, LOOK_PICKER) for node in nodes_of(data.get("spec"))):
         return False
     components = catalog.components
 
@@ -1500,34 +1526,23 @@ def card(
 
 
 DESCRIPTION = (
-    "Answer with an interactive card: something the person sees, plays with, and locks in, where "
-    "prose or a list of options would make them imagine it. Give `components`, a tree of the catalog's components "
-    "(which covers most cards with no code), or `html`, a document of your own run in a sandboxed frame (for what the "
-    "catalog cannot express). With `submit`, the card has a lock-in button of that label, and pressing it sends the "
-    "card's values back to you as the person's next message; `waits: true` also ends your turn until they do. For "
-    "one choice among a few, `instant: true` in place of `submit` makes the choice itself lock the card: one click "
-    "and it is sent. To let the person choose how a generated video looks, show a `look_picker`: a style, a light, and a "
-    "palette as pictures, with yours already picked; with only the tab in question, it also answers talk of light, color, "
-    "or cinematography. For a video drawn in code, show a `style_picker` of drawn styles (video_styles ids): each plays "
-    "its example, and the rest of the set is behind its tabs. On either they may bring their own style. For any other "
-    "options best judged by eye (pictures or clips you made, a camera move), show a "
-    "`showcase`. Music you made is a `track`: its mix, its parts, and the files to take away. `approves` "
-    "lists the library tags its lock-in approves, unless the person wrote a change in a text field. Starting values are your "
-    "recommendation: a card with no `approves` whose lock-in would send as it stands locks in with them after a minute "
-    "unless the person touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
-    "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."
+    "Answer with an interactive card: something the person sees, plays with, and locks in. Give `components` (covers most "
+    "cards) or `html` for what they cannot express. `submit` adds a lock-in button that sends the card's values back as the "
+    "person's next message; `waits: true` also ends your turn; `instant: true` in place of `submit` locks on one choice. A "
+    "video's look is a `look_picker` (a drawn video's a `style_picker`), other choices by eye a `pick` of picture tiles, "
+    "music a `track`. `approves` lists the library tags its lock-in approves, unless they wrote a change. Start inputs on "
+    "your recommendation: a card with no `approves` that could send as it stands locks in after a minute untouched. A "
+    "delivery card has no input and no `submit`: never to ask what next."
 )
 HTML_REFERENCE = (
-    "The card's document or a fragment, style and script inline, in a sandboxed frame with no network, storage, or "
-    "page access. It has `window.moody`: state, locked, media.<name>, `await moody.load(name)`, "
-    "`moody.setState(value)` on every change, and `moody.submit(value)` to lock in at once; values are JSON. Style it with --moody-bg, -surface, -line, -fg, -muted, "
-    "-lime (theirs), -lavender (yours), -font, -mono. The `cards` skill's Custom HTML says the rest."
+    "A document or fragment, style and script inline, in a sandboxed frame with no network or storage, with "
+    "`window.moody.state`, `.locked`, `.media.<name>`, `moody.load`, `moody.setState`, and `moody.submit`. The `cards` skill's Custom HTML has it."
 )
 
 
 def instant_inputs(catalog: UiCatalog) -> list[str]:
     """The components that can be the one input of an instant card."""
-    return [name for name, entry in catalog.components.items() if entry.get("instant")]
+    return [name for name, entry in catalog.offered.items() if entry.get("instant")]
 
 
 def properties(catalog: UiCatalog) -> dict[str, Any]:
