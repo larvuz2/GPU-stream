@@ -98,6 +98,7 @@ def test_a_tempo_given_is_kept_with_its_first_bar_and_meter() -> None:
 @pytest.fixture
 def scored(tmp_path: Path):
     """Plays a score of two drums with the Cut Room's own command and gives the folder it wrote."""
+    pytest.importorskip("pedalboard", reason="a score is played with pedalboard")
     scripts = score.scripts()
     assert scripts is not None
     time = np.arange(media.RATE) / media.RATE
