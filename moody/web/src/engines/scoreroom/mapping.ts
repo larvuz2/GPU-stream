@@ -255,8 +255,12 @@ export class MappingPanel {
     if (shape !== this.shape) {
       this.shape = shape;
       const open = new Set([...this.rows].filter(([, row]) => row.details.open).map(([name]) => name));
+      const held = this.root.contains(document.activeElement);
       this.rows.clear();
       this.root.replaceChildren(this.head(view), view === null ? this.offers() : this.knobs(view, open));
+      if (held) {
+        this.focus();
+      }
     }
     if (view !== null) {
       for (const row of this.rows.values()) {
@@ -264,6 +268,11 @@ export class MappingPanel {
       }
       this.meters();
     }
+  }
+
+  /** Gives the keyboard the first picture to choose or knob to map, else the first button. */
+  focus(): void {
+    (this.root.querySelector<HTMLElement>('.offers button, summary') ?? this.root.querySelector('button'))?.focus();
   }
 
   /** Moves the meters, on a frame drawn. */
@@ -280,7 +289,7 @@ export class MappingPanel {
     const head = made('div', 'head');
     const title = made('h2', '', view?.title ?? 'A picture that moves with the music');
     title.id = 'mapping-title';
-    head.append(title, made('span', 'spacer'));
+    head.append(title);
     const button = (words: string, hint: string, work: () => void): void => {
       const one = made('button', 'quiet', words);
       one.type = 'button';

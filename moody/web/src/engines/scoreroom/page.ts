@@ -625,7 +625,7 @@ function openMapping(panel: MappingPanel, open: boolean): void {
   pictureButton.setAttribute('aria-expanded', String(open));
   if (open) {
     panel.draw();
-    mapping.querySelector<HTMLElement>('.offers button, summary, button')?.focus();
+    panel.focus();
   } else if (held) {
     (pictureButton.checkVisibility() ? pictureButton : moreButton).focus();
   }

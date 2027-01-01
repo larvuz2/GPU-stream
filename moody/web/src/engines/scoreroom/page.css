@@ -413,6 +413,7 @@ body[data-shape='wide'] {
 }
 
 #mapping h2 {
+  flex: 1;
   margin: 0;
   min-width: 0;
   overflow: hidden;
