@@ -1,0 +1,109 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# Whose recordings and patches a sound is made of. Each may be used in a film that is sold: CC0, MIT, and CC BY, whose
+# `credit` the finished piece then has to show. A `notice` goes along only where a sound is handed on by itself, as the
+# Score Room's bank does. A patch is taken only where its own file says what it allows: most that come with Surge XT,
+# and Cardinal's, say nothing, and so are not used.
+
+[sources.own]
+title = "made here: our own patches, tones, and noise"
+license = "ours"
+[sources.vsco]
+title = "VSCO 2 Community Edition"
+license = "CC0-1.0"
+page = "https://github.com/sgossner/VSCO-2-CE"
+[sources.vcsl]
+title = "Versilian Community Sample Library"
+license = "CC0-1.0"
+page = "https://github.com/sgossner/VCSL"
+[sources.cello]
+title = "Karoryfer x bigcat cello"
+license = "CC0-1.0"
+page = "https://github.com/sfzinstruments/karoryfer-bigcat.cello"
+[sources.freepats]
+title = "FreePats"
+license = "CC0-1.0"
+page = "https://freepats.zenvoid.org"
+[sources.msbasic]
+title = "MuseScore General"
+license = "MIT"
+page = "https://github.com/musescore/MuseScore/tree/v4.4.4/share/sound"
+notice = "MuseScore General sound font: Copyright (c) 2000-2002, 2008 Frank Wen; 2014-17 Michael Cowgill; 2018-19 S. Christian Collins; 2002 Ethan Winer; 2016 Michael Schorsch (MIT license)"
+[sources.salamander]
+title = "Salamander Grand Piano V3"
+license = "CC-BY-3.0"
+page = "https://github.com/sfzinstruments/SalamanderGrandPiano"
+credit = "Salamander Grand Piano V3 by Alexander Holm, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), trimmed, retuned, and processed"
+[sources.muld]
+title = "MuldjordKit"
+license = "CC-BY-4.0"
+page = "https://github.com/freepats/muldjordkit"
+credit = "Drum samples provided by DrumGizmo.org (MuldjordKit by Lars Muldjord, licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, trimmed and processed)"
+[sources.surge]
+title = "patches that come with Surge XT, whose authors give them under CC0"
+license = "CC0-1.0"
+page = "https://surge-synthesizer.github.io"
+
+[played]
+"acoustic bass" = ["vsco"]
+"big drum ensemble" = ["vsco", "vcsl"]
+"big drums" = ["vsco"]
+"bowed metal" = ["vcsl"]
+"bowed vibraphone" = ["vcsl"]
+"brass stabs" = ["vsco"]
+"cellos" = ["vsco"]
+"cellos pizzicato" = ["vsco"]
+"cellos staccato" = ["vsco"]
+"cellos tremolo" = ["vsco"]
+"double bass" = ["vsco"]
+"drum kit" = ["muld"]
+"felt piano" = ["vsco"]
+"french horn" = ["vsco"]
+"frozen choir" = ["msbasic"]
+"frozen piano" = ["vcsl"]
+"frozen strings" = ["vsco"]
+"glass chimes" = ["vcsl"]
+"grand piano" = ["salamander"]
+"harp" = ["vcsl"]
+"low brass rise" = ["vsco"]
+"low strings" = ["vsco"]
+"marimba" = ["vcsl"]
+"metal impacts" = ["vsco", "vcsl"]
+"percussion" = ["vcsl"]
+"prepared piano" = ["vcsl"]
+"reversed piano" = ["vcsl"]
+"solo cello" = ["cello"]
+"solo violin" = ["vsco"]
+"strings" = ["vsco"]
+"strings pizzicato" = ["vsco"]
+"strings staccato" = ["vsco"]
+"strings swell" = ["vsco"]
+"strings tremolo" = ["vsco"]
+"sub drone" = ["vsco", "vcsl"]
+"synthesizer percussion" = ["freepats"]
+"timpani" = ["vcsl"]
+"timpani roll" = ["vcsl"]
+"trombone" = ["vsco"]
+"trumpet" = ["vsco"]
+"tuba" = ["vsco"]
+"tubular bells" = ["vcsl"]
+"violas" = ["vsco"]
+"violas pizzicato" = ["vsco"]
+"violas staccato" = ["vsco"]
+"violas tremolo" = ["vsco"]
+"violins" = ["vsco"]
+"violins staccato" = ["vsco"]
+"violins tremolo" = ["vsco"]
+"wine glasses" = ["vcsl"]
+"world percussion" = ["freepats"]
+"Cerebral Implant" = ["surge"]
+"Clouds Glow" = ["surge"]
+"Early Electronic 2" = ["surge"]
+"Empty Spaces" = ["surge"]
+"Living Pad" = ["surge"]
+"Metal Staircase 1" = ["surge"]
+"Mission Control Space Radio" = ["surge"]
+"Slo 'Un 1" = ["surge"]
+"Wiggle Wiggle Wiggle" = ["surge"]

@@ -1,13 +1,233 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# What the sounds of a family share: how loud they are, the glue on their bus, what the picture does with them, and the
+# settings they take. A family's order here is the order they are listed in.
+#
+# `picture` is mappings as `moody-sound map` and the browser read them. A range that is not written is filled in from
+# what was measured of the sound: the channel's fifth of time that is quiet, and its loudest fiftieth.
+
 [settings.tone]
-says = "darker to brighter"
-moves = { "*.cut" = 1.0, "air.gain" = 4, "front.gain" = 2 }
+says = "darker to brighter: every filter an octave down or up, and the air with it"
+moves = { "*.cut" = 1.0, "bus.tilt" = 3.5, "air.gain" = 3 }
 [settings.weight]
-says = "how much there is under 90 Hz"
-moves = { "sub.gain" = 7 }
+says = "less or more under 90 Hz"
+moves = { "sub.gain" = 7, "bus.floor" = 2.5 }
+[settings.space]
+says = "close to far: how much of the rooms there is, and how long they ring"
+moves = { "*.send" = 7, "decay" = 0.5 }
+[settings.grit]
+says = "cleaner to torn: the drive of every layer that has one, and of the bus"
+moves = { "*.drive" = 8, "bus.drive" = 5 }
+[settings.air]
+says = "without or with more of its breath, shimmer, and noise"
+moves = { "air.gain" = 8 }
+[settings.front]
+says = "softer to harder at its first moment"
+moves = { "front.gain" = 6 }
+[settings.hold]
+says = "its notes shorter or longer, up to twice"
+moves = { "*.hold" = 1.0 }
+
 [families.braam]
-name="x"
-line="x"
-words=["x"]
-picture=[]
-lufs=-13
-bus=["squeeze -8 2 attack=30 release=250", "drive 2"]
+name = "Braams"
+line = "Brass, synth, and sub that arrive as one thing larger than the picture."
+words = ["braam", "brass", "trailer", "huge", "title", "threat", "impact", "low"]
+lufs = -13
+bus = ["squeeze -6 2 attack=40 release=260", "drive 2.5"]
+bounds = { max_rise_ms = 110 }
+[[families.braam.picture]]
+moves = "the title or the whole frame grows by a few hundredths, and sinks back with the tail"
+mapping = { from = "level", attack = 0.03, release = 0.5, curve = "ease-out", to = [1.0, 1.07], blend = "multiply" }
+[[families.braam.picture]]
+moves = "the light of the scene, pressed down by its lows"
+mapping = { from = "bass", attack = 0.02, release = 0.35, curve = "linear", to = [1.0, 1.5], blend = "multiply" }
+
+[families.hit]
+name = "Hits"
+line = "One strike on one frame: front, body, sub, and a room that answers."
+words = ["hit", "impact", "boom", "slam", "cut", "trailer", "drum"]
+lufs = -15
+bus = ["squeeze -4 2 attack=35 release=200", "drive 1.5"]
+bounds = { min_climb = 0 }
+[[families.hit.picture]]
+moves = "the camera, knocked by a few pixels and back"
+mapping = { from = "onset", attack = 0.0, release = 0.16, curve = "ease-out", to = [0, 14], blend = "add" }
+[[families.hit.picture]]
+moves = "a flash, or the exposure"
+mapping = { from = "peak", attack = 0.0, release = 0.22, curve = "pow:2", to = [1.0, 2.2], blend = "multiply" }
+
+[families.sub]
+name = "Subs"
+line = "The floor of a film: falls, swells, and quakes that are felt first."
+words = ["sub", "low", "bass", "drop", "fall", "deep", "rumble"]
+lufs = -17
+bus = ["drive 1.5"]
+bounds = { min_mid_share = -48, min_width = 0, max_partials = 0.97, min_crest = 4, max_rise_ms = 200 }
+[[families.sub.picture]]
+moves = "depth: the background pushed away or the lens widened while it lasts"
+mapping = { from = "sub", attack = 0.04, release = 0.5, curve = "smooth", to = [0, 1], blend = "set" }
+
+[families.riser]
+name = "Risers"
+line = "Seconds that lean on the next cut."
+words = ["riser", "rise", "buildup", "climb", "reveal", "trailer", "swell"]
+lufs = -17
+bus = ["squeeze -6 1.7 attack=60 release=300", "drive 1.5"]
+[[families.riser.picture]]
+moves = "the zoom, slowly and then all at once, home on the cut"
+mapping = { from = "until:land", curve = "pow:2", to = [1.0, 1.35], blend = "multiply" }
+[[families.riser.picture]]
+moves = "the shake or the grain, with its noise"
+mapping = { from = "high", attack = 0.05, release = 0.1, curve = "linear", to = [0, 1], blend = "set" }
+
+[families.whoosh]
+name = "Whooshes"
+line = "Something goes by: near, far, heavy, or made of breath."
+words = ["whoosh", "pass", "fast", "transition", "camera", "swipe", "by"]
+lufs = -18
+bus = ["squeeze -6 1.7 attack=20 release=120"]
+bounds = { min_mid_share = -14 }
+[[families.whoosh.picture]]
+moves = "what flies, or the motion blur: most at the moment it passes"
+mapping = { from = "level", attack = 0.01, release = 0.08, curve = "smooth", to = [0, 1], blend = "set" }
+
+[families.reverse]
+name = "Reverses"
+line = "Recorded sounds run backward into the cut."
+words = ["reverse", "suck", "backward", "into", "cut", "transition"]
+lufs = -19
+bus = ["squeeze -6 1.6 attack=60 release=200", "width 0.8"]
+bounds = { max_brittle = 9, max_harsh = 6 }
+[[families.reverse.picture]]
+moves = "what is drawn together: particles to a point, light into the lens"
+mapping = { from = "until:land", curve = "ease-in", to = [0, 1], blend = "set" }
+
+[families.drone]
+name = "Drones"
+line = "A place, held: what a scene stands on while nothing happens."
+words = ["drone", "bed", "dark", "ambient", "atmosphere", "low", "held", "under"]
+lufs = -24
+bus = ["drive 1"]
+[[families.drone.picture]]
+moves = "fog, grain, or the breath of the light, far too slowly to be seen as a beat"
+mapping = { from = "low", attack = 0.8, release = 1.6, curve = "smooth", to = [0.85, 1.1], blend = "multiply" }
+
+[families.pad]
+name = "Evolving pads"
+line = "Harmony that moves by itself: the bed of a scene with a feeling."
+words = ["pad", "bed", "warm", "evolving", "harmony", "chord", "ambient", "under"]
+lufs = -24
+bus = ["squeeze -8 1.5 attack=80 release=500", "drive 1"]
+[[families.pad.picture]]
+moves = "color: the warmth or the saturation of the grade"
+mapping = { from = "level", attack = 0.6, release = 1.4, curve = "smooth", to = [0.9, 1.12], blend = "multiply" }
+
+[families.orchestra]
+name = "Orchestra"
+line = "Recorded players: clusters, swells, and the chords a scene is written for."
+words = ["orchestra", "strings", "brass", "players", "swell", "score", "emotional", "chord"]
+lufs = -19
+bus = ["squeeze -8 1.6 attack=50 release=350"]
+[[families.orchestra.picture]]
+moves = "the push of the camera or the spread of the light, with the bow"
+mapping = { from = "level", attack = 0.15, release = 0.6, curve = "smooth", to = [1.0, 1.1], blend = "multiply" }
+
+[families.choir]
+name = "Choirs"
+line = "Voices, or what was made of them: awe, faith, and the dead."
+words = ["choir", "voices", "sacred", "awe", "ghost", "human", "church"]
+lufs = -20
+bus = ["squeeze -8 1.6 attack=60 release=400"]
+[[families.choir.picture]]
+moves = "the glow, or how much of the sky is let in"
+mapping = { from = "mid", attack = 0.25, release = 0.9, curve = "smooth", to = [0, 1], blend = "set" }
+
+[families.piano]
+name = "Pianos"
+line = "A recorded grand, struck, prepared, drawn out, and turned around."
+words = ["piano", "memory", "intimate", "felt", "quiet", "keys"]
+lufs = -21
+bus = ["squeeze -6 1.6 attack=25 release=300"]
+[[families.piano.picture]]
+moves = "one thing that appears or falls with each key"
+mapping = { from = "onset", attack = 0.005, release = 0.5, curve = "ease-out", to = [0, 1], blend = "set" }
+
+[families.metal]
+name = "Metal"
+line = "Plates, drums, and bells that are bowed, dragged, and struck."
+words = ["metal", "bowed", "scrape", "industrial", "bell", "cold", "iron"]
+lufs = -20
+bus = ["squeeze -6 1.7 attack=25 release=250", "drive 1.5", "width 0.85"]
+bounds = { max_harsh = 6 }
+[[families.metal.picture]]
+moves = "sharpness: a displacement, an edge, a split of the colors"
+mapping = { from = "high", attack = 0.02, release = 0.3, curve = "linear", to = [0, 1], blend = "set" }
+
+[families.percussion]
+name = "Epic percussion"
+line = "Drums in a hall, in time, for a picture that is big already."
+words = ["percussion", "drums", "epic", "battle", "loop", "rhythm", "beat", "war", "action"]
+lufs = -16
+bus = ["squeeze -6 2 attack=30 release=160", "drive 2"]
+[[families.percussion.picture]]
+moves = "the cut, the shake, or what jumps: one for each stroke"
+mapping = { from = "kick", attack = 0.0, release = 0.18, curve = "ease-out", to = [0, 1], blend = "set" }
+[[families.percussion.picture]]
+moves = "the light, with the whole ensemble"
+mapping = { from = "level", attack = 0.02, release = 0.2, curve = "linear", to = [0.8, 1.2], blend = "multiply" }
+
+[families.pulse]
+name = "Pulses"
+line = "Time made audible: what a scene runs on."
+words = ["pulse", "loop", "rhythm", "tension", "ostinato", "sequence", "driving", "beat", "under"]
+lufs = -20
+bus = ["squeeze -6 1.8 attack=25 release=160", "drive 1.5"]
+[[families.pulse.picture]]
+moves = "a line, a cursor, or a cell: one step for each note"
+mapping = { from = "onset", attack = 0.0, release = 0.14, curve = "ease-out", to = [0, 1], blend = "set" }
+
+[families.scifi]
+name = "Science fiction"
+line = "Machines, portals, and minds that nobody has met."
+words = ["scifi", "future", "machine", "technology", "computer", "alien", "space", "synth"]
+lufs = -19
+bus = ["squeeze -6 1.8 attack=25 release=180", "drive 1.5"]
+[[families.scifi.picture]]
+moves = "the glow of the machine, or the line that scans"
+mapping = { from = "mid", attack = 0.02, release = 0.2, curve = "linear", to = [0, 1], blend = "set" }
+
+[families.horror]
+name = "Horror"
+line = "What is behind the character, and when it is there."
+words = ["horror", "fear", "dread", "scary", "tension", "uneasy", "dark", "ghost"]
+lufs = -19
+bus = ["squeeze -6 1.8 attack=30 release=220", "drive 1.5"]
+bounds = { max_harsh = 6 }
+[[families.horror.picture]]
+moves = "the light that fails, or the lens that leans"
+mapping = { from = "level", attack = 0.04, release = 0.5, curve = "pow:2", to = [1.0, 0.55], blend = "multiply" }
+
+[families.texture]
+name = "Textures"
+line = "Small things in great number, to lay over a bed or a silence."
+words = ["texture", "particles", "grains", "detail", "foley", "over", "organic"]
+lufs = -27
+bus = []
+bounds = { max_brittle = 6, max_harsh = 6, min_mid_share = -18 }
+[[families.texture.picture]]
+moves = "particles: how many are born, or how brightly they glint"
+mapping = { from = "flux", attack = 0.02, release = 0.25, curve = "linear", to = [0.2, 1], blend = "set" }
+
+[families.logo]
+name = "Logo stings"
+line = "Four seconds that end a film, or begin one."
+words = ["logo", "sting", "title", "brand", "ending", "ident", "card"]
+lufs = -17
+bus = ["squeeze -6 1.8 attack=35 release=250", "drive 1"]
+[[families.logo.picture]]
+moves = "the mark: it arrives on the landing and settles with the tail"
+mapping = { from = "since:land", over = 0.8, curve = "ease-out", to = [0, 1], blend = "set" }
+[[families.logo.picture]]
+moves = "its glow"
+mapping = { from = "level", attack = 0.05, release = 0.6, curve = "smooth", to = [0, 1], blend = "set" }

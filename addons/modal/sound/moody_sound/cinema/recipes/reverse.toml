@@ -1,0 +1,81 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[reverse-bronze]
+name = "Bronze"
+line = "A great gong run backward, low end first, with a cymbal that closes over it in the last second."
+when = "The widest way into a cut: a landscape, a throne, a year in a caption."
+instead = "Over reverse-crash where there are four seconds and weight is wanted."
+mood = ["epic", "anticipation", "ancient"]
+words = ["gong", "cymbal", "swell", "long", "asia"]
+see = "Light that gathers from the edges of the frame, and is cut off full."
+seconds = 5
+lands = "end"
+at = 5
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-gong", sample = "gong-reversed", end = 5, make = ["speed -2"], gain = 0, fx = ["drive 4"], level = "0:-20 4.97:0 5.01:-60", space = "stage -8, hall -10" },
+  { as = "body-low", sample = "gong-hit-hard", end = 5, make = ["speed -12", "cut 0 6", "fade 0 2", "reverse"], gain = -3, fx = ["low 900"], level = "0:-16 4.97:0 5.01:-60", space = "hall -10" },
+  { as = "air-cymbal", sample = "cymbal-reversed", end = 5, gain = -8, fx = ["high 600"], level = "0:-30 4.97:0 5.01:-60", space = "stage -9" },
+  { as = "sub", tone = "0:33 5:44", fx = ["drive 6"], level = "0:-60 4.95:0 5:-60", gain = -8 },
+]
+
+[reverse-letter]
+name = "Letter"
+line = "A chord on a grand piano turned around, its hall turned around with it, that ends on the hammer."
+when = "A flashback, a voice that reads aloud, the thought before the sentence."
+instead = "Over reverse-piano where a recorded grand should be heard, and its strings."
+mood = ["memory", "tender", "sad"]
+words = ["piano", "chord", "flashback", "intimate", "minor"]
+see = "Things that put themselves back: a cup, a page, a face into focus."
+root = "D"
+seconds = 3.8
+lands = "end"
+at = 3.8
+settings = { tone = true, weight = { moves = { "body-low.gain" = 7 } }, space = true, air = true }
+layers = [
+  { as = "body", play = "grand piano", notes = "D3,A3,F4,C5 4.4 mf", make = ["reverse"], ring = 0, end = 3.8, gain = 0, fx = ["low 0:1500 3.8:9000"], level = "3.76:0 3.8:-20 3.83:-60", space = "stage -9" },
+  { as = "body-low", play = "grand piano", notes = "D2 4.4 mf", make = ["reverse"], ring = 0, end = 3.8, gain = -6, level = "3.76:0 3.83:-60", space = "stage -9" },
+  { as = "air", play = "frozen piano", notes = "D4,A4,F5 4 mp", gain = -9, fx = ["low 0:1200 3.8:6000"], level = "0:-30 3.75:0 3.85:-60", space = "cathedral -5" },
+]
+
+[reverse-evensong]
+name = "Evensong"
+line = "A choir's last chord run backward out of a cathedral, so that the echo comes before the voices."
+when = "Ghosts, faith, a portal, the moment before a name is spoken."
+instead = "Over reverse-choir where the voices should have been sung in a church."
+mood = ["sacred", "ghost", "awe"]
+words = ["choir", "voices", "church", "echo", "portal"]
+see = "Breath on glass that draws back; a halo that closes to a point."
+root = "D"
+seconds = 4.5
+lands = "end"
+at = 4.5
+settings = { tone = true, weight = { moves = { "body-low.gain" = 7 } }, space = true, air = true }
+layers = [
+  { as = "body", play = "gm choir aahs", notes = "D3,A3,D4,F4 1.4 f", loose = true, make = ["reverse"], ring = 3.1, end = 4.5, gain = 0, fx = ["double 16", "low 0:900 4.5:8000"], level = "0:-12 4.45:0 4.52:-60", space = "cathedral -9" },
+  { as = "body-echo", play = "frozen choir", notes = "D3,A3,F4 5 f", gain = -2, fx = ["double 20", "low 0:400 4.5:3500", "sway 3 0.8"], level = "0:-34 2:-16 4.45:0 4.52:-60", space = "cathedral -6" },
+  { as = "body-low", play = "gm church organ", notes = "D2 5 mf", gain = -9, fx = ["low 0:200 4.5:900"], level = "0:-30 4.45:0 4.52:-60" },
+  { as = "air", noise = "pink", fx = ["bell 1100 8 q=2", "high 700", "low 0:1500 4.5:9000", "sway 4 2"], level = "0:-44 4.45:0 4.5:-60", gain = -18 },
+]
+
+[reverse-gasp]
+name = "Gasp"
+line = "A second of air and wood pulled back into nothing, close to the ear."
+when = "Comedy and horror alike: the half beat that is taken out before something happens."
+instead = "Over reverse-suck where a room and a drum should be heard in it."
+mood = ["surprise", "urgent", "close"]
+words = ["short", "suck", "inhale", "drum", "jump"]
+see = "Two frames of everything leaning back."
+seconds = 1.1
+lands = "end"
+at = 1.1
+bounds = { min_climb = 5 }
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-drum", sample = "giant-drum-sticks", make = ["cut 0 1.1", "reverse"], end = 1.1, gain = 0, fx = ["drive 5", "low 0:900 1.1:8000"], level = "1.08:0 1.1:-60", space = "room -8" },
+  { as = "body-frame", sample = "frame-drum-3-1", make = ["cut 0 1", "reverse"], end = 1.09, gain = -5, level = "1.07:0 1.1:-60", space = "room -8" },
+  { as = "air", noise = "pink", fx = ["bell 1700 6 q=1.5", "high 0:300 1.1:1600", "low 0:1500 1.1:11000"], level = "0:-50 0.6:-18 1.08:0 1.1:-60", gain = -5 },
+  { as = "sub", tone = "0:34 1.1:70", fx = ["drive 6"], level = "0:-40 1.07:0 1.1:-60", gain = -5 },
+]

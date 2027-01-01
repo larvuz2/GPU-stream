@@ -12,7 +12,9 @@
 - `make`: the layers put together, the bus, and the moment that lands on the cut.
 - `quality`: what is measured of the result, and what fails it.
 - `sheet`: waveforms and spectra to look at.
-- `bank`: the ones the Score Room gets as files.
+- `lay`: a sound on its second of a film, or a list of them as one track.
+- `credits`: whose recordings and patches a sound is made of, and what they ask.
 
-`make.sound` is for other commands to build on.
+`make.make` is for other programs to build on. The Score Room gets the best
+of them as files, which `moody/scoreroom/bank/build.py` makes.
 """

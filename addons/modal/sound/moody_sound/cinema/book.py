@@ -7,10 +7,11 @@
 `name`, `line` (what it is), `when` (what to take it for), `instead` (when it
 is better than its neighbors and than the Score Room's own), `mood`, `words`,
 and `see`, what the picture does with it. What it is: `root`, the key it is
-written in, absent where it has none; `seconds`; `lands`, whether its `attack`,
+written in, absent where it has none; `seconds`, or beats where it is counted in
+them; `lands`, whether its `attack`,
 its loudest moment (`peak`), or the `end` of its rise belongs on the cut, and
 `at`, the second that is; `loop`; `bpm` and `beats` where it is counted in
-bars. Then its `layers`, its `settings`, its `bus`, and its `lufs`.
+bars. Then `arc`, a path in decibels over the whole of it, its `layers`, its `settings`, its `bus`, and its `lufs`.
 
 **A layer** has a name (`as`) that begins with its part: `front`, `body`,
 `sub`, `air`, `tail`, or another. It begins as one of `play` (an instrument of
@@ -138,6 +139,8 @@ class Sound:
     settings: tuple[Setting, ...]
     bus: tuple[words.Call, ...]
     lufs: float
+    arc: words.Path | None = None
+    """The loudness of the whole over time, before the bus."""
     root: str = ""
     loop: bool = False
     bpm: float = 0.0
@@ -147,6 +150,26 @@ class Sound:
     def measured(self) -> dict[str, Any]:
         """What was measured of it as it stands (`measured.json`), empty before it was."""
         return measures().get(self.id, {})
+
+
+def picture(sound: Sound) -> list[dict[str, Any]]:
+    """What of a picture moves with a sound: `moves`, in words, and the `mapping` with the range this sound has.
+
+    A channel is read from its level in the quiet fifth of the sound to that
+    of its loudest fiftieth, as they were measured. A row that waits for a hit
+    the sound has none of reads its onsets.
+    """
+    measured, found = sound.measured(), []
+    ranges, events = measured.get("channels", {}), measured.get("events", {})
+    for row in sound.family.picture:
+        mapping = dict(row["mapping"])
+        if events.get(mapping["from"]) == 0:
+            mapping["from"] = "onset"
+        if mapping["from"] in ranges:
+            low, high = ranges[mapping["from"]]
+            mapping = {"from": mapping.pop("from"), "low": low, "high": high, **mapping}
+        found.append({"moves": row["moves"], "mapping": mapping})
+    return [{"moves": sound.see}, *found]
 
 
 def _calls(rows: Any) -> tuple[words.Call, ...]:
@@ -200,11 +223,24 @@ def read(text: str, family: Family) -> list[Sound]:
             layers = tuple(_layer(layer) for layer in said.pop("layers"))
             settings = _settings(said.pop("settings"), _shared()["settings"])
             bus = _calls(said.pop("bus")) if "bus" in said else family.bus
+            arc = words.path(said.pop("arc")) if "arc" in said else None
+            said["instead"] = _located(said["instead"])
             lists = {part: tuple(said.pop(part)) for part in ("mood", "words")}
-            found.append(Sound(name, family, layers=layers, settings=settings, bus=bus, lufs=said.pop("lufs", family.lufs), **lists, **said))
+            found.append(Sound(name, family, layers=layers, settings=settings, bus=bus, arc=arc, lufs=said.pop("lufs", family.lufs), **lists, **said))
         except (KeyError, TypeError, ValueError) as problem:
             raise ValueError(f"{name}: {problem}") from problem
     return found
+
+
+@lru_cache(maxsize=1)
+def elsewhere() -> frozenset[str]:
+    """The ids of the sounds the Score Room makes in the browser (`scoreroom.txt`), which are not made here."""
+    return frozenset((HERE / "scoreroom.txt").read_text(encoding="utf-8").split())
+
+
+def _located(text: str) -> str:
+    """A text that names sounds, with a word behind each that is the Score Room's."""
+    return re.sub(r"[a-z0-9]+(?:-[a-z0-9]+)+", lambda found: f"{found[0]} (Score Room)" if found[0] in elsewhere() else found[0], text)
 
 
 @lru_cache(maxsize=1)
@@ -244,7 +280,10 @@ def sound(name: str) -> Sound:
     """
     found = sounds().get(name.strip().lower())
     if found is None:
+        name = name.strip().lower()
         near = [made.id for made in search(name.replace("-", " "))[:6]]
+        if name in elsewhere():
+            raise Wrong(f'{name} is a sound of the Score Room, which makes it in the browser: sound.add {{"id": "{name}"}} there' + (f"; near it here: {', '.join(near)}" if near else ""))
         raise Wrong(f'there is no sound "{name}"; {"near it: " + ", ".join(near) if near else "`moody-sound cinema list` names them"}')
     return found
 
@@ -285,8 +324,9 @@ def search(text: str = "", family: str = "") -> list[Sound]:
 
 
 def palette(text: str) -> tuple[str, dict[str, Any]] | None:
-    """The set for a kind of film, by its words."""
+    """The set for a kind of film, by its words; that it is a film says nothing where there are others."""
     asked = _asked(text)
+    asked = [word for word in asked if word not in ("film", "movie", "video")] or asked
     marks = [(score([(name.replace("-", " "), 4), (" ".join(said["words"]), 3), (said["line"], 1)], asked), name) for name, said in palettes().items()]
     best = max(marks)
     return (best[1], palettes()[best[1]]) if best[0] > 0 else None

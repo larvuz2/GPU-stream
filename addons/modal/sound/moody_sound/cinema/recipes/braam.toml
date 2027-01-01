@@ -1,18 +1,144 @@
-[braam-test]
-name="t"
-line="l"
-when="w"
-instead=""
-mood=["huge"]
-words=["a"]
-see=""
-root="D"
-seconds=6
-lands="attack"
-at=0
-settings={tone=true, weight=true}
-layers=[
- {as="body", play="trombone", notes="D2,A2 3.5 ff", loose=true, fx=["drive 9","low 0:900 0.5:5000 4:700"], space="stage -6, hall -10"},
- {as="body-tuba", play="tuba", notes="D1 3.5 ff", loose=true, gain=-2, fx=["drive 12"], space="stage -8"},
- {as="sub", tone="0:42 0.15:36.7 4:36.7", level="0:-60 0.03:0 3:-6 5:-60", gain=-2},
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[braam-monolith]
+name = "Monolith"
+line = "Trombones, tubas, and horns in octaves and fifths, doubled by nine saws and a sub, in a scoring stage and a hall behind it."
+when = "The title card, the ship over the city, the one picture the trailer is sold on."
+instead = "Over braam-classic where the brass has to be players and not a synthesizer; over braam-tearing where it should be grand and not hostile."
+mood = ["huge", "epic", "threat", "awe"]
+words = ["classic", "orchestral", "blockbuster", "trombone", "tuba", "wide"]
+see = "Let the whole frame arrive with it and hold still for its tail."
+root = "D"
+seconds = 6.5
+lands = "attack"
+at = 0
+settings = { tone = true, weight = true, space = true, grit = true }
+arc = "0:-2 0.25:0 1:-1 2:-3.5 3.4:-7"
+layers = [
+  { as = "front", play = "big drums", notes = "C2 1 ff", gain = -3, fixed = true, fx = ["snap 5", "drive 5", "low 5000"], space = "stage -7, hall -12" },
+  { as = "body-trombones", play = "trombone", notes = "D2,A2,D3 3.4 fff", loose = true, gain = 0, fx = ["drive 14", "low 0:1400 0.12:6500 1.2:3600 3.6:900", "double 14 mix=0.7"], space = "stage -5, hall -9" },
+  { as = "body-tuba", play = "tuba", notes = "D1,D2 3.3 fff", loose = true, gain = -2, fx = ["drive 16", "bell 85 4 q=0.8", "low 0:900 0.15:3200 3.4:600"], space = "stage -7" },
+  { as = "body-horns", play = "french horn", notes = "D3,A3 3.2 ff", loose = true, gain = -6, fx = ["drive 8", "low 0:1500 0.2:5000 3.2:1200", "double 12"], space = "stage -4, hall -6" },
+  { as = "wall", patch = "wall", notes = "D1,D2,A2 3.2 ff", gain = -4, fx = ["drive 9", "high 70", "low 0:800 0.1:4200 1:2400 3.3:350", "width 1.3 over=300"], space = "hall -11" },
+  { as = "sub", tone = "0:52 0.16:36.7 4:36.7", fx = ["drive 5"], level = "0:-60 0.02:0 1.2:-2 3:-8 5.2:-60", gain = -2 },
+  { as = "air", noise = "pink", fx = ["high 1800", "low 0:9000 1:4000 3.4:1500", "sway 4 3"], level = "0:-60 0.015:0 0.3:-8 3:-20 4:-60", gain = -17, space = "hall -4" },
+]
+
+[braam-two-steps]
+name = "Two steps"
+line = "The same brass twice, the second time a half step lower and longer: a call and its verdict."
+when = "Two cuts that answer each other, a city and then what came for it."
+instead = "Over braam-monolith where the sentence has a second half; cut the picture 1.15 s after the landing as well."
+mood = ["huge", "threat", "ominous"]
+words = ["double", "two", "fall", "verdict", "brass"]
+see = "Two pictures: the second is the darker one, and it lasts."
+root = "D"
+seconds = 7
+lands = "attack"
+at = 0
+settings = { tone = true, weight = true, space = true, grit = true }
+arc = "0:-3 0.6:-5 1.1:-8 1.17:0 2:-1 4.3:-7"
+layers = [
+  { as = "front", play = "big drums", notes = "0s C2 1 ff; 1.15s C2 1 fff", gain = -3, fixed = true, fx = ["snap 5", "drive 6", "low 4500"], space = "stage -6, hall -10" },
+  { as = "body-trombones", play = "trombone", notes = "0s D2,A2,D3 0.7 ff; 1.15s C#2,G#2,C#3 3.2 fff", loose = true, fx = ["drive 15", "low 0:1500 0.1:6000 0.9:1400 1.15:1600 1.3:7000 4.3:800", "double 14 mix=0.7"], space = "stage -5, hall -8" },
+  { as = "body-tuba", play = "tuba", notes = "0s D2 0.7 ff; 1.15s C#2,F1 3.2 fff", loose = true, gain = -2, fx = ["drive 15", "low 3000"], space = "stage -7" },
+  { as = "body-stabs", play = "brass stabs", notes = "0s D3,A3 1 ff; 1.15s C#3,G#3 1 fff", gain = -4, fx = ["drive 7", "low 7000"], space = "stage -4, hall -6" },
+  { as = "wall", patch = "wall", notes = "0s D1,D2 0.7 ff; 1.15s C#1,C#2,G#2 3.1 fff", gain = -4, fx = ["drive 10", "high 70", "width 1.3 over=300"], space = "hall -11" },
+  { as = "sub", tone = "0:46 0.12:36.7 0.95:36.7 1.15:50 1.3:34.6 5:34.6", fx = ["drive 5"], level = "0:-60 0.02:-3 0.7:-8 1.05:-40 1.15:-30 1.17:0 3:-5 5.6:-60", gain = -1 },
+]
+
+[braam-sunken]
+name = "Sunken"
+line = "A tuba and a ship's horn of an organ that sag a third while they sound, under water and stone."
+when = "Something enormous, seen late: a wreck, a whale, a dam that gives."
+instead = "Over braam-far where the distance is wet and low, and the pitch may slide."
+mood = ["dread", "deep", "slow", "grief"]
+words = ["foghorn", "ship", "water", "bend", "low", "organ"]
+see = "A slow fall: the camera sinks as the pitch does."
+root = "D"
+seconds = 8
+lands = "attack"
+at = 0
+bounds = { max_rise_ms = 190 }
+settings = { tone = true, weight = true, space = true, grit = true }
+arc = "0:-3 0.7:0 2:-1 5:-7"
+layers = [
+  { as = "body-tuba", play = "tuba", notes = "D2,A2 5 fff", make = ["bend 0:0 1.5:-0.3 5:-4"], gain = 0, fx = ["drive 13", "low 0:700 0.3:2600 5:500", "double 18 mix=0.8"], space = "hall -5, cathedral -7" },
+  { as = "body-organ", play = "gm church organ", notes = "D2,D3,A3 5 ff", make = ["bend 0:0 1.5:-0.3 5:-4"], gain = -4, fx = ["drive 10", "low 0:500 0.25:2800 5:400", "sway 3 0.8"], space = "cathedral -6" },
+  { as = "body-horn", play = "french horn", notes = "A2,D3 4.5 f", make = ["bend 0:0 1.5:-0.3 4.6:-4"], gain = -5, fx = ["drive 8", "low 2400"], space = "cathedral -3" },
+  { as = "sub", tone = "0:40 1.5:36.7 5.5:29", fx = ["drive 6"], level = "0:-60 0.06:0 3:-3 6:-60", gain = -3 },
+  { as = "air", sample = "gong-scrape-1", at = 0.1, make = ["speed -12", "fade 0.3 2"], gain = -12, fx = ["low 2200"], space = "cathedral -2" },
+]
+
+[braam-tearing]
+name = "Tearing"
+line = "Brass folded through distortion with a growling synthesizer, a bowed brake drum, and a strike of metal on the front."
+when = "The machine turns its head; the trailer stops being polite."
+instead = "Over braam-metal where the players should still be heard inside the noise; over braam-monolith where the thing is hostile."
+mood = ["threat", "violent", "machine", "huge"]
+words = ["distorted", "aggressive", "growl", "robot", "industrial", "hybrid"]
+see = "Tear the picture: a split of the colors or a displacement that follows its highs."
+root = "D"
+seconds = 5.5
+lands = "attack"
+at = 0
+bounds = { max_harsh = 4 }
+settings = { tone = true, weight = true, space = true, grit = true }
+arc = "0:0 0.8:-1 2.7:-6"
+layers = [
+  { as = "front", sample = ["brake-drum-hammer", "anvil-1"], make = ["speed -7"], gain = -5, fx = ["snap 4", "drive 8", "low 7000"], space = "tunnel -6, hall -10" },
+  { as = "body-trombones", play = "trombone", notes = "D2,G#2,D3 2.6 fff", loose = true, fx = ["drive 24", "bell 900 4 q=0.8", "low 0:2500 0.1:7500 2.6:1500", "double 20 mix=0.8"], space = "stage -7, hall -10" },
+  { as = "body-growl", patch = "growl", notes = "D1,D2 2.7 fff", gain = -2, fx = ["drive 10", "high 80", "throb 7 0:11 2.7:5 shape=1.5", "width 1.4 over=350"], space = "tunnel -11" },
+  { as = "body-metal", sample = "brake-drum-bowed", tuned = true, make = ["speed -14", "fade 0.02 1"], gain = -7, fx = ["drive 12", "low 4500", "level 0:0 2.5:-4 3.5:-60"], space = "hall -6" },
+  { as = "sub", tone = "0:60 0.1:36.7 4:36.7", fx = ["drive 9"], level = "0:-60 0.01:0 2.4:-4 4:-60", gain = -1 },
+  { as = "air", noise = "white", fx = ["high 2500", "low 9000", "throb 12 0:22 2.5:8"], level = "0:-60 0.01:0 0.2:-9 2.4:-20 3:-60", gain = -18, space = "hall -5" },
+]
+
+[braam-cathedral]
+name = "Cathedral"
+line = "Horns and trombones a fifth apart with an organ and frozen voices over them, eight seconds of stone behind."
+when = "Faith and scale at once: a temple, a launch, the gods of the film."
+instead = "Over braam-monolith where awe outweighs threat; over choir-verdict where brass should lead."
+mood = ["awe", "sacred", "epic", "noble"]
+words = ["organ", "choir", "church", "horns", "holy"]
+see = "Light from above, which opens slowly and stays."
+root = "D"
+seconds = 8
+lands = "attack"
+at = 0
+bounds = { max_rise_ms = 160 }
+settings = { tone = true, weight = true, space = true, air = true }
+arc = "0:-3 1.2:0 2.5:-1 4.6:-5"
+layers = [
+  { as = "front", play = "timpani", notes = "D2 1.5 ff", gain = -3, fx = ["drive 4"], space = "stage -6, cathedral -9" },
+  { as = "body-horns", play = "french horn", notes = "D3,A3,D4 4.6 ff", loose = true, fx = ["drive 7", "low 0:1800 0.3:6000 4.5:1500", "double 12 mix=0.7"], space = "stage -6, cathedral -6" },
+  { as = "body-trombones", play = "trombone", notes = "D2,A2 4.6 ff", loose = true, gain = -1, fx = ["drive 11", "low 0:1200 0.2:4500 4.5:900"], space = "stage -6, cathedral -9" },
+  { as = "body-organ", play = "gm church organ", notes = "D2,A2,D3,A3 4.8 f", gain = -6, fx = ["low 4000"], space = "cathedral -5" },
+  { as = "air", play = "frozen choir", notes = "0.2s D4,A4,D5 4.8 f", gain = -7, fx = ["double 15", "high 250"], space = "cathedral -2" },
+  { as = "sub", tone = "0:36.7 5:36.7", fx = ["drive 5"], level = "0:-60 0.05:0 4:-5 6.5:-60", gain = -4 },
+]
+
+[braam-horizon]
+name = "Horizon"
+line = "Far horns and a tuba behind a valley, no front at all: it was there before it was noticed."
+when = "The wide shot before the story starts, or the last look back."
+instead = "Over braam-far where recorded horns should carry it; over braam-sunken where it should not slide."
+mood = ["distant", "awe", "lonely", "ominous"]
+words = ["far", "wide", "valley", "landscape", "soft", "horns"]
+bounds = { max_partials = 0.88 }
+see = "Haze: let the contrast come up with it and go."
+root = "D"
+seconds = 8
+lands = "peak"
+at = 1.1
+lufs = -18
+settings = { tone = true, weight = true, space = true, hold = true }
+layers = [
+  { as = "body-horns", play = "french horn", notes = "0s D3,A3 4 mf; 0.1s D2 4 mf", loose = true, fx = ["low 0:700 1.1:3400 4:700", "double 14 mix=0.8"], level = "0:-24 1.1:0 4:-7", space = "canyon -3, cathedral -4" },
+  { as = "body-tuba", play = "tuba", notes = "D2 4 mf", gain = -3, fx = ["drive 6", "low 1500"], level = "0:-24 1.1:0 4:-9", space = "canyon -5" },
+  { as = "body-strings", play = "frozen strings", notes = "D3,A3,D4 4.5 mf", gain = -8, fx = ["low 3000"], level = "0:-30 1.3:0 4.5:-12", space = "cathedral -3" },
+  { as = "sub", tone = "0:36.7 5:36.7", fx = ["drive 5"], level = "0:-60 1.1:0 3.5:-8 6:-60", gain = -4 },
+  { as = "air", noise = "pink", fx = ["high 400", "low 0:600 1.2:2600 5:500", "sway 5 0.7"], level = "0:-40 1.1:0 4:-14 7:-60", gain = -18, space = "canyon -4" },
 ]

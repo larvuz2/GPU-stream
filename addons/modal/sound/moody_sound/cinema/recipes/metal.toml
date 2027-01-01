@@ -1,0 +1,109 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[metal-leviathan]
+name = "Leviathan"
+line = "A hull that groans: a bowed brake drum and a gong's scrape two octaves down, bending as they give."
+when = "Ships, bridges, submarines, a door that has not been opened in a century."
+instead = "Over horror-creak where it weighs a thousand tons; over drone-hangar where it happens once."
+mood = ["threat", "heavy", "cold", "deep"]
+words = ["ship", "hull", "groan", "creak", "submarine", "bow", "stress"]
+see = "A slow tilt, or a crack that runs."
+seconds = 6
+lands = "peak"
+at = 2.2
+bounds = { max_partials = 0.86 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-drum", sample = "brake-drum-bowed", peak = 2.2, make = ["speed -12", "bend 0:-4 1.5:2 3:-1 6:-7"], gain = 0, fx = ["drive 9", "bell 300 4 q=0.8", "low 5000"], level = "0:-24 2.2:0 4:-8 7:-50", space = "tunnel -5, hall -7" },
+  { as = "body-scrape", sample = "gong-scrape-2", peak = 2.3, make = ["speed -19", "bend 0:0 3:3 6:-5"], gain = -2, fx = ["drive 7", "low 3500"], space = "tunnel -6, hall -7" },
+  { as = "body-creak", sample = "gong-scrape-1", at = 0.3, make = ["speed -8", "grain 5 size=0.05 density=0.3:9 2:30 5:6 spray=0.02 speed=0.5"], gain = -8, fx = ["drive 6"], level = "0:-20 2.2:0 5:-40", space = "tunnel -4" },
+  { as = "sub", tone = "0:44 1.5:50 3:42 6:31", fx = ["drive 8", "throb 7 9 shape=1.5"], level = "0:-40 2.2:0 4:-8 6.5:-60", gain = -3 },
+]
+
+[metal-tongue]
+arc = "0:-12 2.6:0 5:-6 8:-24 11:-60"
+name = "Tongue"
+line = "A bow drawn up the edge of a cymbal until it speaks, with glass beside it."
+when = "Ice, labs, a thought that is not the character's own; cold beauty before the fear."
+instead = "Over tension-scrape where it should sing; over whoosh-edge where nothing moves."
+mood = ["cold", "uneasy", "elegant", "still"]
+words = ["bowed", "cymbal", "glass", "ice", "shimmer", "swell"]
+see = "Frost that grows across the frame, and stops."
+root = "D"
+seconds = 7
+lands = "peak"
+at = 2.6
+bounds = { max_harsh = 9, max_brittle = 3 }
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-cymbal", sample = "cymbal-bowed-1", peak = 2.6, make = ["speed -5"], gain = 0, fx = ["low 9000", "bell 900 5 q=0.7"], space = "hall -7" },
+  { as = "body-low", sample = "cymbal-bowed-3", peak = 2.8, make = ["speed -14"], gain = -1, fx = ["drive 4", "sway 3 0.8"], space = "hall -6" },
+  { as = "air", play = "wine glasses", notes = "0.8s D5,A5 5 mf", gain = -9, level = "0.8:-20 2.8:0 6:-20", space = "hall -4, halo -10" },
+  { as = "body-metal", play = "bowed metal", notes = "0s D3,A3 6 mf", gain = -4, level = "0:-20 2.6:0 6:-20", fx = ["low 6000"], space = "hall -6" },
+  { as = "sub", play = "low strings", notes = "0.5s D2 5.5 mp", gain = -8, level = "0.5:-20 2.6:0 6:-30", fx = ["low 700"], space = "stage -6" },
+]
+
+[metal-toll]
+name = "Toll"
+line = "A church bell that no church could hold: tubular bells, a gong, and a piano, an octave lower than they were cast."
+when = "Midnight, an execution, a village shot from above, the end of an act."
+instead = "Over bell-single where the metal should be recorded, and the tower in ruins."
+mood = ["final", "dark", "sacred", "ancient"]
+words = ["bell", "tower", "church", "midnight", "death", "toll", "strike"]
+see = "Birds leave; the shadow of a hand moves one minute."
+root = "D"
+seconds = 10
+lands = "attack"
+at = 0
+bounds = { max_partials = 0.85 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "front", sample = "anvil-2", make = ["speed -14", "cut 0 1", "fade 0 0.7"], gain = -10, fx = ["low 5000"], space = "cathedral -8" },
+  { as = "body-bell", play = "tubular bells", notes = "D4,A4 7 ff", make = ["speed -12"], ring = 2, gain = 0, fx = ["drive 5"], space = "cathedral -7" },
+  { as = "body-low", play = "tubular bells", notes = "D4 7 ff", make = ["speed -24"], ring = 1, gain = -3, fx = ["drive 7"], space = "cathedral -9" },
+  { as = "body-gong", sample = "gong-hit-hard", make = ["speed -5"], gain = -5, fx = ["low 0:5000 4:900"], space = "cathedral -6" },
+  { as = "body-piano", play = "grand piano", notes = "D1,D2 9 f", gain = -6, space = "cathedral -8" },
+  { as = "sub", tone = "0:38 0.3:36.7 8:36.7", fx = ["drive 5"], level = "0:-60 0.01:0 3:-9 8:-60", gain = -7 },
+]
+
+[metal-teeth]
+name = "Teeth"
+line = "Plates struck in a run that is not quite a rhythm, closer and closer, in a hall of concrete."
+when = "Something coming through the wreckage; a mechanism that fails one tooth at a time."
+instead = "Over pulse-industrial where it should not be steady; over hit-gates where one blow is not enough."
+mood = ["violent", "industrial", "urgent", "threat"]
+words = ["clang", "rhythm", "machine", "broken", "hits", "gears", "accelerating"]
+see = "One cut, spark, or jolt for each blow; the last one fills the frame."
+seconds = 5.5
+lands = "attack"
+at = 2.9
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-plates", play = "metal impacts", notes = "0s D2 0.5 mf; 0.9s F2 0.5 mf; 1.55s C2 0.5 f; 2s E2 0.4 f; 2.3s G2 0.3 f; 2.52s D2 0.3 ff; 2.7s A2 0.3 ff", fixed = true, gain = -3, fx = ["drive 7", "pan 0:-0.6 0.9:0.5 1.55:-0.3 2:0.6 2.5:-0.5 2.9:0"], space = "tunnel -5, hall -9" },
+  { as = "front", sample = "brake-drum-hammer", at = 2.9, make = ["speed -6"], gain = -1, fx = ["snap 4", "drive 8"], space = "tunnel -6, hall -8" },
+  { as = "body-plate", sample = "metal-hit-5", at = 2.905, make = ["speed -10"], gain = -2, fx = ["drive 7", "low 6000"], space = "tunnel -7, hall -6" },
+  { as = "body-drum", play = "big drums", notes = "0s C2 0.5 mf; 1.55s C2 0.5 f; 2.3s C2 0.5 f; 2.9s C2 1 fff", fixed = true, gain = -2, fx = ["drive 6", "low 3000"], space = "tunnel -8" },
+  { as = "sub", tone = "2.9:78 2.97:50 4.5:33", fx = ["drive 7"], level = "2.89:-60 2.904:0 3.6:-7 5:-60", gain = -1 },
+]
+
+[metal-stairwell]
+name = "Stairwell"
+line = "An iron step that gives, struck once, with every floor below it answering: a synthetic plate and a real one that share a shaft."
+when = "Parking garages, ships, fire escapes, prisons; a door that is somewhere, not here."
+instead = "Over impact-metal where the building should answer; over metal-toll where there should be no note."
+mood = ["industrial", "uneasy", "cold", "threat"]
+words = ["iron", "stairs", "clang", "shaft", "prison", "garage", "echo"]
+see = "Look up, or down; the light goes on a floor at a time."
+root = "D"
+seconds = 7
+lands = "attack"
+at = 0.02
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "front", sample = "metal-hit-5", at = 0.02, make = ["speed -4"], gain = -3, fx = ["snap 4"], space = "tunnel -6, canyon -9" },
+  { as = "body-stairs", play = "Metal Staircase 1", notes = "0.02s D2,A2 3 ff; 1.45s D2 2 mp; 2.6s A1 2 p", gain = 0, fx = ["drive 5", "low 0:10000 3:2500"], space = "tunnel -7, hall -8" },
+  { as = "body-plate", play = "metal impacts", notes = "0.02s C2 1 fff; 1.45s D2 1 pp", fixed = true, make = ["speed -9"], gain = -3, fx = ["drive 6", "low 5000", "pan 0:0 1.4:-0.6 3:0.5"], space = "tunnel -4, canyon -7" },
+  { as = "low", sample = "giant-drum-mallet", at = 0.02, make = ["speed -7"], gain = 1, fx = ["low 900", "drive 7"], space = "hall -8" },
+]

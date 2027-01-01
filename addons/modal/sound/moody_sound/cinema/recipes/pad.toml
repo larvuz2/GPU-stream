@@ -1,0 +1,134 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[pad-first-light]
+name = "First light"
+line = "Strings, horns, and a slow synthesizer that open from a fifth into major over half a minute, and close again."
+when = "Dawn, recovery, travel, a speech that believes in something."
+instead = "Over drone-hopeful and pad-warm where players should carry it."
+mood = ["hopeful", "warm", "awe"]
+words = ["sunrise", "major", "strings", "horns", "nature", "open"]
+see = "The grade goes from blue to gold with it."
+root = "D"
+seconds = 28
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-strings", play = "strings", notes = "0s D3,A3,D4 8.5 mp; 8s D3,B3,F#4 7.5 mp; 15s G2,B3,D4 8 mf; 22.5s A2,A3,E4 6.5 mp; 28.5s D3,A3,D4 8 mp", loose = true, gain = 0, fx = ["low 0:1500 15:5000 28:1600 35:3000", "double 14 mix=0.7", "sway 2.5 0.3"], space = "stage -6, hall -9" },
+  { as = "body-velvet", patch = "velvet", notes = "0s D2,A2,F#3 9 mf; 8s B2,F#3,D4 8 mf; 15s G2,D3,B3 8 mf; 22.5s A2,E3,A3 7 mf; 28.5s D2,A2,F#3 8 mf", gain = -4, fx = ["sway 3 0.2", "double 9"], space = "hall -9" },
+  { as = "body-horns", play = "french horn", notes = "9s F#3 5 p; 16s D3,G3 5 mp; 30s F#3 5 p", loose = true, gain = -8, fx = ["low 2200"], space = "stage -4, hall -7" },
+  { as = "air", play = "glass chimes", notes = "4.2s A5 3 p; 11s F#5 3 p; 17s B5 3 p; 18.2s D6 3 p; 25s E6 3 p; 32.2s A5 3 p", gain = -15, space = "halo -4, hall -5" },
+  { as = "sub", play = "gm contrabass", notes = "0s D2 8.5 mp; 8s B1 7.5 mp; 15s G1 8 mp; 22.5s A1 6.5 mp; 28.5s D2 8 mp", loose = true, gain = -7, fx = ["low 700"], space = "stage -10" },
+]
+
+[pad-glasshouse]
+name = "Glasshouse"
+line = "Rubbed glasses, bowed vibraphone, and sines that beat slowly, over the far end of a piano's ring."
+when = "Skin, snow, clean technology, science that is beautiful, a thought."
+instead = "Over pad-air where it should be glass and metal and not breath."
+mood = ["pure", "still", "elegant", "cold"]
+words = ["glass", "clean", "beauty", "science", "minimal", "crystal"]
+see = "Caustics: light through water, moving with its beats."
+root = "D"
+seconds = 26
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-glasses", play = "wine glasses", notes = "0s A3,E4 10 mp; 8s B3,F#4 10 mp; 17s A3,D4 9 mp; 25s A3,E4 8 mp", gain = -3, fx = ["sway 4 0.3"], space = "hall -6" },
+  { as = "body-vibraphone", play = "bowed vibraphone", notes = "1s D4 8 mp; 7s A4 8 mp; 13s F#4 8 mp; 20s E4 7 mp; 26s D4 7 mp", gain = -2, fx = ["double 8 mix=0.5"], space = "hall -6, halo -12" },
+  { as = "body-piano", play = "frozen piano", notes = "0s D2,A2,F#3 14 mf; 12s B1,F#2,D3 14 mf; 24s D2,A2,F#3 9 mf", gain = 0, fx = ["low 2800", "sway 3 0.2"], space = "hall -9" },
+  { as = "air", patch = "glass", notes = "0s D5,A5 12 p; 10s F#5,B5 12 p; 20s E5,A5 13 p", gain = -13, fx = ["sway 7 0.25"], space = "halo -5" },
+  { as = "sub", tone = "0:73.4 11:73.4 13:61.7 23:61.7 25:73.4 33:73.4", fx = ["drive 4", "sway 2 0.2"], gain = -9 },
+]
+
+[pad-amber]
+name = "Amber"
+line = "An old tape of felt piano and warm saws, slowed down until it is only color, with the machine's own sway in it."
+when = "Archive film, letters, a childhood home, a founder who remembers."
+instead = "Over pad-tape where there should be a piano in it, and no hiss."
+mood = ["memory", "warm", "tender", "nostalgic"]
+words = ["tape", "nostalgia", "archive", "childhood", "vintage", "home"]
+see = "Grain, a little halation, and a gate that is not quite still."
+root = "D"
+seconds = 24
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-felt", play = "felt piano", notes = "0s D3,F#3,A3,C#4 3 mp; 4s B2,D3,A3 3 mp; 8s G2,D3,B3,F#4 3 mp; 12s D3,F#3,A3,E4 3 mp; 16s B2,D3,A3,C#4 3 mp; 20s G2,B2,F#3,A3 3 mp; 24s D3,F#3,A3,C#4 3 mp; 28s B2,D3,A3 2 mp", make = ["stretch 1 window=0.5"], ring = 2, gain = 0, fx = ["low 2600", "double 9 mix=0.5"], space = "room -8, hall -9" },
+  { as = "body-velvet", patch = "velvet", notes = "0s D2,A2,F#3 8.5 mf; 8s G2,D3,B3 4.5 mf; 12s D2,A2,F#3 4.5 mf; 16s B2,F#3 4.5 mf; 20s G2,D3,A3 4.5 mf; 24s D2,A2,F#3 7 mf", gain = -4, fx = ["tape 0.6 wow=0.35 flutter=0.2 loss=0.1", "low 1800"], space = "hall -10" },
+  { as = "body-strings", play = "violas", notes = "6s F#4 6 p; 14s E4 6 p; 22s D4 7 p", loose = true, gain = -12, fx = ["low 2500"], space = "stage -4" },
+  { as = "sub", play = "acoustic bass", notes = "0s D2 7 p; 8s G1 4 p; 12s D2 4 p; 16s B1 4 p; 20s G1 4 p; 24s D2 6 p", gain = -7, fx = ["low 500", "drive 4"] },
+]
+bus = ["squeeze -8 1.5 attack=80 release=500", "tape 0.45 wow=0.18 flutter=0.1"]
+
+[pad-vapor]
+name = "Vapor"
+line = "A cloud made of a cello's grains over a dark synthesizer, a minor chord that never settles on its third."
+when = "Cities at night, loneliness with good lighting, the drive home."
+instead = "Over pad-night where the cloud should come from a cello."
+mood = ["lonely", "dark", "modern", "sad"]
+words = ["night", "city", "neon", "rain", "cello", "granular", "minor"]
+see = "Bokeh that drifts, and never quite stops."
+root = "D"
+seconds = 26
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-cello", play = "solo cello", notes = "0s D3,A3 5 mf; 5s F3,C4 5 mf; 10s E3,A3 5 mf; 15s G3,D4 5 mf", make = ["grain 33 size=0.28 density=26 spray=0.5 speed=0.6 scatter=0 spread=0.9"], gain = 0, fx = ["low 3800", "sway 3 0.25"], space = "hall -6" },
+  { as = "body-velvet", patch = "velvet", notes = "0s D2,A2,E3 14 mf; 13s Bb1,F2,C3 13 mf; 25s D2,A2,E3 9 mf", gain = -3, fx = ["low 0:700 9:1900 18:600 27:1500 33:700", "double 10"], space = "hall -10" },
+  { as = "air", play = "solo cello", notes = "A4,E5 6 mp", make = ["grain 33 size=0.12 density=18 spray=1.5 speed=0.15 pitch=12 spread=1"], gain = -14, fx = ["high 600", "low 7000", "sway 7 0.3"], space = "halo -6, hall -5" },
+  { as = "sub", patch = "reese", notes = "0s D1 13.5 mf; 13s Bb0 12.5 mf; 25s D1 9 mf", gain = -9, fx = ["low 240", "sway 3 0.2"] },
+]
+
+[pad-hinterland]
+name = "Hinterland"
+line = "A harp and a marimba far off, over frozen strings that change their chord every seven seconds."
+when = "Journeys, maps, wildlife, a documentary that walks somewhere."
+instead = "Over pad-evolving where there should be plucked wood and wire in the distance."
+mood = ["curious", "warm", "calm", "nature"]
+words = ["travel", "journey", "documentary", "walking", "harp", "landscape"]
+see = "A dissolve on each change of chord."
+root = "D"
+seconds = 28
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-strings", play = "frozen strings", notes = "0s D3,A3,F4 7.6 mf; 7s C3,G3,E4 7.6 mf; 14s Bb2,F3,D4 7.6 mf; 21s F3,A3,C4 7.6 mf; 28s D3,A3,F4 7 mf", gain = 0, fx = ["low 0:1200 14:3200 28:1200 35:2400", "sway 3 0.2"], space = "hall -7" },
+  { as = "body-harp", play = "harp", notes = "1s D3 3 p; 1.5s A3 3 p; 2.1s F4 3 mp; 8s C3 3 p; 8.6s G3 3 p; 9.1s E4 3 mp; 15s Bb2 3 p; 15.5s F3 3 p; 16.1s D4 3 mp; 17s F4 3 p; 22s F3 3 p; 22.6s C4 3 p; 23.1s A4 3 mp; 29s D3 3 p; 29.5s A3 3 p; 30.1s F4 3 mp", gain = -6, fx = ["low 5000"], space = "stage -4, hall -5" },
+  { as = "body-marimba", play = "marimba", notes = "4s A3 1 p; 4.5s D4 1 p; 11s G3 1 p; 11.5s C4 1 p; 18.5s F3 1 p; 19s Bb3 1 p; 25s C4 1 p; 25.5s F4 1 p; 32s A3 1 p; 32.5s D4 1 p", gain = -11, space = "hall -3" },
+  { as = "air", sample = "cymbal-bowed-3", make = ["speed -9", "stretch seconds=35 window=0.5"], gain = -17, fx = ["high 500", "low 5000", "sway 9 0.2"], space = "hall -4" },
+  { as = "sub", play = "low strings", notes = "0s D2 7.5 mp; 7s C2 7.5 mp; 14s Bb1 7.5 mp; 21s F2 7.5 mp; 28s D2 7 mp", loose = true, gain = -5, fx = ["low 900"], space = "stage -9" },
+]
+
+[pad-jovian]
+name = "Jovian"
+line = "A synthesizer that opens and closes over each chord like a lens, above violas and low strings that hardly move."
+when = "Discovery, a montage of work, a planet that fills the window; wonder with an engine under it."
+instead = "Over pad-hinterland where a machine should dream it; over drone-nebula where it may carry harmony."
+mood = ["wonder", "curious", "cosmic", "hopeful"]
+words = ["synthesizer", "analog", "strings", "planet", "discovery", "synth", "loop"]
+see = "Slow arcs that cross; each opening is one."
+root = "D"
+seconds = 28
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-arcs", play = "Clouds Glow", notes = "0s D3,A3 9 f; 8.5s B2,F#3 9 f; 17s G2,D3 9 f; 25.5s D3,A3 9 f", gain = 0, fx = ["high 90", "low 0:1400 4:6000 8.5:1600 13:5000 17:1200 21:6500 28:1400 33:4000"], space = "hall -8" },
+  { as = "body-swell", patch = "velvet", notes = "0s D2,A2 9 mf; 8.5s B1,F#2 9 mf; 17s G1,D2 9 mf; 25.5s D2,A2 9 mf", gain = -5, fx = ["low 3000"], space = "hall -9" },
+  { as = "body-violas", play = "violas", notes = "0s F#3,A3 9 p; 8.5s F#3,B3 9 p; 17s G3,B3 9 p; 25.5s F#3,A3 9 p", loose = true, gain = -5, fx = ["double 14 mix=0.7"], space = "stage -5, hall -7" },
+  { as = "low-strings", play = "low strings", notes = "0s D2 9 p; 8.5s B1 9 p; 17s G1 9 p; 25.5s D2 9 p", loose = true, gain = -7, fx = ["low 1400"], space = "stage -6" },
+  { as = "air", play = "glass chimes", notes = "3s A5 3 p; 12s F#6 3 p; 21s D6 3 p; 29s A5 3 p", gain = -17, space = "halo -4" },
+]

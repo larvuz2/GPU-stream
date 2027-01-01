@@ -1,0 +1,127 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[pulse-vein]
+name = "Vein"
+line = "One low note that is pressed eight times a bar, half synthesizer and half double bass, its filter breathing over four bars."
+when = "Under dialogue, driving, planning, hacking: motion that leaves room for words."
+instead = "Over pulse-low where wood should be in it, and the filter should tell a story."
+mood = ["tension", "driving", "dark", "focused"]
+words = ["eighths", "bass", "low", "investigation", "dialogue", "thriller"]
+see = "A cursor, a meter, a road line: one step for each press."
+root = "D"
+seconds = 32
+lands = "start"
+at = 0
+loop = true
+bpm = 110
+beats = 4
+lufs = -21
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-synth", patch = "pluck", notes = "D2 | x.o. x.o. x.o. x.o. |*8", move = { "A Filter 1 Cutoff" = "0:130 12:420 16:180 28:620 32:130" }, gain = 0, fx = ["drive 7", "width 1.3 over=200"], space = "plate -14, hall -15" },
+  { as = "body-wood", play = "acoustic bass", notes = "D2 | x... o... x... o... |*8", loose = true, gain = -3, fx = ["low 2500", "drive 4"], space = "room -9" },
+  { as = "body-cellos", play = "cellos staccato", notes = "D2 | .... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... x.o. x.o. |*2; A2 | .... .... .... .... | .... .... .... .... | .... .... .... x.o. | .... .... .... .... |*2", loose = true, gain = -6, space = "stage -4" },
+  { as = "sub", patch = "pluck", notes = "D1 | x.o. x.o. x.o. x.o. |*8", gain = -3, fx = ["low 130", "drive 6"] },
+  { as = "air", play = "percussion", notes = "A#4 | ..o. ..o. ..o. ..o. |*8", fixed = true, gain = -24, fx = ["high 2000", "low 7500"], space = "stage -5" },
+]
+
+[pulse-arterial]
+name = "Arterial"
+line = "A heart close to the microphone, a low string on each second beat, and a breath of cymbal where the blood goes."
+when = "Fear, surgery, love, a runner at the line; a close-up with one other sound."
+instead = "Over heartbeat where there should be a body round it."
+mood = ["fear", "intimate", "tension", "still"]
+words = ["heart", "heartbeat", "body", "close", "medical", "slow"]
+see = "The vignette, or the skin itself: in on the first stroke, half as far on the second."
+root = "D"
+seconds = 16
+lands = "start"
+at = 0
+loop = true
+bpm = 62
+beats = 4
+lufs = -23
+bounds = { min_mid_share = -36, max_partials = 0.92 }
+settings = { tone = true, weight = true, space = true, front = true }
+layers = [
+  { as = "front-skin", play = "big drums", notes = "C2 | x.o. .... x.o. .... |*4", fixed = true, make = ["speed -4"], gain = 0, fx = ["low 700", "snap 3"], space = "room -8" },
+  { as = "sub", patch = "pluck", notes = "D1 | x.o. .... x.o. .... |*4", gain = 0, fx = ["low 110", "drive 6"] },
+  { as = "body-string", play = "low strings", notes = "2 D2 4 mp; 4 C#2 4 mp", gain = -7, fx = ["low 900", "sway 3 0.4"], space = "stage -5" },
+  { as = "air", noise = "pink", fx = ["bell 900 6 q=1.2", "high 400", "low 5000", "throb 22 0.5167 shape=2 phase=-0.12"], gain = -17, space = "hall -6" },
+]
+
+[pulse-lattice]
+name = "Lattice"
+line = "Sixteenths of an analog voice that climb a minor chord and echo off themselves, opening and closing over eight bars."
+when = "Night driving, data, a city from above, a heist plan; the eighties as they are remembered."
+instead = "Over pulse-analog where the figure should be longer and the filter should carry the scene."
+mood = ["modern", "driving", "focused", "nostalgic"]
+words = ["arpeggio", "sequence", "synthwave", "analog", "data", "city", "tech"]
+see = "A grid that lights a cell for each note, and holds the last three."
+root = "D"
+seconds = 32
+lands = "start"
+at = 0
+loop = true
+bpm = 116
+beats = 4
+lufs = -20
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-sequence", patch = "pluck", notes = "D3 | x... o... x..o .... |*4; A3 | .o.. .x.. .o.. .x.. |*4; F4 | ..o. ..o. ..x. ..o. |*4; E4 | ...o .... .... ...x |*4; 5 D3 | x... o... x..o .... |*4; 5 Bb3 | .o.. .x.. .o.. .x.. |*4; 5 G4 | ..o. ..o. ..x. ..o. |*4", gain = 0, move = { "A Filter 1 Cutoff" = "0:170 14:620 20:900 31:190" }, fx = ["drive 5", "double 9 mix=0.7", "echo 0.75 again=0.5 dark=2600 level=-7", "width 1.3 over=250"], space = "plate -10, hall -12" },
+  { as = "body-low", patch = "reese", notes = "1 D2 15.8 mf; 5 Bb1 7.8 mf; 7 C2 7.8 mf", gain = -5, fx = ["low 0:300 16:800 32:300", "throb 7 1 shape=0.6 phase=0.5", "drive 5"], space = "hall -14" },
+  { as = "sub", tone = "0:36.7 15.95:36.7 16:58.3 23.95:58.3 24:65.4 31.95:65.4 32:36.7 40:36.7", fx = ["drive 5", "low 160"], gain = -7 },
+  { as = "air", play = "drum kit", notes = "F#2 | ..o. ..o. ..o. ..oo |*8", fixed = true, gain = -20, fx = ["high 3000", "low 9000"], space = "plate -8" },
+]
+
+[pulse-needle]
+name = "Needle"
+line = "High violins that tap with the bow, a ticking rim, and a piano string on the first beat of every second bar."
+when = "Deadlines, interrogations, the algorithm is running, somebody is about to be caught."
+instead = "Over clock-fast where players should keep the time; over pulse-strings where it must stay out of the lows."
+mood = ["tension", "urgent", "clever", "cold"]
+words = ["violins", "ticking", "clock", "spiccato", "high", "countdown", "news"]
+see = "Numbers, or a second hand; hold the cut for the piano."
+root = "D"
+seconds = 32
+lands = "start"
+at = 0
+loop = true
+bpm = 128
+beats = 4
+lufs = -22
+settings = { tone = true, weight = true, space = true, front = true }
+layers = [
+  { as = "body-violins", play = "violins staccato", notes = "D5 | x.ox .ox. x.ox .oxo |*4; A4 | .o.. o..o .o.. o... |*4; 5 D5 | x.ox .ox. x.ox .oxo |*4; 5 Bb4 | .o.. o..o .o.. o... |*4", loose = true, gain = 0, fx = ["double 10 mix=0.5", "low 9000"], space = "stage -6" },
+  { as = "body-pizzicato", play = "violas pizzicato", notes = "D3 | x... .... ..x. .... | .... x... .... ..x. |*4", loose = true, gain = -5, fx = ["pan -0.3"], space = "stage -6" },
+  { as = "front-rim", play = "prepared piano", notes = "D6 | o.o. o.o. o.o. o.o. |*8", gain = -12, fx = ["high 800", "pan 0.35"], space = "room -5" },
+  { as = "body-piano", play = "grand piano", notes = "1 D2 6 mf; 3 D2 6 mf; 5 Bb1 6 mf; 7 C2 6 mf", gain = -3, fx = ["low 0:3500 32:3500"], space = "stage -9, hall -9" },
+  { as = "sub", play = "double bass", notes = "1 D2 15.5 mp; 5 Bb1 7.5 mp; 7 C2 7.5 mp", gain = -9, fx = ["low 400"], space = "stage -9" },
+]
+
+[pulse-turbine]
+name = "Turbine"
+line = "A distorted bass that is cut into sixteenths by a gate, iron on the off-beat, a fan behind it: the floor shakes evenly."
+when = "Factories, prisons, war rooms, an engine that will not stop, a run through corridors."
+instead = "Over pulse-industrial where the motor should have a pitch; over bass-reese where it should be cut to time."
+mood = ["industrial", "violent", "driving", "urgent"]
+words = ["gate", "distorted", "machine", "action", "techno", "factory", "chase"]
+see = "Strobe, pistons, or the cut itself: on the beat, never on the sixteenth."
+root = "D"
+seconds = 16
+lands = "start"
+at = 0
+loop = true
+bpm = 126
+beats = 4
+lufs = -17
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-gate", patch = "growl", notes = "1 D2 7.9 ff; 3 F2 3.9 ff; 4 C2 3.9 ff", gain = 0, fx = ["drive 9", "throb 30 4 shape=1.6", "low 0:900 8:3200 16:900", "width 1.3 over=250"], space = "tunnel -10" },
+  { as = "low-kick", play = "synthesizer percussion", notes = "C3 | X... X... X... X... |*4", fixed = true, gain = 0, fx = ["drive 7", "low 4000"], space = "tunnel -14" },
+  { as = "body-iron", play = "metal impacts", notes = "F#2 | .... .... .... X... | .... .... ..X. .... |*2", fixed = true, gain = -7, fx = ["drive 6", "low 7000"], space = "tunnel -5, hall -9" },
+  { as = "air-fan", noise = "pink", fx = ["bell 1800 7 q=1.5", "high 500", "low 8000", "throb 14 2 shape=1.2 phase=0.5"], gain = -12, space = "tunnel -8" },
+  { as = "sub", patch = "reese", notes = "1 D1 7.9 ff; 3 F1 3.9 ff; 4 C1 3.9 ff", gain = -3, fx = ["low 130", "drive 7", "throb 18 1 shape=0.8 phase=0.5"] },
+]

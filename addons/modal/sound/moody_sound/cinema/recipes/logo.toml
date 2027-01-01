@@ -1,0 +1,139 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[logo-daybreak]
+name = "Daybreak"
+line = "A harp runs up, strings and horns open on the last note, and glass hangs over them: warm, sure, and finished in four seconds."
+when = "End cards for homes, health, food, schools, and people."
+instead = "Over logo-warm where players should sign it."
+mood = ["warm", "hopeful", "bright"]
+words = ["brand", "friendly", "major", "harp", "strings", "family"]
+see = "The mark arrives on the landing; its color warms for a second after."
+root = "D"
+seconds = 5
+lands = "attack"
+at = 0.9
+bounds = { max_rise_ms = 90 }
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "front-harp", play = "harp", notes = "0s D3 2 f; 0.14s A3 2 mf; 0.28s D4 2 f; 0.42s F#4 2 f; 0.56s A4 2 f; 0.7s D5 2 f; 0.9s F#5,D4 3 ff", gain = -1, space = "stage -7, hall -10" },
+  { as = "body-strings", play = "strings", notes = "0.5s D3,A3 3.6 mf; 0.88s D4,F#4,A4,E5 3.2 f", loose = true, gain = -1, fx = ["double 14 mix=0.7"], level = "0.5:-16 0.95:0 2:-3 4:-28", space = "stage -5, hall -8" },
+  { as = "body-horns", play = "french horn", notes = "0.88s D3,A3 3 f", loose = true, gain = -4, fx = ["low 0.9:4500 3.5:1200"], level = "0.88:0 2.4:-5 3.8:-28", space = "stage -4, hall -8" },
+  { as = "front-glass", play = "glass chimes", notes = "0.9s D5,A5 3 mf; 1.3s F#6 2 p", gain = -9, space = "halo -6, hall -6" },
+  { as = "sub", play = "gm contrabass", notes = "0.9s D1,D2 3 f", loose = true, gain = -5, fx = ["low 900", "drive 4"], level = "0.9:0 2.4:-6 3.8:-28", space = "stage -10" },
+]
+
+[logo-obelisk]
+name = "Obelisk"
+line = "A breath of reversed gong, one chord of brass, choir, and drums, and seven seconds of cathedral after it."
+when = "Studios, games, sport, festivals: a mark that wants a mountain behind it."
+instead = "Over logo-epic where it should be an orchestra and a choir."
+mood = ["epic", "huge", "noble"]
+words = ["studio", "cinema", "game", "brass", "choir", "trailer", "massive"]
+see = "The mark stands there on the landing; light comes round it from behind."
+root = "D"
+seconds = 8
+lands = "attack"
+at = 1.5
+lufs = -14
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "air-gong", sample = "gong-reversed", end = 1.5, make = ["speed 2"], gain = -7, level = "0:-20 1.47:0 1.52:-60", space = "hall -12" },
+  { as = "front", play = "big drum ensemble", notes = "1.5s C2 2 fff", fixed = true, gain = -1, fx = ["snap 4", "drive 7", "low 7000"], space = "stage -6, cathedral -10" },
+  { as = "body-brass", play = "trombone", notes = "1.5s D2,A2,D3 3.4 fff", loose = true, gain = -1, fx = ["drive 11", "low 1.5:7000 4.9:1000", "double 12"], level = "1.5:0 2.5:-2 3.6:-7 4.9:-26", space = "stage -6, cathedral -9" },
+  { as = "body-horns", play = "french horn", notes = "1.5s A3,D4,F#4 3.4 ff", loose = true, gain = -3, fx = ["drive 5"], level = "1.5:0 3.4:-4 4.9:-24", space = "stage -4, cathedral -7" },
+  { as = "body-choir", play = "gm choir aahs", notes = "1.5s D4,F#4,A4,D5 3.4 ff", loose = true, gain = -3, fx = ["double 22 mix=0.9"], level = "1.5:0 3.6:-3 4.9:-20", space = "stage -6, cathedral -5" },
+  { as = "sub", tone = "1.5:80 1.57:50 2.1:36.7 6:36.7", fx = ["drive 6"], level = "1.49:-60 1.504:0 2.6:-5 6:-60", gain = -3 },
+]
+
+[logo-still-water]
+name = "Still water"
+line = "Two notes of a grand piano and the ring of a glass, with their own reflection under them."
+when = "Luxury, design, architecture; a brand that does not raise its voice."
+instead = "Over logo-minimal where a recorded piano and a large quiet room should say it."
+mood = ["elegant", "pure", "still", "intimate"]
+words = ["luxury", "minimal", "piano", "glass", "design", "quiet"]
+see = "A hairline that draws the mark, and is done on the second note."
+root = "D"
+seconds = 6.5
+lands = "attack"
+at = 0.62
+lufs = -21
+bounds = { max_partials = 0.9 }
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "front-piano", play = "grand piano", notes = "0s A3 6 mp; 0.62s D3,E4 6 mf", gain = 0, fx = ["low 7000"], space = "room -12, hall -7" },
+  { as = "front-glass", play = "glass chimes", notes = "0.62s E5,A5 5 mp", gain = -11, space = "halo -6, hall -4" },
+  { as = "body-glass", play = "wine glasses", notes = "0.7s A4,E5 4.5 mp", gain = -11, level = "0.7:-20 1.8:0 5:-20", space = "hall -4" },
+  { as = "body-reflection", play = "frozen piano", notes = "0.7s D2,A2,E4 4.8 mf", gain = -8, level = "0.7:-26 1.6:0 5.5:-26", fx = ["low 2500"], space = "cathedral -5" },
+  { as = "sub", tone = "0.62:73.4 6:73.4", fx = ["drive 4"], level = "0.61:-60 0.65:0 2:-8 6:-60", gain = -11 },
+]
+
+[logo-axiom]
+name = "Axiom"
+line = "Three struck tones that fit each other exactly, a click of machined metal, and a low note that closes the circuit."
+when = "Software, devices, finance; anything that should feel exact."
+instead = "Over logo-tech where it should have weight and a real click."
+mood = ["modern", "confident", "clean"]
+words = ["tech", "software", "precise", "digital", "click", "startup", "device"]
+see = "Three parts that meet, and lock on the landing."
+root = "D"
+seconds = 3.8
+lands = "attack"
+at = 0.5
+bounds = { max_partials = 0.88 }
+settings = { tone = true, weight = true, space = true, front = true }
+layers = [
+  { as = "body-tones", patch = "bowl", notes = "0s D4 1.5 mf; 0.16s A4 1.5 mf; 0.5s E5,A4,D4 2.5 ff", gain = -5, fx = ["low 0:8000 3:3000"], space = "plate -9, hall -10" },
+  { as = "body-marimba", play = "marimba", notes = "0s D4 0.5 mf; 0.16s A4 0.5 mf; 0.5s E5,D3 0.8 ff", gain = -3, space = "room -8, hall -12" },
+  { as = "front-click", sample = "metal-hit-6", at = 0.5, make = ["speed 5", "cut 0 0.12", "fade 0 0.1"], gain = -7, fx = ["high 500", "snap 4"], space = "room -8" },
+  { as = "body-wire", patch = "pluck", notes = "0s D3 0.2 mf; 0.16s A3 0.2 mf; 0.5s D3,A3,F#4 1.6 f", gain = 0, fx = ["low 0.5:5000 2:900", "drive 5", "double 9 mix=0.6"], space = "plate -9, hall -11" },
+  { as = "body-velvet", patch = "velvet", notes = "0.5s D3,A3,E4 2 f", set = { "A Amp EG Attack" = "30 ms", "A Amp EG Release" = "900 ms" }, gain = -6, fx = ["low 0.5:2800 2.5:600"], level = "0.5:0 2.6:-16", space = "hall -9" },
+  { as = "sub", tone = "0.5:90 0.55:73.4 2.5:73.4", fx = ["drive 6"], level = "0.49:-60 0.504:0 1:-5 2.6:-60", gain = -3 },
+]
+
+[logo-heartwood]
+name = "Heartwood"
+line = "A cello, a felt piano, and one hand on a wooden drum: made by people, and meant."
+when = "Crafts, food, books, charities, documentaries; a mark with fingerprints on it."
+instead = "Over logo-daybreak where it should be smaller, and wooden."
+mood = ["warm", "intimate", "honest", "organic"]
+words = ["craft", "acoustic", "cello", "wood", "documentary", "charity", "human"]
+see = "Ink that settles into paper."
+root = "D"
+seconds = 5
+lands = "attack"
+at = 0.55
+lufs = -19
+bounds = { max_partials = 0.88, max_rise_ms = 90 }
+settings = { tone = true, weight = true, space = true, front = true }
+layers = [
+  { as = "front-hand", sample = "frame-drum-2-1", at = 0.55, make = ["speed -4"], gain = -4, fx = ["low 2500"], space = "room -8" },
+  { as = "body-cello", play = "solo cello", notes = "0s A2 0.6 mf; 0.5s D3 3.2 f", gain = -1, fx = ["low 5000"], level = "0:-6 0.6:0 2:-3 3.7:-28", space = "room -9, hall -10" },
+  { as = "body-piano", play = "felt piano", notes = "0s A3 4 mp; 0.27s D4 4 mp; 0.55s D2,F#4 4.5 f", gain = 0, fx = ["low 3500"], space = "room -8, hall -10" },
+  { as = "body-violas", play = "violas", notes = "0.6s F#3,A3 3 mp", loose = true, gain = -7, level = "0.6:-16 1.5:0 3.6:-28", space = "stage -5, hall -8" },
+  { as = "sub", play = "double bass", notes = "0.55s D2 3 mf", gain = -5, fx = ["low 500", "drive 4"], level = "0.55:0 3.5:-16", space = "room -12" },
+]
+
+[logo-signal]
+name = "Signal"
+line = "A sub that is pressed twice, a cut of noise, and a torn chord that stutters out: four beats of a club, tidied up."
+when = "Sport, fashion, games, streaming; a mark that is louder than its name."
+instead = "Over logo-axiom where it may be rude."
+mood = ["energy", "modern", "urgent", "bold"]
+words = ["electronic", "bass", "stutter", "streaming", "sport", "fashion", "glitch"]
+see = "Two frames black, mark, two frames black, mark, and it stays."
+root = "D"
+seconds = 3.2
+lands = "attack"
+at = 0.42
+lufs = -14
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "front-kick", play = "synthesizer percussion", notes = "0s C3 0.3 ff; 0.42s C3 0.4 fff", fixed = true, gain = -1, fx = ["drive 7", "snap 3"], space = "plate -14" },
+  { as = "front-clap", sample = "metal-hit-3", at = 0.42, make = ["speed 3", "cut 0 0.25", "fade 0 0.2"], gain = -7, fx = ["high 600", "drive 6"], space = "plate -7" },
+  { as = "body-chord", patch = "wall", notes = "0s D2,A2,F3 0.14 fff; 0.42s D2,A2,F3,C4 1.7 fff", set = { "A Filter 1 Cutoff" = 500, "A Filter EG Decay" = "1.2 s", "A Amp EG Release" = "150 ms" }, gain = 0, fx = ["drive 10", "high 120", "throb 20 0:0.01 0.7:0.01 0.9:7 2.1:14 shape=0.7", "width 1.3 over=300"], level = "0:0 0.9:0 2.1:-16 2.3:-50", space = "plate -8, hall -11" },
+  { as = "air", noise = "white", fx = ["high 2500", "low 12000"], level = "0:-60 0.1:-20 0.4:-2 0.42:0 0.6:-16 1.4:-60", gain = -14, space = "plate -6" },
+  { as = "sub", tone = "0:100 0.05:48 0.3:36.7 0.41:36.7 0.42:110 0.47:50 0.8:36.7 2:36.7", fx = ["drive 9"], level = "0:-60 0.004:0 0.2:-5 0.3:-40 0.41:-60 0.424:0 0.9:-4 1.9:-60", gain = 1 },
+]

@@ -1,0 +1,100 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[drums-vanguard]
+name = "Vanguard"
+line = "A line of big drums that walk, toms that answer, a brake drum on the fourth: four bars that go forward."
+when = "Armies, sport, launches: the picture is already big and needs legs."
+instead = "Over perc-ensemble where the drums should be skins in a hall; over drums-siege where there must be room for a voice."
+mood = ["epic", "driving", "determined"]
+words = ["taiko", "toms", "ensemble", "army", "walk", "trailer"]
+see = "Cut on the first stroke of a bar; shake on the big drum, never on the toms."
+seconds = 16
+lands = "start"
+at = 0
+loop = true
+bpm = 90
+beats = 4
+bounds = { min_mid_share = -24 }
+settings = { tone = true, weight = { moves = { "low.gain" = 5, "bus.floor" = 3 } }, space = true, grit = true }
+layers = [
+  { as = "low-ensemble", play = "big drum ensemble", notes = "C2 | X... .... X... .... | X... ..x. X... .... | X... .... X... .... | X... ..x. X.X. X.x. |", loose = true, gain = 0, fx = ["snap 4", "drive 6", "low 6000"], space = "stage -7, hall -11" },
+  { as = "body-answers", play = "big drum ensemble", notes = "E2 | ..x. o.x. ..x. o.xx |*4; G2 | .... .... .... ..o. | .... .... .... x.x. |*2", loose = true, gain = -4, fx = ["snap 4", "drive 5", "pan -0.35"], space = "stage -5" },
+  { as = "body-frames", play = "big drum ensemble", notes = "A2 | o.o. x.o. o.o. x.oo |*4", loose = true, gain = -7, fx = ["snap 3", "high 120", "pan 0.4"], space = "stage -5" },
+  { as = "front-sticks", play = "big drums", notes = "D2 | .... x... .... x... |*4", fixed = true, loose = true, gain = -7, fx = ["high 300", "snap 4"], space = "stage -4, hall -8" },
+  { as = "air-iron", play = "metal impacts", notes = "G3 | .... .... .... X... |*4", gain = -15, make = ["speed -5"], fx = ["high 400", "low 7000"], space = "hall -3" },
+]
+
+[drums-siege]
+name = "Siege"
+line = "Everything at once: big drums, toms in sixteenths, snares, metal, and a synthetic kick under them, four bars that end in a fall of strokes."
+when = "The battle itself, the chase at its worst, the last twenty seconds of a trailer."
+instead = "Over perc-hybrid where it should be huge; over drums-vanguard where nobody speaks."
+mood = ["epic", "violent", "urgent", "huge"]
+words = ["battle", "war", "hybrid", "trailer", "fast", "chase", "climax"]
+see = "A cut on every beat is allowed here, and nowhere else."
+root = "D"
+seconds = 16
+lands = "start"
+at = 0
+loop = true
+bpm = 140
+beats = 4
+lufs = -14
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "low-ensemble", play = "big drum ensemble", notes = "C2 | X..X ..X. X... X... | X..X ..X. X.X. X... | X..X ..X. X... X... | X.X. X.X. XXXX XXXX |", fixed = true, loose = true, gain = 0, fx = ["snap 5", "drive 8", "low 7000"], space = "stage -7, hall -12" },
+  { as = "body-toms", play = "big drum ensemble", notes = "D2 | x.ox x.ox x.ox x.xx |*3; E2 | .x.. .x.. .x.. .x.. |*3; D2 | .... .... x.x. xxxx | *1", fixed = true, loose = true, gain = -4, fx = ["snap 4", "drive 7", "high 70", "double 9 mix=0.4"], space = "stage -6" },
+  { as = "front-snares", play = "drum kit", notes = "D2 | .... X... .... X..o | .... X... .... X.oo |*2", fixed = true, gain = -5, fx = ["drive 6", "snap 4", "high 150"], space = "stage -5, hall -9" },
+  { as = "body-iron", play = "metal impacts", notes = "C2 | .... .... X... .... | .... .... .... ..X. |*2", fixed = true, gain = -7, fx = ["drive 6", "low 8000"], space = "hall -6" },
+  { as = "air-hats", play = "drum kit", notes = "F#2 | o.x. o.x. o.x. o.xo |*4", fixed = true, gain = -16, fx = ["high 2500", "pan 0.25"], space = "stage -8" },
+  { as = "sub", patch = "pluck", notes = "D1 | X..X ..X. X... X... | X..X ..X. X.X. X... | X..X ..X. X... X... | X.X. X.X. X.X. X.X. |", gain = -3, fx = ["drive 9", "low 220"] },
+]
+
+[drums-ember]
+name = "Ember"
+line = "Hands on frame drums and a low skin, a shaker, and wood, close, warm, and not in a hurry."
+when = "Journeys, deserts, kitchens, markets, a craft explained by somebody who knows it."
+instead = "Over pulse-tribal where the hands should be recorded and nothing should ring."
+mood = ["warm", "curious", "organic", "calm"]
+words = ["hands", "frame", "shaker", "travel", "acoustic", "world", "craft"]
+see = "Hands, tools, feet: cut on what is touched."
+seconds = 16
+lands = "start"
+at = 0
+loop = true
+bpm = 96
+beats = 4
+lufs = -20
+settings = { tone = true, weight = { moves = { "low.gain" = 6, "bus.floor" = 3 } }, space = true, air = true }
+layers = [
+  { as = "low-skin", play = "big drum ensemble", notes = "A2 | x... ..o. x.o. .... | x... ..o. x.x. ..o. |*2", loose = true, make = ["speed -5"], gain = 0, fx = ["low 2500"], space = "room -7, stage -12" },
+  { as = "body-hands", play = "world percussion", notes = "C3 | ..o. x.o. ..oo x... | ..o. x.o. .oo. x.oo |*2; D3 | .... ..o. .... ..o. |*4", fixed = true, loose = true, gain = -3, fx = ["pan -0.25"], space = "room -7" },
+  { as = "body-bongos", play = "world percussion", notes = "D#3 | .... .o.. .... o.o. | .... .o.. .... .... |*2; F3 | .... .... ..o. .... |*4", fixed = true, loose = true, gain = -8, fx = ["pan 0.35"], space = "room -6" },
+  { as = "air-shaker", play = "percussion", notes = "A#4 | o.oo o.oo o.oo o.oo |*4", fixed = true, loose = true, gain = -20, fx = ["high 1500", "low 7500", "pan 0.15"], space = "room -8" },
+  { as = "front-wood", play = "percussion", notes = "E5 | .... .... .... ..o. | ...o .... .... .... |*2", fixed = true, gain = -17, fx = ["pan -0.4"], space = "stage -4" },
+]
+
+[drums-avalanche]
+name = "Avalanche"
+line = "A roll that begins with one timpani and ends with every drum there is, four seconds, and the blow it was for."
+when = "The bar before a new scene; a curtain, a verdict, a wall that comes down."
+instead = "Over perc-roll where the last stroke should be a hit of its own; over perc-fill where it should be enormous."
+mood = ["epic", "anticipation", "violent"]
+words = ["roll", "timpani", "fill", "accelerate", "build", "hit", "fall"]
+see = "Shake that grows, one still frame, and the cut."
+root = "D"
+seconds = 8
+lands = "attack"
+at = 4
+lufs = -15
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-roll", play = "timpani roll", notes = "0s D2 3.95 fff", gain = -3, level = "0:-26 3:-8 3.9:0 3.97:-60", space = "stage -6" },
+  { as = "body-toms", play = "big drum ensemble", notes = "1s D2 0.2 mp; 1.5s E2 0.2 mp; 1.9s D2 0.2 mf; 2.2s E2 0.2 mf; 2.45s G2 0.2 mf; 2.65s D2 0.2 f; 2.82s E2 0.2 f; 2.97s G2 0.2 f; 3.1s D2 0.15 f; 3.22s E2 0.15 f; 3.33s G2 0.15 ff; 3.43s D2 0.15 ff; 3.52s E2 0.15 ff; 3.61s G2 0.15 ff; 3.69s D2 0.15 ff; 3.77s E2 0.15 fff; 3.85s G2 0.1 fff", fixed = true, gain = -1, fx = ["snap 3", "drive 6", "pan 1:-0.5 2.5:0.5 3.3:-0.4 3.9:0"], level = "1:-10 3.9:0 3.97:-60", space = "stage -5, hall -10" },
+  { as = "air-cymbal", sample = "cymbal-rise-4s", peak = 3.9, gain = -10, fx = ["high 400"], level = "3.92:0 3.98:-60", space = "stage -8" },
+  { as = "front", sample = "giant-drum-sticks", peak = 4.02, gain = 0, fx = ["snap 5", "drive 7", "high 150"], space = "stage -6, hall -9" },
+  { as = "body-blow", play = "big drum ensemble", notes = "4s C2 2 fff", fixed = true, gain = 2, fx = ["snap 4", "drive 9", "low 8000"], space = "stage -5, hall -7" },
+  { as = "sub", tone = "4:88 4.07:54 4.6:37 7:31", fx = ["drive 6"], level = "3.99:-60 4.004:0 4.7:-5 7:-60", gain = 0 },
+]

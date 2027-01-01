@@ -9,20 +9,22 @@ loudest 50 ms are as loud as every other layer's, and its `gain` counts from
 there, so a recipe's numbers are its balance and stay so in every key and
 take.
 
-**The bus.** What is under 110 Hz is the same on both sides, since a sub that
-differs vanishes where a room or a phone adds the sides up. What is under
+**The bus.** What is under 120 Hz is the same on both sides, since a sub that
+differs vanishes where a room or a phone adds the sides up, and up to 450 Hz
+the sides differ by up to 7 dB less than the layers and rooms would have it. What is under
 27 Hz is cut. The recipe's bus (`drive`, `squeeze`, and so on) is the glue,
 and one gain with at most 4 dB of limiting brings the whole to its loudness
 under a true peak of -1.5 dB: a hit that has more peak than that is left
 quieter and keeps its front.
 
 **Ends.** The tail goes on until it is 62 dB under the loudest moment, or as
-long as the recipe says and four seconds more, and fades there. A loop is cut
+long as the recipe says and six seconds more, the last four of them dying
+away. A loop is cut
 out of a longer take and its end crossed into its start; one that is counted
 in bars gets what rings on after its last bar at its first.
 
-**Landing.** An attack is where the sound first comes within 6 dB of its
-loudest sample near the recipe's second, a peak its loudest 50 ms, and the end
+**Landing.** An attack is where the sound steps up the most near the recipe's
+second, at the first sample half as high as the step, a peak its loudest 50 ms, and the end
 of a rise the second the recipe says.
 """
 
@@ -31,7 +33,7 @@ from __future__ import annotations
 import zlib
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -43,12 +45,16 @@ from moody_sound.libraries import places
 LEVEL = -18.0
 """What every layer's loudest 50 ms are turned to before its gain, in dBFS."""
 CEILING = -1.5
-MONO_UNDER = 110.0
+MONO_UNDER = 120.0
+NARROWED = words.call("shelf 450 -7 side=low")
+"""What the difference of the sides goes through, so that the body of a sound stands in the middle and its rooms round it."""
 RUMBLE = 27.0
-RING = 4.0
+RING = 6.0
 """The seconds past its own length a sound may ring on."""
 SILENT = -62.0
 """How far under its loudest moment a tail is taken to be over, in decibels."""
+HUSH = 4.0
+"""The seconds over which a tail that would go on is let die, evenly in decibels as a room does it."""
 LEAD, OVER = 3.0, 3.0
 """The seconds a loop's take has before it, and those its end is crossed into its start over."""
 
@@ -98,7 +104,7 @@ class _Knobs:
 
     def of(self, layer: str, what: str) -> float:
         """What is added to one number of a layer."""
-        return sum(by for who, name, by in self.moves if name == what and (who == "*" or layer.startswith(who)))
+        return sum(by for who, name, by in self.moves if name == what and (layer.startswith(who) or (who == "*" and layer != "bus")))
 
     def turned(self, layer: str) -> dict[str, float]:
         """What is added to a layer's instrument's own parameters."""
@@ -159,8 +165,9 @@ def _layer(sound: book.Sound, layer: book.Layer, clock: words.Clock, length: int
         clip = sources.begin(layer, clock, length, moved, knobs.of(layer.name, "hold"), random, sound.beats if sound.bpm else 0, knobs.turned(layer.name), others)
         if layer.tuned and moved:
             clip = effects.speed(clip, words.Call("speed", (float(moved),)), bench)
+        own = replace(bench, clock=clock.span(layer.at or 0.0))
         for made in layer.make:
-            clip = effects.MAKES[made.name](clip, made, bench)
+            clip = effects.MAKES[made.name](clip, made, own)
         out = _placed(layer, clip, clock, length)
         for made in layer.fx:
             out = effects.EFFECTS[made.name](out, made, bench)
@@ -217,7 +224,7 @@ def make(sound: book.Sound, asked: Asked | None = None) -> Made:
             return spaces.respond(name, sent, knobs.decay, effects.Bench(clock, _random(sound, asked.seed, name)))
 
         parts.update(zip([f"space-{name}" for name in rooms], pool.map(answer, rooms), strict=True))
-    return _finished(sound, parts, clock, seconds, lead, over, _random(sound, asked.seed, "bus"), asked.key or sound.root)
+    return _finished(sound, parts, clock, seconds, lead, over, _random(sound, asked.seed, "bus"), knobs, asked.key or sound.root)
 
 
 def _around(sound: book.Sound, clock: words.Clock) -> tuple[float, float]:
@@ -227,11 +234,14 @@ def _around(sound: book.Sound, clock: words.Clock) -> tuple[float, float]:
     return (0.0, RING) if sound.bpm else (LEAD * clock.ratio, OVER * clock.ratio)
 
 
-def _finished(sound: book.Sound, parts: dict[str, np.ndarray], clock: words.Clock, seconds: float, lead: float, over: float, random: np.random.Generator, key: str) -> Made:
+def _finished(sound: book.Sound, parts: dict[str, np.ndarray], clock: words.Clock, seconds: float, lead: float, over: float, random: np.random.Generator, knobs: _Knobs, key: str) -> Made:
     """The layers and rooms through the bus, cut, and at their loudness."""
     mix = np.sum(list(parts.values()), axis=0)
-    bench = effects.Bench(clock, random)
-    for made in sound.bus:
+    bench = effects.Bench(clock, random, drive=knobs.of("bus", "drive"))
+    tilt, floor = knobs.of("bus", "tilt"), knobs.of("bus", "floor")
+    shelves = ([words.call(f"shelf 1600 {tilt}")] if tilt else []) + ([words.call(f"shelf 95 {floor} side=low")] if floor else [])
+    arc = [words.Call("level", (sound.arc,))] if sound.arc else []
+    for made in (*shelves, *arc, *sound.bus):
         mix = effects.EFFECTS[made.name](mix, made, bench)
     mix = dsp.filtered(centered(mix), dsp.high_pass(RUMBLE, 3))
     if sound.loop:
@@ -247,9 +257,10 @@ def _finished(sound: book.Sound, parts: dict[str, np.ndarray], clock: words.Cloc
 
 
 def centered(mix: np.ndarray) -> np.ndarray:
-    """A mix whose lows are the same on both sides."""
+    """A mix whose lows are the same on both sides, and its low middle nearly so."""
     middle, side = (mix[0] + mix[1]) / 2, (mix[0] - mix[1]) / 2
-    side = dsp.filtered(side[None], dsp.high_pass(MONO_UNDER, 4))[0]
+    side = dsp.filtered(side[None], dsp.high_pass(MONO_UNDER, 6))
+    side = effects.EFFECTS["shelf"](np.repeat(side, 2, axis=0), NARROWED, effects.Bench(words.Clock(1.0), np.random.default_rng(0)))[0]
     return np.stack([middle + side, middle - side]).astype(np.float32)
 
 
@@ -274,9 +285,12 @@ def ended(mix: np.ndarray, parts: dict[str, np.ndarray]) -> tuple[np.ndarray, di
     levels = 10 * np.log10(np.square(rows, dtype=np.float64).mean(axis=(0, 2)) + 1e-14)
     heard = np.flatnonzero(levels > levels.max() + SILENT)
     end = min(mix.shape[1], (int(heard[-1]) + 6) * span) if len(heard) else mix.shape[1]
-    fade = min(end // 4, RATE // 2 if end == mix.shape[1] else RATE // 10)
     curve = np.ones(end, np.float32)
-    curve[end - fade :] = dsp.fade(fade)[::-1]
+    if end == mix.shape[1]:
+        fade = min(end // 3, round(HUSH * RATE))
+        curve[end - fade :] = signal.gain(np.linspace(0, SILENT, fade))
+    last = min(end // 4, RATE // 10)
+    curve[end - last :] *= dsp.fade(last)[::-1]
     first = RATE // 1000
     curve[:first] *= dsp.fade(first)
     return mix[:, :end] * curve, {name: part[:, :end] * curve for name, part in parts.items()}
@@ -287,10 +301,23 @@ def landing(mix: np.ndarray, sound: book.Sound, clock: words.Clock) -> float:
     said = clock.at(sound.at)
     if sound.lands in ("end", "start"):
         return min(said, mix.shape[1] / RATE)
-    near = 0.6 if sound.lands == "peak" else 0.12
-    first = max(0, round((said - near) * RATE))
-    piece = mix[:, first : round((said + near) * RATE) + 1]
     if sound.lands == "peak":
-        return (first + signal.loudest(piece)[1]) / RATE
-    tops = np.abs(piece).max(axis=0)
-    return (first + int(np.argmax(tops > 0.5 * tops.max()))) / RATE
+        first = max(0, round((said - 0.6) * RATE))
+        return (first + signal.loudest(mix[:, first : round((said + 0.6) * RATE) + 1])[1]) / RATE
+    return _struck(mix, said)
+
+
+def _struck(mix: np.ndarray, near: float) -> float:
+    """Where the sound steps up the most within an eighth of a second of a moment, to the sample that is half as high."""
+    step, around = RATE // 1000, 120
+    start = round(near * RATE) - 2 * around * step
+    piece = mix[:, max(0, start) : round(near * RATE) + 2 * around * step]
+    piece = np.pad(np.abs(piece).max(axis=0), (max(0, -start), 0))
+    levels = piece[: len(piece) // step * step].reshape(-1, step).max(axis=1)
+    running = np.concatenate([[0.0], np.cumsum(levels)])
+    places = np.arange(around, min(3 * around, len(levels) - 15))
+    rises = running[places + 15] - 2 * running[places] + running[places - 15]
+    place = int(places[np.argmax(rises)])
+    window = piece[max(0, place - 15) * step : (place + 15) * step]
+    low = float(piece[max(0, place - 30) * step : place * step].mean()) if place else 0.0
+    return max(0.0, (start + max(0, place - 15) * step + int(np.argmax(window > low + 0.5 * (window.max() - low)))) / RATE)

@@ -1,0 +1,82 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[sub-gravity]
+name = "Gravity"
+line = "A sine that falls from 110 to 28 Hz over four seconds with the skin of a drum on its front, driven until small speakers hear it."
+when = "Into slow motion, off a cliff, out of a fight into silence."
+instead = "Over sub-drop where it should last longer and be heard on a phone as well."
+mood = ["heavy", "falling", "slow"]
+words = ["drop", "slow-motion", "fall", "808", "dive"]
+see = "Slow the picture down with it, or let the floor go."
+root = "A"
+seconds = 5
+lands = "attack"
+at = 0
+settings = { tone = true, weight = true, grit = true, front = true }
+layers = [
+  { as = "front", sample = ["bass-drum-7-1", "bass-drum-7-2"], gain = -6, fx = ["snap 4", "drive 6", "low 1800"], space = "stage -9" },
+  { as = "sub", tone = "0:110 0.35:62 1.5:41 4:27.5", fx = ["drive 11", "low 420"], level = "0:-60 0.006:0 1.6:-1 3.2:-8 4.8:-60", gain = 0 },
+  { as = "body", patch = "reese", notes = "A1 3 ff", make = ["bend 0:0 0.35:-7 1.5:-14 3:-21"], gain = -11, fx = ["drive 9", "high 110", "low 0:1600 1:600 3:200"], level = "0:0 2:-8 4:-50", space = "hall -7" },
+]
+
+[sub-tide]
+name = "Tide"
+line = "A floor that comes up under the picture for five seconds and is gone on the cut: two low sines that beat, a bowed bass, and a slow organ pipe."
+when = "Under the last line before the turn; under a door nobody has opened yet."
+instead = "Over sub-swell where it should beat and be bowed; before any hit it makes room for."
+mood = ["dread", "pressure", "waiting"]
+words = ["swell", "rise", "pressure", "floor", "before"]
+see = "The frame darkens from its edges, and is cut clean."
+root = "D"
+seconds = 5
+lands = "end"
+at = 5
+bounds = { min_brightens = -1 }
+settings = { tone = true, weight = true, grit = true, space = true }
+layers = [
+  { as = "sub", tone = "0:36.7 5:36.7", fx = ["drive 7", "throb 5 0:0.8 5:2.6"], level = "0:-36 4.95:0 5:-60", gain = 0 },
+  { as = "sub-beat", tone = "0:38.2 5:39.6", fx = ["drive 7"], level = "0:-40 4.95:-2 5:-60", gain = -4 },
+  { as = "body-bass", play = "gm contrabass", notes = "D1,D2 5 ff", loose = true, gain = -5, fx = ["drive 10", "low 0:200 5:1100"], level = "0:-30 4.95:0 5.02:-60", space = "stage -8" },
+  { as = "body-organ", play = "gm church organ", notes = "D1,D2 5 f", gain = -9, fx = ["low 0:150 5:700", "drive 6"], level = "0:-36 4.95:0 5.02:-60" },
+]
+
+[sub-quake]
+name = "Quake"
+line = "A rumble of bass drums and stone that grows, shakes, and rolls away: no pitch, and never twice the same."
+when = "The ground, a launch, a collapse behind the wall, a herd."
+instead = "Over nature or room sounds where the lows are the event; over drone-dark where it has an end."
+mood = ["heavy", "violent", "natural"]
+words = ["earthquake", "rumble", "launch", "rocket", "collapse", "shake"]
+see = "Shake the camera by its level, in both axes, and never in time."
+seconds = 7
+lands = "peak"
+at = 2.2
+bounds = { min_partials = 0 }
+settings = { tone = true, weight = true, grit = true, space = true }
+layers = [
+  { as = "sub", noise = "brown", fx = ["low 75 order=6", "high 28", "drive 8", "sway 8 5"], level = "0:-40 2.2:0 3.4:-3 6.5:-45 7:-60", gain = 0 },
+  { as = "body-drums", sample = "giant-drum-mallet", make = ["speed -9", "grain 7 size=0.35 density=9 at=0.2 speed=0 spray=0.3 scatter=4 spread=0.9"], gain = -5, fx = ["drive 7", "low 0:200 2.2:900 6:180"], level = "0:-40 2.2:0 3.4:-4 6.5:-50", space = "hall -8" },
+  { as = "body-stone", noise = "brown", fx = ["high 90", "low 0:200 2.2:1500 6:200", "throb 9 0:7 2.2:13 7:5 shape=2", "sway 9 3", "drive 9"], level = "0:-44 2.2:0 6.5:-50", gain = -9, space = "canyon -8" },
+]
+
+[sub-knock]
+name = "Knock"
+line = "Two strokes of a soft drum and a sine, as a chest feels them, with half a second between."
+when = "A close-up with no other sound; a decision; the moment before the door opens."
+instead = "Over heartbeat where it happens once and must not turn into a rhythm."
+mood = ["fear", "intimate", "still"]
+words = ["heartbeat", "heart", "double", "chest", "pulse"]
+see = "Two breaths of the vignette, the second smaller."
+seconds = 2.5
+lands = "attack"
+at = 0
+lufs = -20
+settings = { tone = true, weight = true, space = true, front = true }
+layers = [
+  { as = "front", play = "big drums", notes = "0s C2 0.4 mp; 0.32s C2 0.4 p", fixed = true, gain = -5, fx = ["low 700"], space = "room -6" },
+  { as = "sub-first", tone = "0:66 0.05:48 0.3:40", fx = ["drive 6"], level = "0:-60 0.008:0 0.12:-4 0.3:-60", gain = 0 },
+  { as = "sub-second", tone = "0.32:58 0.38:44 0.7:36", fx = ["drive 6"], level = "0.31:-60 0.33:0 0.45:-5 0.75:-60", gain = -3 },
+  { as = "body", sample = "bass-drum-3-1", at = 0.0, make = ["speed -2"], gain = -6, fx = ["low 400"], space = "room -4, hall -14" },
+]

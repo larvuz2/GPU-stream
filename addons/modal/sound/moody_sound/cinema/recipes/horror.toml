@@ -1,0 +1,136 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[horror-behind]
+name = "Behind"
+line = "Every violin shrieks a different note and slides down off it, a piano's bass is struck with the fist, and a cymbal is bowed through it."
+when = "The face in the mirror. Use one; the second is half as good."
+instead = "Over horror-stinger where the players should be heard; over orchestra-splinter where it may not be polite."
+mood = ["shock", "fear", "violent"]
+words = ["jump", "scare", "stinger", "shriek", "violins", "psycho", "scream"]
+see = "The cut, one frame early, and then nothing moves for a second."
+root = "D"
+seconds = 5
+lands = "attack"
+at = 0
+lufs = -15
+bounds = { max_harsh = 6 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "front", play = "strings staccato", notes = "D4,Eb4,A4,Bb4,E5,F5,B5,C6,F#6 0.3 fff", loose = true, gain = -2, fx = ["drive 7", "snap 3"], space = "stage -6, hall -8" },
+  { as = "body-shriek", play = "violins tremolo", notes = "A4,Bb4,Eb5,E5,B5,C6 3 fff", make = ["bend 0:3 0.15:1 1:0 3:-9"], gain = 0, fx = ["drive 9", "low 0:12000 1:6000 3:900", "double 30 mix=0.9"], level = "0:-2 0.1:0 1:-4 3:-30", space = "stage -5, hall -7" },
+  { as = "body-fist", play = "prepared piano", notes = "C1,C#1,D1,D#1,E1,G1,Ab1 3 fff", gain = -1, fx = ["drive 8", "low 0:8000 2:900"], space = "stage -7, hall -8" },
+  { as = "body-cymbal", sample = "cymbal-bowed-2", peak = 0.2, make = ["speed -2"], gain = -7, fx = ["high 500"], space = "hall -6" },
+  { as = "sub", tone = "0:85 0.06:52 1:36.7 3:33", fx = ["drive 9"], level = "0:-60 0.004:0 0.8:-5 3:-60", gain = -1 },
+]
+
+[horror-below]
+name = "Below the stairs"
+line = "A floor that breathes: bowed bass a quarter tone apart, a voice that was slowed until it has no mouth, and wood that gives."
+when = "Any room a person should leave; the whole second act."
+instead = "Over horror-bed where it should have a body, and a long time."
+mood = ["dread", "dark", "uneasy", "still"]
+words = ["bed", "basement", "house", "haunted", "breathing", "ambience", "slow"]
+see = "Nothing; or a light that is a little weaker every time one looks."
+root = "D"
+seconds = 28
+lands = "start"
+at = 0
+loop = true
+lufs = -25
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-bass", sample = "bass-drone", make = ["loop 35 over=4"], gain = 0, fx = ["drive 7", "low 1300", "sway 7 0.2", "width 1.4 over=150"], space = "room -9, hall -9" },
+  { as = "body-quarter", sample = "bass-drone", make = ["speed 0.5", "loop 35 over=5"], gain = -3, fx = ["low 900", "sway 9 0.13"], space = "hall -8" },
+  { as = "body-throat", play = "gm voice oohs", notes = "0s D3 2 f; 2s C#3 2 f", make = ["speed -14", "stretch seconds=35 window=0.16"], gain = -5, fx = ["drive 7", "sway 10 0.18", "low 1600"], space = "tunnel -6" },
+  { as = "body-wood", sample = "gong-scrape-1", make = ["speed -10", "grain 35 size=0.045 density=3 at=0.8 speed=0 spray=0.9 scatter=6 spread=1"], gain = -9, fx = ["drive 5", "low 3000", "sway 12 0.4"], space = "tunnel -5" },
+  { as = "air", play = "gm choir aahs", notes = "D5,Eb5 3 p", make = ["stretch seconds=35 window=0.5 pitch=0:0 17:-0.6 35:0"], gain = -15, fx = ["sway 14 0.15", "high 400"], space = "cathedral -3" },
+  { as = "sub", tone = "0:36.7 35:36.7", fx = ["drive 6", "throb 9 0.23 shape=1.5"], gain = -5 },
+]
+
+[horror-insects]
+name = "Under the skin"
+line = "A cello's wood and hair cut into hundreds of ticks that crawl from one ear to the other, thicker and thicker."
+when = "Insects, infection, a drug that starts to work, a thought that will not stop."
+instead = "Over tension-scrape where it should multiply; over texture-hive where it should be afraid."
+mood = ["fear", "disgust", "uneasy", "anxious"]
+words = ["insects", "crawl", "swarm", "infection", "ticks", "granular", "itch"]
+see = "Many small things that move when one does not look straight at them."
+seconds = 9
+lands = "peak"
+at = 5.5
+bounds = { max_harsh = 7, max_brittle = 5 }
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-ticks", play = "cellos pizzicato", notes = "C2,F#2,D3,G#3 1.5 ff", make = ["grain 9 size=0.018 density=0:12 5.5:130 9:20 spray=0.9 at=0.3 speed=0 scatter=14 spread=1"], gain = 0, fx = ["drive 7", "high 150", "pan 0:-0.6 3:0.5 5.5:-0.2 9:0.6"], level = "0:-24 5.5:0 9:-40", space = "room -6, hall -12" },
+  { as = "air-legs", sample = "glass-breaking-2", make = ["grain 9 size=0.012 density=0:10 5.5:90 9:10 spray=1.5 at=1 speed=0 pitch=-10 scatter=12 spread=1"], gain = -7, fx = ["low 7000"], level = "0:-30 5.5:0 9:-40", space = "room -6" },
+  { as = "body-strings", play = "cellos tremolo", notes = "D2,Eb2,Ab2 9 f", make = ["bend 0:0 5.5:1 9:-2"], gain = -4, fx = ["low 0:600 5.5:4500 9:400", "double 20"], level = "0:-26 5.5:0 9:-40", space = "stage -7, hall -9" },
+  { as = "sub", tone = "0:36.7 5.5:41 9:33", fx = ["drive 7", "throb 10 0:7 5.5:16 9:6"], level = "0:-40 5.5:0 8.8:-60", gain = -6 },
+]
+
+[horror-nursery]
+name = "Nursery"
+line = "Five notes of a music box that runs down, on a worn tape, with something very low that hums along."
+when = "Dolls, empty cots, a home film that went wrong, a child who knows too much."
+instead = "Over horror-musicbox where it should stop by itself."
+mood = ["creepy", "memory", "uneasy", "sad"]
+words = ["musicbox", "child", "toy", "doll", "lullaby", "slow", "broken"]
+see = "A mechanism that slows down; hold on the last tooth."
+root = "D"
+seconds = 13
+lands = "attack"
+at = 0.3
+lufs = -23
+bounds = { max_partials = 0.9 }
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "front-box", play = "gm music box", notes = "0.3s D5,A4 2 f; 0.95s F5 2 mf; 1.6s E5,G4 2 mf; 2.35s C#5 2 mf; 3.15s D5,A4 2 f; 4.1s F5 2 mf; 5.15s Bb5,D5 2 mf; 6.4s A5 2 mf; 8s G#5,D5 3 mp; 10s E5 3 p", make = ["bend 0:0 5:-0.3 8:-1.5 11:-5 13:-9"], gain = 0, fx = ["low 6000"], space = "room -7, hall -9" },
+  { as = "body-shadow", play = "glass chimes", notes = "0.3s D4 3 p; 3.15s D4 3 p; 8s D4 4 p", make = ["bend 0:-0.3 8:-2 13:-9"], gain = -9, space = "hall -4" },
+  { as = "body-hum", play = "gm voice oohs", notes = "D3,Eb3 12.5 mp", make = ["bend 0:-12 13:-15"], gain = -8, fx = ["low 900", "sway 5 0.5"], level = "0:-30 5:-3 11:0 13:-30", space = "hall -5" },
+  { as = "sub", play = "sub drone", notes = "D1 12.5 mf", gain = -9, level = "0:-30 8:0 13:-30", fx = ["drive 5"] },
+  { as = "air", noise = "pink", fx = ["high 900", "low 5000", "sway 4 5"], level = "0:-3 12:-3 13:-40", gain = -26 },
+]
+bus = ["squeeze -6 1.6 attack=30 release=220", "tape 0.5 wow=0.5 flutter=0.35 loss=0.05"]
+
+[horror-throat]
+name = "Throat"
+line = "A breath drawn in through teeth, close, with a voice turned around inside it, that stops a moment before the hit it asks for."
+when = "Before the scare; a dark room, headphones, something that leans in."
+instead = "Over horror-whisper where there should be an animal in it; lay a hit on its end."
+mood = ["fear", "intimate", "threat"]
+words = ["breath", "inhale", "whisper", "monster", "creature", "close", "voice"]
+see = "Move the lens in by a hand's width, and stop when it stops."
+seconds = 2.6
+lands = "end"
+at = 2.6
+bounds = { min_brightens = 0, max_harsh = 6 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-breath", noise = "pink", fx = ["bell 700 9 q=2", "bell 1500 10 q=3", "bell 2700 9 q=3", "high 0:180 2.5:900", "low 0:1400 2.5:9500", "throb 7 0:24 2.5:41 shape=1.5"], level = "0:-40 1.2:-16 2.5:2 2.58:-60", gain = 0, space = "room -9" },
+  { as = "body-voice", play = "gm choir aahs", notes = "C3,C#3,F#3 1.5 ff", make = ["reverse", "bend 0:-14 2:-9", "fade 0.3 0.02"], end = 2.58, gain = -3, fx = ["drive 13", "low 0:900 2.5:5000", "throb 10 0:19 2.5:33 shape=1.6"], level = "0:-20 2.5:0 2.58:-60", space = "room -7, hall -14" },
+  { as = "body-growl", patch = "growl", notes = "C1,F#1 2.6 f", make = ["bend 0:-3 2.5:3"], gain = -6, fx = ["low 0:500 2.5:3000", "throb 14 0:17 2.5:29 shape=1.8"], level = "0:-14 2.5:0 2.58:-60", space = "room -9" },
+  { as = "sub", tone = "0:33 2.5:46", fx = ["drive 8"], level = "0:-24 2.5:0 2.57:-60", gain = -10 },
+]
+
+[horror-communion]
+name = "Communion"
+line = "Voices that gather on one note, split by quarter tones, and open into a cluster that has no top."
+when = "The ritual works; the sky is wrong; the audience understands before the character does."
+instead = "Over choir-catacomb where it should grow and break; over riser-vertigo where it should be human."
+mood = ["dread", "sacred", "awe", "madness"]
+words = ["ligeti", "voices", "cluster", "ritual", "cosmic", "swell", "choir"]
+see = "Pull back farther than the room allows."
+root = "D"
+seconds = 12
+lands = "peak"
+at = 8
+lufs = -18
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-unison", play = "gm voice oohs", notes = "0s A3 9 mf; 2s Bb3 7 mf", loose = true, gain = -3, fx = ["double 30 mix=0.9"], level = "0:-16 6:0 8:-2 10:-30", space = "stage -7, cathedral -5" },
+  { as = "body-split", play = "gm choir aahs", notes = "3s G#3,B3 7 f; 4.5s F#3,C4,Eb4 5.5 f; 6s D4,E4,F4,G#4,B4 4 ff", loose = true, make = ["bend 0:0 4:0.3 8:1.4 10:0.5"], gain = 0, fx = ["double 40 mix=1", "low 3:2000 8:10000 10:1200"], level = "3:-24 8:0 8.6:-3 10.5:-40", space = "stage -7, cathedral -4" },
+  { as = "body-strings", play = "violins tremolo", notes = "5s A4,Bb4,D5,Eb5,F#5 5 ff", make = ["bend 0:0 8:2 10:0"], gain = -7, fx = ["double 30"], level = "5:-26 8:0 10:-40", space = "cathedral -4" },
+  { as = "body-low", play = "gm contrabass", notes = "2s D1,Eb1 8 ff", loose = true, gain = -4, fx = ["drive 8", "low 2:300 8:1400 10:300"], level = "2:-24 8:0 10:-20", space = "hall -7" },
+  { as = "sub", tone = "0:36.7 8:38.9 11:34", fx = ["drive 7", "throb 6 0:2 8:9"], level = "0:-40 8:0 11:-60", gain = -5 },
+]

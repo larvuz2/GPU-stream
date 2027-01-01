@@ -1,0 +1,106 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[whoosh-blink]
+arc = "0:-24 0.38:0 0.8:-18 1.3:-60"
+name = "Blink"
+line = "A cymbal, a cloth of noise, and a bowed string that go by an arm's length away, in under a second."
+when = "Whip pans, swipes, text that flies in, two cuts a second."
+instead = "Over whoosh-fast where there should be something in the air besides the air."
+mood = ["energy", "light", "urgent"]
+words = ["short", "whip", "swipe", "pan", "ui", "quick"]
+see = "Blur along its way, most on the landing."
+seconds = 0.9
+lands = "peak"
+at = 0.38
+bounds = { max_end_level = -36, max_harsh = 6, max_brittle = 5 }
+settings = { tone = true, space = true, air = true }
+layers = [
+  { as = "body-cloth", noise = "pink", fx = ["high 250", "pass 0.38 speed=34 near=2.5"], gain = 0, space = "room -9" },
+  { as = "body-string", play = "strings tremolo", notes = "G3,D4,A4 0.9 ff", fixed = true, make = ["bend 0:5 0.9:-3"], ring = 0, gain = -3, fx = ["drive 5", "pass 0.38 speed=34 near=2.5"], space = "room -8" },
+  { as = "air", sample = "cymbal-rise-2s", peak = 0.4, make = ["speed 7"], gain = -10, fx = ["high 1500", "pass 0.38 speed=34 near=2.5"], space = "stage -9" },
+]
+
+[whoosh-freight]
+arc = "0:-26 2:0 3:-5 5:-30 7:-60"
+name = "Freight"
+line = "Forty tons at thirty meters a second: an engine of low brass and stone that drops in pitch as it goes by, and drags the air after it."
+when = "Trains, ships, planets, a title made of concrete; anything that could not stop."
+instead = "Over whoosh-heavy where the thing should have an engine and the lows should be felt."
+mood = ["heavy", "threat", "huge"]
+words = ["train", "ship", "truck", "engine", "low", "doppler", "massive"]
+see = "Let it cross the whole frame, close to the lens, and shake what it passes."
+root = "D"
+seconds = 4.5
+lands = "peak"
+at = 2
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-engine", play = "low brass rise", notes = "D1,D2,A2 5 ff", gain = 0, fx = ["drive 15", "throb 6 17 shape=1.4", "pass 2 speed=30 near=8"], space = "canyon -10, hall -10" },
+  { as = "body-stone", noise = "brown", fx = ["high 90", "low 2600", "throb 8 13 shape=1.5", "sway 7 6", "pass 2 speed=30 near=8"], gain = -4, space = "canyon -8" },
+  { as = "body-metal", sample = "brake-drum-bowed", make = ["speed -19", "loop 5 over=0.4"], gain = -7, fx = ["drive 8", "low 3000", "pass 2 speed=30 near=8"], space = "tunnel -10" },
+  { as = "air", noise = "pink", fx = ["high 900", "pass 2.05 speed=30 near=8"], gain = -8, space = "hall -8" },
+  { as = "sub", tone = "0:44 1.8:42 2.3:34 4.5:30", fx = ["drive 8", "throb 7 17"], level = "0:-50 1.95:0 2.6:-7 4.5:-60", gain = -1 },
+]
+
+[whoosh-edge]
+arc = "0:-24 0.5:0 1.6:-10 3.5:-60"
+name = "Edge"
+line = "A bowed cymbal and the ring of an anvil cut through the air from left to right, thin and cold."
+when = "Blades, skates, a sharp title, a wire under load."
+instead = "Over whoosh-blade where the metal was recorded and should ring on after it."
+mood = ["cold", "sharp", "elegant"]
+words = ["sword", "knife", "blade", "metal", "ring", "ice"]
+see = "One bright line across the frame, and its glint after it."
+seconds = 2.2
+lands = "peak"
+at = 0.5
+bounds = { max_harsh = 8, max_brittle = 7 }
+settings = { tone = true, space = true, air = true }
+layers = [
+  { as = "body-cymbal", sample = "cymbal-bowed-1", make = ["speed -4", "cut 0.5 3"], gain = 0, fx = ["high 300", "pass 0.5 speed=26 near=2"], space = "stage -7, hall -11" },
+  { as = "body-ring", sample = "anvil-2", peak = 0.52, make = ["cut 0.04 3", "speed -3", "fade 0.06 1"], gain = -8, fx = ["shift 11"], space = "hall -6" },
+  { as = "body-cloth", noise = "pink", fx = ["high 350", "low 7000", "pass 0.5 speed=26 near=2"], gain = -2, space = "stage -8" },
+  { as = "air", noise = "blue", fx = ["high 3000", "low 12000", "pass 0.52 speed=34 near=1.5"], gain = -14, space = "hall -9" },
+]
+
+[whoosh-wraith]
+arc = "0:-22 1.3:0 2.6:-8 5.5:-60"
+name = "Wraith"
+line = "Frozen voices and breath that swing past behind the listener and leave a chill of hall."
+when = "A ghost, a memory that crosses the room, a dissolve that should be felt on the neck."
+instead = "Over trans-breath where it should have a voice; over whoosh-magic where it is not kind."
+mood = ["ghost", "uneasy", "soft", "sacred"]
+words = ["ghost", "voices", "breath", "spirit", "dissolve", "dream"]
+see = "Something at the edge of the frame that is gone when one looks."
+root = "D"
+seconds = 3.5
+lands = "peak"
+at = 1.3
+settings = { tone = true, space = true, air = true, weight = { moves = { "body-low.gain" = 8 } } }
+layers = [
+  { as = "body-voices", play = "frozen choir", notes = "D4,Eb4,A4,D5 4 f", make = ["bend 0:2 1.3:0 4:-4"], gain = 0, fx = ["double 22 mix=0.8", "pass 1.3 speed=9 near=3 side=-1"], space = "cathedral -5" },
+  { as = "body-low", play = "frozen strings", notes = "D3,A3 4 f", make = ["bend 0:1 1.3:0 4:-3"], gain = -5, fx = ["pass 1.3 speed=9 near=3 side=-1"], space = "cathedral -6" },
+  { as = "air", noise = "pink", fx = ["bell 1400 9 q=2.5", "bell 2900 8 q=3", "high 500", "low 7000", "sway 8 2.5", "pass 1.3 speed=12 near=2.5 side=-1"], gain = -5, space = "hall -4" },
+]
+
+[whoosh-vault]
+arc = "0:-8 2.1:0 4:-5 7.5:-60"
+name = "Vault"
+line = "A gong scraped and run backward into a cymbal, a breath of sub under it: the camera lifts, turns, and sets down."
+when = "Long camera moves, drone shots, one place that becomes another."
+instead = "Over whoosh-medium where the move takes two or three seconds and deserves an instrument."
+mood = ["epic", "smooth", "awe"]
+words = ["camera", "long", "transition", "gong", "cinematic", "drone", "turn"]
+see = "An arc: in with the rise, round on the landing, out with the tail."
+seconds = 5
+lands = "peak"
+at = 2.1
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-gong", sample = "gong-rise-4s", peak = 2.1, make = ["speed 2"], gain = 0, fx = ["low 0:1000 2.1:7000 5:700", "pan 0:-0.7 2.1:0 5:0.7"], space = "stage -7, hall -8" },
+  { as = "body-scrape", sample = "gong-scrape-2", peak = 1.95, gain = -4, fx = ["low 6000", "pan 0:-0.9 2.1:0.1 5:0.9"], space = "hall -6" },
+  { as = "body-wind", noise = "pink", fx = ["high 150", "low 0:300 2.1:5000 5:300", "sway 4 2", "pan 0:-0.8 2.1:0 5:0.8"], level = "0:-50 2.1:0 5:-50", gain = -3, space = "hall -9" },
+  { as = "sub", tone = "0:38 2.1:60 5:34", fx = ["drive 5"], level = "0:-50 2.1:0 3:-10 5:-60", gain = -5 },
+]

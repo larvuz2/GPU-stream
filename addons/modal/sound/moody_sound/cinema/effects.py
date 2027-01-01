@@ -5,7 +5,8 @@
 
 `MAKES` bend a clip before it is laid down, and may change its length:
 `reverse`, `stretch`, `grain`, `speed`, `bend`, `cut`, `fade`, and `loop`.
-Their seconds are the clip's own.
+Their seconds count from the clip's start; those of a length that is made and
+of a path are drawn out with the sound, those of `cut` and `fade` are not.
 
 `EFFECTS` work on the layer where it lies, so their seconds are those of the
 sound: filters that move, drive, level, width, a pass from one side to the
@@ -65,9 +66,9 @@ class Bench:
 Effect = Callable[[np.ndarray, Call, Bench], np.ndarray]
 
 
-def _move(name: str, value: Value) -> float | Move:
+def _move(name: str, value: Value, clock: Clock) -> float | Move:
     """A value of a clip as the granulator and the stretcher read it."""
-    return Move(name, [at for at, _ in value.points], [to for _, to in value.points]) if isinstance(value, Path) else value
+    return Move(name, [clock.at(at) for at, _ in value.points], [to for _, to in value.points]) if isinstance(value, Path) else value
 
 
 def reverse(sound: np.ndarray, call: Call, bench: Bench) -> np.ndarray:
@@ -77,24 +78,24 @@ def reverse(sound: np.ndarray, call: Call, bench: Bench) -> np.ndarray:
 
 def stretch(sound: np.ndarray, call: Call, bench: Bench) -> np.ndarray:
     """`stretch TIMES window= seconds= freeze= pitch=`: PaulStretch; `seconds` in place of times makes it that long."""
-    seconds = call.number(-1, "seconds", 0.0)
+    seconds = bench.clock.at(call.number(-1, "seconds", 0.0))
     freeze = call.named.get("freeze")
     times = call.value(0, "times", 8.0)
     if seconds and freeze is None:
         times = seconds * RATE / sound.shape[1]
     return stretching.stretch(
-        sound, _move("times", times), call.number(-1, "window", 0.35), None if freeze is None else _move("freeze", call.value(-1, "freeze", 0.0)),
-        seconds or None, _move("pitch", call.value(-1, "pitch", 0.0)), seed=bench.seed(),
+        sound, _move("times", times, bench.clock), call.number(-1, "window", 0.35), None if freeze is None else _move("freeze", call.value(-1, "freeze", 0.0), bench.clock),
+        seconds or None, _move("pitch", call.value(-1, "pitch", 0.0), bench.clock), seed=bench.seed(),
     )  # fmt: skip
 
 
 def grain(sound: np.ndarray, call: Call, bench: Bench) -> np.ndarray:
     """`grain SECONDS size= density= spray= pitch= scatter= at= speed= spread= reverse=`: a cloud of the clip's grains."""
     place = call.named.get("at")
-    named = {name: _move(name, call.value(-1, name, otherwise)) for name, otherwise in (("density", 40.0), ("spray", 0.05), ("pitch", 0.0), ("scatter", 0.0), ("spread", 0.7), ("reverse", 0.0))}
+    named = {name: _move(name, call.value(-1, name, otherwise), bench.clock) for name, otherwise in (("density", 40.0), ("spray", 0.05), ("pitch", 0.0), ("scatter", 0.0), ("spread", 0.7), ("reverse", 0.0))}
     return grains.grain(
-        sound, _move("size", call.value(-1, "size", 0.09)), position=None if place is None else _move("at", call.value(-1, "at", 0.0)),
-        speed=call.number(-1, "speed", 1.0), seconds=call.number(0, "seconds", 0.0) or None, seed=bench.seed(), **named,
+        sound, _move("size", call.value(-1, "size", 0.09), bench.clock), position=None if place is None else _move("at", call.value(-1, "at", 0.0), bench.clock),
+        speed=call.number(-1, "speed", 1.0), seconds=bench.clock.at(call.number(0, "seconds", 0.0)) or None, seed=bench.seed(), **named,
     )  # fmt: skip
 
 
@@ -109,7 +110,7 @@ def bend(sound: np.ndarray, call: Call, bench: Bench) -> np.ndarray:
     value = call.value(0, "by", 0.0)
     if not isinstance(value, Path):
         return speed(sound, call, bench)
-    times = np.array([at for at, _ in value.points])
+    times = np.array([bench.clock.at(at) for at, _ in value.points])
     return mixing.varispeed(sound, signal.line(times, np.array([to for _, to in value.points])), 0.0, None)
 
 
@@ -134,7 +135,7 @@ def fade(sound: np.ndarray, call: Call, bench: Bench) -> np.ndarray:
 
 def loop(sound: np.ndarray, call: Call, bench: Bench) -> np.ndarray:
     """`loop SECONDS over=`: the clip again and again, each turn crossed into the next."""
-    wanted = round(call.number(0, "seconds", 10.0) * RATE)
+    wanted = round(bench.clock.at(call.number(0, "seconds", 10.0)) * RATE)
     over = min(sound.shape[1] // 2, round(call.number(-1, "over", 0.5) * RATE))
     step = sound.shape[1] - over
     turn = sound.copy()

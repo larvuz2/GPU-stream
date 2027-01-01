@@ -7,7 +7,8 @@ An instrument is one `moody-sound instruments` finds, a patch of our own
 (`patches.toml`, a plug-in as it opens with what is set), or, where its name
 begins with `gm`, a sound of the score player's sound font. Its notes come a
 little apart, and a little louder and softer, when the layer is `loose`: a
-section never starts as one.
+section never starts as one. A key that is struck again is let go first, since
+a player who is told to stop a note would stop the second one as well.
 
 A tone is a sine whose pitch glides evenly in half steps, with a little of its
 second and third harmonic, which is how it is still heard where a speaker has
@@ -102,12 +103,33 @@ def _in_range(key: int, low: int, high: int) -> int:
 
 
 def _performed(layer: book.Layer, clock: Clock, half_steps: int, hold: float, random: np.random.Generator, beats: int) -> list[tuple[float, int, float, int]]:
-    """The notes of a layer as they are played: second, key, seconds, and how hard."""
+    """The notes of a layer as they are played: second, key, seconds, and how hard.
+
+    Where the clip is bent or sped up afterwards, which makes it run faster or
+    slower, they are played as much later and longer as it takes for them to
+    come out where they are written. Before a stretch or a cloud of grains the
+    notes are material, and stay.
+    """
     found = []
+    material = any(made.name in ("stretch", "grain") for made in layer.make)
+    pace = 2 ** (sum(made.number(0, "by", 0.0) for made in layer.make if made.name == "speed" and not material) / 12)
+    bend = next((made.given[0] for made in layer.make if made.name == "bend" and made.given and isinstance(made.given[0], words.Path)), None)
     for note in words.notes(layer.notes, 0 if layer.fixed else half_steps, beats):
         late, off = (abs(random.normal(0, 0.018)), random.normal(0, 4)) if layer.loose else (0.0, 0.0)
-        found.append((clock.at(note.at) + late, note.key, clock.length(note.at, note.seconds) * 2**hold, int(np.clip(round(note.velocity + off), 1, 127))))
+        start, length = clock.at(note.at) + late, clock.length(note.at, note.seconds) * 2**hold
+        if bend is not None:
+            start, end = _before(bend, clock, start), _before(bend, clock, start + length)
+            length = end - start
+        start, length = start * pace, length * pace
+        found.append((start, note.key, length, int(np.clip(round(note.velocity + off), 1, 127))))
     return found
+
+
+def _before(bend: words.Path, clock: Clock, second: float) -> float:
+    """The second of a clip that is heard at a second of it once it is bent."""
+    along = np.linspace(0, second, 400)
+    speeds = 2 ** (bend.read(clock, along) / 12)
+    return float(np.trapezoid(speeds, along))
 
 
 def play(layer: book.Layer, clock: Clock, seconds: float, half_steps: int, hold: float, random: np.random.Generator, beats: int = 4, turned: dict[str, float] | None = None) -> np.ndarray:
@@ -127,10 +149,14 @@ def play(layer: book.Layer, clock: Clock, seconds: float, half_steps: int, hold:
         entry = index.instrument(str(layer.what))
     for name, by in (turned or {}).items():
         settings[name] = float(settings.get(name, 0)) + by
-    events = []
-    for at, key, length, velocity in notes:
+    events: list[tuple[bytes, float]] = []
+    again: dict[int, float] = {}
+    for at, key, length, velocity in sorted(notes, reverse=True):
         key = _in_range(key, entry.low, entry.high)
-        events += [(bytes([0x90, key, velocity]), at), (bytes([0x80, key, 0]), at + max(0.02, length))]
+        end = min(at + max(0.02, length), again.get(key, 1e9) - 0.005)
+        again[key] = at
+        events += [(bytes([0x90, key, velocity]), at), (bytes([0x80, key, 0]), max(end, at + 0.005))]
+    events.sort(key=lambda event: event[1])
     lanes = [Move(name, [clock.at(at) for at, _ in path.points], [to for _, to in path.points]) for name, path in layer.move.items()]
     seed = int(random.integers(1 << 20))
     return _kept((entry.name, entry.plugin, entry.file, events, seconds, settings, [(lane.parameter, lane.times, lane.values) for lane in lanes], seed), lambda: render.play(entry, events, seconds, settings, lanes, seed).sound)
