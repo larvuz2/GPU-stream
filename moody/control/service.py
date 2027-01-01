@@ -1093,6 +1093,8 @@ class Config:
     # both no mail is sent (`mail`)
     resend_key: str = field(default="", repr=False)
     mail_from: str = ""
+    # Who is mailed when the workspace Volume fills up, the operator alone (`storage_watch.py`); without it nobody is
+    alert_email: str = field(default="", repr=False)
     # Whether work is done for people who are away (`away.py`), and the most its runs may cost a UTC day in dollars,
     # a brake on a fault: each run is bounded on its own, and charged to its person
     away_work: bool = True

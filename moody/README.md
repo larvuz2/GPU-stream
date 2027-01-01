@@ -252,6 +252,7 @@ and set:
 | `MOODY_PIN_REGIONS` | `false` to let Modal place every session; unset, a session whose user picked a region is pinned to it, which Modal bills at a higher rate, and one left on automatic is not |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe's secret key and the signing secret of the webhook endpoint made in the same mode (test or live), to sell plans and top-ups (below); without both, or without `MOODY_SITE_URL`, every billing route answers 503 |
 | `RESEND_API_KEY`, `MOODY_MAIL_FROM` | Resend's API key (`re_...`, with sending access) and who Moody's mail is from, such as `Moody <hello@moody.tools>`, on a domain verified in Resend (Mail, below); without both, or without `MOODY_SITE_URL`, no mail is sent. The key never leaves this Secret |
+| `MOODY_ALERT_EMAIL` | The operator's own address, mailed when the workspace Volume fills up (Storage, below); without it, or without mail, the control plane's log says so instead. Customers are never told |
 | `MOODY_CHECKOUT_TERMS` | `1` to have a plan's Checkout ask the buyer to accept the terms of service; set a terms of service URL in Stripe's public details first, since Stripe refuses the request without one. Off unless set; the offer's terms are linked on the Checkout page either way |
 | `ANTHROPIC_API_KEY` | The Anthropic API key the Studio's agent runs on; without it a message to the agent is refused with 503. Its default model, Claude Opus 5.6, needs the key's organization to keep 30-day data retention (not zero data retention) |
 | `MOODY_AGENT_MODEL` | The agent's model, `claude-opus-5-6` unless set, which plans the work and checks it, for a person who chose none. The default model picked in the admin page (`/admin/`, Agent models) comes first, then this, then the catalog's `agent.default_model`; one that is not on offer falls through to the next. On offer are the catalog's models and, with `ANTHROPIC_API_KEY`, each newer Claude model that Anthropic's list says the key reaches and OpenRouter's public list prices |
@@ -697,7 +698,8 @@ settling, so its credits are granted whatever mail does, and the next of
 Stripe's deliveries or the person's return to the app tries it again. Every mail is dark like the app, with the
 wordmark at its head (`web/public/logos/moody-mail.png`, served from the site),
 and ends with why it was sent and the postal address (`mail.POSTAL_ADDRESS`).
-To see the four with invented data, run
+A fifth goes to the operator and to no customer (Storage, below). To see all
+five with invented data, run
 `python -c "import mail; mail.write_samples('/tmp/moody-mail')"` in `control/`
 and open the files it writes.
 
@@ -719,6 +721,41 @@ To turn mail on:
    without it no mail is sent and a WARNING says the migration has not run.
 5. Add `invoice.paid` and `invoice.payment_failed` to the Stripe webhook
    endpoint (Stripe, above), and restart the service.
+
+**Storage.** Every account's files are on one Modal Volume, `selkies-workspace`,
+a version 1 Volume with room for 500,000 files and folders; when it is full, no
+project can save a new file. `watch_storage` in `control/app.py` checks it once
+an hour (`control/storage_watch.py`) and mails the operator, at
+`MOODY_ALERT_EMAIL`: a notice from 70% full, again each week, and a mail marked
+URGENT from 85%, every day, each naming the projects that hold the most. Once a
+day it counts the bytes too, and mails at the same shares of the 1 TiB a month
+Modal stores at no charge, which is what there is to watch on a version 2
+Volume. No page, route, or customer's mail says any of it. To turn it on, mail
+being on already, put the address in the Secret and deploy, then have it send a
+test mail with the real figures, from a Python that has the Modal client:
+
+```bash
+python -c 'import modal; print(modal.Function.from_name("moody-control", "watch_storage").remote(test=True))'
+```
+
+A version 2 Volume has no such limit, and Modal does not turn one into the
+other, so moving to it is a copy. `control/storage_move.py` makes it and proves
+it, with the first Volume mounted read-only throughout:
+
+```bash
+addons/modal/selkies-modal modal volume create --version 2 selkies-workspace-v2
+export MOODY_MOVE_TO=selkies-workspace-v2
+addons/modal/selkies-modal modal run moody/control/storage_move.py --step copy
+addons/modal/selkies-modal modal run moody/control/storage_move.py --step verify
+```
+
+`copy` may run while Moody works, and again as often as wanted, each run
+copying only what changed; it ends with status 1 while files still change under
+it. `verify` reads every byte on both. The last two runs are made with every
+session and job stopped, and only then are the Volumes renamed, so that the new
+one has the old one's name. Git reads every file of a working copy again the
+first time it is asked about one on the new Volume, since a file's inode is not
+what it was.
 
 **Netlify.** Connect the repository; `netlify.toml` holds the build. Set
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the project's
