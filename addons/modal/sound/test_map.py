@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -65,6 +66,27 @@ def test_a_piece_is_cut_where_it_changes_for_good(song: Path) -> None:
     parts = story.sections(made)
     assert any(abs(part.start - 15) <= 0.5 for part in parts)
     assert parts[0].start == 0 and parts[-1].end == pytest.approx(made.seconds)
+
+
+@pytest.mark.parametrize("out", [(16.0, 18.0), (17.0, 19.0)])
+def test_a_short_break_is_cut_where_it_starts_and_ends_on_a_bar_or_in_one(out: tuple[float, float]) -> None:
+    rate, time = 48000, np.arange(48000 * 30) / 48000
+    beat = np.sin(2 * np.pi * 60 * time) * np.exp(-(time % 0.5) * 12) * 0.7
+    beat[(time < 8) | ((time >= out[0]) & (time < out[1]))] = 0
+    made = analyze((beat + 0.05 * np.sin(2 * np.pi * 440 * time))[None], rate, title="break", bands=0, tempo=ct.Tempo(120, 0, 4, 1.0))
+    starts = [part.start for part in story.sections(made)]
+    assert starts == pytest.approx([0, 8, *out], abs=0.3)
+
+
+def test_each_channel_says_its_quiet_and_its_loud_and_a_still_one_says_so(song: Path, capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    said = asked(capsys, song, "--out", tmp_path / "x.json")
+    made = ct.read(tmp_path / "x.json")
+    for name, low, high in re.findall(r"^  (\w+) +low ([\d.]+) high ([\d.]+)$", said, flags=re.MULTILINE):
+        row = made.mix.channels[name]
+        assert row.min() - 0.005 <= float(low) < float(high) <= row.max() + 0.005
+        assert (row >= float(high) - 0.005).mean() > 0
+    assert re.search(r"^  bass +low", said, flags=re.MULTILINE)
+    assert story.reach(np.full(600, 0.5)) is None and story.reach(np.zeros(600)) is None
 
 
 def test_stems_are_measured_apart_and_a_returned_reverb_is_left_out(song: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

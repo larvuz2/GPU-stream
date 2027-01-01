@@ -4,8 +4,9 @@
 """A control track told in words: where a piece changes, where it is loud, and what hits hardest.
 
 `sections` cuts a piece where its level, its balance, or how busy it is turns
-into something else and stays so; the cuts are moved to the nearest bar where
-there is a tempo. `summary` is what `moody-sound map` prints.
+into something else and stays so; a cut near a bar line goes onto it, where
+there is a tempo. `reach` gives each channel's quiet and loud, as a mapping
+takes them. `summary` is what `moody-sound map` prints.
 """
 
 from __future__ import annotations
@@ -21,6 +22,10 @@ STEP = 0.25
 """The seconds between two places a piece may be cut."""
 SPAN = 4.0
 """The seconds compared on each side of a place."""
+NEAR = 1.0
+"""The seconds compared on each side to settle a cut: what changes back after two seconds is level ground to the longer span."""
+SNAP = 0.5
+"""How near a bar line takes a cut, in seconds: no further, since music changes in the middle of a bar too."""
 TURN = 0.055
 """How different the two sides of a cut are at least, as the mean change of a channel."""
 
@@ -71,12 +76,17 @@ def sections(control: Control) -> list[Section]:
         onsets[min(control.frames - 1, round(at * control.rate))] += 0.15 * control.rate
     rows = np.concatenate([rows, onsets[None]])
     total = np.pad(np.cumsum(rows, axis=1), ((0, 0), (1, 0)))
-    span, step = round(SPAN * control.rate), max(1, round(STEP * control.rate))
+    step = max(1, round(STEP * control.rate))
     places = np.arange(step, control.frames - step, step)
-    size = np.minimum(span, np.minimum(places, control.frames - places))
-    after = (total[:, places + size] - total[:, places]) / size
-    before = (total[:, places] - total[:, places - size]) / size
-    turn = np.abs(after - before).mean(axis=0) * np.minimum(1, size / (span / 2))
+
+    def turned(seconds: float) -> np.ndarray:
+        span = round(seconds * control.rate)
+        size = np.minimum(span, np.minimum(places, control.frames - places))
+        after = (total[:, places + size] - total[:, places]) / size
+        before = (total[:, places] - total[:, places - size]) / size
+        return np.abs(after - before).mean(axis=0) * np.minimum(1, size / (span / 2))
+
+    turn, close = turned(SPAN), turned(NEAR)
     apart = max(SPAN, control.seconds / 16)
     cuts: list[float] = []
     for index in np.argsort(-turn, kind="stable"):
@@ -84,11 +94,14 @@ def sections(control: Control) -> list[Section]:
         if turn[index] < TURN or len(cuts) >= 12:
             break
         if all(abs(at - other) >= apart for other in cuts) and min(at, control.seconds - at) >= SPAN / 2:
-            cuts.append(at)
+            around = np.abs(places - places[index]) <= SPAN / 2 * control.rate
+            settled = float(places[np.where(around, turn + close, -np.inf).argmax()] / control.rate)
+            if all(abs(settled - other) >= NEAR for other in cuts):
+                cuts.append(settled)
     bars = bars_of(control)
     if len(bars):
         near = [float(bars[np.argmin(np.abs(bars - at))]) for at in cuts]
-        cuts = [bar if abs(bar - at) <= 1.0 else at for bar, at in zip(near, cuts, strict=True)]
+        cuts = [bar if abs(bar - at) <= SNAP else at for bar, at in zip(near, cuts, strict=True)]
     ends = [0.0, *sorted({at for at in cuts if 0 < at < control.seconds}), control.seconds]
     return [_section(control, start, end) for start, end in zip(ends, ends[1:], strict=False)]
 
@@ -100,6 +113,15 @@ def _section(control: Control, start: float, end: float) -> Section:
         return float(control.mix.channels[name][first:last].mean())
 
     return Section(start, end, mean("level"), _busy(control, start, end), (mean("sub") + mean("bass")) / 2, (mean("high") + mean("air")) / 2)
+
+
+def reach(row: np.ndarray) -> tuple[float, float] | None:
+    """A channel's quiet and loud, for a mapping's `low` and `high`: under the one a tenth of the time it sounds, over the other a fiftieth, as a drum sounds but briefly; nothing where it hardly moves."""
+    heard = row[row > 0.02]
+    if len(heard) < 0.02 * len(row) or not len(heard):
+        return None
+    low, high = (round(float(value), 2) for value in np.percentile(heard, [10, 98]))
+    return (low, high) if high - low >= 0.05 else None
 
 
 def worded(part: Section, all_parts: list[Section]) -> str:
@@ -144,6 +166,13 @@ def summary(control: Control, hits: int = 8) -> str:
     strongest = sorted(sorted(control.mix.events.get("onset", []), key=lambda hit: -hit[1])[:hits])
     if strongest:
         out.append("strongest: " + ", ".join(f"{at:.2f} s ({strength:.2f})" for at, strength in strongest))
+    named = {**{name: row for name, row in control.mix.channels.items() if name != "peak"}, **{f"{stem}.level": part.channels["level"] for stem, part in control.stems.items() if "level" in part.channels}}
+    found = {name: reach(row) for name, row in named.items()}
+    if any(found.values()):
+        out.append("quiet and loud here, for a mapping:")
+        out += [f"  {name:12s} low {ends[0]:.2f} high {ends[1]:.2f}" for name, ends in found.items() if ends]
+    if still := [name for name, ends in found.items() if not ends]:
+        out.append(f"  hardly moving: {', '.join(still)}")
     parts = sections(control)
     if parts:
         out.append("sections:")

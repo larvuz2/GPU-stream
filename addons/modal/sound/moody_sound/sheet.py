@@ -5,7 +5,8 @@
 
 From the top: the sections, the level with its peaks, the spectrum, the six
 bands, the slow shape channels, and the hits of each kind, the taller the
-stronger. Bars are the faint lines through all of it and cues the dark ones,
+stronger. Every row runs from 0 to 1, marked in the margin with a faint line at
+0.5, so a mapping's `low` and `high` are read off it. Bars are the faint lines through all of it and cues the dark ones,
 with their names at the top. It is drawn with Pillow in the Cut Room's type
 where that is installed.
 """
@@ -61,6 +62,17 @@ class Sheet:
         """A row's name in the margin."""
         self.pen.text((LEFT - 12, self.y + height / 2), text, SOFT, font(13), anchor="rm")
 
+    def scale(self, name: str, height: int) -> None:
+        """A row's name and what its height counts: 0 at the bottom, 0.5, and 1 at the top."""
+        middle, bottom = self.y + height / 2, self.y + height
+        self.pen.line([(LEFT, middle), (LEFT + self.width, middle)], GRID)
+        self.pen.line([(LEFT, bottom), (LEFT + self.width, bottom)], GRID)
+        for at, text, anchor in ((self.y - 1, "1", "rt"), (middle, "0.5", "rm"), (bottom + 1, "0", "rb")):
+            self.pen.text((LEFT - 8, at), text, SOFT, font(10), anchor=anchor)
+        for at in (self.y, middle, bottom):
+            self.pen.line([(LEFT - 5, at), (LEFT - 1, at)], SOFT)
+        self.pen.text((LEFT - 34, middle), name, SOFT, font(13), anchor="rm")
+
     def area(self, name: str, row: np.ndarray, height: int, over: np.ndarray | None = None) -> None:
         """A channel from 0 at the bottom of its row to 1 at the top, its peaks in the pale step behind it."""
         bottom = self.y + height
@@ -70,8 +82,7 @@ class Sheet:
             tall = columns(values, self.width) * height
             points = [(LEFT + index, bottom - value) for index, value in enumerate(tall)]
             self.pen.polygon([(LEFT, bottom), *points, (LEFT + self.width - 1, bottom)], fill=color)
-        self.pen.line([(LEFT, bottom), (LEFT + self.width, bottom)], GRID)
-        self.label(name, height)
+        self.scale(name, height)
         self.y += height + 8
 
     def heat(self, levels: np.ndarray, height: int) -> None:
@@ -94,8 +105,7 @@ class Sheet:
         for at, strength in hits:
             x = self.x(at)
             self.pen.line([(x, bottom), (x, bottom - max(2, strength * height))], SERIES, 2)
-        self.pen.line([(LEFT, bottom), (LEFT + self.width, bottom)], GRID)
-        self.label(name, height)
+        self.scale(name, height)
         self.y += height + 8
 
 

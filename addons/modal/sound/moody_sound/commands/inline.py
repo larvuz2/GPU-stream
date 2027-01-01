@@ -5,6 +5,7 @@
 
     moody-sound inline page.html --control tide.control.json --audio score
     moody-sound inline page.html                       the kit alone, for a page that makes or hears its own sound
+    moody-sound inline page.html --control tide.control.json --audio tide.mp3 --embed
     moody-sound inline page.html --control tide.control.json --rate 30 --no-spectrum
     moody-sound inline page.html --remove
 
@@ -22,6 +23,9 @@ page:
   `soundmap-maps.js` gets `--looks` by that.
 - `--audio NAME` puts in the sound as `moody-media://NAME`, a name of the
   page's `media`; an address or a path is taken as it is.
+- `--embed` writes the sound file `--audio` names into the page itself, so
+  that the page is one file and plays by a double click, where a browser lets
+  a page read no file beside it. It takes a third more than the file does.
 - `--map FILE` puts in mappings by name, for the knobs the page exposes.
 - `--looks` adds the kit's second script: the looks, the shader functions, and
   the mappings as functions.
@@ -33,6 +37,7 @@ page:
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
 import re
@@ -52,6 +57,8 @@ LIMIT = 1_000_000
 """The bytes a published page may have."""
 KIT_TAG = re.compile(r"""<script\b[^>]*\bsrc\s*=\s*["']?(?:[^"'>\s]*/)?(soundmap(?:-maps)?\.js)["']?[^>]*>\s*</script>""", re.IGNORECASE)
 """A tag that loads one of the kit's scripts from a file."""
+PLAYED = {".mp3": "mpeg", ".m4a": "mp4", ".aac": "aac", ".ogg": "ogg", ".oga": "ogg", ".opus": "ogg", ".webm": "webm", ".flac": "flac", ".wav": "wav"}
+"""The sounds a browser plays, by their files' endings, with what each is called in an address."""
 ASIDE = "<!-- moody-sound has this inside: "
 """What opens the comment such a tag is kept in."""
 OPEN, CLOSE = "<!-- moody-sound: written by `moody-sound inline`; run it again to change it -->", "<!-- /moody-sound -->"
@@ -62,6 +69,7 @@ def register(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("page", metavar="PAGE.html", help="the page")
     parser.add_argument("--control", metavar="TRACK", help="a control track, or a sound to measure; without one the kit goes in alone")
     parser.add_argument("--audio", metavar="NAME", help="the sound the page plays: its name in the page's media, or an address")
+    parser.add_argument("--embed", action="store_true", help="write the sound file --audio names into the page itself")
     parser.add_argument("--map", dest="lanes", metavar="FILE|LOOK|JSON", help="mappings for the knobs the page exposes")
     parser.add_argument("--looks", action="store_true", help="add the kit's looks, shader functions, and mappings")
     parser.add_argument("--rate", type=float, help="control frames a second to keep")
@@ -134,6 +142,16 @@ def script(name: str) -> str:
     return "<script>" + re.sub(r"</(?=script)", r"<\\/", text, flags=re.IGNORECASE) + "</script>\n"
 
 
+def embedded(given: str | None) -> str:
+    """A sound file as an address that has the whole of it."""
+    if not given:
+        raise Wrong("--embed writes a sound file into the page: give it with --audio tide.mp3")
+    path = media.a_file(given)
+    if path.suffix.lower() not in PLAYED:
+        raise Wrong(f"{path.name} is not a sound every page can play; make it an mp3 first: ffmpeg -i {path.name} -b:a 128k {path.stem}.mp3")
+    return f"data:audio/{PLAYED[path.suffix.lower()]};base64,{base64.b64encode(path.read_bytes()).decode()}"
+
+
 def put(page: str, block: str, after: list[str]) -> str:
     """A block right after the first of these tags a page has, else before everything but its doctype."""
     block = f"{OPEN}\n{block}{CLOSE}\n"
@@ -168,21 +186,29 @@ def run(args: argparse.Namespace) -> int:
             print(line)
         block += data("soundmap-bindings", {lane.name: lane.maps[0] for lane in known})
     kits = script("soundmap.js") + (script("soundmap-maps.js") if args.looks or "soundmap-maps.js" in named else "")
-    if args.audio:
+    source = ""
+    if args.embed:
+        source = embedded(args.audio)
+    elif args.audio:
         source = args.audio if re.match(r"[a-z-]+:|[./]", args.audio) or "." in args.audio else f"moody-media://{args.audio}"
+    if source:
         tag = f'<audio id="soundmap-audio" src="{html.escape(source, quote=True)}" crossorigin="anonymous" preload="auto"></audio>\n'
         page = put(page, tag, [r"<body[^>]*>", r"</head>"])
     page = put(page, block + kits, [r"<head[^>]*>", r"<html[^>]*>"])
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")
     size = len(page.encode())
-    print(f"{out}  {size / 1000:.0f} kB of the 1,000 a published page may have: {f'the track {len(track.encode()) / 1000:.0f}, ' if track else ''}the kit {len(kits.encode()) / 1000:.0f}")
+    print(f"{out}  {size / 1000:.0f} kB of the 1,000 a published page may have: {f'the track {len(track.encode()) / 1000:.0f}, ' if track else ''}the kit {len(kits.encode()) / 1000:.0f}{f', the sound {len(source) / 1000:.0f}' if args.embed else ''}")
     opened = "" if track else "{ live: node }"
     print(f"in the page: const sm = await SoundMap.open({opened}); sm.bind(target, 'property', {{ from: 'kick', to: [1, 1.2] }})")
     if size > LIMIT:
         ways = ["smaller pictures and data in the page itself"]
         if control is not None:
             ways = [*(["--rate 30"] if control.rate > 30 else []), *(["--no-spectrum"] if control.spectrum is not None else []), "--channels with those you read"]
+        if args.embed:
+            ways.insert(0, "a smaller sound (an mp3 of 64 kbit/s is 11 kB a second in a page), or --audio with its name in the page's media")
+            print(f"NOTE: it plays by a double click, and is {(size - LIMIT) / 1000:.0f} kB too large to publish; for that, try {', '.join(ways)}")
+            return 0
         print(f"ERROR: it is {(size - LIMIT) / 1000:.0f} kB too large to publish; try {', '.join(ways)}")
         return 1
     return 0

@@ -15,7 +15,7 @@ pytest.importorskip("numpy", reason="the commands measure with NumPy")
 import numpy as np
 
 import twin
-from moody_sound import cli, mapping
+from moody_sound import cli, mapping, media
 from moody_sound import control as ct
 from moody_sound.commands import inline
 
@@ -135,3 +135,41 @@ def test_the_page_moves_by_the_same_numbers_with_no_network(made: Path, web: Pat
         )
     assert asked == [(made / "page.html").as_uri()]
     assert values == pytest.approx(mapping.value(MAPPING, ct.read(made / "x.control.json"), seconds), abs=1e-3)
+
+
+def test_a_page_with_its_sound_inside_plays_it_from_a_file_and_moves_by_it(made: Path, web: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setenv("MOODY_SOUND_WEB", str(web))
+    at = np.arange(4 * 8000) / 8000
+    media.write_sound(made / "tide.wav", 0.3 * np.sin(2 * np.pi * 220 * at)[None], 8000)
+    page = put(made, "--control", str(made / "x.control.json"), "--audio", str(made / "tide.wav"), "--embed")
+    assert "the sound" in capsys.readouterr().out
+    assert 'src="data:audio/wav;base64,' in page
+    (made / "tide.wav").unlink()
+    asked = []
+    with twin.chrome() as shown:
+        shown.on("request", lambda request: asked.append(request.url))
+        shown.goto((made / "page.html").as_uri())
+        second, moved = shown.evaluate(
+            """async () => {
+              const sm = await SoundMap.open();
+              const seen = new Set();
+              sm.onFrame(() => seen.add(sm.value({ from: 'level' })));
+              await sm.play();
+              await new Promise((done) => setTimeout(done, 900));
+              return [document.getElementById('soundmap-audio').currentTime, seen.size];
+            }"""
+        )
+    assert second > 0.3 and moved > 5
+    assert not [url for url in asked if not url.startswith(("data:", "blob:", (made / "page.html").as_uri()))]
+
+
+def test_what_cannot_be_put_inside_is_refused_and_a_large_page_is_told_it_only_plays_here(made: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    page = str(made / "page.html")
+    (made / "tide.aiff").write_bytes(b"FORM")
+    (made / "tide.mp3").write_bytes(bytes(900_000))
+    assert cli.main(["inline", page, "--embed"]) == 1
+    assert cli.main(["inline", page, "--embed", "--audio", str(made / "tide.aiff")]) == 1
+    assert "ffmpeg -i tide.aiff" in capsys.readouterr().err
+    assert (made / "page.html").read_text(encoding="utf-8") == PAGE
+    assert cli.main(["inline", page, "--embed", "--audio", str(made / "tide.mp3")]) == 0
+    assert "too large to publish" in capsys.readouterr().out

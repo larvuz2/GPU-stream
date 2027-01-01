@@ -9,8 +9,10 @@
 
 Writes `moody.control/1` JSON, beside the sound as `<name>.control.json`
 unless `--out` says where, and prints what is in it: the length, the tempo and
-how sure it is, where the piece is loud and quiet, its strongest hits, and its
-sections. `--sheet` draws all of it as one picture to look at.
+how sure it is, where the piece is loud and quiet, its strongest hits, each
+channel's own quiet and loud as a mapping takes them (`low 0.33 high 0.78`),
+and its sections. `--sheet` draws all of it as one picture to look at, every
+row from 0 to 1.
 
 Read next: `moody-sound bake` turns the file into numbers for a renderer,
 `moody-sound react` cuts footage to it, and `moody-sound inline` puts it into
@@ -26,6 +28,9 @@ a page.
   first bar after an `@` and the beats in a bar after a `/`: `120`,
   `96.5@1.24/3`. Without it the tempo is measured, and may come out at half or
   double.
+- A section starts where the sound changes for good, to about a quarter of a
+  second, or on the bar line within half a second of it; changes less than
+  some four seconds apart may be told as one.
 - `--rate` is control frames a second (60). `--bands 0` leaves the spectrum
   out, which halves the file.
 """
