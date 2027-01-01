@@ -29,8 +29,8 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; heigh
 input[type='range']::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 0; background: var(--ink); }
 table { margin-left: auto; border-spacing: 0; font-size: 13px; line-height: 1.5; color: var(--dim); font-variant-numeric: tabular-nums; }
 td { padding: 0 0 0 16px; text-align: right; } td:first-child { padding: 0; text-align: left; } td:last-child { color: var(--lime); } tr.off td:last-child { color: #ff8a5c; }
-body.full canvas { position: fixed; inset: 0; z-index: -1; }
-body.full header, body.full footer { transition: opacity 0.5s; } body.full.idle header, body.full.idle footer { opacity: 0; }
+body.full canvas { position: fixed; inset: 0; }
+body.full header, body.full footer { position: relative; z-index: 1; transition: opacity 0.5s; } body.full.idle header, body.full.idle footer { opacity: 0; }
 body.full footer { grid-row: 3; }
 body.film header, body.film footer { display: none; } body.film { cursor: none; } body.film canvas { position: fixed; inset: 0; }
 @media (max-width: 720px) {
@@ -282,8 +282,8 @@ bench.open({
     for (let n = 0; n < Math.min(columns, copies(k)); n += 1) {
       const then = t - n * delayOf(k);
       for (const [beat, step, loud] of PHRASE) {
-        const since = ((then - beat / 2) % SECONDS + SECONDS) % SECONDS;
-        const light = k.back ** n * loud * Math.min(1, since / 0.012) * Math.exp(-since * 2.4);
+        const since = ((then + 1e-6 - beat / 2) % SECONDS + SECONDS) % SECONDS;
+        const light = k.back ** n * loud * Math.exp(-since * 2.4);
         if (light < 0.004) continue;
         const code = light <= 0.0031308 ? 12.92 * light : 1.055 * light ** (1 / 2.4) - 0.055;
         g.fillStyle = n === 0 ? `rgb(${8 + 206 * code} ${8 + 242 * code} ${8 + 106 * code})` : `rgb(${8 + 234 * code} ${8 + 232 * code} ${8 + 224 * code})`;

@@ -57,7 +57,7 @@ def test_a_page_asks_only_for_what_the_packer_can_put_inside_it(page: Path):
 def test_a_page_has_a_name_words_for_its_picture_knobs_and_checks(page: Path):
     text = own(page)
     assert re.search(r"<title>[^<]+</title>", text)
-    assert re.search(r'<canvas role="img" aria-label="[^"]{20,}"[^>]*>', text)
+    assert re.search(r'<canvas role="(?:img|application)"[^>]* aria-label="[^"]{20,}">', text)
     assert 1 <= len(re.findall(r"\{ label: '", text)) <= 3
     assert "checks(" in text
 

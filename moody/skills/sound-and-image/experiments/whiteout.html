@@ -30,8 +30,8 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; heigh
 input[type='range']::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 0; background: var(--ink); }
 table { margin-left: auto; border-spacing: 0; font-size: 13px; line-height: 1.5; color: var(--dim); font-variant-numeric: tabular-nums; }
 td { padding: 0 0 0 16px; text-align: right; } td:first-child { padding: 0; text-align: left; } td:last-child { color: var(--lime); } tr.off td:last-child { color: #ff8a5c; }
-body.full canvas { position: fixed; inset: 0; z-index: -1; }
-body.full header, body.full footer { transition: opacity 0.5s; } body.full.idle header, body.full.idle footer { opacity: 0; }
+body.full canvas { position: fixed; inset: 0; }
+body.full header, body.full footer { position: relative; z-index: 1; transition: opacity 0.5s; } body.full.idle header, body.full.idle footer { opacity: 0; }
 body.full footer { grid-row: 3; }
 body.film header, body.film footer { display: none; } body.film { cursor: none; } body.film canvas { position: fixed; inset: 0; }
 @media (max-width: 720px) {
@@ -222,10 +222,11 @@ const bench = (() => {
 })();
 </script>
 <!-- /bench -->
+<style>body.full header, body.full footer { background: var(--ground); }</style>
 <body class="full">
 <header>
   <h1>Eight seconds to white</h1>
-  <p>Each doorway you pass is a tick. They come faster, the last one is light, and at the cut there is nothing but the floor shaking.</p>
+  <p>Each doorway you pass is a tick. They come faster, and the last one is light. Then the cut.</p>
 </header>
 <canvas role="img" aria-label="A row of doorways in the dark, one within the next, with white light in the last"></canvas>
 <script>
@@ -244,7 +245,7 @@ const passing = (n, k) => DROP * Math.log1p(n / k.doors * Math.expm1(k.rush)) / 
 
 let white = 0;
 bench.open({
-  seconds: SECONDS, bpm: BPM, still: 6.4, peak: 0.8,
+  seconds: SECONDS, bpm: BPM, still: 5.4, peak: 0.8,
   knobs: {
     doors: { label: 'Doorways', min: 6, max: 40, value: 24, step: 1, digits: 0 },
     rush: { label: 'Rush', min: 0.5, max: 5, value: 2.8, step: 0.1, digits: 1 },
