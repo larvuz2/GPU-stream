@@ -22,8 +22,9 @@
  * (`spokenText`), and "Waiting for you" once it is stopped.
  * @module
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { countdownText, decideWindow, secondsLeft, spokenText, WAITING_TEXT } from './decide';
+import type { DraftStore } from './draft';
 import { useNow } from './hooks';
 import { useReducedMotion } from './ui/hooks';
 
@@ -40,10 +41,12 @@ export interface DecideClock {
    */
   armed: boolean;
   /**
-   * How many times the person has acted on it or beside it: typed in the composer, or put a
-   * pointer down, pressed a key, or moved the focus inside it. A change stops the count for good.
+   * How many times the person has acted on it: put a pointer down, pressed a key, or moved the
+   * focus inside it. A change stops the count for good.
    */
   touches: number;
+  /** What is being written in the composer beside it. Typing there stops the count for good as well. */
+  draft: DraftStore;
   /** Reads the log afresh, settling once read, so the answer goes by the log as it is now. */
   confirm: () => Promise<void>;
 }
@@ -68,7 +71,11 @@ function useDecide(seconds: number | null, clock: DecideClock, onDecide: () => v
   const [confirmed, setConfirmed] = useState(false);
   const asked = useRef(false);
   const sent = useRef(false);
-  const stopped = clock.touches !== touchedFirst;
+  const { draft } = clock;
+  const [typedFirst] = useState(draft.typed);
+  // Whether, rather than how many times: the question renders again at the first letter alone.
+  const typed = useSyncExternalStore(draft.subscribe, () => draft.typed() !== typedFirst);
+  const stopped = typed || clock.touches !== touchedFirst;
   // Once the answer is sent the question is no longer armed (its answer is on its way), so the count leaves with it.
   const running = seconds !== null && clock.armed && !stopped;
   const now = useNow(running, TICK_MS);

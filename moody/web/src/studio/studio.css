@@ -4519,17 +4519,37 @@
     box-shadow: 4px 4px 0 var(--color-line-strong);
   }
 
+  /* The field and an unseen copy of its text share one cell, which the copy makes as tall as the text. */
+  .composer-field {
+    display: grid;
+  }
+
+  .composer-field::after {
+    /* The space gives a line just begun its height. */
+    content: attr(data-text) ' ';
+    visibility: hidden;
+    overflow: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+
+  .composer-field::after,
   .composer textarea {
-    display: block;
-    width: 100%;
+    grid-area: 1 / 1;
+    min-width: 0;
     max-height: 12rem;
-    resize: none;
     padding: 0.85rem 1rem 0.35rem;
-    background: transparent;
-    color: var(--color-fg);
     /* 16px keeps iOS from zooming the page on focus. */
     font-size: 1rem;
     line-height: 1.5;
+  }
+
+  .composer textarea {
+    display: block;
+    width: 100%;
+    resize: none;
+    background: transparent;
+    color: var(--color-fg);
   }
 
   .composer textarea:focus-visible {
@@ -5510,22 +5530,24 @@
     border-left: 0;
   }
 
+  /* `data-viewer` is the viewer's mark on the studio: a `:has()` on it would restyle the page with each letter typed. */
+
   /* Expanded, the viewer stands over the sidebar too, which leaves the tab order with the rest. */
-  .studio:has(.artifact-view[data-expanded='true']) .studio-side {
+  .studio[data-viewer='expanded'] .studio-side {
     visibility: hidden;
   }
 
   @media (min-width: 1024px) {
-    .studio:has(.artifact-view) {
+    .studio[data-viewer] {
       grid-template-columns: var(--side-w) minmax(0, 1fr) max(var(--pane-col), 50vw);
     }
 
     /* The stage under the viewer keeps the box it had, so a stream there is not asked for a new size nobody sees. */
-    .studio:not([data-focus='true']):has(.artifact-view) .studio-stage {
+    .studio[data-viewer]:not([data-focus='true']) .studio-stage {
       width: var(--pane-col);
     }
 
-    .studio:has(.artifact-view) .resize-handle {
+    .studio[data-viewer] .resize-handle {
       display: none;
     }
   }
