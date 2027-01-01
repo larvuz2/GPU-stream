@@ -24,6 +24,12 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+/** What is used of esbuild, which the site does not install. */
+interface Esbuild {
+  /** Bundles, and answers the files in place of writing them. */
+  readonly build: (options: Readonly<Record<string, unknown>>) => Promise<{ readonly outputFiles: readonly { readonly text: string }[] }>;
+}
+
 /** This folder. */
 const HERE = import.meta.dirname;
 /** The site's folder in a checkout. */
@@ -72,7 +78,7 @@ async function bundled(text: string): Promise<string> {
   const entry = path.join(WEB, '.experiment-entry.mjs');
   const file = path.join(tmpdir(), `experiment-${String(process.pid)}.js`);
   try {
-    const { build } = load('rolldown');
+    const { build }: typeof import('rolldown') = load('rolldown');
     const virtual = { name: 'page', resolveId: (id: string) => (id === entry ? id : null), load: (id: string) => (id === entry ? text : null) };
     const made = await build({ input: entry, write: false, plugins: [virtual], output: { file, format: 'iife', minify: true, comments: false } });
     return made.output[0].code;
@@ -80,8 +86,9 @@ async function bundled(text: string): Promise<string> {
     if (!(problem instanceof Error && 'code' in problem && problem.code === 'MODULE_NOT_FOUND')) {
       throw problem;
     }
-    const made = await load('esbuild').build({ stdin: { contents: text, resolveDir: HERE }, bundle: true, minify: true, format: 'iife', write: false, nodePaths: (process.env.NODE_PATH ?? '').split(path.delimiter) });
-    return made.outputFiles[0].text;
+    const { build }: Esbuild = load('esbuild');
+    const made = await build({ stdin: { contents: text, resolveDir: HERE }, bundle: true, minify: true, format: 'iife', write: false, nodePaths: (process.env.NODE_PATH ?? '').split(path.delimiter) });
+    return made.outputFiles[0]?.text ?? '';
   }
 }
 

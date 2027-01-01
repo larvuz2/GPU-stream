@@ -1,0 +1,50 @@
+<!--
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# Experiments
+
+Pages where one number moves a sound and a picture. Each makes its sound in the browser, shows a check of its numbers
+that passes, and draws any moment on its own, so that it plays in a browser and renders to a film alike. Open one, turn
+its knobs, then change what the last column names. The numbers in the second column are those of the 78 mappings.
+
+| Page | What it shows | Mappings | Change first |
+|---|---|---|---|
+| `a-cancel.html` | A copy of a tone and of its stripes slides until both vanish | 7, 20, 21, 32 | `Copy late by`, then the tone |
+| `b-curve.html` | One drawn line distorts a chord and sets a cloth's contrast | 29, 30 | the line itself: draw on it |
+| `c-width.html` | Seven voices spread to the sides as their colors come out of gray | 36 | `Width`, then the seven places and colors |
+| `d-echo.html` | A phrase returns, softer by as much as its blocks are dimmer | 49, 50, 51 | `Comes back`, then `PHRASE` |
+| `e-duck.html` | Every drum pushes down a chord and the light on a wall | 39, 40, 61, 75 | `Gives back in`, then `duck` |
+| `terrain.html` | The spectrum as hills, the next eight seconds ahead of you (Three.js) | 19, 23, 66 | the notes in `CHORDS`, then the camera |
+| `grains.html` | A bell cut into grains, each of them a burst of dust | 12, 58 | `Each lasts`, then `bellAt` |
+| `form.html` | A wavetable as a turned vessel, the heard wave in lime (Three.js) | 9, 32 | `partial`, which shapes every wave |
+| `whiteout.html` | Doorways rush by, one tick each, to white and a cut to black | 59, 65 | `Rush`, then the cue `drop` |
+| `tape.html` | A worn tape bends the pitch and a field of stripes | 43, 52 | `Wow`, then `WAVES` |
+| `type.html` | A sentence cut on beats, heavy on the kick, apart on the snare | 58, 59, 65 | `WORDS`, with the beat of each |
+| `grid.html` | A sequencer as a wall of lamps, pressed by hand or keys | 58, 59, 61 | the lamps, then `NOTES` |
+| `strings.html` | Plucked strings drawn from the overtones they sound with | 7, 31, 58 | `Plucked at`, then `NOTES` |
+
+## A page of your own
+
+Copy `starter.html`: seventy lines with a sound, a picture, one knob, and the film's two functions, on the kit alone. For
+the button, the knobs, the checks, and a loop with no seam already made, copy the experiment nearest to the idea instead.
+What stands between `<!-- bench` and `<!-- /bench -->` is the same in every one of them; its docblock says what
+`bench.open` takes.
+
+- Draw a moment from its second alone. What adds up from frame to frame comes out different in a film.
+- Let one number reach both the sound and the picture, and check it against a value worked out by hand.
+- Start sound on a press, and hold still what flashes or shakes where `calm` is true.
+
+## Running one
+
+```bash
+moody-sound inline terrain.html --out page.html             # the kit inside; Three.js and Inter from jsDelivr
+node --experimental-strip-types pack.ts out/ terrain.html   # everything inside: no network at all
+moody-sound check out/terrain.html sound.wav                # does the picture move with the sound?
+```
+
+`pack.ts` needs a checkout with `moody/web` installed, and the kit built there by `scripts/soundmap.ts`. After a change to
+`bench.html`, `node --experimental-strip-types pack.ts --bench` writes it into every page. In a page, `frame(n, fps)` draws
+one frame of a film with no sound playing, and `wav()` answers the sound beside it as a `data:` address.

@@ -1,0 +1,70 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter</title>
+<script src="soundmap.js"></script>
+<style>
+  body { margin: 0; height: 100dvh; display: grid; grid-template-rows: 1fr auto; background: #080808; color: #f2f0e8; font: 15px/1.4 Inter, system-ui, sans-serif; }
+  canvas { width: 100%; height: 100%; min-height: 0; display: block; }
+  footer { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; padding: 20px; }
+  button { height: 48px; padding: 0 22px; border: 0; background: #f2f0e8; color: #080808; font: inherit; font-weight: 600; }
+  :focus-visible { outline: 2px solid #d6fa72; outline-offset: 4px; }
+  input { accent-color: #f2f0e8; vertical-align: middle; } .film footer { display: none; }
+</style>
+<body>
+<canvas role="img" aria-label="A bar of light that opens with every note"></canvas>
+<footer><button disabled>Start the sound</button><label>Openness <input type="range" min="0" max="1" step="0.01" value="0.5"></label></footer>
+<script type="module">
+const SECONDS = 4;
+const RATE = 48000;
+const [canvas, button, knob] = ['canvas', 'button', 'input'].map((name) => document.querySelector(name));
+const g = canvas.getContext('2d');
+const light = { wide: 0 };
+let [scene, context] = [null, null];
+
+/** 1. The sound, made with the knob as it stands: eight notes whose filter the knob opens. */
+const sound = async (open) => {
+  const ctx = new OfflineAudioContext(2, SECONDS * RATE, RATE);
+  for (let step = 0; step < 8; step += 1) {
+    const at = step * SECONDS / 8;
+    const note = new OscillatorNode(ctx, { type: 'sawtooth', frequency: [110, 165, 220, 262, 110, 196, 247, 330][step] });
+    const filter = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 150 * 2 ** (open * 6) });
+    const gain = new GainNode(ctx, { gain: 0 });
+    gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(0.4, at + 0.005); gain.gain.exponentialRampToValueAtTime(0.0004, at + 0.48);
+    note.connect(filter).connect(gain).connect(ctx.destination);
+    note.start(at); note.stop(at + 0.5);
+  }
+  return ctx.startRendering();
+};
+
+/** 2. The picture of one moment, from that moment alone: no sum over frames, no chance that is not seeded. */
+const draw = () => {
+  const [W, H] = [canvas.width = canvas.clientWidth * devicePixelRatio, canvas.height = canvas.clientHeight * devicePixelRatio];
+  g.fillStyle = '#080808'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#f2f0e8'; g.fillRect(0, H / 2 - light.wide * H / 2, W, Math.max(2, light.wide * H));
+};
+
+/** 3. What moves what. A turned knob makes the sound and its measurements anew, at the moment it stood at. */
+const make = async () => {
+  const old = scene;
+  const next = await SoundMap.open({ audio: await sound(knob.valueAsNumber), ...(context && { context }), loop: true, live: 'parent', title: 'Starter', tempo: { bpm: 120 } });
+  next.bind(light, 'wide', { from: 'level', low: 0.2, high: 0.9, attack: 0.01, release: 0.2, to: [0, 0.2 + 0.7 * knob.valueAsNumber] });
+  next.onFrame(draw);
+  next.seek(old ? old.time : 0.1);
+  if (old?.playing) { old.pause(); await next.play(); }
+  scene = next; scene.update(); button.disabled = false;
+};
+knob.onchange = make;
+button.onclick = async () => { if (!context) { context = new AudioContext(); await make(); } if (scene.playing) scene.pause(); else await scene.play(); button.textContent = scene.playing ? 'Pause' : 'Play'; };
+
+/** 4. For a film: one frame, with no sound playing. */
+window.seek = async (second, fps = 30) => { await ready; document.body.className = 'film'; scene.draw(second, fps); await scene.settled(); };
+window.frame = (n, fps = 30) => window.seek(n / fps, fps);
+const ready = make();
+</script>
