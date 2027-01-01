@@ -28,6 +28,8 @@
 #
 # What the base lacks for running them, install.sh's `packages` adds.
 set -eu
+# What one step sorts, a later one compares.
+export LC_ALL=C
 
 VST3=/usr/lib/vst3
 CLAP=/usr/lib/clap

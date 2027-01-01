@@ -7,7 +7,7 @@
     moody-sound plugin "Dragonfly Hall Reverb" --params       what can be set, its range, and where it is
     moody-sound plugin "Distant" --params M                   the same for a synth's patch: here its macros
     moody-sound plugin hall dry.wav wet.wav --set "Late Level=45" "Decay=6" --tail 6
-    moody-sound plugin limiter mix.wav master.wav --set "Threshold=-4 dB" "Output gain=-1.5 dB"
+    moody-sound plugin limiter mix.wav master.wav --set "Threshold=-4 dB" "Output gain=-2 dB"
     moody-sound plugin eq door.wav far.wav --automate 'Frequency 0=0:200 4:8000'
 
 `--params --ids` adds the number SoundCraft knows a parameter by, and its range

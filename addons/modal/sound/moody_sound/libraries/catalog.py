@@ -68,7 +68,7 @@ LIBRARIES = (
     Library(
         "moody", "Moody's own instruments",
         "Seventeen cinematic instruments written as SFZ over CC0 recordings: slow and swelling strings, tremolo tension, brass stabs and rises, big drums, metal impacts, gong swells, bowed metal, prepared and reversed piano, wine glasses, glass chimes, a sub drone, and strings, choir, and piano frozen by PaulStretch.",
-        "The first choice for a trailer, a title, or a scene that needs dread, size, or stillness. They are made to be layered: `sub-drone` under `frozen strings` under `strings tremolo`.",
+        "The first choice for a trailer, a title, or a scene that needs dread, size, or stillness. They are made to be layered: `sub-drone` under `frozen strings` under `tension tremolo`.",
         "Spitfire Albion, Heavyocity Damage, 8Dio, Soundiron",
         f"Recordings CC0, and the choir MIT. {NOTHING}",
         "cc1 opens each of them: give it a shot's brightness, a zoom, or a distance. Each key of `gong swells` and `reversed piano` says when its peak comes, so a note is placed that long before the cut. `big drum ensemble` and `metal impacts` are one clean hit each, which a flash, a shake, or a cut follows exactly.",
@@ -162,8 +162,8 @@ LIBRARIES = (
         "For the last steps of a mix, and for surgery. SoundCraft lists all 194 of its variants, and here the stereo ones are offered.",
         "FabFilter Pro-L, Pro-MB, and Pro-Q, iZotope Ozone",
         f"Program LGPL-3 or later. {NOTHING}",
-        "An equalizer's or a filter's frequency by nearness: a door that closes, a head under water. A limiter's work is steady and is best left alone: it makes up what it takes, so `Output gain` is where the peaks end.",
-        'moody-sound plugin "Limiter Stereo" mix.wav master.wav --set "Threshold=-4 dB" "Output gain=-1.5 dB" "Oversampling=True Peak/24 bit"',
+        "An equalizer's or a filter's frequency by nearness: a door that closes, a head under water. A limiter's work is steady and is best left alone: it makes up what it takes, so the peaks end at `Output gain`, or up to 1 dB over it on a hard hit after quiet. Bring a mix under full scale before it.",
+        'moody-sound plugin "Limiter Stereo" mix.wav master.wav --set "Threshold=-4 dB" "Output gain=-2 dB" "Oversampling=True Peak/24 bit"',
     ),
     Library(
         "surge-effects", "Surge XT Effects 1.4.2",
