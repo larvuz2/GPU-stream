@@ -23,7 +23,9 @@ Without a tempo `beat` and `bar` are 0 and the `lfo` counts seconds. `time` is
 the second itself. An event (`kick`, `drums.onset`) is the strongest of its
 hits still sounding, each of them its strength times a rise over `attack` and
 then a fall that `release` is the time constant of. `cue:whale` is 0 and then,
-from the cue on, 1.
+from the cue on, 1. A source the track does not have reads 0, so what it
+drives rests at the first end of `to`; `missing` says which that is and what
+the track has instead. `low` equal to `high` is a switch: 1 from there up.
 
 **Smoothing** is a one-pole filter run over the track's own frames from the
 first, whatever frames are asked for, so the value at a second is the same
@@ -40,7 +42,7 @@ from typing import Any
 
 import numpy as np
 
-from moody_sound.control import EVENTS, Control, Event, linear
+from moody_sound.control import Control, Event, linear
 
 CLOCKS = ("beat", "bar", "lfo", "time")
 """The sources that come from the clock and not from the sound."""
@@ -145,36 +147,45 @@ def held(row: np.ndarray, rate: float, t: np.ndarray) -> np.ndarray:
     return np.interp(t * rate, np.arange(len(row)), row)
 
 
-def source(control: Control, name: str, lane: Lane) -> tuple[Callable[[np.ndarray], np.ndarray], bool]:
-    """How a mapping's input is read at any seconds, and whether its own attack and release already shaped it."""
-    stem, _, channel = name.rpartition(".")
+def missing(control: Control, lane: Lane) -> str:
+    """Why a mapping has nothing to read in this track, or nothing where it has."""
+    name = str(lane.get("from", ""))
     if name.startswith("cue:"):
-        wanted = name[4:]
-        times = [at for at, cue in control.cues if cue == wanted]
-        if not times:
-            have = ", ".join(cue for _, cue in control.cues) or "none"
-            raise BadMapping(f'no cue "{wanted}" in this track; its cues are: {have}')
-        first, attack = min(times), float(lane.get("attack", 0))
-        if attack > 0:
-            return lambda t: np.where(t < first, 0.0, 1 - np.exp(-np.maximum(t - first, 0) / attack)), True
-        return lambda t: (t >= first).astype(float), True
+        have = [cue for _, cue in control.cues]
+        return "" if name[4:] in have else f'no cue "{name[4:]}" in this track; its cues are: {", ".join(have) or "none"}'
     if name in CLOCKS:
-        return _clock(control, name, lane), False
+        return "this track has no tempo, so it stays at 0" if control.tempo is None and name in ("beat", "bar") else ""
+    stem, _, channel = name.rpartition(".")
     try:
         part = control.part(stem or None)
     except KeyError as problem:
-        raise BadMapping(problem.args[0]) from problem
-    if channel in part.events or channel in EVENTS:
-        hits = part.events.get(channel, [])
-        attack, release = float(lane.get("attack", 0)), float(lane.get("release", EVENT_RELEASE))
-        return lambda t: strongest(hits, t, attack, release), True
-    if channel == "rms" and "level" in part.channels:
+        return str(problem.args[0])
+    if channel in part.channels or channel in part.events or (channel == "rms" and "level" in part.channels):
+        return ""
+    return f'nothing called "{name}" in this track; it has {", ".join([*part.channels, "rms", *part.events, *CLOCKS])}'
+
+
+def source(control: Control, name: str, lane: Lane) -> tuple[Callable[[np.ndarray], np.ndarray], bool]:
+    """How a mapping's input is read at any seconds, and whether its own attack and release already shaped it."""
+    if name in CLOCKS:
+        return _clock(control, name, lane), False
+    if missing(control, lane):
+        return np.zeros_like, False
+    if name.startswith("cue:"):
+        first, attack = next(at for at, cue in control.cues if cue == name[4:]), float(lane.get("attack", 0))
+        if attack > 0:
+            return lambda t: np.where(t < first, 0.0, 1 - np.exp(-np.maximum(t - first, 0) / attack)), True
+        return lambda t: (t >= first).astype(float), True
+    stem, _, channel = name.rpartition(".")
+    part = control.part(stem or None)
+    if channel == "rms" and channel not in part.channels:
         row = linear(part.channels["level"])
     elif channel in part.channels:
         row = part.channels[channel]
     else:
-        have = ", ".join([*part.channels, "rms", *part.events, *CLOCKS])
-        raise BadMapping(f'nothing called "{name}" in this track; it has {have}')
+        hits = part.events[channel]
+        attack, release = float(lane.get("attack", 0)), float(lane.get("release", EVENT_RELEASE))
+        return lambda t: strongest(hits, t, attack, release), True
     return lambda t: held(row, control.rate, t), False
 
 
@@ -205,15 +216,14 @@ def value(lane: Lane, control: Control, times: np.ndarray | Sequence[float] | fl
     if strange or "from" not in lane:
         wrong = f"does not know {', '.join(map(repr, strange))}" if strange else 'needs a "from"'
         raise BadMapping(f"a mapping {wrong}; it may say {', '.join(FIELDS)}")
+    lane = {field: given for field, given in lane.items() if given is not None}
     t = np.atleast_1d(np.asarray(times, dtype=np.float64))
     low, high = float(lane.get("low", 0)), float(lane.get("high", 1))
-    if high == low:
-        raise BadMapping(f'"low" and "high" are both {low:g}')
     attack, release = float(lane.get("attack", 0)), float(lane.get("release", 0))
     read, shaped = source(control, str(lane["from"]), lane)
 
     def spread(at: np.ndarray) -> np.ndarray:
-        return np.clip((read(at) - low) / (high - low), 0.0, 1.0)
+        return (read(at) >= high).astype(float) if high == low else np.clip((read(at) - low) / (high - low), 0.0, 1.0)
 
     if shaped or (attack <= 0 and release <= 0):
         u = spread(t)

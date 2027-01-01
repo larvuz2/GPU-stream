@@ -34,7 +34,7 @@ def found() -> dict[str, ModuleType | Exception]:
             continue
         try:
             out[made.name] = importlib.import_module(f"{commands.__name__}.{made.name}")
-        except Exception as problem:  # noqa: BLE001
+        except Exception as problem:
             out[made.name] = problem
     return out
 

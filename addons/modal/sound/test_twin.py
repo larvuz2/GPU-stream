@@ -130,6 +130,10 @@ LANES = [
     {"from": "lfo", "every": 8, "phase": 0.5, "to": [0, 360]},
     {"from": "time", "low": 2, "high": 9, "curve": "smooth"},
     {"from": "cue:drop"},
+    {"from": "level", "low": 0.6, "high": 0.6},
+    {"from": "level", "low": 0.6, "high": None, "to": [2, 0]},
+    {"from": "brass.level", "to": [0.4, 1]},
+    {"from": "cue:nowhere", "to": [3, 1], "attack": 0.1},
     {"from": "cue:drop", "attack": 0.5},
 ]
 """Mappings that between them use every source, curve, and blend."""
@@ -139,17 +143,15 @@ LANES = [
 def test_the_two_mappers_agree_on_every_kind_of_mapping(name: str, here: dict[str, ct.Control]) -> None:
     if not node_can():
         pytest.skip("needs Node 22.15 or newer")
-    if not (twin.KIT / "mapper.ts").is_file():
-        pytest.skip("the kit's mapper is not in the tree")
     made = here[name]
     made.cues = [(4.0, "drop")]
     times = np.random.default_rng(3).uniform(-0.5, made.seconds + 1, 200)
     theirs = twin.in_node(
         """
         const { openControl } = await import(KIT + '/control.ts');
-        const { evaluate } = await import(KIT + '/mapper.ts');
+        const { evaluate, readMapping } = await import(KIT + '/mapper.ts');
         const control = openControl(given.track);
-        console.log(JSON.stringify(given.lanes.map((lane) => given.times.map((at) => evaluate(control, lane, at, 3)))));
+        console.log(JSON.stringify(given.lanes.map(readMapping).map((lane) => given.times.map((at) => evaluate(control, lane, at, 3)))));
         """,
         {"track": ct.to_json(made), "lanes": LANES, "times": times.tolist()},
     )

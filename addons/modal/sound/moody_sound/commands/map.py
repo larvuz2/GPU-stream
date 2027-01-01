@@ -1,0 +1,140 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""Measure a sound into a control track: levels, bands, hits, tempo, and cues over time, in one file every picture can read.
+
+    moody-sound map AUDIO|VIDEO [--out x.control.json] [--sheet x.png]
+    moody-sound map music/tide                    a `cutroom score` folder: its tempo, cues, and stems as written
+    moody-sound map mix.wav --stems drums=drums.wav bass=bass.wav --cues "18 whale, 1:02 drop" --tempo 120@0.5
+
+Writes `moody.control/1` JSON, beside the sound as `<name>.control.json`
+unless `--out` says where, and prints what is in it: the length, the tempo and
+how sure it is, where the piece is loud and quiet, its strongest hits, and its
+sections. `--sheet` draws all of it as one picture to look at.
+
+Read next: `moody-sound bake` turns the file into numbers for a renderer,
+`moody-sound react` cuts footage to it, and `moody-sound inline` puts it into
+a page.
+
+- **A score's folder** is known by its `score.json`, `mix.wav`, and `stems/`.
+  Its tempo, meter, and cues are taken as written and each stem is measured,
+  so nothing is estimated. Stems of reverbs are left out.
+- `--stems` takes a folder of sounds or `name=file` pairs. A stem has every
+  channel and every hit of its own, as `drums.level` and `drums.kick`. A drum
+  stem tells a kick from a bass note, which a mix cannot.
+- `--tempo` is the beats a minute where you know them, with the second of the
+  first bar after an `@` and the beats in a bar after a `/`: `120`,
+  `96.5@1.24/3`. Without it the tempo is measured, and may come out at half or
+  double.
+- `--rate` is control frames a second (60). `--bands 0` leaves the spectrum
+  out, which halves the file.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+from pathlib import Path
+
+from moody_sound import control as ct
+from moody_sound import media, score, story
+from moody_sound.analyze import SPECTRUM_BANDS, analyze
+from moody_sound.cli import Wrong
+
+ABOUT = "measure a sound into a control track: levels, bands, hits, tempo, and cues over time"
+
+
+def cues_of(text: str) -> list[tuple[float, str]]:
+    """`"18 whale, 1:02 drop"` as seconds and names."""
+    out = []
+    for part in (one.strip() for one in text.split(",") if one.strip()):
+        at, _, name = part.partition(" ")
+        minutes, _, seconds = at.rpartition(":")
+        try:
+            out.append((60 * float(minutes or 0) + float(seconds), name.strip() or "cue"))
+        except ValueError as problem:
+            raise Wrong(f"{part!r} is not a time and a name, such as '18 whale' or '1:02 drop'") from problem
+    return out
+
+
+def tempo_of(text: str) -> ct.Tempo:
+    """`120`, `96.5@1.24`, or `96.5@1.24/3` as a tempo that is known."""
+    found = re.fullmatch(r"([\d.]+)(?:@([\d.]+))?(?:/(\d+))?", text.strip())
+    if found is None or not 1 <= float(found[1]) <= 1000:
+        raise Wrong(f"--tempo is beats a minute, as 120 or 96.5@1.24/3 (the first bar's second, the beats in a bar), not {text!r}")
+    return ct.Tempo(float(found[1]), float(found[2] or 0), int(found[3] or 4), 1.0)
+
+
+def stems_of(given: list[str]) -> dict[str, Path]:
+    """The stems named on the command line, a folder's by their files' names."""
+    out: dict[str, Path] = {}
+    for one in given:
+        name, equals, path = one.partition("=")
+        if equals:
+            out[name.strip()] = media.a_file(path)
+        elif Path(one).is_dir():
+            out |= {made.stem: made for made in sorted(Path(one).iterdir()) if media.kind_of(made) == "sound" and not made.stem.endswith("-return")}
+        else:
+            raise Wrong(f"--stems takes a folder or name=file, and {one} is neither")
+    bad = [name for name in out if not name or "." in name]
+    if bad:
+        raise Wrong(f"a stem's name has no dot in it: {bad[0]!r}")
+    return out
+
+
+def register(parser: argparse.ArgumentParser) -> None:
+    """Adds the parameters."""
+    parser.add_argument("sound", metavar="AUDIO|VIDEO|FOLDER", help="a sound, a video, or a folder `cutroom score` wrote")
+    parser.add_argument("--stems", nargs="+", default=[], metavar="FOLDER|name=file", help="parts of the mix, each measured as well")
+    parser.add_argument("--cues", default="", help='named moments: "18 whale, 1:02 drop"')
+    parser.add_argument("--tempo", help="the tempo where it is known: 120, or 96.5@1.24/3")
+    parser.add_argument("--rate", type=float, default=ct.RATE, help="control frames a second (60)")
+    parser.add_argument("--bands", type=int, default=SPECTRUM_BANDS, help="bands of the spectrum (32), or 0 for none")
+    parser.add_argument("--title", help="what the piece is called")
+    parser.add_argument("--out", type=Path, help="where to write it (beside the sound, as <name>.control.json)")
+    parser.add_argument("--sheet", type=Path, help="draw it as a picture too")
+
+
+def measured(args: argparse.Namespace) -> tuple[ct.Control, Path]:
+    """The control track asked for, and where it goes unless `--out` says."""
+    if not 1 <= args.rate <= 1000 or not 0 <= args.bands <= 256:
+        raise Wrong("--rate is 1 to 1000 and --bands 0 to 256")
+    source, played = Path(args.sound), None
+    if source.is_dir():
+        played = score.found(source)
+        if played is None:
+            raise Wrong(f"{source} is not a folder `cutroom score` wrote: it has no mix.wav with a score.json as it was played")
+        source = played.mix
+    sound, rate = media.native_sound(source)
+    if not sound.size:
+        raise Wrong(f"{source} has no sound in it")
+    stems = stems_of(args.stems) or (played.stems if played else {})
+    tempo = tempo_of(args.tempo) if args.tempo else played.tempo if played else None
+    made = analyze(
+        sound,
+        rate,
+        title=args.title or (played.title if played else source.stem),
+        rate=args.rate,
+        bands=args.bands,
+        cues=cues_of(args.cues) or (played.cues if played else []),
+        tempo=tempo,
+        stems={name: media.read_sound(path, rate) for name, path in stems.items()},
+    )
+    if played and played.beats and not args.tempo:
+        made.beats = played.beats
+    return made, source.with_suffix(".control.json")
+
+
+def run(args: argparse.Namespace) -> int:
+    """Measures, writes, draws, and says what there is."""
+    made, place = measured(args)
+    out = args.out or place
+    size = ct.write(made, out)
+    print(story.summary(made))
+    print(f"{out}  {size / 1000:.0f} kB")
+    if args.sheet:
+        from moody_sound import sheet
+
+        sheet.draw(made, args.sheet)
+        print(f"{args.sheet}  the same as a picture")
+    return 0

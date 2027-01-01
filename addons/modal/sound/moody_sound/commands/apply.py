@@ -150,8 +150,7 @@ def draw(made: Operation, knobs: dict[str, Any], given: np.ndarray | Path, outpu
     if isinstance(given, np.ndarray) or media.kind_of(given) == "picture":
         picture = given if isinstance(given, np.ndarray) else media.read_picture(given)
         size = (picture.shape[1], picture.shape[0])
-        fallback = lambda index: np.roll(picture, size[0] // 3, axis=1)  # noqa: E731
-        other = second_pictures(second, size, Fraction(1)) if second else fallback if made.second else None
+        other = second_pictures(second, size, Fraction(1)) if second else (lambda index: np.roll(picture, size[0] // 3, axis=1)) if made.second else None
         out = next(on_frames(made, knobs, iter([picture]), 1.0, other, still=True))
         media.write_picture(output, out)
         return f"{output}  {out.shape[1]}x{out.shape[0]}, average code {picture.mean():.3f} to {np.clip(out, 0, 1).mean():.3f}"

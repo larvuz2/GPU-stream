@@ -57,7 +57,10 @@ def rolled(x: np.ndarray, knee: float) -> np.ndarray:
 def matrixed(x: np.ndarray, k: Asked) -> np.ndarray:
     """Channels first, through the matrix asked for."""
     count = x.shape[0]
-    made = MATRICES.get(k.matrix, {}).get(count, k.matrix)
+    named = MATRICES.get(k.matrix)
+    if named is not None and count not in named:
+        raise Wrong(f'the matrix "{k.matrix}" mixes {" or ".join(map(str, named))} channels, and this has {count}')
+    made = named[count] if named else k.matrix
     return np.tensordot(numbers(made, "matrix", count * count).reshape(count, count), x, axes=1)
 
 
