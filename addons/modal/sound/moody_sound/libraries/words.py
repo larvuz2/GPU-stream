@@ -59,7 +59,7 @@ def wrote(path: Path, sound: np.ndarray) -> None:
     media.write_sound(path, sound)
     print(f"{path}: {measure.said(sound)}")
     top = measure.peak(sound)
-    if top > 0:
+    if top >= 0.05:
         print(f"  its peak is {top:.1f} dB over full scale: turn it down by that much before a file of whole numbers is made of it")
     elif top < -80:
         print("  it is silent")
