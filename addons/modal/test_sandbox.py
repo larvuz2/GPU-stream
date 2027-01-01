@@ -380,7 +380,9 @@ def test_the_workspace_gets_the_sound_libraries_under_the_skills_and_the_sound_k
     made = [steps.index(step) for step in sound_steps()]
     given = steps.index(("dir", str(SOUND), sandbox.SOUND_KIT))
     assert steps.index(retina_steps()[-1]) < core[0] < core[-1] < made[0] < made[1] < given < made[2], "a change to another command measures no patch again"
-    assert made[2:] == [made[2], made[2] + 1, made[2] + 2] and all(step[0] == "file" for step in steps[made[-1] + 1 :])
+    assert made[2:] == [made[2], made[2] + 1, made[2] + 2]
+    assert steps[made[-1] + 1] == ("dir", str(sandbox.sound_experiments()), f"{sandbox.SOUND_KIT}/experiments")
+    assert all(step[0] == "file" for step in steps[made[-1] + 2 :])
     assert sound_steps()[0] not in sandbox.with_session(Layers(), "blender").steps
 
 
@@ -460,6 +462,16 @@ def test_the_control_planes_layout_gives_the_page_kits_sources_it_carries(tmp_pa
         (web / name).parent.mkdir(parents=True, exist_ok=True)
         (web / name).touch()
     assert sandbox.soundmap_sources() == (web / "src" / "soundmap", web / "src" / "lib" / "narrow.ts", web / "scripts" / "soundmap.ts")
+
+
+def test_the_control_planes_layout_gives_the_experiments_from_the_skills_it_carries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sandbox, "HERE", tmp_path / "root" / "launcher")
+    with pytest.raises(FileNotFoundError, match="no sound-and-image skill"):
+        sandbox.sound_experiments()
+    pages = tmp_path / "root" / "skills" / "sound-and-image" / "experiments"
+    pages.mkdir(parents=True)
+    (pages / "starter.html").touch()
+    assert sandbox.sound_experiments() == pages
 
 
 def test_the_control_planes_layout_gives_the_world_kit_from_the_skills_it_carries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1334,6 +1334,19 @@ def soundmap_sources() -> tuple[Path, Path, Path]:
     raise FileNotFoundError(f"no moody/web/src/soundmap with its script beside {HERE}")
 
 
+def sound_experiments() -> Path:
+    """The pages the `sound-and-image` skill starts from, of the checkout or of the skills the control plane's image carries.
+
+    Raises:
+        FileNotFoundError: Neither place holds them.
+    """
+    for skills in (HERE.parent.parent / "moody" / "skills", HERE.parent / "skills"):
+        pages = skills / "sound-and-image" / "experiments"
+        if (pages / "starter.html").is_file():
+            return pages
+    raise FileNotFoundError(f"no sound-and-image skill with its experiments beside {HERE}")
+
+
 def with_sound(image: modal.Image) -> modal.Image:
     """`image`, the Cut Room's with the sound libraries on it, with `sound/` at `SOUND_KIT` and its instruments, proven.
 
@@ -1350,6 +1363,8 @@ def with_sound(image: modal.Image) -> modal.Image:
     - **The page kit** (`moody/web/src/soundmap`), built by the site's own
       script with the site's version of its bundler, which is not kept.
     - **The kit,** read-only, with `moody-sound` on PATH.
+    - **The skill's experiments** (`sound_experiments`), for the agent to copy
+      a page from, which it reads in the control plane alone otherwise.
 
     The proof plays a note through every kind of instrument and effect.
     """
@@ -1370,6 +1385,7 @@ def with_sound(image: modal.Image) -> modal.Image:
         .dockerfile_commands(
             f"RUN {install} web {shared}/web {SOUND_KIT}", f"RUN {install} kit {SOUND_KIT}", f"RUN {install} verify {SOUND_KIT}"
         )
+        .add_local_dir(sound_experiments(), f"{SOUND_KIT}/experiments", copy=True, ignore=["*", "!*.html"])
     )
 
 
