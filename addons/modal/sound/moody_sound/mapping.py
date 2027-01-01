@@ -22,10 +22,17 @@ how many of them a cycle has (bars for `bar`, beats for the others), and
 Without a tempo `beat` and `bar` are 0 and the `lfo` counts seconds. `time` is
 the second itself. An event (`kick`, `drums.onset`) is the strongest of its
 hits still sounding, each of them its strength times a rise over `attack` and
-then a fall that `release` is the time constant of. `cue:whale` is 0 and then,
-from the cue on, 1. A source the track does not have reads 0, so what it
+then a fall that `release` is the time constant of. A source the track does not have reads 0, so what it
 drives rests at the first end of `to`; `missing` says which that is and what
 the track has instead. `low` equal to `high` is a switch: 1 from there up.
+
+**Cues** are read four ways. `cue:drop` is 0 and, from the first cue of that
+name on, 1. `until:drop` climbs straight to 1 over the `over` seconds before
+the cue and is 0 from the cue on, until the next of that name nears.
+`since:drop` is 0 before the cue, climbs straight to 1 over the `over` seconds
+after it, and stays there until the next. `hit:drop` is the cues as hits of
+strength 1, each falling by `release`. What `until` and `since` read is shaped
+already, so `attack` and `release` do nothing to them.
 
 **Smoothing** is a one-pole filter run over the track's own frames from the
 first, whatever frames are asked for, so the value at a second is the same
@@ -47,10 +54,14 @@ from moody_sound.control import Control, Event, linear
 CLOCKS = ("beat", "bar", "lfo", "time")
 """The sources that come from the clock and not from the sound."""
 BLENDS = ("set", "add", "multiply")
-FIELDS = ("from", "every", "phase", "low", "high", "attack", "release", "curve", "to", "blend")
+FIELDS = ("from", "every", "phase", "over", "low", "high", "attack", "release", "curve", "to", "blend")
 """What a mapping may say."""
 EVERY = {"beat": 1.0, "bar": 1.0, "lfo": 4.0}
 """How long a cycle of each clock is unless the mapping says."""
+CUES = ("cue:", "until:", "since:", "hit:")
+"""The ways a cue is read, each before its name."""
+OVER = 4.0
+"""How many seconds `until` and `since` climb for unless the mapping says."""
 EVENT_RELEASE = 0.25
 """The time constant a hit falls by unless the mapping says."""
 GRID_SLACK = 0.002
@@ -150,9 +161,9 @@ def held(row: np.ndarray, rate: float, t: np.ndarray) -> np.ndarray:
 def missing(control: Control, lane: Lane) -> str:
     """Why a mapping has nothing to read in this track, or nothing where it has."""
     name = str(lane.get("from", ""))
-    if name.startswith("cue:"):
-        have = [cue for _, cue in control.cues]
-        return "" if name[4:] in have else f'no cue "{name[4:]}" in this track; its cues are: {", ".join(have) or "none"}'
+    if name.startswith(CUES):
+        wanted, have = name.partition(":")[2], [cue for _, cue in control.cues]
+        return "" if wanted in have else f'no cue "{wanted}" in this track; its cues are: {", ".join(have) or "none"}'
     if name in CLOCKS:
         return "this track has no tempo, so it stays at 0" if control.tempo is None and name in ("beat", "bar") else ""
     stem, _, channel = name.rpartition(".")
@@ -171,11 +182,8 @@ def source(control: Control, name: str, lane: Lane) -> tuple[Callable[[np.ndarra
         return _clock(control, name, lane), False
     if missing(control, lane):
         return np.zeros_like, False
-    if name.startswith("cue:"):
-        first, attack = next(at for at, cue in control.cues if cue == name[4:]), float(lane.get("attack", 0))
-        if attack > 0:
-            return lambda t: np.where(t < first, 0.0, 1 - np.exp(-np.maximum(t - first, 0) / attack)), True
-        return lambda t: (t >= first).astype(float), True
+    if name.startswith(CUES):
+        return _cue(control, name, lane), True
     stem, _, channel = name.rpartition(".")
     part = control.part(stem or None)
     if channel == "rms" and channel not in part.channels:
@@ -187,6 +195,31 @@ def source(control: Control, name: str, lane: Lane) -> tuple[Callable[[np.ndarra
         attack, release = float(lane.get("attack", 0)), float(lane.get("release", EVENT_RELEASE))
         return lambda t: strongest(hits, t, attack, release), True
     return lambda t: held(row, control.rate, t), False
+
+
+def _cue(control: Control, name: str, lane: Lane) -> Callable[[np.ndarray], np.ndarray]:
+    """A source that comes from the cues of one name, of which the track has at least one."""
+    how, _, wanted = name.partition(":")
+    cues = sorted(at for at, cue in control.cues if cue == wanted)
+    attack = float(lane.get("attack", 0))
+    if how == "hit":
+        hits = [(at, 1.0) for at in cues]
+        return lambda t: strongest(hits, t, attack, float(lane.get("release", EVENT_RELEASE)))
+    if how == "cue":
+        if attack > 0:
+            return lambda t: np.where(t < cues[0], 0.0, 1 - np.exp(-np.maximum(t - cues[0], 0) / attack))
+        return lambda t: (t >= cues[0]).astype(float)
+    over = float(lane.get("over", OVER))
+    around = np.array([-np.inf, *cues, np.inf])
+
+    def read(t: np.ndarray) -> np.ndarray:
+        following = np.searchsorted(around, t, side="right")
+        if how == "until":
+            return np.clip(1 - (around[following] - t) / over, 0.0, 1.0)
+        last = around[following - 1]
+        return np.where(np.isfinite(last), np.clip((t - last) / over, 0.0, 1.0), 0.0)
+
+    return read
 
 
 def _clock(control: Control, name: str, lane: Lane) -> Callable[[np.ndarray], np.ndarray]:
@@ -217,6 +250,8 @@ def value(lane: Lane, control: Control, times: np.ndarray | Sequence[float] | fl
         wrong = f"does not know {', '.join(map(repr, strange))}" if strange else 'needs a "from"'
         raise BadMapping(f"a mapping {wrong}; it may say {', '.join(FIELDS)}")
     lane = {field: given for field, given in lane.items() if given is not None}
+    if float(lane.get("over", OVER)) <= 0:
+        raise BadMapping(f'"over" is {float(lane["over"]):g}; a climb takes longer than 0 seconds')
     t = np.atleast_1d(np.asarray(times, dtype=np.float64))
     low, high = float(lane.get("low", 0)), float(lane.get("high", 1))
     attack, release = float(lane.get("attack", 0)), float(lane.get("release", 0))

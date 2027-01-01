@@ -240,7 +240,11 @@ def read_hits(lane: lanes.Lane, control: ct.Control) -> list[list[ct.Event]]:
     """The hits a lane's mappings read."""
     out = []
     for made in lane.maps:
-        stem, _, name = str(made["from"]).rpartition(".")
+        source = str(made["from"])
+        if source.startswith(("until:", "since:", "hit:")):
+            out.append([(at, 1.0) for at, cue in control.cues if cue == source.partition(":")[2]])
+            continue
+        stem, _, name = source.rpartition(".")
         part = control.stems.get(stem) if stem else control.mix
         if part and name in part.events:
             out.append(part.events[name])

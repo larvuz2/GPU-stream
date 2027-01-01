@@ -135,6 +135,12 @@ LANES = [
     {"from": "brass.level", "to": [0.4, 1]},
     {"from": "cue:nowhere", "to": [3, 1], "attack": 0.1},
     {"from": "cue:drop", "attack": 0.5},
+    {"from": "until:drop"},
+    {"from": "until:drop", "over": 1.5, "curve": "pow:3", "attack": 1, "to": [1, 1.4]},
+    {"from": "since:drop", "over": 2, "low": 0.2, "high": 0.9, "release": 1},
+    {"from": "since:nowhere", "to": [3, 1]},
+    {"from": "hit:drop"},
+    {"from": "hit:drop", "attack": 0.1, "release": 0.6, "to": [0, 20], "blend": "add"},
 ]
 """Mappings that between them use every source, curve, and blend."""
 
@@ -144,7 +150,7 @@ def test_the_two_mappers_agree_on_every_kind_of_mapping(name: str, here: dict[st
     if not node_can():
         pytest.skip("needs Node 22.15 or newer")
     made = here[name]
-    made.cues = [(4.0, "drop")]
+    made.cues = [(4.0, "drop"), (9.0, "end"), (11.5, "drop")]
     times = np.random.default_rng(3).uniform(-0.5, made.seconds + 1, 200)
     theirs = twin.in_node(
         """
@@ -176,7 +182,7 @@ def test_every_look_comes_out_the_same_in_a_page_and_here(here: dict[str, ct.Con
         const control = openControl(given.track);
         const { bpm, meter } = given.track.tempo;
         const plain = new Mapper(readerOf(control)), calm = new Mapper(calmReader(readerOf(control)));
-        const struck = /(^|[.])(onset|kick|snare|hat)$|^cue:/;
+        const struck = /(^|[.])(onset|kick|snare|hat)$|^(cue|until|since|hit):/;
         console.log(JSON.stringify(given.looks.map((lanes) => {
           const flashes = new Set(lanes.filter((lane) => lane.flash).map((lane) => lane.drives));
           return given.times.map((at) => lanes.reduce((out, lane) => {

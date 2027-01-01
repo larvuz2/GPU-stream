@@ -15,7 +15,7 @@ pytest.importorskip("numpy", reason="a control track is NumPy arrays")
 
 import numpy as np
 
-from moody_sound import calm
+from moody_sound import calm, mapping
 from moody_sound import control as ct
 
 
@@ -83,3 +83,43 @@ def test_hits_are_thinned_to_three_a_second_and_the_strong_ones_stay() -> None:
     assert seconds == sorted(seconds)
     assert all(later - first >= 1 for first, later in zip(seconds, seconds[3:], strict=False))
     assert len(kept) >= 50
+
+
+def test_a_cue_is_climbed_to_climbed_from_and_struck() -> None:
+    control = ct.Control("x", 20.0, 60.0, ct.Part({"level": np.zeros(1201)}, {}), cues=[(5.0, "drop"), (9.0, "other"), (12.0, "drop")])
+    at = np.array([0.0, 1.0, 3.0, 4.999, 5.0, 7.0, 9.0, 11.0, 12.0, 14.0, 19.0])
+
+    def read(**lane: object) -> list[float]:
+        return mapping.value(lane, control, at).tolist()
+
+    assert read(**{"from": "until:drop"}) == pytest.approx([0, 0, 0.5, 0.99975, 0, 0, 0.25, 0.75, 0, 0, 0])
+    assert read(**{"from": "since:drop", "over": 2}) == pytest.approx([0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1])
+    assert read(**{"from": "since:drop", "over": 2, "attack": 3, "release": 3}) == read(**{"from": "since:drop", "over": 2})
+    assert read(**{"from": "hit:drop", "release": 2})[3:6] == pytest.approx([0, 1, np.exp(-1)])
+    assert read(**{"from": "cue:drop"}) == [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1]
+    assert read(**{"from": "until:nowhere", "to": [3, 1]}) == [3] * 11
+    assert 'no cue "nowhere"' in mapping.missing(control, {"from": "until:nowhere"})
+    with pytest.raises(mapping.BadMapping, match="longer than 0"):
+        read(**{"from": "until:drop", "over": 0})
+
+
+def test_the_cases_the_web_kit_holds_its_cues_to_come_out_here_too() -> None:
+    control = ct.Control("x", 5.0, 60.0, ct.Part({"level": np.zeros(301)}, {}), cues=[(3.0, "door"), (1.0, "door"), (2.0, "whale")])
+
+    def read(lane: dict[str, object], *at: float) -> list[float]:
+        return mapping.value(lane, control, at).tolist()
+
+    assert read({"from": "until:door", "over": 0.5}, 0.75, 1, 2.75, 4) == pytest.approx([0.5, 0, 0.5, 0])
+    assert read({"from": "since:door", "over": 0.5}, 1.25, 2.9, 3, 3.25) == pytest.approx([0.5, 1, 0, 0.5])
+    assert read({"from": "until:whale"}, 1) == pytest.approx([0.75])
+    assert read({"from": "hit:door", "release": 0.5}, 1.5) == pytest.approx([np.exp(-1)])
+    assert read({"from": "cue:door"}, 0.9, 1, 2) == [0, 1, 1]
+
+
+def test_cues_of_one_name_are_calmed_as_hits_are() -> None:
+    close = [(1 + number * 0.1, "drop") for number in range(20)]
+    control = ct.Control("x", 9.0, 60.0, ct.Part({"level": np.zeros(541)}, {}), cues=[*close, (5.0, "end")])
+    kept = [at for at, name in calm.track(control).cues if name == "drop"]
+    assert kept[0] == 1.0
+    assert all(later - first >= 1 for first, later in zip(kept, kept[3:], strict=False))
+    assert (5.0, "end") in calm.track(control).cues

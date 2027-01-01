@@ -11,7 +11,9 @@ TRACK is a control track from `moody-sound map`; a sound or a video is
 measured on the spot. The mapping is the same small object the web kit and
 the Score Room read:
 
-    {"from": "bass",              a channel, a hit (kick), beat, bar, lfo, time, or cue:NAME; stem.channel for a stem
+    {"from": "bass",              a channel, a hit (kick), beat, bar, lfo, or time; stem.channel for a stem;
+                                  until:CUE climbs to a cue, since:CUE from it, hit:CUE falls after it, cue:CUE steps
+     "over": 4,                   how many seconds until: and since: climb for
      "low": 0.3, "high": 0.9,     the input's range that counts
      "attack": 0.02, "release": 0.2,     seconds to follow up, and down
      "curve": "smooth",           linear, smooth, ease-in, ease-out, pow:2, db, steps:4

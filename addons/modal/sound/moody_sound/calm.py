@@ -40,13 +40,15 @@ def hits(given: Sequence[Event]) -> list[Event]:
 
 
 def track(control: Control) -> Control:
-    """The same track with every kind of hit thinned."""
+    """The same track with every kind of hit thinned, and the cues of each name, since what climbs to a cue falls at it."""
 
     def thinned(events: Mapping[str, Sequence[Event]]) -> dict[str, list[Event]]:
         return {kind: hits(rows) for kind, rows in events.items()}
 
     stems = {name: replace(part, events=thinned(part.events)) for name, part in control.stems.items()}
-    return replace(control, mix=replace(control.mix, events=thinned(control.mix.events)), stems=stems)
+    named = {name: hits([(at, 1.0) for at, cue in control.cues if cue == name]) for _, name in control.cues}
+    cues = sorted((at, name) for name, rows in named.items() for at, _ in rows)
+    return replace(control, mix=replace(control.mix, events=thinned(control.mix.events)), stems=stems, cues=cues)
 
 
 def lane(given: Mapping[str, Any], control: Control) -> dict[str, Any]:
