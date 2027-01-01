@@ -15,7 +15,8 @@ workspace(command="moody-sound libraries obxf", description="What one library is
 workspace(command="moody-sound play \"Distant\" \"D3,A3,F4 8s mp\" --automate \"A Filter 1 Cutoff=0:300 6:4000\" --out pad.wav", description="A pad that opens over six seconds")
 ```
 
-Fewer words where nothing answers. The line that comes back says how fast it starts, where its center is, and how much sub it
+A finished hit, riser, drone, or logo sound, landed on its second, is `moody-sound cinema` ([sounds.md](sounds.md)); this page is
+for an instrument you play yourself, and for effects. Fewer words where nothing answers. The line that comes back says how fast it starts, where its center is, and how much sub it
 has: for a sound that leads, a center above 250 hertz survives a phone.
 
 ## Which one

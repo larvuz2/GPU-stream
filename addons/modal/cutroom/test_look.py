@@ -32,10 +32,10 @@ def looked(tmp_path: Path) -> Any:
     if why := chrome_missing():
         pytest.skip(why)
 
-    def opened(markup: str, *args: str) -> subprocess.CompletedProcess[str]:
+    def opened(markup: str, *args: str, page: str = "page.html") -> subprocess.CompletedProcess[str]:
         (tmp_path / "page.html").write_text(markup, encoding="utf-8")
         return subprocess.run(
-            [sys.executable, str(SCRIPT), "page.html", "--after", "0.2", *args], cwd=tmp_path, capture_output=True, text=True, check=False
+            [sys.executable, str(SCRIPT), page, "--after", "0.2", *args], cwd=tmp_path, capture_output=True, text=True, check=False
         )
 
     return opened
@@ -61,6 +61,15 @@ def test_each_press_adds_a_picture_of_what_it_opened(looked: Any, tmp_path: Path
 def test_a_place_in_the_page_can_be_pressed_where_there_is_nothing_to_name(looked: Any) -> None:
     done = looked(PAGE + "<script>onclick = (e) => { if (Math.abs(e.clientX / innerWidth - .5) < .02) throw new Error('pressed the middle'); };</script>", "--click", "0.5,0.5")
     assert done.returncode == 1 and "pressed the middle" in done.stdout
+
+
+def test_a_page_file_may_carry_a_query_that_the_page_reads(looked: Any, tmp_path: Path) -> None:
+    (tmp_path / "asked.html").write_text(PAGE + "<script>document.body.style.background = new URLSearchParams(location.search).get('paint') ?? '#035';</script>", encoding="utf-8")
+    done = looked(PAGE, page="asked.html?paint=white&wait=1")
+    assert done.returncode == 0, done.stdout + done.stderr
+    with Image.open(tmp_path / "asked-look.png") as picture:
+        assert picture.getpixel((picture.width // 3, picture.height // 2)) == (255, 255, 255)
+    assert "ERROR: absent.html is not there." in looked(PAGE, page="absent.html?paint=white").stderr
 
 
 def test_an_error_and_a_blank_page_are_not_fit_to_show(looked: Any) -> None:

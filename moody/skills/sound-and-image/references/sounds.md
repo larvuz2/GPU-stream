@@ -23,11 +23,34 @@
 | something is wrong | tension, horror | before the picture shows it | one stinger in a film: the second is half as good |
 | the name | logo | its loudest moment | short, and the last thing heard |
 
-**Pick by the thing on screen, not by the family.** "A door that opens into space": the door is metal and heavy, so a metal
-hit with its weight; what is behind it is large and empty, so the room tone stops on the cut and a wide, still pad or a far
-choir begins, with air drawn outward before it. Three sounds, each with one job.
+**Pick by the thing on screen, not by the family.** Ask what each thing in the picture would say, and give each sound one job.
 
-## Two places they come from
+## Worked: a door that opens into space
+
+The door is heavy metal, and what is behind it is large and empty. Five steps: a close hum, air drawn outward, a third of a
+second of nothing, the blow, and a wide, still sound that stays.
+
+```json
+[{"id": "drone-hangar", "land": 0, "until": 4, "gain": -8},
+ {"id": "reverse-gasp", "land": 3.7},
+ {"id": "hit-gates", "land": 4, "silence": 0.3},
+ {"id": "drone-orbit", "land": 4, "until": 14, "gain": 4}]
+```
+
+```text
+moody-sound cinema lay door.json --total 14 --key D --out door.wav --stems --control
+cutroom listen door.wav --cues "4 open"
+```
+
+**The after has to be larger than the before, or nothing opened.** Read it in `listen`'s sections: here the hum is near -32
+dB, the blow -14, and what stays -21, so 10 dB over the hum. With hum and space at the same level, the door led nowhere. The
+blow is 10 dB or more over the second before it. In the Score Room it is the same order: a room tone, a reversed sound, a
+metal impact, and a wide pad, from `sound.list`.
+
+Two other answers to the same question: a door of light that opens (`scifi-iris`, which opens at 2.40 s of itself), and true
+vacuum, where the blow is cut off with the air, two seconds are empty, and the wide sound comes back small.
+
+## Three places they come from
 
 **The Score Room**, when their tab is open or the sounds are to be painted over and heard at once. Ask in film words, and let
 it work out the offset:
@@ -46,12 +69,59 @@ There are 122 sounds and 19 palettes. A palette answers the sounds with what eac
 mood. `sound.add` also answers `picture.mappings`: give each `mapping` to `stage.map`, to `react`, or to `bake` as it is. The
 `scoreroom` skill has every command.
 
-**The workspace**, when there is no tab, when a sound must move with the picture, or when it must be this film's own:
-`moody-sound play` with Moody's seventeen instruments and the synthesizers ([libraries.md](libraries.md)).
+**`moody-sound cinema`**, on the workspace, when there is no tab, or the film is to be finished without them: a hundred produced
+sounds with recorded brass, strings, choirs, drums, and metal in them, and `lay`, which makes the whole effects track of a
+film in one go. Ask it the same way, and take its ids from its own answers: **those of the Score Room are others.**
 
-## A hit in five layers
+```text
+moody-sound cinema list --for "a door opens into space"
+moody-sound cinema palette "sci-fi trailer"
+moody-sound cinema show hit-colossus
+moody-sound cinema make scifi-iris --out iris.wav --land 3 --total 8 --key D
+```
 
-One recording of a boom is thin. Each layer has its own job, its own place in the spectrum, and is mixed to be noticed only
+`show` has its settings, when to take it and when another, the mappings for its picture, and what its recordings ask. Read
+that last part for each one you lay: a few want the makers of their recordings named, and `lay` prints the line to give.
+
+**`moody-sound play`**, when a sound must move with the picture or be this film's own: Moody's seventeen instruments and the
+synthesizers ([libraries.md](libraries.md)).
+
+## A trailer, from its cuts to its last boom
+
+1. **Read the cuts off the film**, and look at its sheet: `cutroom sheet film.mp4` prints `scene_cuts` and `black`. Count them
+   against the pictures: between dark shots it misses some. This finds them, and the frame numbers of a title you read off
+   its own frames:
+
+   ```text
+   ffmpeg -hide_banner -i film.mp4 -vf "scale=320:-2,lutyuv=y='255*pow(val/255,0.4)',select='gt(scene,0.05)',showinfo" -f null - 2>&1 | grep -o "pts_time:[0-9.]*"
+   ```
+2. **Find the tempo that fits them**, if something pulses: cuts at 5, 9, and 11 s all lie on a beat at 120.
+3. **Write the cues**: a bed, one sound on each turn, a rise that ends where the black begins, and the largest hit on the
+   title. `land` is the second of the film the sound's moment is on, and it works out the start:
+
+   ```json
+   [{"id": "drone-nebula", "land": 0, "until": 14.25, "gain": -4},
+    {"id": "braam-tearing", "land": 5, "gain": -4},
+    {"id": "riser-voltage", "land": 13.5, "gain": -4},
+    {"id": "hit-colossus", "land": 14.25, "silence": 0.75}]
+   ```
+
+   ```text
+   moody-sound cinema lay cues.json --total 20 --key D --out fx.wav --control --stems
+   ```
+
+   That took under a minute, and `listen` found the braam and the title on the sound's own change, within 0.01 s.
+4. **Make the silence before the hit.** It is the strongest thing you have, and tails fill it. `"silence": 0.75` on the hit's
+   row stops everything that long before it, tails too; land the rise where the silence begins. Take for the title a sound that
+   `show` says hits at 0.00.
+5. **Let the picture hit too.** A title that fades in under a hard hit feels late, however exact the sound is: the hit goes
+   on its first visible frame, and a title that arrives whole, a little large, and settles is stronger. Changing their
+   picture is theirs to decide, so give them the film with it untouched as well.
+
+## A hit of your own, in five layers
+
+`cinema` and the Score Room have hits that are layered already. For one that is this film's alone: one recording of a boom is
+thin. Each layer has its own job, its own place in the spectrum, and is mixed to be noticed only
 when it is gone:
 
 | Layer | Its job | Take |
@@ -78,10 +148,11 @@ cutroom listen trailer.wav --cues "12 logo"
 
 ## Landing on a cut
 
-Read the cut's second off the film first: `cutroom sheet film.mp4` prints `scene_cuts`.
+Read the cut's second off the film first ([above](#a-trailer-from-its-cuts-to-its-last-boom), step 1).
 
 - **What begins on it** (a hit, a braam, a bell) is placed there: `12s` at the start of a row of NOTES is its second.
-- **What ends on it** (a riser, a reversed note) starts its own length earlier. In the Score Room `landOnSec` does this.
+- **What ends on it** (a riser, a reversed note) starts its own length earlier. `landOnSec` in the Score Room and `--land` or
+  `land` in `cinema` do this.
 - **What peaks on it** (a whoosh, a swell) starts earlier by the time to its peak. The keys of `gong swells` peak after 2.2 s
   (C2), 3.8 s (D2), 6.6 s (E2), 4 s (F2), and 8 s (G2): for a cut at 20 s, G2 at `12s`.
 - For any other sound, `moody-sound map it.wav` prints where it is loudest.
@@ -91,7 +162,8 @@ Read the cut's second off the film first: `cutroom sheet film.mp4` prints `scene
 
 ## Palettes: a sound world in one line
 
-One key, one tempo, and at most six sounds that come back. In the Score Room `sound.palette` has these worked out.
+One key, one tempo, and at most six sounds that come back. `sound.palette` in the Score Room and `moody-sound cinema palette`
+have these worked out.
 
 | Kind of film | The order |
 |---|---|
@@ -108,6 +180,8 @@ One key, one tempo, and at most six sounds that come back. In the Score Room `so
 - **Darker or brighter** before louder or softer. A hit that does not cut through wants less of everything else at that second.
 - **Nearer or farther** is the room, not the fader: dry is at your ear.
 - **Shorter tails where the cuts are fast.** A tail over the next hit takes its front away.
+- **Wider** for what is large: `moody-sound apply 36 pad.wav wide.wav --width 1.35` is safe. At 1.9 the low end drifted apart, and a
+  phone, which adds the two sides, loses it.
 - **Key.** Everything with a pitch is in the key of the music: read it, or set it first and write the music to it.
 - **Loudness.** About -14 LUFS for social, -18 for a film in a room, -23 for broadcast, and peaks at -1 dB or lower.
 

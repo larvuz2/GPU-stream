@@ -13,6 +13,7 @@ machine has neither. Run with `pytest addons/modal/cutroom`.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -233,7 +234,7 @@ def chrome_missing() -> str:
         return "no Python here has Playwright"
     ask = "from playwright.sync_api import sync_playwright as s\nwith s() as p: print(p.chromium.executable_path)"
     own = subprocess.run([python, "-c", ask], capture_output=True, text=True, check=False).stdout.strip()
-    return "" if Path(script.CHROME).is_file() or (own and Path(own).is_file()) else "no Chrome here"
+    return "" if Path(os.environ.get("CHROME") or script.CHROME).is_file() or (own and Path(own).is_file()) else "no Chrome here"
 
 
 @pytest.fixture
@@ -300,6 +301,23 @@ def test_a_page_that_starts_late_is_warned_of(page: Any) -> None:
     found = json.loads(done.stdout)
     assert found["page"]["first_sound"] == pytest.approx(2.5, abs=0.3)
     assert any("Nothing is heard for" in line for line in found["warnings"])
+
+
+def test_cues_of_a_page_are_counted_from_its_own_sound_and_not_from_the_press(page: Any, tmp_path: Path) -> None:
+    save(tmp_path / "hit.wav", np.concatenate([np.zeros(RATE), tone(3)]))
+    late = '<audio id=hit src="moody-media://hit"></audio><script>go.onclick = () => setTimeout(() => hit.play(), 700);</script>'
+    given = ("--media", "hit=hit.wav", "--cues", "1 hit", "--json")
+    found = json.loads(page(late, *given, media=False).stdout)
+    assert 0.7 <= found["page"]["zero"] < 1.2 and found["page"]["first_sound"] == pytest.approx(found["page"]["zero"] + 1, abs=0.1)
+    assert found["cues"][0]["lands"] == "change" and found["seconds"] == pytest.approx(2, abs=0.05)
+    pressed = json.loads(page(late, *given, "--zero", "press", media=False).stdout)
+    assert pressed["page"]["zero"] == 0 and pressed["cues"][0]["lands"] is None
+
+
+def test_a_page_that_plays_no_file_is_counted_from_the_first_sound_it_makes(page: Any) -> None:
+    done = page(OSCILLATOR + "<script>go.onclick = () => start(new AudioContext(), 0.2, 0.6);</script>", media=False)
+    assert "0:00       is where the page's own sound begins, 0." in done.stdout, done.stdout + done.stderr
+    assert "  silent" not in done.stdout
 
 
 def test_a_gain_of_zero_is_silence(page: Any) -> None:

@@ -15,10 +15,10 @@ drawn on a canvas), so an open menu or a started game is seen too. The
 pictures are laid side by side in `--out`, the laptop's first: look at it with
 `preview` before the person is shown the page.
 
-A FILE is opened as the studio opens a published page, in a sandboxed frame
-with no origin and no network (`listen`, whose `--media` this takes too), so
-what is refused there is refused here. The answer names what a picture may not
-show: the page's errors, what it asked for and was refused, a page that is one
+A FILE, which may carry a query for the page to read (`PAGE.html?tune=1`), is
+opened as the studio opens a published page, in a sandboxed frame with no
+origin and no network (`listen`, whose `--media` this takes too), so what is
+refused there is refused here. The answer names what a picture may not show: the page's errors, what it asked for and was refused, a page that is one
 flat color, one that is wider than the phone, and text or a button that runs
 off the phone's side. It ends with status 1 where the page has an error, is
 blank, or could not be pressed.
@@ -40,7 +40,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from common import is_url
-from listen import BUTTONS, chrome, named, page_media, page_python, parse_media, served
+from listen import BUTTONS, chrome, named, page_media, page_python, parse_media, queried, served
 
 # The screens a page is seen on: the name, the width and height, and whether it is touched
 SCREENS = (("laptop", 1366, 768, False), ("phone", 390, 844, True))
@@ -179,7 +179,7 @@ def look(args: argparse.Namespace) -> tuple[list[str], bool]:
         pictures = [folder / name for screen in seen["screens"] for name in screen["pictures"]]
         if not pictures:
             sys.exit("cutroom look: the page could not be photographed: " + " ".join(seen["errors"][:3]))
-        out = Path(args.out) if args.out else Path("page-look.png" if url else f"{Path(args.page).stem}-look.png")
+        out = Path(args.out) if args.out else Path("page-look.png" if url else f"{Path(queried(args.page)[0]).stem}-look.png")
         sheet(pictures, out)
         blank = [screen["name"] for screen in seen["screens"] if screen["pictures"] and flat(folder / screen["pictures"][-1])]
     wrong = [f"ERROR: {named(one)}" for one in dict.fromkeys(seen["errors"])][:8]

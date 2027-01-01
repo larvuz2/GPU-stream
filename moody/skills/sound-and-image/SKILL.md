@@ -52,7 +52,8 @@ Each of those comes here for its mapping.
    preview("workspace", path="song.png", look=true, step=true)
    ```
 
-   It writes `song.control.json` and prints the tempo, the sections, and how many kicks, snares, and hats it found. Leave
+   It writes `song.control.json` and prints the tempo, the sections, each channel's `low` and `high`, and how many kicks,
+   snares, and hats it found. Leave
    out `--stems` and `--tempo` where you have neither. **Count before you bind**: at 120 beats a minute, twenty seconds of
    a kick on every beat is 40. Where a name is far off, take the stem's, `onset` with a `low`, or `beat`. A kick with a
    hard front counts as a hat too.
@@ -71,12 +72,13 @@ Each of those comes here for its mapping.
    {"from": "bass", "low": 0.3, "high": 0.8, "attack": 0.02, "release": 0.4, "to": [1, 1.15]}
    ```
 
-   `low` and `high` are the quiet and the loud of that channel in this sound (read them off the sheet), `attack` and
+   `low` and `high` are the quiet and the loud of that channel in this sound, as `map` printed them, `attack` and
    `release` are seconds, and `to` is the picture's own two values.
 6. **Measure the lag**: `moody-sound check FILM.mp4 song.wav`, or a page. It prints one lag, then how many hits of
    each kind the picture answered: read the line of what you bound. Up to 50 ms late reads as together (a hit just after
    a frame shows on the next), and early looks wrong sooner. Leave a picture that is under that. Where it says to move
-   one, look at the frame of a hit first: on an even beat, another beat can fit as well.
+   one, look at the frame of a hit first: on an even beat, another beat can fit as well. With one single hit in the film it
+   has too little to measure: compare the title's first frame with the cue's second in `cutroom listen`.
 7. **Look**, at a frame on a hit, one just before it, and one in the quietest stretch. Then show the person, and say what
    follows what, so they know what to watch for.
 
@@ -97,9 +99,10 @@ Each of those comes here for its mapping.
 | They need | Take |
 |---|---|
 | a whole song or cue, a voice | `generate_audio` (the `studio` skill's `references/sound.md`) |
-| film sounds, and their tab is open | the Score Room: `sound.add` puts one on the second it must land |
+| film sounds (a hit, a riser, a drone, a logo), and their tab is open | the Score Room: `sound.add` puts one on the second it must land |
+| film sounds, with no tab, or a whole trailer's at once | `moody-sound cinema`: `list --for` a scene, `lay` a list of them on their seconds |
 | one instrument, a synthesizer, a texture, an effect, with a parameter that moves with the picture | `moody-sound play`, `grain`, `stretch`, `plugin` on the workspace |
-| a real place or thing (a door, rain) | `cutroom sounds`, or `generate_audio` with `kind: "sound"` |
+| a real place or thing (a door, rain) | `cutroom sounds`; where it finds nothing, or a library says its limit is reached, do not search on: `generate_audio` with `kind: "sound"`, or a `cinema` sound that does the same job |
 | parts they will change by hand | `soundcraft`, where the same instruments are plug-ins |
 
 ## One worked from start to finish
@@ -129,8 +132,9 @@ workspace(command="moody-sound react film.mp4 song.wav --control song.control.js
 | You see | The cause | Do |
 |---|---|---|
 | everything pulses together | all of it is on `level` | one source to a thing, and fewer things |
-| it barely moves | no `low` and `high` | read the channel's own quiet and loud off the sheet |
+| it barely moves | no `low` and `high` | the channel's own, as `map` prints them |
 | it jitters | no `release`, or one sample read in a frame | `release` 0.2 to 0.4; the control track has the loudest since the last frame already |
+| one big hit lands late in the picture | it is on `level`, which peaks well after a boom's front (0.3 s in one) | `kick` or `onset`, or the cue |
 | it swims behind the drums | an `attack` over 0.05 on a hit, or a library's own easing on top | `attack` 0, and the easing off |
 | a frame late, and later as it goes | the page counts its own time, or beats rounded to frames | read the sound's second; a beat at 128 is 11.25 frames at 24 |
 | the glow goes gray or burns out | light added to screen values | add in linear light, then roll off, then convert |
@@ -158,6 +162,8 @@ draft to judge by.
 
 ## Show your work
 
-Show the moving result with its sound (`preview` with a `version`, or the published page), never a still of it alone. Say
+Show the moving result with its sound (`preview` with a `version`, or the published page), never a still of it alone. **Asked
+only for a sound** ("which sound for this?", "let me hear it"), give a short film in which it meets a plain picture of its
+moment, and the sound's own file beside it: one version, or two that answer the question differently, and never more. Say
 in one line which sound moves what, what `check` measured, and the one knob they might want to turn. Name a recording whose
 license asks for it ([libraries.md](references/libraries.md#who-has-to-be-named)).

@@ -1884,7 +1884,9 @@ cannot hear: loudness, faults with their times, tempo and key as estimates,
 what lands on each cue (`--cues`), and a waveform over a spectrogram
 (`--picture`). `--page` opens a page in Chrome as the studio does, presses its
 button (`--click`), and records what it sends out, its library files named with
-`--media NAME=FILE`. Silence is an error, with its cause where it shows. A
+`--media NAME=FILE`. Its cues are counted from where the page's own sound
+begins, which a browser starts a moment after the press; `--zero press` counts
+them from the press. Silence is an error, with its cause where it shows. A
 page's recording matched the file it played within 0.2 LU, and a sound of 30
 minutes took 41 s and 543 MB of memory. A browser's own speech cannot be
 recorded.
@@ -1907,6 +1909,7 @@ sections, and cues over time, which everything that draws can read:
 
 | Command | What it does |
 |---|---|
+| `cinema` | Makes a film's sounds, such as braams, hits, risers, drones, and logo sounds, each landed on its second, and lays them along a film (`lay`), with their credits |
 | `map`, `bake`, `check` | Measures a sound; writes the measures frame by frame for a renderer; measures how late a finished picture is against its sound |
 | `react`, `apply`, `maps` | Makes footage move with a sound; runs one mapping on a picture or a sound; looks the mappings and looks up |
 | `inline` | Puts the web kit (`moody/web/src/soundmap`) and a control track inside a page that asks the network for nothing |

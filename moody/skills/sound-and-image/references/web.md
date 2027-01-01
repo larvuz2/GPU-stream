@@ -13,17 +13,23 @@ each does one thing: **the kit writes your bindings, then calls your drawing.**
 ## The whole chain
 
 ```text
-workspace(command="moody-sound map song.wav --stems stems --cues '8 drums, 18 drop' --sheet song.png && ffmpeg -v error -y -i song.wav -b:a 160k song.mp3", description="Measuring the song")
+workspace(command="moody-sound map song.mp3 --sheet song.png", description="Measuring the song")
+workspace(command="moody-sound map song.mp3 --cues '18 drop'", description="Naming the turn it found at 18 seconds")
 workspace(command="moody-sound inline page.html --control song.control.json --audio score --out page.out.html", description="Putting the track in the page")
 workspace(command="cutroom look page.out.html --media score=song.mp3 --click '#play' --out look.png && cutroom listen --page page.out.html --media score=song.mp3 --click '#play' --seconds 20 --cues '18 drop'", description="Opening the page and playing it")
 preview("workspace", path="look.png", look=true, step=true)
-library_keep("workspace", "song.mp3", "The song")
 ```
+
+Their one file is enough. The first `map` prints a `low` and a `high` for every channel of this song: take yours from there
+and not from the examples. It also prints the sections, each with its level. They are a proposal (about one in four is over a second
+from a real change), so name the one turn the picture should build to after you found it on the sheet. A WAV
+is made an MP3 first (`ffmpeg -v error -y -i song.wav -b:a 160k song.mp3`) and kept in the library. Where there are
+stems, add `--stems` and bind to `drums.kick` in place of `kick`.
 
 Then publish `page.out.html` with the `artifact` tool as its `path`, with
 `media: [{"name": "score", "tag": "the-song", "kind": "audio"}]`. `--audio score` has made the page ask for
 `moody-media://score`, which is that entry. `inline` prints the page's size: 1,000 kB is the most, a track of 34 seconds
-takes 359, and the kit 49. Over it: `--rate 30` halves the track, `--no-spectrum` leaves out the bands (not for a
+takes 157, or 359 with its stems, and the kit 49. Over it: `--rate 30` halves the track, `--no-spectrum` leaves out the bands (not for a
 landscape or bars), and `--channels level,bass` keeps those alone. Run `inline` again after every change of the page.
 
 In the page, `await SoundMap.open()` **with nothing in its brackets** finds the track and the sound that were put in.
@@ -48,8 +54,13 @@ play.onclick = () => sm.play();
   `kick`, `snare`, `hat`), a stem's (`drums.kick`, `voice.level`), the clock (`beat` or `bar` with `every`, `lfo`,
   `time`), or a cue: `until:drop` climbs to it over `over` seconds and lets go there, `since:drop` climbs after it and
   stays, `hit:drop` jumps and dies away, `cue:drop` is 0 before and 1 after.
-- Start `low` and `high` from `level` 0.35 to 0.8, `sub` and `bass` 0.3 to 0.8, `mid` 0.2 to 0.7, `high` and `air` 0.05 to
-  0.5, `bright` 0.3 to 0.9, `width` 0.01 to 0.25, then from the track's sheet. Hits need neither.
+- `low` and `high` are the ones `map` printed. Hits need neither.
+- **A drum out of a full mix.** `kick` hears the bass too: 29 kicks where the song had 20. Count them against the beats, and
+  where there are too many, read a gate off the sheet: in that song the false ones were weaker, and `kick` with `low` 0.66
+  left the drum alone; elsewhere it is `bass`, `low` just over what it holds between two hits. `snare` is right more often.
+  The drums' own stem is the sure way.
+- To run it: `sm.play()`, `sm.pause()`, `sm.seek(second)`, `sm.playing`, and `sm.seconds`, the length, for a button that
+  pauses and a bar to drag. `sm.calm` is whether whole-picture flashes are held to three a second.
 - To read without binding: `sm.time`, `sm.beat`, `sm.get('bass')`, `SoundMap.bands(sm, 32)` (each has `index` and
   `level`), and `sm.spectrum(second, array)`, the 32 bands at **any** second, which is how a picture looks ahead.
 - `sm.dice()` in place of `Math.random()`, and `sm.time` in place of `performance.now()`: the same picture at each run.
@@ -59,8 +70,8 @@ play.onclick = () => sm.play();
 
 ## One worked page: a landscape made of their song
 
-Each row of the land is a moment of the song, so the hills that come toward you are what you are about to hear. This page
-was drawn, played, and filmed as it stands. On a phone the same road is narrower and still in the middle.
+Each row of the land is a moment of the song, so the hills that come toward you are what you are about to hear. It asks
+for their one file and the cue `drop`, and was drawn, played, and filmed as it stands. On a phone the same road is narrower and still in the middle.
 
 ```html
 <!doctype html>
@@ -91,7 +102,7 @@ world.add(hills, sun, new THREE.HemisphereLight(0x8fa6ff, 0x201030, 1.2));
 const places = ground.attributes.position;
 const put = { lift: 1, near: 0 };
 sm.bind(put, 'lift', { from: 'level', low: 0.35, high: 0.8, attack: 0.3, release: 1, to: [0.5, 1.4] });
-sm.bind(sun, 'intensity', { from: 'drums.kick', release: 0.35, to: [2, 7] });
+sm.bind(sun, 'intensity', { from: 'kick', release: 0.35, to: [2, 7] });
 sm.bind(put, 'near', { from: 'until:drop', over: 4, to: [0, 1] });
 const bands = new Float32Array(32);
 const draw = () => {
@@ -183,7 +194,7 @@ vec3 toCode(vec3 v) { return mix(12.92 * v, 1.055 * pow(v, vec3(1.0 / 2.4)) - 0.
 Put the page's sound in by its file's name, since a film has no media list, and save this beside it as `film.py`:
 
 ```text
-workspace(command="moody-sound inline page.html --control song.control.json --audio song.mp3 --out film.html && /opt/studio/venv/bin/python film.py film.html song.wav film.mp4 20 24 1280x720 && moody-sound check film.mp4 song.wav", description="Drawing the page into a film")
+workspace(command="moody-sound inline page.html --control song.control.json --audio song.mp3 --out film.html && /opt/studio/venv/bin/python film.py film.html song.mp3 film.mp4 20 24 1280x720 && moody-sound check film.mp4 song.mp3", description="Drawing the page into a film")
 ```
 
 ```python
@@ -193,6 +204,7 @@ from playwright.sync_api import sync_playwright
 
 page, sound, out, seconds, fps, size = (*sys.argv[1:], "30", "1920x1080")[:6]
 width, height = map(int, size.split("x"))
+http.server.SimpleHTTPRequestHandler.log_message = lambda *_: None
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory="."))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 film = ["ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-framerate", fps, "-i", "-", "-i", sound, "-map", "0:v", "-map", "1:a",
@@ -215,7 +227,7 @@ with sync_playwright() as play:
 ```
 
 What runs past a minute is a job: `selkies-modal-job start film -- ...`, then `wait film`.
-20 seconds of the landscape at 1280 by 720 and 24 frames took 55 seconds; a 2D page is three times as fast. A page of
+20 seconds of the landscape at 1280 by 720 and 24 frames took one to two minutes; a 2D page is three times as fast. A page of
 yours with a `frame(n, fps)` or a `seek(second)` of its own is driven by it. What is fed by its own last frame (trails,
 feedback) is right only when drawn in order from the start, as this does.
 
@@ -227,7 +239,13 @@ feedback) is right only when drawn in order from the start, as this does.
 | nothing moves, no error | no press, or `low` above what this sound reaches: `sm.get('bass')` while it plays |
 | `bind` throws | the field does not exist there: `style.scale` and not `scale` on an element |
 | it runs on a laptop and stutters on a phone | `cutroom look` prints the frames a second: fewer points, `devicePixelRatio` at most 2 |
-| it plays at your side and not when opened as a file | a page needs to be served: `look`, `listen`, and the published page all do that |
+| it plays at your side and not when opened as a file | it asks for its sound beside it: write the sound in, as below |
+| `listen --page` says that nothing lands on a cue | its `0:00` line: cues count from where the page's sound begins. Where yours is silent at first, `--zero press` |
 
-Live, a page on a software-drawn Chrome showed a hit 28 to 65 ms after it: that is the screen, not the mapping. A person's
+**One file they open by double-click**: `moody-sound inline page.html --control song.control.json --audio song.mp3 --embed --out
+open-me.html` writes the sound into the page. It played that way in Chrome; 34 seconds of MP3 made it 1,118 kB, which is over
+what can be published, so publish the other one. The library still comes from the network.
+
+Live, a page on a software-drawn Chrome showed a hit 28 to 69 ms after it: that is the screen, not the mapping, and the film
+of the same page is the one to measure. `check` watches a page from its beginning: `--start` is for a video. A person's
 microphone (`SoundMap.open({ live: 'mic' })`) was never tried on a real one, and a published page may not be given one.
