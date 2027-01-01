@@ -517,7 +517,8 @@ and render it for real only when they say so:
    `selkies-modal-job wait render-<seq> --timeout 240` returns as it ends, or with how long it has
    run and its log's last lines; between waits, do other work. When it is done, preview and keep
    `renders/<SEQ>-final.mp4` the same way. Delivered as a film, it goes through the Cut Room for its
-   voice, music, and effects (the `studio` skill's `references/sound.md`).
+   voice, music, and effects (the `studio` skill's `references/sound.md`). A light, a material, or a camera that
+   moves with the music reads a curve table of the song (the `sound-and-image` skill's `references/programs.md`).
 
 The full render, `still`, and `playtest` play the level, which runs the game. Where the game cannot
 start on this machine (Blueprints that do not compile, often for a plugin it lacks), the tool stops

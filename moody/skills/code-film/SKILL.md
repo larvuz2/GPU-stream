@@ -132,6 +132,9 @@ and light), never a named artist. `cutroom check edits/NAME.mp4 --size 1024x576 
 --any-length` confirms the sound and the loudness. The `cutroom` skill's
 `references/commands.md` has `edit` and `check` in full.
 
+Where a light, a wave, or a step in the picture should follow the music, make the score first: the `sound-and-image` skill's
+`references/programs.md` writes its drums and levels as a C++ header, a value a frame.
+
 ## Time
 
 Measured on a Cut Room workspace (references/commands.md has the measurements):

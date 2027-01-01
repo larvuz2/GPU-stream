@@ -496,7 +496,7 @@
       "starts": {
         "": [
           {"label": "Make an interactive artwork", "ask": "Make an interactive artwork I can play with in my browser now."},
-          {"label": "Make a sound-reactive visual", "ask": "Make a visual that reacts to sound and let me try it."},
+          {"label": "Make a picture that moves to my song", "ask": "Make a page where this song moves the picture, and let me play it.", "accept": "audio/*"},
           {"label": "Show my installation idea", "ask": "Show me an installation of light and mirrors in three pictures."}
         ]
       },

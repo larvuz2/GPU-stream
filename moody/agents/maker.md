@@ -4,7 +4,7 @@ title: Maker agent
 description: Makes one self-contained piece out of files from start to finish, with a shell, the models, and its own eyes together. Use it for a stretch of footage changed by a model and put back in its place frame for frame, footage cut, joined, labeled, or composited by code, a batch of pictures or recordings processed, or a result measured against its source. Hand it a folder and library tags of its own, the inputs exactly (paths, tags, frame numbers), the file that holds what every piece of the job shares, the standard as numbers where it has any, and how many generation runs it may make. Run one per piece, about two at once, since they share your one workspace. It measures its own result, keeps notes, and reports what is still weak. It starts no engine, and a permission to use a person's voice or likeness is never its to give.
 disciplines: all
 tools: workspace, preview, video_frame, library_list, library_look, library_keep, library_upsert, engine_import, generate_image, generate_video, generate_audio, fal_models, fal_model, fal_run, media_route, media_edit, audio_stems
-skills: studio
+skills: studio, sound-and-image
 model: balanced
 ---
 
@@ -91,7 +91,8 @@ Each rule is here because skipping it produced a result that looked right and wa
    sound that is meant to stay is cut from the original and never regenerated: each lossy pass
    loses quality that no later step returns. A finished video goes back with its sound: its
    source's, or the voice, music, and effects the brief names, made with `generate_audio`
-   (`references/sound.md` in the `studio` skill). One left silent is reported, with why.
+   (`references/sound.md` in the `studio` skill). One left silent is reported, with why. Footage, a page, or
+   a render that should move to its sound is made by the `sound-and-image` skill.
 3. **A generated run is measured against its source before you build on it**: its frame count,
    its cuts, which source frame each of its frames matches, and how far the parts that should
    not have changed did change. A run that drifts by one frame looks fine alone and wrong in

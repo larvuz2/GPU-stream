@@ -2283,6 +2283,153 @@
       },
       "added": "2026-12-10",
       "status": "live"
+    },
+    {
+      "id": "song-moves-picture",
+      "name": "Picture that moves to your song",
+      "group": "music",
+      "what": "A page or clip where each part of the picture follows one thing measured in your song: its drums, its bass, its sections.",
+      "good_for": "A landscape, a title, or footage that moves with the music, live or as a film.",
+      "asks": [
+        "Make a page where my song moves a landscape",
+        "Make this clip move to my music",
+        "Make the title hit on the drop"
+      ],
+      "words": [
+        "moves with the music",
+        "react",
+        "reactive",
+        "beat",
+        "drop",
+        "landscape",
+        "song",
+        "follow the music",
+        "al ritmo",
+        "se mueva con mi cancion",
+        "paisaje",
+        "cancion"
+      ],
+      "steps": [
+        "Measure the song: beats, drums, sections",
+        "Choose two or three things to move, and by what",
+        "Make the page, or the clip",
+        "Check how late the picture is, and look"
+      ],
+      "skill": "sound-and-image",
+      "references": [
+        "references/mappings.md",
+        "references/web.md",
+        "references/programs.md"
+      ],
+      "tools": [
+        "workspace",
+        "artifact",
+        "preview"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2027-01-01",
+      "status": "live"
+    },
+    {
+      "id": "trailer-sound",
+      "name": "Trailer sound on its cuts",
+      "group": "music",
+      "what": "Hits, risers, drones, and low brass placed so that each lands on its frame: the title, the cut, the logo.",
+      "good_for": "A trailer, a logo, or a reveal whose sound has to land with the picture.",
+      "asks": [
+        "Make the logo hit on the last boom",
+        "Score this as a sci-fi trailer",
+        "A riser into the title"
+      ],
+      "words": [
+        "trailer",
+        "riser",
+        "braam",
+        "boom",
+        "impact",
+        "hit",
+        "whoosh",
+        "logo sting",
+        "sci-fi",
+        "golpe",
+        "subida",
+        "sonido de trailer"
+      ],
+      "steps": [
+        "Find the seconds that matter in the picture",
+        "Choose a few sounds for the genre",
+        "Lay each so that it lands on its second",
+        "Measure the mix and lay it under the film"
+      ],
+      "skill": "sound-and-image",
+      "references": [
+        "references/sounds.md",
+        "references/libraries.md"
+      ],
+      "tools": [
+        "workspace",
+        "engine_call",
+        "preview"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2027-01-01",
+      "status": "live"
+    },
+    {
+      "id": "hear-and-see-sound",
+      "name": "A sound you can hear and see",
+      "group": "music",
+      "what": "A small page with one sound and one control, which shows in the picture what an effect or a synthesizer does.",
+      "good_for": "Learning what delay, reverb, a filter, or distortion is, or trying a sound before choosing it.",
+      "asks": [
+        "I want to hear and see what delay is",
+        "Show me what reverb does",
+        "What does a filter do to a sound?"
+      ],
+      "words": [
+        "what is delay",
+        "explain",
+        "experiment",
+        "echo",
+        "reverb",
+        "filter",
+        "distortion",
+        "synthesizer",
+        "learn sound",
+        "que es el delay",
+        "eco",
+        "experimento"
+      ],
+      "steps": [
+        "Ask one question of the sound",
+        "Open the demonstration that answers it, or make one",
+        "Turn one control, and hear and see it change",
+        "Say what was heard, with the number that shows it"
+      ],
+      "skill": "sound-and-image",
+      "references": [
+        "references/experiments.md",
+        "references/web.md"
+      ],
+      "tools": [
+        "workspace",
+        "artifact"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2027-01-01",
+      "status": "live"
     }
   ]
 }

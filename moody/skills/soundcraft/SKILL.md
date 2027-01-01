@@ -92,10 +92,12 @@ unsaved changes, ask. Nothing else in making music waits for a question.
   plan to `generate_audio` ([scoring.md](references/scoring.md), "Described instead of written") and
   deliver that. Parts wanted from a recording are split by a stem model (`fal.search`, category
   `audio-to-audio`) with `fal.run`.
-- **SoundCraft plays no recorded instrument by itself**: its three built-in ones are a drum synth,
-  a subtractive synth, and a one-sample sampler. A piano, strings, or a voice arrives there as
-  audio, which `cutroom score` makes and lays into the session for you. Empty tracks with effects
-  on them are not music.
+- **SoundCraft's own instruments are three**: a drum synth, a subtractive synth, and a one-sample
+  sampler. Beside them stand free plug-ins: Surge XT, OB-Xf, Dexed, Cardinal, sfizz with recorded and
+  cinematic instruments, reverbs, tape, and a mixing desk. `moody-sound play ... --soundcraft FILE`, on your
+  workspace, plays a part and writes the requests that make its track there; what each is for is in the
+  `sound-and-image` skill's `references/libraries.md`. A piano, strings, or a voice also arrives as audio, which
+  `cutroom score` makes and lays into the session for you. Empty tracks with effects on them are not music.
 - Never point the person to another music service, and take nothing from one whose terms do not
   allow reuse. A named artist or track is a reference for mood and instruments, never copied.
 

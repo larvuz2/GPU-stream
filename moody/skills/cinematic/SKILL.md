@@ -106,7 +106,7 @@ specified in the brief.
 
 Every film's voices, score, effects, and ambience are planned with its shots, as the `studio`
 skill's `references/sound.md` says; a score or atmosphere the person wants to shape by hand is the `scoreroom`
-skill's. Only where the person asks for silence in their own words, omit
+skill's. Which hit, riser, or drone, and how it lands on a cut, is the `sound-and-image` skill's. Only where the person asks for silence in their own words, omit
 voice and score generation and check that the cut can stand on its picture alone. If the assembler
 adds a silent track, remux the finished picture with
 `ffmpeg -i CUT.mp4 -map 0:v:0 -c:v copy -an SILENT.mp4` and check that file with

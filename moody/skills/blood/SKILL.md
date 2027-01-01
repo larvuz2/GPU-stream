@@ -1,6 +1,7 @@
 ---
 name: blood
 description: Visuals in code: live 3D (also Three.js with Blood) or video. ONLY when the person names Blood in this conversation ("use Blood", "in Blood", "with the Blood language"), Bloodshot, or Retina, or the project already has a scene under scenes/, bloodshot/, or retina/. Never choose it or suggest it otherwise; the word blood is not the language.
+listed: false
 disciplines: all
 ---
 

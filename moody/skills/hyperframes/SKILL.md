@@ -59,7 +59,8 @@ say so in a line, name the setting, and do what was asked with this engine.
    music, effects, and ambience, as the `studio` skill's `references/sound.md` plans them. Ask only what
    is theirs, with `ask_user(question, options, recommended)`.
 3. **Write, lint, check, look.** Write the composition, `lint` it, run `check`, and look at
-   `snapshot` frames yourself with `preview` and `look: true`.
+   `snapshot` frames yourself with `preview` and `look: true`. What moves with the music takes its
+   keyframes from the song itself: the `sound-and-image` skill's `references/programs.md`.
 4. **Put the live preview on the Screen** and tell the person to press play.
 5. **Render** when they have seen it, read the file's facts back (with no audio stream, or a
    silent one, it is not finished), and deliver it on a card

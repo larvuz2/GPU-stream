@@ -19,8 +19,8 @@ Read the reference a step needs before you start it:
 | Reference | Read it before |
 |---|---|
 | [references/scoring-film.md](references/scoring-film.md) | choosing the key, the palette, and where the music turns, breathes, and ends |
-| [references/palettes.md](references/palettes.md) | painting: the twelve moods, and how to write a new one |
-| [references/commands.md](references/commands.md) | any `engine_call` beyond a palette |
+| [references/palettes.md](references/palettes.md) | painting: the twenty-four moods, the sets of sounds for a genre, and how to write a new mood |
+| [references/commands.md](references/commands.md) | any `engine_call` beyond a mood: sounds by film words, chains, the moving picture |
 
 ## What it can do
 
@@ -59,10 +59,11 @@ Do that first, let them hear it, then make it theirs.
    which). It fits the piece to the film, moves the mood's turns to the film's marks, and answers the sounds
    with their ids. Say the choice in one line a non-musician follows, and go on. Do not ask for a key or a tempo.
 5. **Make it this film's piece** with two or three deliberate changes, batched in one `engine.run`: other notes
-   for the motif or the bed (`update_sound`), one sound that belongs to this place, one silence before the
-   biggest moment (`erase_span`). Under speech, lower the melodic strokes by 6 to 9 dB or end them.
+   for the motif or the bed (`update_sound`), one sound that belongs to this place (`sound.list` finds it by
+   film words), one silence before the biggest moment (`erase_span`). Under speech, lower the melodic strokes by 6 to 9 dB or end them.
 6. **Render**: `score.render {"name": "..."}`. Read `loudnessLufs` and `truePeakDb`: aim for -16 to -20 LUFS
-   with the peak at -1.5 or under, and move only the limiter's `gain` to get there.
+   with the peak at -1.5 or under, and move only the limiter's `gain` to get there;
+   `chain.add {"id": "master-film"}` sets a whole master by measuring, at the end.
 7. **Check it by the second** where it matters: keep it, bring it into your workspace, and `cutroom listen` it
    ([scoring-film.md](references/scoring-film.md#measure)).
 8. **Lay it under the film** and show it ([Finishing](#finishing)). Say what they are hearing and two things
@@ -87,7 +88,10 @@ Look up the ids first (`list_strokes`, `get_mix`). Change the one thing they nam
 | "Less busy when she talks" (8 to 16 s) | `edit_span {"action": "mute", "fromSec": 8, "toSec": 16, "soundId": <motif>}`; for the others, `split_strokes` at 8 and 16 and `update_strokes` the middle piece's `gainDb` 6 to 9 lower |
 | "More hope at the end" | paint the motif or a higher warm chord over the last scene, row 2 to 4, `fadeInSec` 3; let the low end thin |
 | "Louder rain", "less wind" | `set_sound_mix {"soundId": 1000000116, "level": 1.4}` |
-| "A hit when the door opens" | a stroke of a boom or a `create_sound` hit starting on that second, with a riser that ends there |
+| "A hit when the door opens" | `sound.list {"for": "hit when the door opens"}`, then `sound.add {"id": "impact-trailer", "landOnSec": 8}` and, 4 s or more in, `sound.add {"id": "riser-4", "landOnSec": 8}`: each finds its own start |
+| "Like a trailer", "more sci-fi" | `sound.palette {"for": "sci-fi trailer"}`: a mood, sounds in their order, a key, chains |
+| "Like a memory", "on the phone" | `chain.add {"id": "memory", "soundId": <id>}`, or `"telephone"` |
+| "A picture that moves with it" | `stage.open {"template": "silk"}`, then `stage.look {"atSec": 12}`; what should follow what is the `sound-and-image` skill's |
 | "Shorter" (the film is the same) | `erase_span` from the second it should stop, then `fadeOutSec` on what remains |
 | "The film is a new cut" | `engine_import` it, `film.fit`, `film.scenes.find {"mark": true}`, move the strokes to the new marks, render again |
 | "Undo that" | `undo {"steps": 1}` |

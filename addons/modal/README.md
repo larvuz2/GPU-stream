@@ -1898,6 +1898,29 @@ what one address may ask: Openverse about ten searches a day, Commons a few
 requests a minute; one over its limit is named in a line and the others still
 answer.
 
+### Sound that a picture follows: `moody-sound`
+
+`addons/modal/sound` is the package behind `moody-sound`, on the workspace's
+image and the Cut Room's at `/opt/moody-sound` (`with_sound`). It measures a
+sound into a **control track**, one JSON file of levels, bands, hits, tempo,
+sections, and cues over time, which everything that draws can read:
+
+| Command | What it does |
+|---|---|
+| `map`, `bake`, `check` | Measures a sound; writes the measures frame by frame for a renderer; measures how late a finished picture is against its sound |
+| `react`, `apply`, `maps` | Makes footage move with a sound; runs one mapping on a picture or a sound; looks the mappings and looks up |
+| `inline` | Puts the web kit (`moody/web/src/soundmap`) and a control track inside a page that asks the network for nothing |
+| `libraries`, `instruments` | Says what each library is for and what its license asks; searches every patch and preset by what it was measured to sound like |
+| `play`, `plugin`, `stretch`, `grain` | Plays an instrument, runs a sound through an effect, slows a sound down, or takes it into grains |
+
+The instruments and effects are programs of their own, each at its pin in
+`sound/sound.lock` with its license in `/opt/sound/licenses`
+(`with_sound_libraries`). SoundCraft's image carries the same ones
+(`with_plugins`), and `moody-sound play --soundcraft` writes the requests that
+make a part's track there. The agent's guide to all of it is the
+`sound-and-image` skill (`moody/skills/sound-and-image`), whose demonstration
+pages are on the image at `/opt/moody-sound/experiments`.
+
 ## Skills taken from upstream
 
 The agent's own workspace runs the Cut Room's image, so that image carries the

@@ -1015,6 +1015,7 @@ export const generatePages: readonly ContentPage[] = [
         'A two-minute lo-fi instrumental for studying: warm Rhodes, soft drums, vinyl crackle',
         'Here are my lyrics: three versions, one acoustic, one synth-pop, one rock',
         'A tense orchestral cue for a 45-second chase scene',
+        'Make a page where my song moves a landscape',
       ],
     },
     apps: ['soundcraft', 'filmcraft', 'cutroom'],
@@ -1058,7 +1059,7 @@ export const generatePages: readonly ContentPage[] = [
       {
         heading: 'Music for films, videos, and games',
         paragraphs: [
-          `Music is often for something else. For a film, the agent spots the cut, writes cues in SoundCraft or generates them, and hands them over as 48 kHz, 24-bit WAV files with their start times; the Cut Room lays them under the voice, ducked while it speaks, and FilmCraft makes the final mix. A music video starts from the track, brought or generated, and its shots are cut to it ([AI video generator](/ai-video-generator/)). In a browser game made in ${brand}, a generated theme becomes one of the game’s files that a game script loops ([AI game maker](/ai-game-maker/)).`,
+          `Music is often for something else. For a film, the agent spots the cut, writes cues in SoundCraft or generates them, and hands them over as 48 kHz, 24-bit WAV files with their start times; the Cut Room lays them under the voice, ducked while it speaks, and FilmCraft makes the final mix. A music video starts from the track, brought or generated, and its shots are cut to it ([AI video generator](/ai-video-generator/)). A picture can also move to the music: the agent measures the song’s beats, drums, and sections, and has a landscape, a title, or your footage follow them, as a page you play or as a video. In a browser game made in ${brand}, a generated theme becomes one of the game’s files that a game script loops ([AI game maker](/ai-game-maker/)).`,
         ],
       },
       {

@@ -22,6 +22,7 @@ MOODY = Path(__file__).resolve().parents[1]
 CATALOG = Catalog(MOODY / "catalog.json")
 SKILL = MOODY / "skills" / "scoreroom"
 MOODS = MOODY / "web" / "src" / "engines" / "scoreroom" / "moods.json"
+FILM_MOODS = MOODS.with_name("moods-film.json")
 PAGE = MOODY / "web" / "src" / "engines" / "scoreroom"
 
 # The names the program's own tool list holds (`window.ambientLive`). A command the skill or a mood names must be one of
@@ -97,6 +98,15 @@ def test_every_mood_is_painted_with_commands_there_are_and_names_only_what_it_ha
             assert used <= kept, f"{mood['id']} names {sorted(used - kept)} before keeping it"
             if "as" in step:
                 kept.add(step["as"])
+
+
+def test_the_skill_names_every_mood_and_says_how_many_there_are():
+    moods = [*json.loads(MOODS.read_text()), *json.loads(FILM_MOODS.read_text())]
+    guide = (SKILL / "references" / "palettes.md").read_text()
+    assert set(re.findall(r"^\| `([a-z-]+)` \|", guide, re.MULTILINE)) == {mood["id"] for mood in moods}
+    assert len(moods) == 24
+    for text in (SKILL / "SKILL.md", SKILL / "references" / "commands.md"):
+        assert "twenty-four moods" in " ".join(text.read_text().split()), text.name
 
 
 def test_the_catalog_runs_the_score_room_in_the_browser_alone_and_offers_it_for_film_and_music():

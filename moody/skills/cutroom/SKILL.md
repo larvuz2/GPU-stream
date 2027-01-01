@@ -466,6 +466,8 @@ The rules a cut is held to. cutting.md has each with its reason and how to do it
   window with `--focus`, the captions with `--cap-y`, or drop the shot.
 - **A caption says what was said.** Where the footage shows its own subtitles, write the lines
   out and pass them with `--lines`; a wrong caption is worse than none.
+- **Cut to a song, not beside it.** `moody-sound map` gives its beats and sections, `moody-sound bake --to cutroom`
+  the cuts, and `moody-sound react` makes footage move with it (the `sound-and-image` skill).
 - **The voice is on top.** Music and the footage's sound sit well under it, and you prove it
   with `levels`, since you cannot hear it.
 - **No swear word is heard or read**, in the language the clip is in. Give `--lang` its

@@ -11635,9 +11635,9 @@ def test_the_walkable_worlds_skill_is_read_under_its_disciplines_links_every_ref
 
 
 def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_names_blood():
-    """Blood is a choice the person makes by name, so the rule is in the one part the agent always reads.
+    """Blood is a choice the person makes by name, so the rule is in the prompt, which the agent always reads.
 
-    It is offered to every project, says in its description that it is opened only when named or where a
+    It is offered to every project with no line in the agent's list, says in its description that it is opened only when named or where a
     scene is already in Blood, keeps Three.js without Blood where it goes, and tells the language from the
     word; no other skill and no way of `approaches.json` leads to it. It works only through tools the agent
     has, publishes the built file by its path, and links only what it holds.
@@ -11646,6 +11646,9 @@ def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_
     for discipline in CATALOG.disciplines:
         assert "blood" in {skill.name for skill in skills_for(skills, CATALOG, discipline)}, discipline
     blood = next(skill for skill in skills if skill.name == "blood")
+    assert not blood.listed and "`blood` (the visual language, not the word)" in system_prompt(
+        CATALOG, {"id": "p", "discipline": "", "format": ""}, frozenset(), ["blood"],
+    )
     for rule in ('ONLY when the person names Blood in this conversation ("use Blood", "in Blood", "with the Blood language")',
                  "already has a scene under scenes/", "Never choose it or suggest it otherwise", "Three.js with Blood",
                  "is not the language"):
@@ -12493,7 +12496,7 @@ def test_the_maker_holds_a_shell_the_models_and_its_own_eyes_and_reads_the_metho
         assert {"workspace", "preview", "library_look", "library_keep", "engine_import", "generate_image", "generate_video",
                 "fal", "media_edit"} <= set(maker.tools), discipline
         assert not {"engine_start", "engines", "engine_show", "ask_user", "update_plan"} & set(maker.tools), "engines and the person stay with the agent"
-        assert maker.skills == ("studio",) and maker.tier == "balanced", "it reads the method where the agent does"
+        assert maker.skills == ("studio", "sound-and-image") and maker.tier == "balanced", "it reads the method where the agent does"
     definition = next(one for one in read_agents(agents_directory()) if one.name == "maker")
     sent_to = set(re.findall(r"`(references/[a-z-]+\.md)`", definition.prompt))
     assert {"references/footage.md", "references/generation.md"} <= sent_to

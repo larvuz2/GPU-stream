@@ -24,6 +24,18 @@ sound or a level changes them, so read what `score.render` answers.
 | `sci-fi` | Space, machines, the future | -18.4 / -2.0 |
 | `comedy` | A mishap, a sneaky plan, a punchline | -18.3 / -2.1 |
 | `horror` | Dread, a presence, a scare | -19.8 / -1.5 |
+| `trailer` | A threat, a promise, three hits, a title | -18.3 / -1.5 |
+| `cosmic-awe` | A planet, a scale that grows | -17.5 / -1.5 |
+| `noir` | Rain, a lamp, a secret | -18.0 / -5.9 |
+| `heist` | A plan, a vault, an escape | -17.5 / -1.5 |
+| `techno-thriller` | Screens, a signal, a deadline | -18.2 / -1.5 |
+| `sacred` | Stone, candles, old voices | -18.7 / -3.7 |
+| `desert` | Heat, a road, a long distance | -17.5 / -1.5 |
+| `underwater` | Weight, slow light, something below | -17.8 / -1.5 |
+| `cyberpunk` | Neon, wet asphalt, a bass line | -18.6 / -1.5 |
+| `triumph` | The last meter, the flag | -18.6 / -3.0 |
+| `product-reveal` | One object, every detail on time | -18.2 / -3.7 |
+| `documentary` | Facts, faces, a question under a voice | -18.2 / -5.1 |
 
 ## How each is built, and what to change first
 
@@ -47,8 +59,22 @@ sound or a level changes them, so read what `score.render` answers.
   hit on the scare.
 - **comedy** (C major): tiptoe bass, xylophone, a brass sigh, a boing per gag. First: the boings, onto the gags.
 
+The film moods are made of the program's cinematic sounds, so a first change is to take one out, or to put the same
+sound elsewhere with `sound.add`: **trailer** (D minor, 90), **cosmic-awe** (E lydian, 60), **noir** (C minor, 84), **heist**
+(A dorian, 120), **techno-thriller** (G minor, 120), **sacred** (D dorian, 60), **desert** (E mixolydian, 72), **underwater** (C♯ minor,
+60), **cyberpunk** (F♯ minor, 105), **triumph** (B♭ major, 120), **product-reveal** (F major, 120), **documentary** (A minor, 96). Their hits
+keep their length when the film is shorter or longer, and land on the moved turn.
+
 To change notes, read the sound's recipe (`get_sound`) and send `update_sound {soundId, notes}`: every stroke of
 it follows. To swap a sound, make another and point its strokes at it, or `set_sound_mix` the old one mute.
+
+## A set of sounds for a genre
+
+`sound.palette {"for": "sci-fi trailer"}` answers a dozen sounds in the order they come, what each is for, the
+chains, a key, a tempo, and the mood to paint first. The sets: `sci-fi-trailer`, `action-trailer`, `horror-trailer`,
+`thriller`, `drama`, `romance`, `epic-fantasy`, `documentary`, `nature-film`, `product`, `social`, `cyberpunk`,
+`noir`, `sacred`, `desert`, `underwater`, `sport-triumph`, `comedy`, `fashion`. Take four to seven of a set, not all
+of it: one drone or pulse, one or two hits, the riser before the largest, and one sound of the place.
 
 ## A new mood from nothing
 

@@ -42,6 +42,11 @@ sound with each of its settings at both ends, and every effect chain, and fails 
 clipping, clicks, a hit with no front, a riser that does not brighten, and two sounds that are
 nearly the same. With `--write` the numbers go into the entries.
 
+The sounds, chains, moods, and stage templates themselves are the page's, in
+`moody/web/src/engines/scoreroom` (`sounds/`, `chains.json`, `moods.json`, `moods-film.json`,
+`stages/`). The agent's guide to them is the `scoreroom` skill, whose tests hold every command and
+mood it names to these files.
+
 ## What is changed
 
 `overlay/` is the program's page: its own entry, the module that publishes `window.scoreRoomApp`,

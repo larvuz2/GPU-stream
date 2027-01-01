@@ -26,7 +26,7 @@ upstream text stays as its authors wrote it. A deployment reads both
 
 A skill may be offered and not listed (`listed: false` in its front matter):
 the agent opens it by name, and neither loop spends a line of its list on what
-it is for. Three of them are for a person who asks by name or a project that
+it is for. Four of them are for a person who asks by name or a project that
 already uses them (`UNLISTED_GUIDES`, which the prompt names), and one is read
 by the guides that use it. A guide that became a page of another keeps its old
 name the same way (`MOVED`, `moved_skills`), so a stored project, a saved
@@ -64,7 +64,7 @@ import re
 from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 import memory
 from models import MODEL_TIERS
@@ -93,8 +93,14 @@ UPSTREAM_OVERLAYS = "overlays"
 # whatever puts the files in the workspace reads too
 SKILL_DIR_TOKEN = "{skill_dir}"
 WORKSPACE_SKILLS = "/opt/moody-skills"
-# The guides offered without a line in the list and opened only where the person names one or the project uses it
-UNLISTED_GUIDES = ("hyperframes", "previs-film", "v2")
+# The guides offered without a line in the list and opened only where the person names one or the project uses it,
+# each with what its name alone leaves unclear
+UNLISTED_GUIDES: Mapping[str, str] = {
+    "blood": "the visual language, not the word",
+    "hyperframes": "",
+    "previs-film": "",
+    "v2": "",
+}
 # Where an account's skill would have its files, which it has none of (`account_skill`)
 ACCOUNT_SKILLS = Path("/nonexistent/account-skills")
 

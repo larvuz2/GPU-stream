@@ -3291,6 +3291,20 @@ POST   /v1/billing/webhook                 Stripe's signature, no credential, a 
   whole: `engine.commands` finds one by its words and `engine.describe` gives
   its arguments.
 
+  Beside the program's own sounds stand Moody's **cinematic sounds**, chains of
+  effects, film moods, and sets for a genre (`sounds/`, `chains.json`,
+  `moods-film.json`), found by film words (`sound.list`, `sound.palette`) and
+  laid so that a hit begins, a whoosh peaks, or a riser ends on the second
+  named (`sound.add`, `landOnSec`).
+
+  The **stage** (`stage.ts`) draws a page that moves with the piece, over or
+  beside the film: one of six templates (`stages/`) or a page of the library,
+  in a frame of its own with no reach into the room. `stage.map` says which
+  sound moves which of its knobs, as the person does in the panel "Moving
+  picture", and `stage.export` writes it as one page that plays by itself.
+  `control.export` writes the same piece as a control track beside its WAV, for
+  a renderer elsewhere.
+
   An app beside the project's films may ask the studio for more than the
   shared messages carry (`web/src/lib/engineHost.ts`): the library's videos
   (`<id>:pick`), one of them brought in (`<id>:bring`), a film from the
@@ -3902,6 +3916,19 @@ anyone with the link then opens it, signed in or not.
   a shared game's are, the reads of both counted against one tally for each
   client address. Making a page private, or deleting its entry, forgets the
   kept answer in that container at once; another keeps it for up to 20 s.
+
+## Contract: a picture that moves with its sound
+
+A control track (JSON, `"format": "moody.control/1"`) is the one thing passed between whatever makes sound and whatever draws:
+channels a picture can follow, events, beats, sections, and cues, in seconds of the sound.
+
+- **Who writes one.** `moody-sound map` on the workspace (`addons/modal/sound`), from any sound, and the Score Room's
+  `control.export`, which knows the notes and the beats from the piece itself.
+- **Who reads one.** A page, through the web kit (`web/src/soundmap`), which `moody-sound inline` puts inside the page; the Score
+  Room's stage; and a renderer, through `moody-sound bake`, which writes keyframes or tables for the program named.
+- **How it is proven.** `moody-sound check` measures the lag of a finished picture behind its sound, since the agent cannot hear.
+- **How the agent knows.** The `sound-and-image` skill is offered in every discipline, and each skill that makes sound or
+  picture names it at the step where it matters. Three ways of `approaches.json` lead to it.
 
 ## Contract: a Blood scene
 

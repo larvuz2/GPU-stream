@@ -48,6 +48,7 @@ out and write what is heard in each beat; a film that is one take also has its s
 | People speaking on screen | the video model: the words in quotation marks in the beat, with who says them and how, each voice described in words, or a recording the person gave as a reference (the `cinematic` skill) |
 | An effect | `generate_audio`, `kind: "sound"`: the source, the action, and the space, in the order they are heard |
 | A clip's own effects and ambience | the video model's sound, written in each beat; for a clip that has none, `fal.search` with the category `video-to-audio` |
+| A film's hit, riser, drone, or pad, on its second, or an instrument whose color moves with the picture | `moody-sound` on your workspace, or the Score Room's `sound.add`: the `sound-and-image` skill |
 | A real place or thing | `cutroom sounds "rain on a window"`, then `cutroom sounds get`: openly licensed recordings, each with whom to name for it |
 | Music or atmosphere the person shapes themselves under their film, free in their tab | the `scoreroom` skill, where the project offers it |
 | Music in separate parts, or notes the person will change | a score written note by note: the `soundcraft` skill, or a `composer` subagent |
@@ -74,6 +75,8 @@ the music dips under every voice and the render is brought to -14 LUFS. Whatever
 
 - **The voice is clear above everything.** `cutroom levels FILE --spans "6.7-10.7,23.3-25.2"` compares
   a stretch where it speaks with one where only the music plays: about -18 dB against -28.
+- **A picture that moves to its music** is made after the music, from its measured beats and levels (the
+  `sound-and-image` skill).
 - An effect lands on the frame where the thing happens, and may start before it ([below](#what-a-sound-is-for)). Ambience runs through a scene's cuts, well
   under the rest, so no cut lands in a hole.
 - **The mix is planned as an order, then measured.** Say which is loudest at each moment: the voice

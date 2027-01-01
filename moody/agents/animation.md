@@ -45,7 +45,8 @@ A shot is written until the model has nothing left to invent: 140 to 220 words (
 5. **Style line:** the project's, word for word.
 6. **Sound:** what is heard: the place, and each thing that moves. A spoken line, if any, in
    quotation marks with how it is said, one or two sentences. No music, unless the brief says the
-   clip is the whole piece and gives its music by seconds. `audio: false` only where the brief gives
+   clip is the whole piece and gives its music by seconds; then the large action lands on the second the
+   brief gives for the music's turn. `audio: false` only where the brief gives
    the tag of the voice or score the take is cut to, as `silent_because`.
 
 A clip made from its first frame is not told what the still already shows: its words go to the

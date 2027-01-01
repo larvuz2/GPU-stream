@@ -306,7 +306,7 @@ at most 16 samples, denoised, and nothing else of the look changed. The same com
   markers cut the clip as the file means them to.
 - **A clip with every frame carries the sound** of the file's sound strips. A turntable or an orbit is
   a silent check: a clip delivered to watch gets its sound in the Cut Room (the `studio` skill's
-  `references/sound.md`).
+  `references/sound.md`). What moves to a song is keyed from it (the `sound-and-image` skill).
 - A tool that cannot do what was asked says why in a sentence and ends with status 1 (no such
   camera, with the file's cameras listed; no such object; a file that was never saved, or one
   that is not a `.blend`).

@@ -146,6 +146,7 @@ SKILLS: Mapping[str, tuple[str, ...]] = {
     ),
     "cadcraft": _STUDIO,
     "scoreroom": (*_BROWSER_ONLY, "filmcraft", "generate_audio"),
+    "sound-and-image": (*_STUDIO, "artifact", "generate_audio", "audio_stems", "shader_check"),
     "hyperframes": (
         "engine_exec", "engine_files", "engine_import", "engine_send", "engine_stop", "generate_audio", "preview",
         "library_keep",

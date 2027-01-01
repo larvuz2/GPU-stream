@@ -78,7 +78,8 @@ not name an artist, a band, or a song to imitate; describe the qualities instead
 
 **A sound effect.** The prompt says what is heard, in the order it is heard, in plain words:
 the source, the action, the space ("a heavy wooden door slams in a stone hall, one short
-echo"). Give the length the brief gives.
+echo"). Give the length the brief gives. A hit, a riser, a drone, or an instrument that has to land on a
+second or move with a picture is not yours: say so, and the agent that has the workspace makes it with `moody-sound`.
 
 **A voice audition.** The same words in every call, one voice per call, the same `style`. Name
 each entry for its voice. The voices to choose from are the tool's `voice` values: take the

@@ -231,7 +231,8 @@ page found in that script: fix the line and write it again.
 `generate_audio` (the `studio` skill's `references/sound.md`), keep each in the library, and hand them
 to the script in `files` ([game-scripts.md](references/game-scripts.md), "Music from a file"). A game
 that is a page of its own rather than this one plays them as the `studio` skill's
-`references/page-sound.md` says.
+`references/page-sound.md` says. Which sound suits a door, a hit, or a win, and how a world moves with its
+music, is the `sound-and-image` skill's.
 
 ### Sharing
 

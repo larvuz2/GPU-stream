@@ -57,7 +57,9 @@ docblocks are the reference. What a writer needs to know:
   first reply: the agent writes its first words, then opens a skill in the same step.
 - **Descriptions are budgeted.** At most 350 characters each, and 9,000 for the whole list, held by
   `moody/control/test_budgets.py` with the prompt's size, the studio skill's, and how many of Moody's own
-  skills are listed (24). A new skill is usually a page of an existing one.
+  skills are listed (25, which is how many there are). A new skill is usually a page of an existing one, and one that
+  has to be listed takes the place of one the agent never chooses itself: `blood` is opened only where the person names
+  it, so it stands in the prompt by name (`UNLISTED_GUIDES`) and not in the list.
 - **A skill folded into another keeps its name.** `MOVED` in `moody/control/toolbox.py` maps the old name
   to the page that holds it now (`animated-short`, `beat-sampling`, `bloodshot`, `retina`), so saved work and
   subagents that open it by name get that page.

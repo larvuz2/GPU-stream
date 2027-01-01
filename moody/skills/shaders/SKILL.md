@@ -142,7 +142,8 @@ takes `loop: true`, which crossfades the clip's last second into its opening.
 `generate_audio`.
 Move large things with `iBass`, flash on `iBeat`, color with `iMid` and `iTreble`, and draw the
 spectrum or the waveform from the sound channel. The clip carries the sound, trimmed or looped to its
-length, and its levels move the picture as they do live.
+length, and its levels move the picture as they do live. Where a drum, a section, or a cue has to move one named thing,
+or the picture looks ahead in the song, the `sound-and-image` skill measures the song first and has the kit for GLSL.
 
 ```json
 {"source": "...", "sound": "@beat", "channels": {"iChannel0": {"sound": true}}, "kind": "clip",

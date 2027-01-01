@@ -181,7 +181,8 @@ preview(engine_id, path="previews/scene2-cut-v3.mp4", caption="Scene 2 with the 
 **Cutting.** Cut on action, on a look, or when the shot has told its information. Hold a reaction
 long enough to land. A straight cut is the default; a dissolve says time passed; a dip to black
 ends a chapter; skip novelty transitions unless the style asks for them. Hear the next line
-before you see its speaker (a J cut). Cut music at its phrase changes, not on every beat.
+before you see its speaker (a J cut). Cut music at its phrase changes, not on every beat
+(`moody-sound map` on your workspace has their seconds, the `sound-and-image` skill the rest).
 
 **Sound.** Dialogue first and always intelligible; music ducked under it; never dead silence
 under picture. One loudness target per delivery.

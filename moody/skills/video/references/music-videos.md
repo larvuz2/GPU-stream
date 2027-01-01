@@ -63,7 +63,9 @@ file, ask for it in one line.
    music.
 2. Say once, without making it a question, that a song that is not theirs needs its owner's
    permission before the video is published.
-3. Go on to [the pictures](#the-pictures).
+3. `moody-sound map` on your workspace answers its tempo, its sections, and its hits in seconds: cut and place the
+   pictures on those, and let what you draw move with them (the `sound-and-image` skill).
+4. Go on to [the pictures](#the-pictures).
 
 ## They want one made
 

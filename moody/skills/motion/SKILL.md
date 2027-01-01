@@ -166,6 +166,8 @@ says: one question at most, and only the style, besides the narrator question of
 4. **The plan**: the beat table (what is said, shown, and heard, where the camera is), yours to
    settle and check before anything is drawn in full. The music, at the voice's length, and the
    effects are made now with `generate_audio`, as the `studio` skill's `references/sound.md` says.
+   What should land on a drum or climb to a cue takes its seconds from `moody-sound map` (the
+   `sound-and-image` skill).
 5. **Stills**, then a **glimpse**, as your own checks: look at each, fix what is wrong.
 6. **The full render**, made without asking.
 7. **The finished video**: checked, its voice and music heard by `cutroom listen`, shown with a

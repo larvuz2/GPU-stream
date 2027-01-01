@@ -14,7 +14,7 @@ list every command, and never describe more than you are about to use. A refusal
 ## Moods and batches
 
 ```text
-mood.list {}                                  the twelve moods: id, name, line
+mood.list {}                                  the twenty-four moods: id, name, line
 mood.paint {"mood": "wonder"}                 a whole piece fitted to the film; answers sounds, strokes, seconds
 mood.paint {"mood": "grief", "scenes": [{"atSec": 0, "name": "Harbor"}, {"atSec": 11, "name": "Storm"}], "replace": true}
 engine.run {"steps": [{"call": "create_sound", "args": {...}, "as": "bed"},
@@ -112,6 +112,30 @@ Sounds the program ships, painted by number with no create call:
 | Cuts and hits | 1000000471 to 474 risers of 2, 4, 8, and 16 s; 478 and 479 reverse crashes; 125 gong; 179 church bell; 201 sub boom; 203 sub thump |
 | Beats | 1000000302 slow sub pulse, 303 clock hats, 304 shaker, 310 heartbeat kick, 320 tick, 331 deep slow kit, 414 deep kick in fours, 416 clap on two and four |
 
+## Cinematic sounds
+
+122 sounds with film names, each tuned to the piece's key. `sound.add` works out the start: a riser ends on `landOnSec`,
+a whoosh peaks there, a hit begins there.
+
+```text
+sound.list {"for": "hit when the door opens", "limit": 3}   the nearest, with what each is for and its settings
+sound.add {"id": "riser-4", "landOnSec": 8}
+sound.add {"id": "impact-trailer", "landOnSec": 8}
+sound.add {"id": "drone-dark", "atSec": 0, "seconds": 16, "settings": {"tone": -0.5}}
+sound.palette {"for": "sci-fi trailer"}       a set for a genre, in order, with key, tempo, chains, and mood
+sound.index {"for": "strings"}                the program's own instruments and factory sounds for a purpose
+chain.list {"for": "telephone call"}          37 chains of effects, by words
+chain.add {"id": "space-cathedral", "soundId": 2000000003}
+chain.add {"id": "master-film"}               -18 LUFS; master-social -14, master-broadcast -23
+```
+
+- Settings run from -1 to 1. Only a sound that loops (a drone, a pad, a pulse, a place) takes `seconds`.
+- A riser longer than the time before its landing is refused: take a shorter one.
+- A pulse follows the piece's tempo: `set_tempo` first.
+- A master chain renders the piece twice or more and may outlast the call. Before adding it again, look with
+  `get_channel {"channel": "master"}`.
+- One deep sub at a time: two booms with a sub on the same second take each other's front.
+
 ## Painting
 
 ```text
@@ -157,6 +181,32 @@ loud to sit under a voice: set it as above, once, before painting.
 `listen` plays for as long as it measures and answers `level` (`lufs`, `peakDb`, `truePeakDb`, `averageDb`,
 `loudestDb`, `quietestDb`), `spectrum` (sub to air), `key`, and `silent`. It needs one click of the person's
 on the page where the browser holds sound; painting and rendering do not.
+
+## A picture that moves with the music
+
+A page drawn from the piece, over or beside the film: one of six templates (`silk`, `swarm`, `words`, `terrain`, `product`,
+`echo`) or a page of yours. Which sound should move what is in the `sound-and-image` skill.
+
+```text
+stage.templates {}
+stage.open {"template": "words", "words": {"words": "Salt & sea"}}
+stage.open {"path": "/files/mine.html"}       a page brought in with engine_import
+stage.map {"bindings": {"size": {"from": "Wonder bed.level", "to": [0.5, 2], "attack": 0.05, "release": 0.3}}}
+stage.look {"atSec": 12}                      a picture of that second: look at it with preview and look: true
+stage.export {"name": "Salt", "sound": true}  one page that plays by itself, in /exports
+stage.info {}                                 what is open, its knobs, its errors, its pace
+visuals.suited {"purpose": "night"}           the program's own visuals that suit
+visuals.look {"atSec": 6}
+visuals.film {"name": "Snow", "fromSec": 8, "toSec": 14}   recorded as it plays, 90 s at most
+control.export {"name": "Cut"}                the piece as numbers, with its WAV, for a render elsewhere
+```
+
+- `from` names a channel of the mix (`level`, `bass`, `mid`, `high`), one sound (`Wonder bed.level`), its notes
+  (`Wonder stars.note`, exact, where a sound heard is an estimate), or a marker (`until:Logo`, `hit:Logo`).
+- Read `driven` and `errors` in each answer. `driven: false` means that the page does not follow the music.
+- The person has the same knobs under "Moving picture" on the page. Tell them.
+- `visuals.film` holds the frames their computer managed: read `drawnPerSecond`. For a film that misses none, step the
+  page of `stage.export` frame by frame on your workspace (the `sound-and-image` skill's `references/web.md`).
 
 ## Finishing
 

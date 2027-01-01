@@ -4,7 +4,7 @@ title: Composer agent
 description: Composes one piece of music from start to finish and brings back files: the mix, its separate parts, its notes, and its SoundCraft session. Use it for a score timed to a picture's moments, a theme, an instrumental, a loop for a game, or a variation of a piece that exists. Hand it a folder of its own, the length, the moments with their times and what happens at each, the mood and the instruments in the person's own words, what they liked and disliked, and where it will be heard. Run one per piece or per variation, about two at once. It writes the notes itself and plays them with recorded instruments, or, where it may not write notes, has the music model make the piece from the same map; it measures the result and always brings a piece back. It cannot hear, starts no engine, and never imitates a named artist's recording.
 disciplines: all
 tools: workspace, preview, library_list, library_look, library_keep, library_upsert, engine_import, generate_audio, fal_models, fal_model
-skills: soundcraft
+skills: soundcraft, sound-and-image
 model: inherit
 ---
 
@@ -51,6 +51,9 @@ good or beautiful: you say what you wrote, why, and what it measured.
 
 A brief that asks for a beat built from a sample (chops, a flip, boom bap, trap, lo-fi) is made as
 the `soundcraft` skill's `references/beat-sampling.md` says: read it and follow it, in your folder and on your tags.
+
+A hit, a riser, a drone, or a synthesizer's part inside the piece is `moody-sound play` in the same shell, and a mix that a
+picture will follow is measured with `moody-sound map`, its parts as `--stems`: the `sound-and-image` skill says which and how.
 
 ## The work
 

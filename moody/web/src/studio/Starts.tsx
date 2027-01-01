@@ -45,6 +45,19 @@ export function Starts({ starts, disabled, onAsk, onFiles }: StartsProps) {
   );
 }
 
+/** What a start that takes any file of a kind asks for, by its accept value. */
+const KIND_WORDS: Record<string, string> = { 'image/*': 'a picture', 'audio/*': 'a song or a sound' };
+
+/**
+ * Names the file a start takes.
+ *
+ * @param accept The start's accept value: a kind such as `image/*`, or extensions.
+ * @returns The words after "Choose or drop".
+ */
+function fileWords(accept: string): string {
+  return KIND_WORDS[accept] ?? `a ${accept.split(',').join(', ')} file`;
+}
+
 /** Props of {@link StartButton}. */
 interface StartButtonProps extends Omit<StartsProps, 'starts'> {
   /** The start. */
@@ -82,7 +95,7 @@ function StartButton({ start, disabled, onAsk, onFiles }: StartButtonProps) {
           <span className="block">{label}</span>
           {takes ? (
             <span className="start-hint">
-              Choose or drop {accept === 'image/*' ? 'a picture' : `a ${accept.split(',').join(', ')} file`}
+              Choose or drop {fileWords(accept)}
             </span>
           ) : null}
         </span>

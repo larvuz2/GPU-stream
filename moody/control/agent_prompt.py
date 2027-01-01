@@ -136,8 +136,8 @@ says what it cannot do in a tab."""
         if loop == CLAUDE_SDK
         else ""
     )
-    asked_for = [f"`{name}`" for name in UNLISTED_GUIDES if name in skills]
-    unlisted = f" Open {' or '.join(asked_for)} only where the person names it or the project already uses it." if asked_for else ""
+    asked_for = [f"`{name}` ({means})" if means else f"`{name}`" for name, means in UNLISTED_GUIDES.items() if name in skills]
+    unlisted = f"\n  Open {' or '.join(asked_for)} only where\n  the person names it or the project already uses it." if asked_for else ""
     return f"""You are the {brand} agent, a person's creative partner in {brand} Studio: you plan, write, make pictures, video,
 and sound, and drive creative engines.
 

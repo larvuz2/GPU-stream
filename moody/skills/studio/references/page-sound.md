@@ -58,6 +58,8 @@ function frame() {
 requestAnimationFrame(frame);
 ```
 
+- **For more than a level** (a drum, a section, a build to a cue, a landscape of the song), take the kit that
+  `moody-sound inline` puts in the page in place of this script: the `sound-and-image` skill's `references/web.md`.
 - **One clock.** The picture reads `score.currentTime` on every frame and starts no timer of its
   own, so a pause, a seek, or a slow machine never parts the two. A cue is a time in the piece, the
   same number the score was written with.

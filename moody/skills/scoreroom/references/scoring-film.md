@@ -49,7 +49,7 @@ voice and the music in the finished film is the usual distance.
 ## Cuts and transitions
 
 - A sound that belongs to the next scene starts a moment before the cut and carries the eye across.
-- A riser ends exactly where its hit starts. A reverse crash does the same, more gently.
+- A riser ends exactly where its hit starts: give both the same `landOnSec` in `sound.add`. A reverse crash does the same, more gently.
 - Overlap a bed across a cut with a fade out under a fade in, so no cut lands in a hole.
 - A change of place is a change of texture: waves, then wind, then a room.
 
