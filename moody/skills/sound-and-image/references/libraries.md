@@ -25,7 +25,7 @@ Start at the top, and go on only for the reason in the second column.
 
 | Library | Choose it for | Like | Start from |
 |---|---|---|---|
-| `moody`, 17 film instruments | a trailer, a title, dread, size, stillness: the first choice under a picture | Spitfire Albion, Heavyocity Damage | [below](#moodys-own) |
+| `moody`, 18 film instruments | a trailer, a title, dread, size, stillness: the first choice under a picture | Spitfire Albion, Heavyocity Damage | [below](#moodys-own) |
 | `surge`, Surge XT, 3,500 patches | anything synthetic: pads, drones, risers, basses, sequences | Serum, Omnisphere, Pigments | pads `Aero`, `Distant`; drones `Andromeda`, `Above`; risers `Riser`, `FM Riser`; basses `Deep End`, `Growl`; `Musical Pulses` |
 | `recorded`, 46 instruments | a violin that must be a violin; a single line or a layer | BBC Symphony Orchestra, EastWest | `cellos`, `concert grand`; a whole piece is `cutroom score` |
 | `freepats`, 18 | small, near, odd colors | Una Corda, LABS | `hang`, `singing glass`, `old piano`, `church organ` |
@@ -53,6 +53,7 @@ They are made to be layered, low under wide under bright, and each is opened by 
 | a hit | `big drum ensemble`, `metal impacts`, `brass stabs` |
 | a rise into a cut | `gong swells`, `low brass rise`, `reversed piano` |
 | light, memory | `glass chimes`, `wine glasses` |
+| a door, a lock, a winch, a tomb | `mechanisms`: a key for each recording, from ratchet clicks (C2) to sliding stone (B2) and a groan (D3) |
 
 ## What of a sound moves a picture, and the other way
 
@@ -84,7 +85,7 @@ moody-sound plugin "Limiter Stereo" mix.wav master.wav --set "Threshold=-4 dB" "
 
 `plugin NAME --params WORD` lists a plug-in's knobs by name, with their range. `Limiter Stereo` is for
 loudness and glue: a hard hit went up to 2.7 dB past its ceiling here, so a mix of hits ends with FFmpeg's `alimiter`
-([sounds.md](sounds.md#a-hit-in-five-layers)), and `cutroom listen` measures the peak of either.
+([sounds.md](sounds.md#a-hit-of-your-own-in-five-layers)), and `cutroom listen` measures the peak of either.
 
 ## In SoundCraft
 

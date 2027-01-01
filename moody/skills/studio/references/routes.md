@@ -23,7 +23,7 @@ Pick the family, make its first real thing with that one call, then grow it.
 | Logo, poster, packaging, art, pattern, fashion, product or interior look, comic or children's book page | `generate_image` at 1K | refine; exact vector or type: `vectorcraft`, `photocraft` |
 | A plan or part to size (house, room, bracket) | `workspace`: draw it to scale, `preview` | `cadcraft`; `blender` for 3D, STL |
 | Song, podcast intro, sound effect, voice-over | `generate_audio` | variations; `soundcraft` for parts |
-| A picture, page, or clip that moves to their song | `engine_import` the song, `workspace`: `moody-sound map`, then `react` on footage or a page | the `sound-and-image` skill |
+| A picture, page, or clip that moves to their song | `engine_import` the song, `workspace`: `moody-sound map`, then `moody-sound react` on footage, or a page | the `sound-and-image` skill |
 | Cartoon, ad, film, clip from their picture | `generate_image`: the key frame | the `video` skill: look, `media_route`, take |
 | Background removed, upscale, their picture restyled | `fal.run` (`fal-ai/bria/background/remove`, `fal-ai/seedvr/upscale/image`, references by tag) or `generate_image` with references | compare, more |
 | Script, story, lyrics, deck, homework, spreadsheet, document | the text or table itself in your reply; a sheet: `workspace` | the file: `pdf`, `docx`, `pptx`, `xlsx` |

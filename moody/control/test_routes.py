@@ -51,11 +51,14 @@ def test_the_card_is_short_enough_to_ride_a_first_turn_and_has_a_row_for_every_f
 def test_every_tool_skill_reference_command_and_model_the_card_names_is_in_the_tree():
     endpoints = (skills_directory() / "studio" / "references" / "generation.md").read_text()
     tool_kit = (skills_directory().parents[1] / "addons" / "modal" / "blender" / "blender_tool.py").read_text()
+    sound = skills_directory().parents[1] / "addons" / "modal" / "sound" / "moody_sound" / "commands"
     for name in re.findall(r"`([^`]+)`", CARD):
         if name.startswith("fal-ai/"):
             assert f"`{name}`" in endpoints, name
         elif name.startswith("selkies-modal-blender-tool "):
             assert f'"{name.split()[1]}"' in tool_kit and "--glimpse" in tool_kit, name
+        elif name.startswith("moody-sound "):
+            assert (sound / f"{name.split()[1]}.py").is_file(), name
         elif name.startswith("."):
             continue
         else:

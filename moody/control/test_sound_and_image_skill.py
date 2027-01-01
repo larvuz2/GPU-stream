@@ -116,8 +116,11 @@ def test_every_reference_is_linked_where_it_says_when_to_open_it():
 def test_every_link_of_the_skill_leads_to_a_file_or_a_heading_of_its_own():
     for name, text in OURS.items():
         home = FOLDER if name == "SKILL.md" else FOLDER / "references"
-        for target in re.findall(r"\]\((?!https?:)([^)#]+)(?:#[^)]*)?\)", text):
-            assert (home / target).resolve().is_relative_to(FOLDER) and (home / target).exists(), (name, target)
+        for target, heading in re.findall(r"\]\((?!https?:)([^)#]*)(?:#([^)]*))?\)", text):
+            file = (home / target).resolve() if target else home / name
+            assert file.is_relative_to(FOLDER) and file.exists(), (name, target)
+            headings = {re.sub(r"[^a-z0-9 -]", "", line.lower()).strip().replace(" ", "-") for line in re.findall(r"^#+ (.+)$", OURS.get(file.name, ""), re.MULTILINE)}
+            assert not heading or heading in headings, (name, target, heading)
 
 
 def test_every_command_of_the_program_a_text_names_exists_with_the_options_it_is_given():

@@ -83,18 +83,13 @@ moody-sound cinema make scifi-iris --out iris.wav --land 3 --total 8 --key D
 `show` has its settings, when to take it and when another, the mappings for its picture, and what its recordings ask. Read
 that last part for each one you lay: a few want the makers of their recordings named, and `lay` prints the line to give.
 
-**`moody-sound play`**, when a sound must move with the picture or be this film's own: Moody's seventeen instruments and the
+**`moody-sound play`**, when a sound must move with the picture or be this film's own: Moody's eighteen instruments and the
 synthesizers ([libraries.md](libraries.md)).
 
 ## A trailer, from its cuts to its last boom
 
 1. **Read the cuts off the film**, and look at its sheet: `cutroom sheet film.mp4` prints `scene_cuts` and `black`. Count them
-   against the pictures: between dark shots it misses some. This finds them, and the frame numbers of a title you read off
-   its own frames:
-
-   ```text
-   ffmpeg -hide_banner -i film.mp4 -vf "scale=320:-2,lutyuv=y='255*pow(val/255,0.4)',select='gt(scene,0.05)',showinfo" -f null - 2>&1 | grep -o "pts_time:[0-9.]*"
-   ```
+   against the pictures, and read a title's first visible frame off its own frames.
 2. **Find the tempo that fits them**, if something pulses: cuts at 5, 9, and 11 s all lie on a beat at 120.
 3. **Write the cues**: a bed, one sound on each turn, a rise that ends where the black begins, and the largest hit on the
    title. `land` is the second of the film the sound's moment is on, and it works out the start:
