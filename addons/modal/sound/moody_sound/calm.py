@@ -45,7 +45,7 @@ def track(control: Control) -> Control:
 
 
 def lane(given: Mapping[str, Any], control: Control) -> dict[str, Any]:
-    """A mapping slowed until it passes at most three times a second."""
+    """A mapping slowed until it passes at most three times a second; one of a hit or a cue as it is, since its hits are thinned."""
     made = {field: value for field, value in given.items() if value is not None}
     if made["from"] in ("beat", "bar", "lfo"):
         beat = 60 / control.tempo.bpm if control.tempo else 1.0
@@ -54,4 +54,8 @@ def lane(given: Mapping[str, Any], control: Control) -> dict[str, Any]:
         while every * beat * (meter if made["from"] == "bar" else 1) < 1 / MOST:
             every *= 2
         return {**made, "every": every}
+    stem, _, name = str(made["from"]).rpartition(".")
+    part = control.mix if not stem else control.stems.get(stem)
+    if part is None or name not in (*part.channels, "rms"):
+        return made
     return {**made, "attack": max(ATTACK, float(made.get("attack", 0))), "release": max(RELEASE, float(made.get("release", 0)))}

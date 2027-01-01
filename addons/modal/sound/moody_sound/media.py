@@ -189,13 +189,14 @@ def _rate(found: dict[str, Any]) -> Fraction:
     return Fraction(30)
 
 
-def frames_of(video: Video, size: tuple[int, int] | None = None, gray: bool = False) -> Iterator[np.ndarray]:
-    """Each frame of a video as bytes, at its exact rate: `(height, width, 3)`, or `(height, width)` in gray."""
+def frames_of(video: Video, size: tuple[int, int] | None = None, gray: bool = False, start: int = 0) -> Iterator[np.ndarray]:
+    """Each frame of a video as bytes, at its exact rate: `(height, width, 3)`, or `(height, width)` in gray, from frame `start` on."""
     width, height = size or (video.width, video.height)
     shape = (height, width) if gray else (height, width, 3)
     form = "gray" if gray else "rgb24"
     filters = f"fps={video.fps}:round=near,scale={width}:{height}:flags=bicubic+accurate_rnd+full_chroma_int"
-    command = [tool("ffmpeg"), "-v", "error", "-i", video.path, "-map", "0:v:0", "-vf", filters, "-f", "rawvideo", "-pix_fmt", form, "-"]
+    sought = ["-ss", f"{max(0.0, float((start - 0.25) / video.fps)):.6f}"] if start else []
+    command = [tool("ffmpeg"), "-v", "error", *sought, "-i", video.path, "-map", "0:v:0", "-vf", filters, "-f", "rawvideo", "-pix_fmt", form, "-"]
     size_in = int(np.prod(shape))
     with subprocess.Popen([str(part) for part in command], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as reader:
         try:
@@ -210,15 +211,22 @@ class VideoWriter:
     """Writes frames of bytes as H.264, with the sound of a file beside them from its start; used with `with`."""
 
     def __init__(
-        self, path: str | Path, size: tuple[int, int], fps: Fraction, sound: str | Path | None = None, seconds: float | None = None, quick: bool = False
+        self,
+        path: str | Path,
+        size: tuple[int, int],
+        fps: Fraction,
+        sound: str | Path | None = None,
+        seconds: float | None = None,
+        quick: bool = False,
+        sound_from: float = 0.0,
     ) -> None:
-        """Starts FFmpeg for a picture of `size` (width and height, cut to even numbers)."""
+        """Starts FFmpeg for a picture of `size` (width and height, cut to even numbers), the sound read from `sound_from` seconds on."""
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         width, height = size
         command = [tool("ffmpeg"), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-r", fps, "-i", "-"]
         if sound is not None:
-            command += ["-i", sound, "-map", "0:v", "-map", "1:a:0", "-c:a", "aac", "-b:a", "256k"]
+            command += [*(["-ss", f"{sound_from:.6f}"] if sound_from else []), "-i", sound, "-map", "0:v", "-map", "1:a:0", "-c:a", "aac", "-b:a", "256k"]
         command += ["-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"]
         command += ["-c:v", "libx264", "-preset", "ultrafast" if quick else "medium", "-crf", "28" if quick else "17"]
         command += ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart"]
