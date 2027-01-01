@@ -70,7 +70,6 @@ giant-drum-mallet | copy | vsco/VSCO 1 Percussion/drums/other/ethnic/giant/malle
 giant-drum-sticks | copy | vsco/VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_f_2.wav
 glass-breaking-1 | copy | vsco/Miscellania Raw/Misc 1/glass_break7.wav
 glass-breaking-2 | copy | vsco/Miscellania Raw/Misc 1/glass_break8.wav
-gong-hit | copy | vsco/VSCO 1 Percussion/varMetal/Gong/gong_hit_f.wav | end=14
 gong-hit-hard | copy | vsco/VSCO 1 Percussion/varMetal/Gong/gong_hit_fff.wav | end=16
 gong-reversed | reverse | gong-hit-hard | end=6
 gong-rise-4s | copy | vsco/VSCO 1 Percussion/varMetal/Gong/gong_roll_medium_ff.wav | end=18

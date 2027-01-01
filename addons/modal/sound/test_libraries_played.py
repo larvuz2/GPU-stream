@@ -1,0 +1,80 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""What the plug-ins render without a screen, on a machine that has them (`install.sh`): levels, repeats, moves, and refusals."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("numpy", reason="the commands measure with NumPy")
+pytest.importorskip("pedalboard", reason="the plug-ins are hosted by Pedalboard")
+
+import numpy as np
+
+from moody_sound import cli, media
+from moody_sound.cli import Wrong
+from moody_sound.libraries import index, measure, moves, places, render, survey
+
+pytestmark = pytest.mark.skipif(not places.index().is_file(), reason="the sound libraries are not on this machine")
+RATE = 48000
+
+
+def low(sound: np.ndarray) -> float:
+    """How much of a sound's power is under 400 Hz, from 0 to 1."""
+    power = np.abs(np.fft.rfft(sound.mean(axis=0))) ** 2
+    hertz = np.fft.rfftfreq(sound.shape[1], 1 / RATE)
+    return float(power[hertz < 400].sum() / power.sum())
+
+
+@pytest.mark.parametrize("name", ["Distant", "low strings", "hang", "cellos", "Etherpad", "War Horn"])
+def test_an_instrument_of_each_library_is_heard(name: str) -> None:
+    entry = index.instrument(name) if name != "War Horn" else index.search("brass", library="obxf")[0]
+    assert measure.level(render.play(entry, survey.note(entry.key), 4).sound) > -60
+
+
+@pytest.mark.parametrize("name", ["Distant", "low strings"])
+def test_the_same_notes_give_the_same_sound_and_another_seed_another(name: str) -> None:
+    takes = [render.play(name, survey.note(50), 3, seed=seed).sound for seed in (0, 0, 5)]
+    assert np.array_equal(takes[0], takes[1])
+    if name == "Distant":
+        assert not np.array_equal(takes[0], takes[2])
+
+
+def test_a_filter_that_moves_is_heard_to_open() -> None:
+    shut, opening = ([moves.move("A Filter 1 Cutoff", path)] for path in ("0:150", "0:150 1:150 4:8000"))
+    still, moved = (render.play("Distant", survey.note(48, 6), 6, lanes=lanes).sound for lanes in (shut, opening))
+    assert np.allclose(still[:, : RATE // 2], moved[:, : RATE // 2], atol=1e-3)
+    assert low(moved[:, 4 * RATE :]) < low(still[:, 4 * RATE :]) - 0.02
+
+
+def test_a_parameter_that_is_not_there_is_refused_with_those_like_it() -> None:
+    with pytest.raises(Wrong, match="Cutoff"):
+        render.play("Surge XT", survey.note(60), 1, {"Cutof": 300})
+
+
+def test_an_effect_keeps_a_sound_in_step_and_a_tail_rings_on() -> None:
+    click = np.zeros((2, RATE), np.float32)
+    click[:, 4800] = 0.9
+    through = render.effect("Limiter Stereo", click).sound
+    assert through.shape == click.shape and abs(int(np.argmax(np.abs(through[0]))) - 4800) <= 2
+    wet = render.effect("hall", click, {"Late Level": 60, "Decay": 4}, tail=3).sound
+    assert wet.shape[1] == 4 * RATE and measure.level(wet[:, 2 * RATE :]) > -90
+
+
+def test_play_writes_the_sound_its_preset_and_the_requests_for_soundcraft(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    out, kept, asked = tmp_path / "a.wav", tmp_path / "a.vstpreset", tmp_path / "a.jsonl"
+    assert cli.main(["play", "Distant", "D3,A3 4 mp", "--out", str(out), "--preset", str(kept), "--soundcraft", str(asked)]) == 0, capsys.readouterr().err
+    again = render.play(str(kept), survey.note(50), 3)
+    assert measure.level(again.sound) > -60 and measure.level(media.read_sound(out)) > -60
+    commands = [json.loads(line)["params"]["command"] for line in asked.read_text().splitlines()]
+    assert commands == ["track.new", "mix.insert_state", "midi.new_clip", "midi.note_add", "midi.note_add"]
+
+
+def test_the_index_has_every_library_and_few_patches_that_stay_silent() -> None:
+    there = {made.library for made in index.everything()}
+    assert {"surge", "cardinal", "moody", "recorded", "freepats", "obxf", "dexed", "dragonfly", "tape", "lsp"} <= there
+    assert len(json.loads(places.index().read_text())["silent"]) < 40

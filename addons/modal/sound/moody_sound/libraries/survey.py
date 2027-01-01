@@ -20,6 +20,10 @@ from moody_sound.libraries import measure, presets
 
 HELD = 2.5
 LENGTH = 4.0
+PRESS = 100
+"""The pressure given to a patch that is silent without it, as those made for a keyboard that feels it are."""
+SETTLE = 0.3
+"""The seconds of nothing a patch that was silent is given before it is asked again."""
 
 
 def note(key: int, held: float = HELD) -> list[tuple[bytes, float]]:
@@ -27,8 +31,13 @@ def note(key: int, held: float = HELD) -> list[tuple[bytes, float]]:
     return [(bytes([0x90, key, 96]), 0.0), (bytes([0x80, key, 0]), held)]
 
 
+def _heard(hosted: Any, midi: list[tuple[bytes, float]]) -> dict[str, float] | None:
+    """The measures of what the patch that is loaded plays, none for silence."""
+    return measure.describe(np.nan_to_num(hosted.play(midi, round(LENGTH * hosted.rate), [])), HELD, hosted.rate)
+
+
 def measured(hosted: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any] | None]:
-    """The measures of each patch's note; a row has its `file`, a `key` to play, and what to `set`."""
+    """The measures of each patch's note; a row has its `file`, a `key` to play, and what to `set`; `press` is given with those that needed pressure."""
     found: list[dict[str, Any] | None] = []
     for row in rows:
         try:
@@ -38,8 +47,13 @@ def measured(hosted: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any] | N
             for name, value in row.get("set", {}).items():
                 scale = hosted.scale(name)
                 scale.parameter.raw_value = scale.place(value)
-            sound = hosted.play(note(row["key"]), round(LENGTH * hosted.rate), [])
-            found.append(measure.describe(np.nan_to_num(sound), HELD, hosted.rate))
+            said = _heard(hosted, note(row["key"]))
+            if said is None:
+                hosted.plugin([], duration=SETTLE, sample_rate=hosted.rate, reset=False)
+                said = _heard(hosted, note(row["key"]))
+            if said is None and (said := _heard(hosted, [(bytes([0xD0, PRESS]), 0.0), *note(row["key"])])):
+                said["press"] = PRESS
+            found.append(said)
         except (ValueError, RuntimeError, OSError) as problem:
             print(f"{row.get('file')}: {problem}", file=sys.stderr)
             found.append(None)

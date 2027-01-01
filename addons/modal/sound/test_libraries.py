@@ -1,0 +1,377 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""The sound libraries without a plug-in: stretching, grains, moves, notes, presets, the search, and our instruments' text.
+
+What the plug-ins themselves render is `test_libraries_played.py`'s, which
+needs a machine that has them.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import re
+import struct
+from importlib.util import find_spec
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("numpy", reason="the commands measure with NumPy")
+
+import numpy as np
+
+from moody_sound import cli, media, score
+from moody_sound.cli import Wrong
+from moody_sound.libraries import catalog, grain, index, measure, moves, notes, places, prepare, presets, render, stretch
+
+HERE = Path(__file__).resolve().parent
+INSTRUMENTS = HERE / "instruments"
+RATE = 48000
+
+
+def tone(hertz: float, seconds: float, level: float = 0.2) -> np.ndarray:
+    """A sine, in mono."""
+    return (level * np.sin(2 * np.pi * hertz * np.arange(round(seconds * RATE)) / RATE)).astype(np.float32)[None]
+
+
+def pitch(sound: np.ndarray) -> float:
+    """The strongest frequency of a sound."""
+    mono = sound.mean(axis=0)
+    return float(np.argmax(np.abs(np.fft.rfft(mono * np.hanning(len(mono))))) * RATE / len(mono))
+
+
+# Stretching
+
+
+def test_a_stretched_sound_is_as_many_times_as_long_at_the_same_pitch_and_within_a_decibel_and_a_half() -> None:
+    sound = np.repeat(tone(440, 1.0), 2, axis=0)
+    long = stretch.stretch(sound, 10, 0.25)
+    assert long.shape == (2, 10 * RATE)
+    assert pitch(long) == pytest.approx(440, abs=4)
+    middle = long[:, RATE : 9 * RATE]
+    assert measure.level(middle) == pytest.approx(measure.level(sound), abs=1.5)
+    assert pitch(stretch.stretch(sound, 4, 0.25, pitch=12)) == pytest.approx(880, abs=8)
+
+
+def test_the_same_seed_gives_the_same_stretch_and_another_gives_another() -> None:
+    sound = tone(300, 0.5)
+    assert np.array_equal(stretch.stretch(sound, 4, seed=3), stretch.stretch(sound, 4, seed=3))
+    assert not np.array_equal(stretch.stretch(sound, 4, seed=3), stretch.stretch(sound, 4, seed=4))
+
+
+def test_a_freeze_holds_the_moment_it_names() -> None:
+    sound = np.concatenate([tone(300, 1.0), tone(900, 1.0)], axis=1)
+    assert pitch(stretch.stretch(sound, freeze=0.5, seconds=4)) == pytest.approx(300, abs=5)
+    assert pitch(stretch.stretch(sound, freeze=1.5, seconds=4)) == pytest.approx(900, abs=5)
+
+
+def test_a_looped_stretch_goes_round_without_a_step() -> None:
+    loop = stretch.stretch(tone(220, 2.0), 4, 0.25, loop=True)
+    steps = np.abs(np.diff(np.concatenate([loop, loop], axis=1), axis=1))
+    seam = loop.shape[1] - 1
+    assert steps[:, seam].max() <= steps[:, : seam - 10].max()
+    quiet = measure.level(np.concatenate([loop[:, -2400:], loop[:, :2400]], axis=1))
+    assert quiet > measure.level(loop) - 6, "the level does not dip where it joins"
+
+
+def test_a_stretch_whose_speed_moves_spends_its_time_where_it_is_told() -> None:
+    sound = np.concatenate([tone(300, 1.0), tone(900, 1.0)], axis=1)
+    slowing = stretch.stretch(sound, moves.Move("times", [0, 1, 1.01, 9], [1, 1, 8, 8]), 0.1)
+    assert slowing.shape[1] / RATE == pytest.approx(9, abs=0.5), "a second as it was, and a second eight times as long"
+
+
+def test_a_stretch_without_sound_or_without_end_is_refused() -> None:
+    with pytest.raises(ValueError, match="no sound"):
+        stretch.stretch(np.zeros((2, 0)))
+    with pytest.raises(ValueError, match="longer than 30 minutes"):
+        stretch.stretch(tone(200, 30.0), 100)
+
+
+# Grains
+
+
+def test_a_cloud_keeps_its_loudness_as_its_density_changes() -> None:
+    sound = np.random.default_rng(0).normal(0, 0.1, (2, 2 * RATE)).astype(np.float32)
+    thick, thicker = (measure.level(grain.grain(sound, density=density, seconds=4)) for density in (100, 800))
+    assert thick == pytest.approx(thicker, abs=2)
+
+
+def test_a_cloud_follows_density_pitch_and_level_over_time() -> None:
+    made = grain.grain(tone(400, 2.0), grain=0.1, density=moves.Move("density", [0, 2, 2.01, 4], [0, 0, 100, 100]), pitch=12, seconds=4)
+    assert measure.level(made[:, : int(1.9 * RATE)]) == -120
+    assert pitch(made[:, 2 * RATE :]) == pytest.approx(800, abs=12)
+    quiet = grain.grain(tone(400, 2.0), density=100, level=moves.Move("level", [0, 4], [0, -40]), seconds=4)
+    assert measure.level(quiet[:, :RATE]) > measure.level(quiet[:, -RATE:]) + 20
+
+
+def test_a_cloud_stays_where_it_is_put_and_is_as_wide_as_it_is_told() -> None:
+    sound = np.concatenate([tone(300, 1.0), tone(900, 1.0)], axis=1)
+    there = grain.grain(sound, position=1.5, spray=0.1, density=60, seconds=3, spread=0)
+    assert pitch(there) == pytest.approx(900, abs=10)
+    assert np.allclose(there[0], there[1], atol=1e-6), "no spread is the middle"
+    wide = grain.grain(sound, position=1.5, density=60, seconds=3, spread=1)
+    assert measure.level(wide[0] - wide[1]) > -40
+
+
+# Moves
+
+
+def test_points_are_read_with_their_units_and_held_past_their_ends() -> None:
+    made = moves.move("Cutoff", "0:200hz 3:4khz 8s:400")
+    assert made.at(np.array([0, 1.5, 3, 8, 20])).tolist() == [200, 2100, 4000, 400, 400]
+    assert moves.move("M1", "0:@0.2 3:@0.9").raw and not made.raw
+
+
+@pytest.mark.parametrize(("said", "why"), [("fast", "write points as"), ("0:1 2:@0.5", "all in its units"), ("{bad", "not JSON"), ('{"from": "level", "to": [0, 1]}', "needs a control track")])
+def test_a_path_that_cannot_be_read_says_why(said: str, why: str) -> None:
+    with pytest.raises(Wrong, match=why):
+        moves.move("Cutoff", said)
+
+
+def test_a_mapping_of_time_needs_no_control_track() -> None:
+    made = moves.move("cc1", {"from": "time", "low": 0, "high": 4, "to": [0, 100]}, seconds=4)
+    assert made.at(np.array([0.0, 2.0, 4.0])) == pytest.approx([0, 50, 100], abs=1)
+
+
+# Controllers
+
+
+def test_controllers_the_wheel_and_pressure_become_their_midi_messages() -> None:
+    assert render.wheel("cc1", 90) == bytes([0xB0, 1, 90])
+    assert render.wheel("bend", 0) == bytes([0xE0, 0, 64])
+    assert render.wheel("pressure", 300) == bytes([0xD0, 127])
+    with pytest.raises(Wrong, match="cc0 to cc127"):
+        render.wheel("cc200", 1)
+    sent = render.wheels({}, [moves.Move("cc1", [0, 1], [0, 127])], 1.0)
+    assert sent[0] == (bytes([0xB0, 1, 0]), 0.0) and len({message for message, _ in sent}) == len(sent), "no value is sent twice"
+
+
+# Notes
+
+needs_scores = pytest.mark.skipif(
+    score.scripts() is None or find_spec("pedalboard") is None, reason="notes are read by the score player's reader, which needs its scripts and Pedalboard"
+)
+
+
+def test_rows_follow_each_other_and_take_bars_beats_and_seconds() -> None:
+    assert notes.rows("D3,A3 2 bars p; 3.1 E4 4; 12.5s C2 1/3 100") == [["0.000000s", "D3,A3", "2 bars", "p"], ["3.1", "E4", "4"], ["12.5s", "C2", "1/3", 100]]
+    assert notes.rows("C4 2; E4", tempo=120)[1][0] == "1.000000s"
+
+
+@pytest.mark.parametrize("text", ["", "3", "C4 4 5 6", "C4 2 bars 4 4 mp"])
+def test_rows_that_cannot_be_read_are_refused(text: str) -> None:
+    with pytest.raises(Wrong):
+        notes.rows(text)
+
+
+@needs_scores
+def test_written_notes_become_midi_at_their_seconds() -> None:
+    part = notes.written("C4 2 127; E4 2", tempo=120)
+    down = [(message[1], at) for message, at in part.events if message[0] == 0x90]
+    assert [key for key, _ in down] == [60, 64]
+    assert [at for _, at in down] == pytest.approx([0, 1], abs=0.01)
+    assert part.seconds == pytest.approx(2, abs=0.1)
+
+
+@needs_scores
+def test_a_note_outside_the_instrument_is_refused() -> None:
+    small = index.Entry("hang", "freepats", "instrument", "", low=57, high=74)
+    with pytest.raises(Wrong):
+        notes.written("C1 4", entry=small)
+
+
+# Presets
+
+
+def test_a_preset_gives_back_what_was_put_into_it_and_becomes_soundcrafts_text() -> None:
+    made = presets.preset(presets.SURGE, b"sub3 state")
+    assert presets.parts(made) == (presets.SURGE, b"sub3 state", b"")
+    plugin, text = presets.soundcraft(made)
+    assert plugin == f"vst3:{presets.SURGE}"
+    assert base64.b64decode(text) == b"SCV3" + struct.pack("<I", 10) + b"sub3 state" + struct.pack("<I", 0)
+    with pytest.raises(ValueError, match="not a VST3 preset"):
+        presets.parts(b"nothing of the kind")
+
+
+def test_a_surge_patch_is_the_state_behind_its_header(tmp_path: Path) -> None:
+    state = b"sub3" + bytes(40)
+    path = tmp_path / "a.fxp"
+    path.write_bytes(b"CcnK" + bytes(4) + b"FPCh" + bytes(4) + b"cjs3" + bytes(36) + struct.pack(">i", len(state)) + state)
+    assert presets.parts(presets.of_file(path)) == (presets.SURGE, state, b"")
+    path.write_bytes(b"no patch")
+    with pytest.raises(ValueError, match="not a patch file"):
+        presets.of_file(path)
+
+
+def test_sfizzs_state_names_the_file_by_its_whole_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "mine.sfz").write_text("<region> sample=*sine")
+    class_id, state, _ = presets.parts(presets.of_file(Path("mine.sfz")))
+    assert class_id == presets.SFIZZ and str((tmp_path / "mine.sfz").resolve()).encode() in state
+
+
+# Measures
+
+
+def test_a_note_is_described_as_it_is() -> None:
+    fade = np.minimum(1, np.arange(4 * RATE) / (1.5 * RATE))
+    slow = measure.words(measure.describe(np.repeat(tone(50, 4.0), 2, axis=0) * fade, 2.5))
+    assert {"dark", "sub", "slow"} <= set(slow)
+    decay = np.exp(-np.arange(4 * RATE) / (0.3 * RATE))
+    quick = measure.words(measure.describe(np.repeat(tone(3000, 4.0), 2, axis=0) * decay, 2.5))
+    assert {"bright", "fast", "dying"} <= set(quick) and not {"sub", "slow"} & set(quick)
+    assert measure.describe(np.zeros((2, 4 * RATE)), 2.5) is None
+
+
+# The index
+
+
+@pytest.fixture
+def shelf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """An index of a few entries in the place of the machine's."""
+    rows = [
+        {"name": "Distant", "library": "surge", "kind": "instrument", "plugin": "Surge XT.vst3", "category": "pad", "words": ["dark", "slow", "sub"]},
+        {"name": "Glint", "library": "surge", "kind": "instrument", "plugin": "Surge XT.vst3", "category": "bells", "words": ["bright", "fast", "pure"]},
+        {"name": "low strings", "library": "moody", "kind": "instrument", "plugin": "sfizz.vst3", "category": "strings", "words": ["dark", "slow"]},
+        {"name": "War Horn", "library": "obxf", "kind": "instrument", "plugin": "OB-Xf.vst3", "category": "brass", "about": "one low stab"},
+        {"name": "Dragonfly Hall Reverb", "library": "dragonfly", "kind": "effect", "plugin": "DragonflyHallReverb.vst3"},
+    ]
+    (tmp_path / "index.json").write_text(json.dumps({"entries": rows, "silent": []}))
+    monkeypatch.setenv("MOODY_SOUND_LIBRARIES", str(tmp_path))
+    index.everything.cache_clear()
+    yield
+    index.everything.cache_clear()
+
+
+@pytest.mark.usefixtures("shelf")
+@pytest.mark.parametrize(
+    ("words", "first"), [("dark slow pad with sub", "Distant"), ("glassy bell", "Glint"), ("cinematic low strings", "low strings"), ("braam", "War Horn"), ("a dark thing unheard of", "Distant")]
+)
+def test_a_search_in_an_agents_words_finds_the_sound_that_is_like_them(words: str, first: str) -> None:
+    assert index.search(words)[0].name == first
+
+
+@pytest.mark.usefixtures("shelf")
+def test_a_search_keeps_to_a_library_and_a_category_and_never_lists_an_effect() -> None:
+    assert [made.name for made in index.search("dark", library="moody")] == ["low strings"]
+    assert [made.name for made in index.search(category="bells")] == ["Glint"]
+    assert all(made.kind == "instrument" for made in index.search())
+    assert index.plugin("hall", "effect").name == "Dragonfly Hall Reverb"
+
+
+@pytest.mark.usefixtures("shelf")
+def test_an_instrument_that_is_not_there_is_refused_with_the_way_to_find_one() -> None:
+    with pytest.raises(Wrong, match="moody-sound instruments WORDS"):
+        index.instrument("no such thing")
+
+
+# The catalog
+
+
+def test_every_plug_in_belongs_to_a_library_and_every_alias_to_a_plug_in() -> None:
+    names = {library.name for library in catalog.LIBRARIES}
+    assert {made.library for made in catalog.PLUGINS} <= names
+    assert set(catalog.ALIASES.values()) <= {made.name for made in catalog.PLUGINS}
+
+
+def test_every_library_says_its_license_and_gives_a_command_that_is_read() -> None:
+    known = cli.found()
+    for library in catalog.LIBRARIES:
+        assert re.search(r"GPL|BSD|MIT|CC0|CC BY", library.license), library.name
+        if library.command.startswith("moody-sound "):
+            assert library.command.split()[1] in known
+
+
+def test_the_freepats_of_the_catalog_are_those_of_the_lock() -> None:
+    lock = (HERE / "sound.lock").read_text()
+    assert set(re.findall(r"^freepats (\S+) ", lock, re.MULTILINE)) == set(catalog.FREEPATS)
+
+
+# Our instruments
+
+
+def written() -> list[Path]:
+    """The SFZ files of ours, the pattern not among them."""
+    return [path for path in sorted(INSTRUMENTS.glob("*.sfz")) if not path.name.startswith("_")]
+
+
+def test_there_are_at_least_twelve_instruments_and_each_says_what_it_is() -> None:
+    assert len(written()) >= 12
+    for path in written():
+        said = index._meta(path)
+        assert {"name", "category", "range", "about"} <= set(said), path.name
+        low, high = map(int, said["range"].split("-"))
+        assert low <= int(said.get("key", 60)) <= high, path.name
+
+
+def test_every_sample_an_instrument_plays_is_made_and_every_one_that_is_made_is_played() -> None:
+    made = {recipe.name for recipe in prepare.recipes(INSTRUMENTS / "samples.txt")}
+    played = {name for path in written() for name in re.findall(r"sample=samples/(\S+)\.flac", path.read_text())}
+    sources = {recipe.source for recipe in prepare.recipes(INSTRUMENTS / "samples.txt")}
+    assert played <= made
+    assert made - played <= sources, "what is not played is at least made into another"
+
+
+def test_every_recording_a_sample_is_made_of_is_pinned() -> None:
+    pinned = set(re.findall(r"^[0-9a-f]{64}  (.+)$", (HERE / "sound.lock").read_text(), re.MULTILINE))
+    known = prepare.recipes(INSTRUMENTS / "samples.txt")
+    names = {recipe.name for recipe in known}
+    assert {recipe.source for recipe in known if recipe.source not in names and not recipe.source.startswith("recorded/")} == pinned
+
+
+def test_a_recipe_trims_reverses_and_levels() -> None:
+    sound = np.concatenate([np.zeros((1, RATE // 2), np.float32), tone(440, 1.0, 0.05) * np.linspace(1, 0.1, RATE, dtype=np.float32)], axis=1)
+    forward = prepare.made(prepare.Recipe("a", "copy", "b"), sound, RATE)
+    assert forward.shape[1] == pytest.approx(RATE, abs=RATE * 0.01), "the silence before it is gone"
+    backward = prepare.made(prepare.Recipe("a", "reverse", "b"), sound, RATE)
+    assert measure.level(backward[:, -4800:]) > measure.level(backward[:, :4800]) + 10
+    assert measure.peak(forward) <= prepare.CEILING + 0.01
+
+
+def test_a_recipe_that_cannot_be_read_names_its_line(tmp_path: Path) -> None:
+    path = tmp_path / "samples.txt"
+    path.write_text("# a list\na | melt | b\n")
+    with pytest.raises(ValueError, match="line 2"):
+        prepare.recipes(path)
+
+
+# The commands
+
+
+@pytest.fixture
+def ask(capsys: pytest.CaptureFixture[str]):
+    """Runs the command line and gives its status, its output, and its errors."""
+
+    def asked(*words: str) -> tuple[int, str, str]:
+        status = cli.main(words)
+        said = capsys.readouterr()
+        return status, said.out, said.err
+
+    return asked
+
+
+def test_stretch_and_grain_write_what_they_made_and_say_its_level(ask, tmp_path: Path) -> None:
+    source = tmp_path / "in.wav"
+    media.write_sound(source, np.repeat(tone(330, 1.0), 2, axis=0))
+    status, said, _ = ask("stretch", str(source), str(tmp_path / "long.wav"), "--times", "3")
+    assert status == 0 and "3.00 s, RMS" in said
+    status, said, _ = ask("grain", str(source), str(tmp_path / "dust.wav"), "--grain", "80ms", "--automate", "density=0:10 2:80", "--seconds", "2")
+    assert status == 0 and media.read_sound(tmp_path / "dust.wav").shape[1] == 2 * RATE
+    status, _, said = ask("grain", str(source), str(tmp_path / "dust.wav"), "--automate", "color=0:1 2:3")
+    assert status != 0 and "color cannot be moved" in said
+
+
+def test_libraries_are_told_apart_in_words_and_an_unknown_one_is_refused(ask) -> None:
+    status, said, _ = ask("libraries")
+    assert status == 0 and all(f"{library.name}: " in said for library in catalog.LIBRARIES)
+    status, said, _ = ask("libraries", "surge")
+    assert status == 0 and "GPL-3" in said
+    status, _, said = ask("libraries", "nothing of the kind")
+    assert status != 0
+
+
+def test_a_builder_says_how_many_programs_run_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MOODY_SOUND_JOBS", "7")
+    assert places.jobs() == 7

@@ -430,17 +430,17 @@ def test_soundcraft_alone_gets_the_plug_ins_a_person_plays_under_the_application
     monkeypatch.setattr(sandbox, "with_session", lambda image, app: image)
     steps = sandbox.session_image("soundcraft").steps
     heavy = [steps.index(step) for step in library_steps(" full")]
-    built = next(index for index, step in enumerate(steps) if f"{SOUND_INSTALL} built" in step[-1])
+    built = next(index for index, step in enumerate(steps) if "sound/build.sh plugins" in step[-1])
     samples = next(index for index, step in enumerate(steps) if f"{SOUND_INSTALL} samples" in step[-1])
     application = next(index for index, step in enumerate(steps) if "craft/install.sh soundcraft" in step[-1])
-    assert heavy == sorted(heavy) and heavy[-1] < built < samples < steps.index(("run", f"RUN {SOUND_INSTALL} verify")) < application
-    assert "unbuild && rm -rf" in steps[built][-1] and steps[samples][-1].endswith("rm -rf /var/tmp/moody-sound"), "neither the compilers nor the downloads stay"
+    assert heavy == sorted(heavy) and built < heavy[0] and heavy[-1] < samples < steps.index(("run", f"RUN {SOUND_INSTALL} verify")) < application
+    assert steps[built][-1].endswith("sound/build.sh clean") and steps[samples][-1].endswith("rm -rf /var/tmp/moody-sound"), "neither the compilers nor the downloads stay"
     assert all(Path(step[1]).exists() for step in steps if step[0] != "run")
     assert SOUND_INSTALL not in str(sandbox.session_image("filmcraft").steps)
 
 
 def test_every_download_of_the_sound_libraries_is_pinned_and_checked_before_it_is_opened() -> None:
-    lock = [line for line in (SOUND / "sound.lock").read_text().splitlines() if line and not line.startswith("#")]
+    lock = [line for name in ("sound.lock", "build.lock") for line in (SOUND / name).read_text().splitlines() if line and not line.startswith("#")]
     for line in lock:
         assert re.fullmatch(
             r"(archive|freepats) \S+ [0-9a-f]{64} https://\S+|commit \w+ [0-9a-f]{40} https://\S+\.git|source \w+ https://\S+/[0-9a-f]{40}|[0-9a-f]{64}  (vsco|vcsl)/.+", line

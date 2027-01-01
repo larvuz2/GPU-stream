@@ -1036,8 +1036,9 @@ def with_plugins(image: modal.Image) -> modal.Image:
     finds its samples:
 
     - **Shortcircuit XT, PaulXStretch, and Granade,** which publish no lasting
-      build for Linux, built from their pinned commits in one step that
-      leaves no compiler behind.
+      build for Linux, built from the commits of `sound/build.lock` in one
+      step that leaves no compiler behind (`sound/build.sh`), the lowest,
+      since it takes half an hour.
     - **The recorded instruments** of `cutroom score` and ours, made in one
       step with a Python of its own that is removed again.
 
@@ -1047,9 +1048,14 @@ def with_plugins(image: modal.Image) -> modal.Image:
     shared = f"{SHARE}/sound"
     install = f"sh {shared}/install.sh"
     made = "/var/tmp/moody-sound"
-    image = with_sound_libraries(image, "full").dockerfile_commands(
-        f"RUN selkies-privileged-files run {install} packages build && {install} built {shared}/sound.lock "
-        f"&& selkies-privileged-files run {install} unbuild && rm -rf {made}"
+    build = f"sh {shared}/build.sh"
+    for name in ("build.sh", "build.lock"):
+        image = image.add_local_file(HERE / "sound" / name, f"{shared}/{name}", copy=True)
+    image = with_sound_libraries(
+        image.dockerfile_commands(
+            f"RUN selkies-privileged-files run {build} tools && {build} plugins {shared}/build.lock && selkies-privileged-files run {build} clean"
+        ),
+        "full",
     )
     for module in SCORE_CONVERTER:
         image = image.add_local_file(cutroom / "scripts" / "scorekit" / module, f"{shared}/score/scorekit/{module}", copy=True)
@@ -1357,7 +1363,7 @@ def with_sound(image: modal.Image) -> modal.Image:
     for name in ("package.json", "package-lock.json"):
         image = image.add_local_file(folder / "bundler" / name, f"{shared}/web/{name}", copy=True)
     return (
-        image.add_local_dir(folder, SOUND_KIT, copy=True, ignore=["**/__pycache__", "test_*.py", "twin.py", "bundler", "install.sh", "sound.lock"])
+        image.add_local_dir(folder, SOUND_KIT, copy=True, ignore=["**/__pycache__", "test_*.py", "twin.py", "bundler", "*.sh", "*.lock"])
         .add_local_file(narrow, f"{shared}/web/src/lib/narrow.ts", copy=True)
         .add_local_file(script, f"{shared}/web/scripts/soundmap.ts", copy=True)
         .add_local_dir(kit, f"{shared}/web/src/soundmap", copy=True, ignore=["fixtures", "**/*.test.ts"])

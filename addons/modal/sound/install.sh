@@ -5,13 +5,11 @@
 #
 # Puts the sound libraries on a machine, one step per layer, each run once as
 # the image is built (sandbox.py, `with_sound` for the agent's workspace and
-# `with_plugins` for SoundCraft):
+# `with_plugins` for SoundCraft, whose other plug-ins build.sh compiles):
 #
-#     install.sh packages [build]
+#     install.sh packages
 #     install.sh surge LOCK [full]
 #     install.sh plugins LOCK [full]
-#     install.sh built LOCK
-#     install.sh unbuild
 #     install.sh python PYTHON_LOCK
 #     install.sh samples LOCK KIT
 #     install.sh index KIT
@@ -23,8 +21,7 @@
 #   on the base image is: Dragonfly Reverb and LSP Plugins, which the
 #   distribution builds, and the libraries the other plug-ins link. Nothing
 #   already on the image is upgraded or removed, and the step fails where apt
-#   would. With `build` it is the compilers and headers of `built`, which
-#   `unbuild` takes off again.
+#   would.
 # - `surge`: Surge XT and its effects with its patches, out of the release's
 #   Debian package. Its collection of other people's wavetables and its skins
 #   are for a person to browse, and a patch carries its own, so they are left
@@ -33,9 +30,6 @@
 # - `plugins`: Cardinal, sfizz, OB-Xf, Dexed, and CHOW Tape Model, the VST3
 #   plug-ins of each release. `full` adds Cardinal's effect, which shares its
 #   resources with the synthesizer.
-# - `built`: Shortcircuit XT, PaulXStretch, and Granade, which have no release
-#   for Linux that lasts, from the commits LOCK pins. About 30 minutes of four
-#   processors, and nothing of it stays but the plug-ins.
 # - `python`: the Cut Room's NumPy and Pedalboard in an environment of its own
 #   in `BUILD`, by the hashes of PYTHON_LOCK, for a machine without the Cut
 #   Room. The steps after it use that one where it is there.
@@ -73,10 +67,7 @@ PYTHON="${DESTDIR-}/opt/cutroom/venv/bin/python3"
 PACKAGES="dragonfly-reverb-vst3 lsp-plugins-vst3 libfftw3-single3 libasound2t64 libfreetype6 libfontconfig1 libx11-6 libxext6
   libxcursor1 libxinerama1 libxrandr2 libxcb-cursor0 libxcb-keysyms1 libxcb-util1 libxkbcommon-x11-0 libgl1 libglib2.0-0t64
   libcairo2 libpango-1.0-0 7zip xz-utils python3-venv ca-certificates curl"
-TOOLS="build-essential cmake ninja-build git pkg-config python3 python3-venv libasound2-dev libjack-jackd2-dev libcurl4-openssl-dev
-  libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev
-  libxrender-dev libglu1-mesa-dev libgl1-mesa-dev libglew-dev libglfw3-dev libfftw3-dev libxcb-cursor-dev libxcb-keysyms1-dev
-  libxcb-util-dev libxkbcommon-dev libxkbcommon-x11-dev clang lld"
+
 # What the page kit is built into, and a page is written with
 WEB="soundmap.js soundmap.mjs soundmap-maps.js soundmap-maps.mjs mappings.json presets.json"
 
@@ -114,19 +105,6 @@ PIN
   record "sound $1: ${url} (sha256 ${sha}), license in ${LICENSES}/$1"
 }
 
-# Checks out `commit NAME` of the lock in ${own}/NAME, with the commits its submodules are pinned to.
-checkout() {
-  read -r commit url <<PIN
-$(pin "commit $1")
-PIN
-  git init -q "${own}/$1"
-  git -C "${own}/$1" fetch -q --depth 1 "${url}" "${commit}"
-  git -C "${own}/$1" -c advice.detachedHead=false checkout -q FETCH_HEAD
-  [ "$(git -C "${own}/$1" rev-parse HEAD)" = "${commit}" ] || fail "${url} did not give ${commit}"
-  git -C "${own}/$1" submodule -q update --init --recursive --depth 1
-  record "sound $1: ${url} at ${commit}, built here, license in ${LICENSES}/$1"
-}
-
 license() {
   name="$1"
   shift
@@ -142,26 +120,21 @@ plugin() {
   read_only "${VST3}/$(basename "$1")"
 }
 
+# The processors of the builder, of which a process is shown one and may use more
+processors="$(grep -c ^processor /proc/cpuinfo)"
+[ "${processors}" -le 8 ] || processors=8
+export MOODY_SOUND_JOBS="${processors}"
+
 case "${1-}" in
   packages)
-    wanted="${PACKAGES}"
-    if [ "${2-}" = build ]; then
-      mkdir -p "${BUILD}"
-      dpkg-query -W -f '${binary:Package}\n' | sort > "${BUILD}/packages"
-      wanted="${TOOLS}"
-    fi
     apt-get update
     # shellcheck disable=SC2086
-    changes="$(apt-get install -s --no-install-recommends --no-upgrade ${wanted} | grep -E '^(Inst [^ ]+ \[|Remv )' || true)"
+    changes="$(apt-get install -s --no-install-recommends --no-upgrade ${PACKAGES} | grep -E '^(Inst [^ ]+ \[|Remv )' || true)"
     [ -z "${changes}" ] || fail "apt would change what the image already holds: ${changes}"
     # shellcheck disable=SC2086
-    apt-get install --no-install-recommends --no-upgrade -y ${wanted}
+    apt-get install --no-install-recommends --no-upgrade -y ${PACKAGES}
     apt-get clean
     rm -rf /var/lib/apt/lists/*
-    ;;
-  unbuild)
-    dpkg-query -W -f '${binary:Package}\n' | sort | comm -13 "${BUILD}/packages" - > "${own}/added"
-    xargs -r apt-get purge -y < "${own}/added"
     ;;
   surge)
     lock="$(realpath "$2")"
@@ -218,42 +191,6 @@ case "${1-}" in
       license "${package%-vst3}" "/usr/share/doc/${package}/copyright"
       record "sound ${package%-vst3}: the distribution's ${package} $(dpkg-query -W -f '${Version}' "${package}"), license in ${LICENSES}/${package%-vst3}"
     done
-    ;;
-  built)
-    lock="$(realpath "$2")"
-    jobs="$(nproc)"
-    checkout shortcircuit
-    cmake -S "${own}/shortcircuit" -B "${own}/sc" -GNinja -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=TRUE \
-      -DSCXT_BUILD_STANDALONE=OFF -DSCXT_BUILD_AUV2=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-    ninja -j "${jobs}" -C "${own}/sc" scxt_clapfirst_vst3
-    plugin "$(find "${own}/sc" -name 'Shortcircuit XT.vst3' | head -n 1)"
-    license shortcircuit "${own}/shortcircuit/LICENSE.md" "${own}/shortcircuit/README.md"
-    rm -rf "${own}/sc" "${own}/shortcircuit"
-
-    checkout paulxstretch
-    cmake -S "${own}/paulxstretch" -B "${own}/px" -GNinja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-    cmake --build "${own}/px" --target PaulXStretch_VST3 -j "${jobs}"
-    plugin "$(find "${own}/px" -name 'PaulXStretch.vst3' | head -n 1)"
-    license paulxstretch "${own}/paulxstretch/LICENSE"
-    rm -rf "${own}/px" "${own}/paulxstretch"
-
-    checkout granade
-    # For any processor and not the builder's own, without a browser and the network in it, and with its data beside it
-    data="/usr/lib/vst3/Granade.vst3/Contents/data"
-    sed -i 's/-march=native/-march=x86-64-v2/' "${own}/granade/src/CMakeLists.txt" "${own}/granade/src/build.sh"
-    sed -i -e 's/set(CMAKE_BUILD_TYPE Debug)/set(CMAKE_BUILD_TYPE Release)/' -e 's/NEEDS_CURL TRUE.*/NEEDS_CURL FALSE/' \
-      -e 's/NEEDS_WEB_BROWSER TRUE.*/NEEDS_WEB_BROWSER FALSE/' \
-      -e "s|^  \"DATA_DIR=.*|  JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 \"DATA_DIR=\\\\\"${data}\\\\\"\"|" \
-      "${own}/granade/src/CMakeLists.txt"
-    (cd "${own}/granade/src" && bash ./build.sh target:vst config:release) || echo "sound: Granade's script goes on to package a program that is not wanted here"
-    made="$(find "${own}/granade" -name 'Granade.vst3' -type d | head -n 1)"
-    [ -n "${made}" ] || fail "Granade was not built"
-    plugin "${made}"
-    rm -rf "${VST3}/Granade.vst3/Contents/data"
-    mkdir -p "${VST3}/Granade.vst3/Contents/data"
-    cp "$(find "${own}/granade" -name test_atlas.png | head -n 1)" "${VST3}/Granade.vst3/Contents/data/"
-    read_only "${VST3}/Granade.vst3"
-    license granade "${own}/granade/LICENSE"
     ;;
   python)
     lock="$(realpath "$2")"

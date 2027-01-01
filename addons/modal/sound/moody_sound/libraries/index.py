@@ -88,6 +88,8 @@ class Entry:
     high: int = 127
     set: dict[str, str] = field(default_factory=dict)
     """Parameters that make the patch, where they and not a file do."""
+    press: int = 0
+    """How hard its keys are leaned on once they are down, for a patch that is silent without it."""
     measures: dict[str, float] = field(default_factory=dict)
     words: tuple[str, ...] = ()
 
@@ -333,16 +335,16 @@ def build(measured: bool = True) -> dict[str, int]:
         folder.cleanup()
         for number, found in zip(numbers, result["rows"], strict=True):
             if found:
-                rows[number] |= {"measures": found, "words": measure.words(found)}
+                rows[number] |= {"press": found.pop("press", 0), "measures": found, "words": measure.words(found)}
 
-    with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
+    with ThreadPoolExecutor(places.jobs()) as pool:
         list(pool.map(survey, batches))
     count: dict[str, int] = {}
     for row in rows:
         count[row["library"]] = count.get(row["library"], 0) + 1
     silent = [rows[number]["name"] for numbers in groups.values() for number in numbers if not rows[number]["measures"]]
     places.index().parent.mkdir(parents=True, exist_ok=True)
-    lean = [{key: value for key, value in row.items() if value not in ("", {}, ()) or key == "name"} for row in rows]
+    lean = [{key: value for key, value in row.items() if value not in ("", {}, (), 0) or key == "name"} for row in rows]
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=places.index().parent, delete=False) as out:
         json.dump({"entries": lean, "silent": silent}, out, ensure_ascii=False, separators=(",", ":"))
     os.chmod(out.name, 0o644)

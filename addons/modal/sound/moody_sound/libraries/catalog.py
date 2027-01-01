@@ -141,7 +141,7 @@ LIBRARIES = (
     Library(
         "dragonfly", "Dragonfly Reverb 3.2.10",
         "Four reverbs: Hall (big and lush), Room, Plate (dense, for voices and drums), and Early Reflections (a place without a tail).",
-        "For the space of anything. Hall with a decay of 4 to 8 s is the cinematic one. For a space that was measured, `convolve` in `cutroom` takes an impulse response, and LSP has `Impulse Reverb Stereo`.",
+        "For the space of anything. Hall with a decay of 4 to 8 s is the cinematic one. For a space that was measured, a person loads its impulse response into LSP's `Impulse Reverb Stereo` in SoundCraft.",
         "Valhalla VintageVerb, Lexicon PCM, FabFilter Pro-R",
         f"Program GPL-3. {NOTHING}",
         "`Late Level` and `Decay` by distance and by the size of the place, `Predelay` by how near the walls are, `High Cut` by air and fog. A cut from a hall to a room is heard as the cut.",

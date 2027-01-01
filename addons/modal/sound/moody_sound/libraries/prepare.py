@@ -135,7 +135,7 @@ def samples(listing: Path, raw: Path, out: Path) -> int:
             return places.RECORDED / recipe.source.removeprefix("recorded/")
         return raw / recipe.source
 
-    with ProcessPoolExecutor(os.cpu_count()) as pool:
+    with ProcessPoolExecutor(places.jobs()) as pool:
         for of_others in (False, True):
             jobs = [(recipe, str(source(recipe)), str(out / f"{recipe.name}.flac")) for recipe in known if (recipe.source in names) == of_others]
             list(pool.map(_make, jobs))

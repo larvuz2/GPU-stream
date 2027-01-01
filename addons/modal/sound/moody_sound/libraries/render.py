@@ -38,7 +38,7 @@ LONGEST = 900.0
 MOST = 600.0
 """The seconds one render may last."""
 
-WHEEL = re.compile(r"cc ?(\d{1,3})|bend", re.IGNORECASE)
+WHEEL = re.compile(r"cc ?(\d{1,3})|bend|pressure", re.IGNORECASE)
 STEP = 0.005
 """The seconds between two readings of a moving controller."""
 
@@ -96,11 +96,13 @@ def _asked(lanes: Sequence[Move]) -> list[dict[str, Any]]:
 
 
 def wheel(name: str, value: float) -> bytes:
-    """The MIDI message that puts a controller, or the pitch wheel, at a value."""
+    """The MIDI message that puts a controller, the pitch wheel, or the pressure on the keys at a value."""
     number = name.lower().removeprefix("cc").strip()
     if number == "bend":
         turned = round(8192 + 8191 * float(np.clip(value, -1, 1)))
         return bytes([0xE0, turned & 127, turned >> 7])
+    if number == "pressure":
+        return bytes([0xD0, round(float(np.clip(value, 0, 127)))])
     if int(number) > 127:
         raise Wrong(f"there is no controller {name}; they go from cc0 to cc127")
     return bytes([0xB0, int(number), round(float(np.clip(value, 0, 127)))])
@@ -151,7 +153,9 @@ def play(
     entry = instrument if isinstance(instrument, index.Entry) else index.instrument(instrument)
     if not 0 < seconds <= MOST:
         raise Wrong(f"{seconds:g} s cannot be rendered; it goes up to {MOST:g}")
-    given = settings or {}
+    given = dict(settings or {})
+    if entry.press and not any(name.lower() == "pressure" for name in (*given, *(lane.parameter for lane in lanes))):
+        given["pressure"] = entry.press
     turned = wheels({name: value for name, value in given.items() if WHEEL.fullmatch(name)}, [lane for lane in lanes if WHEEL.fullmatch(lane.parameter)], seconds)
     midi = sorted([*turned, *events], key=lambda event: event[1])
     rest = {name: value for name, value in given.items() if not WHEEL.fullmatch(name)}

@@ -54,3 +54,12 @@ def clock() -> Path:
 def surge() -> Path:
     """Surge XT's factory folder."""
     return Path(os.environ.get("MOODY_SOUND_SURGE", SURGE))
+
+
+def jobs() -> int:
+    """How many programs may run at a time: `MOODY_SOUND_JOBS`, or one for each processor.
+
+    The machine an image is built on shows a process one processor and lets
+    it use more, so its builder names the number (`install.sh`).
+    """
+    return int(os.environ.get("MOODY_SOUND_JOBS", 0)) or os.cpu_count() or 2

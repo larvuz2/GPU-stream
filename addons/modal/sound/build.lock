@@ -1,0 +1,7 @@
+# The plug-ins build.sh compiles for SoundCraft, each repository by its commit:
+#
+#     commit NAME COMMIT URL
+
+commit shortcircuit 923543bdbe89d64123732038bc887b3bc156661b https://github.com/surge-synthesizer/shortcircuit-xt.git
+commit paulxstretch 8ec191fdd7203354c79391cbc04c9fd83fa30ea0 https://github.com/essej/paulxstretch.git
+commit granade d33a47bbf0736b054c2e52cebb517fbbf975b639 https://github.com/Audio-Project-Workgroup/granular_synth.git

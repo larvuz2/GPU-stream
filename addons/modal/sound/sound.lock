@@ -1,8 +1,7 @@
-# What the sound libraries are made of: each download by its address and its SHA-256, and each
-# repository that is built by its commit. install.sh reads this file and takes nothing else.
+# What the sound libraries are made of: each download by its address and its SHA-256. install.sh reads
+# this file and takes nothing else.
 #
 #     archive NAME SHA256 URL
-#     commit NAME COMMIT URL
 #     freepats FOLDER SHA256 URL
 #     source NAME BASE, whose files follow as SHA256, two spaces, and NAME/PATH
 
@@ -12,10 +11,6 @@ archive sfizz 355a40016a75d242d66f11e31d974ecd2723960b7f811283e9f72e7ae06ace05 h
 archive obxf eebd2d8c2c07eedcf029d2b6db08f12757984a2dbe8a2232b1c11d0096d0ce43 https://github.com/surge-synthesizer/OB-Xf/releases/download/v1.1.2/ob-xf-Linux-v1.1.2.deb
 archive dexed 54127bb66a88e5dff23001d2c4141b47da233f71290b02be070e3f7326cb7ba6 https://github.com/asb2m10/dexed/releases/download/v1.1.1/dexed-1.1.1-lnx.zip
 archive chowtape 71aaae1c454ac83ac16b248d4cc99c12bf6d11452a87376fcb6b1e79060e3a5c https://github.com/jatinchowdhury18/AnalogTapeModel/releases/download/v2.11.4/ChowTapeModel-Linux-x64-2.11.4.deb
-
-commit shortcircuit 923543bdbe89d64123732038bc887b3bc156661b https://github.com/surge-synthesizer/shortcircuit-xt.git
-commit paulxstretch 8ec191fdd7203354c79391cbc04c9fd83fa30ea0 https://github.com/essej/paulxstretch.git
-commit granade d33a47bbf0736b054c2e52cebb517fbbf975b639 https://github.com/Audio-Project-Workgroup/granular_synth.git
 
 freepats upright-piano-kw 3a66da3b25a2fd9499d90bcf09f1aee4431825796e249361b48af59b1201e703 https://freepats.zenvoid.org/Piano/UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221.7z
 freepats synthesizer-percussion dbb2e5bb8268022fffa6dcc3d11a93368316038bf3ae81a965c58e9d490ed23b https://freepats.zenvoid.org/Percussion/SynthesizerPercussion/SynthesizerPercussion-SFZ-20220718.7z
@@ -182,7 +177,6 @@ d0daf924d7f7ef86d2f3065f1b189e0808d9a34f91fe98ac5cc5473db6b7064e  vsco/Strings/S
 1bc0d4a57e58e27286e1ddb877366785ad4829a1554520bf5cbd38a2fd69888d  vsco/VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_ff_2.wav
 85217736cdb32f317863d2c7704c2d2cb0613a89609161d75ae0f3876b857d0c  vsco/VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_ff_2.wav
 ce01e1d47f44f6cbe6b5c72770d6d6147f937e91743f3529f9806c0d1b06715e  vsco/VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_f_2.wav
-a8542773d296434a33105c9522f87c39a62ebd07bf5831a0fb8c34a6c1a93c37  vsco/VSCO 1 Percussion/varMetal/Gong/gong_hit_f.wav
 616d122d6ddff39c646732c9b01247166270a4d0018b2f6bc96e1eebd94fc797  vsco/VSCO 1 Percussion/varMetal/Gong/gong_hit_fff.wav
 08a1736a8d3f30ff87bcd8044dad3c66b29a79c2a23cfe774ca5b40b9860672c  vsco/VSCO 1 Percussion/varMetal/Gong/gong_roll_long_ff.wav
 34e7ee213c3b1ed1c5752ca1f266ebea68872f98830107517fc60c7790581f66  vsco/VSCO 1 Percussion/varMetal/Gong/gong_roll_medium_ff.wav
