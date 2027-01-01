@@ -489,7 +489,7 @@
       "soundDoes": "Takes the quick changes away and leaves the slow ones: muffled.",
       "pictureDoes": "Takes the fine detail away and leaves the broad shapes: out of focus.",
       "formula": "gain(f) = exp(-2 pi^2 sigma^2 f^2)",
-      "when": "To open a picture out of a blur as a filter opens, over the bars before a drop.",
+      "when": "To open a picture out of a blur as a filter opens, at a drop.",
       "breaks": "A cutoff in hertz is no radius in pixels. A filter with resonance lifts what is near its cutoff, which no blur does.",
       "knobs": [
         {
@@ -504,7 +504,7 @@
         }
       ],
       "use": {
-        "js": "const sigma = sm.value({ from: 'time', low: 4, high: 8, to: [24, 0] }); const soft = maps.gaussianBlur(row, 2); const left = maps.gaussianGain(2, 1 / 16);",
+        "js": "const sigma = sm.value({ from: 'since:drop', over: 2, to: [24, 0] }); const soft = maps.gaussianBlur(row, 2); const left = maps.gaussianGain(2, 1 / 16);",
         "glsl": "color = blur(uNow, uv, vec2(1.0 / uSize.x, 0.0), 4.0 * (1.0 - uHigh));"
       },
       "fn": "gaussianBlur gaussian gaussianGain"
@@ -1003,7 +1003,7 @@
         }
       ],
       "use": {
-        "js": "const u = sm.value({ from: 'cue:drop', attack: 0.3 }); const [out, into] = maps.crossfade(u, 'linear');",
+        "js": "const u = sm.value({ from: 'since:drop', over: 2 }); const [out, into] = maps.crossfade(u, 'linear');",
         "glsl": "color = dissolve(color, texture(uOther, uv), clamp(uBar, 0.0, 1.0), 0.0);"
       },
       "fn": "crossfade"

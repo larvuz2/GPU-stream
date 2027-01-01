@@ -44,7 +44,7 @@ import { calmMapping, calmReader, wantsLessMotion } from './calm';
 import { onGesture, type Clock } from './clock';
 import { Control, countUntil, type Cue, type Hit, type Tempo } from './control';
 import { METER_MS, posted, readHostMessage, type HostMessage, type Knob, type PageMessage } from './link';
-import { Mapper, readerOf, readMapping, type Mapping, type Reader } from './mapper';
+import { cueOf, Mapper, readerOf, readMapping, type Mapping, type Reader } from './mapper';
 import type { LookLane } from './presets';
 import { Stream } from './stream';
 
@@ -203,7 +203,7 @@ export class Scene {
 
   /** The named moments. */
   get cues(): readonly Cue[] {
-    return this.control?.track.cues ?? this.#stream?.cues ?? [];
+    return this.control?.track.cues ?? this.#stream?.named ?? [];
   }
 
   /** The beat now, with its fraction; 0 where there is no pulse. */
@@ -424,7 +424,7 @@ export class Scene {
     const read = readMapping(mapping);
     if (this.control !== null && !this.#mapper.knows(read)) {
       const events = [this.control.track, ...Object.values(this.control.track.stems ?? {})].flatMap((sound) => Object.keys(sound.events));
-      console.warn(`SoundMap: this sound has no ${read.from}, which reads 0. It has ${[...this.control.channels, ...new Set(events), ...this.cues.map((cue) => `cue:${cue.name}`)].join(', ')}.`);
+      console.warn(`SoundMap: this sound has no ${read.from}, which reads 0. It has ${[...this.control.channels, ...new Set(events), ...new Set(this.cues.map((cue) => `cue:${cue.name}`))].join(', ')}.`);
     }
     return read;
   }
@@ -635,7 +635,7 @@ export class Scene {
     if (!flash || !this.calm) {
       return this.#mapper.value(mapping, this.time, base);
     }
-    const struck = mapping.from.startsWith('cue:') || this.#reader.hits(mapping.from) !== null;
+    const struck = cueOf(mapping.from) !== null || this.#reader.hits(mapping.from) !== null;
     const gentle = calmMapping(mapping, 60 / (this.tempo?.bpm ?? 60), this.#reader.meter, struck);
     // Where less motion is asked for, the lane reads a source that is not there: its value for no sound.
     return this.#calmed.value(wantsLessMotion() ? { ...gentle, from: '-' } : gentle, this.time, base);
@@ -721,7 +721,7 @@ export class Scene {
       }
       if (this.#stream !== null) {
         this.#stream.tempo = message.tempo;
-        this.#stream.cues = message.cues;
+        this.#stream.named = message.cues;
       }
       this.#answer();
       this.#wake();

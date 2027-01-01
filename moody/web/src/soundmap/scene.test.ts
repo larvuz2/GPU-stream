@@ -133,6 +133,23 @@ function scene(options: SceneOptions = {}): Scene {
   }
 }
 
+// a flash on a cue that comes five times within a second comes three times
+{
+  const cues = [1, 1.2, 1.4, 1.6, 1.8].map((at) => ({ at, name: 'cut' }));
+  const count = (from: string, calm: boolean): number => {
+    const sm = new Scene({ clock: silentClock(4), control: new Control({ ...track, cues }), stream: null, samples: null, sampleRate: 48000, hear: null, options: { calm } });
+    const light = { on: 0 };
+    sm.bind(light, 'on', { from, over: 0.1, release: 0.02 }, { flash: true });
+    const values = Array.from({ length: 240 }, (_, n) => {
+      sm.frame(n, 60);
+      return light.on;
+    });
+    return values.filter((value, index) => value > 0.5 && (values[index - 1] ?? 0) <= 0.5).length;
+  };
+  check(count('until:cut', false) === 5 && count('until:cut', true) === 3, 'the way to a cue');
+  check(count('hit:cut', false) === 5 && count('hit:cut', true) === 3, 'a strike on a cue');
+}
+
 // a flash on the beat slows to a third of a second or longer, one on a channel loses its edge, and one on a hit stays on it
 {
   check(calmMapping({ from: 'beat', every: 0.25 }, 0.5, 4).every === 1, 'a sixteenth at 120 BPM becomes a beat');

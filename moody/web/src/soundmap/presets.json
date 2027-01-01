@@ -147,8 +147,8 @@
     {
       "name": "riser-to-white",
       "title": "Riser to white",
-      "about": "Over the seconds before the drop the picture grows, blurs, and burns to white, and at the cue it is back at once.",
-      "suits": "A build before a drop. Set a cue named drop, and set low and high to the seconds the build begins and the cue comes at.",
+      "about": "Over the four seconds before the drop the picture grows, blurs, and burns to white, and at the cue it is back at once.",
+      "suits": "A build before a drop, or a cut to another scene. Set a cue named drop.",
       "needs": [
         "cue:drop"
       ],
@@ -158,9 +158,8 @@
           "drives": "flash",
           "about": "the whole picture toward white, from 0 to 1",
           "map": {
-            "from": "time",
-            "low": 4,
-            "high": 8,
+            "from": "until:drop",
+            "over": 4,
             "curve": "pow:4",
             "to": [
               0,
@@ -170,25 +169,11 @@
           "flash": true
         },
         {
-          "drives": "flash",
-          "about": "the white gone from the cue on",
-          "map": {
-            "from": "cue:drop",
-            "blend": "multiply",
-            "to": [
-              1,
-              0
-            ]
-          },
-          "flash": true
-        },
-        {
           "drives": "scale",
           "about": "size, 1 as it is",
           "map": {
-            "from": "time",
-            "low": 4,
-            "high": 8,
+            "from": "until:drop",
+            "over": 4,
             "curve": "pow:2",
             "to": [
               1,
@@ -197,40 +182,15 @@
           }
         },
         {
-          "drives": "scale",
-          "about": "the size as it was from the cue on",
-          "map": {
-            "from": "cue:drop",
-            "blend": "multiply",
-            "to": [
-              1,
-              0.7142857
-            ]
-          }
-        },
-        {
           "drives": "blur",
           "about": "in shares of the width",
           "map": {
-            "from": "time",
-            "low": 4,
-            "high": 8,
+            "from": "until:drop",
+            "over": 4,
             "curve": "pow:3",
             "to": [
               0,
               0.02
-            ]
-          }
-        },
-        {
-          "drives": "blur",
-          "about": "sharp from the cue on",
-          "map": {
-            "from": "cue:drop",
-            "blend": "multiply",
-            "to": [
-              1,
-              0
             ]
           }
         }
@@ -549,8 +509,9 @@
           "drives": "mix",
           "about": "the share of the second picture, from 0 to 1",
           "map": {
-            "from": "cue:next",
-            "attack": 0.7,
+            "from": "since:next",
+            "over": 2,
+            "curve": "smooth",
             "to": [
               0,
               1
@@ -561,24 +522,12 @@
           "drives": "blur",
           "about": "in shares of the width",
           "map": {
-            "from": "cue:next",
-            "attack": 0.2,
+            "from": "hit:next",
+            "attack": 0.7,
+            "release": 0.5,
             "to": [
               0,
-              0.012
-            ]
-          }
-        },
-        {
-          "drives": "blur",
-          "about": "sharp again by the end",
-          "map": {
-            "from": "cue:next",
-            "attack": 0.6,
-            "blend": "multiply",
-            "to": [
-              1,
-              0
+              0.008
             ]
           }
         }
@@ -1320,7 +1269,8 @@
           "drives": "flash",
           "about": "the whole picture toward white, from 0 to 1",
           "map": {
-            "from": "cue:drop",
+            "from": "hit:drop",
+            "release": 0.3,
             "to": [
               0,
               0.9
@@ -1329,25 +1279,12 @@
           "flash": true
         },
         {
-          "drives": "flash",
-          "about": "the white dying away",
-          "map": {
-            "from": "cue:drop",
-            "attack": 0.3,
-            "blend": "multiply",
-            "to": [
-              1,
-              0
-            ]
-          },
-          "flash": true
-        },
-        {
           "drives": "ring",
-          "about": "the radius of the ring, from 0 to past the corners",
+          "about": "the radius of the ring, in shares of half the width; 0 and 1.5 are out of sight",
           "map": {
-            "from": "cue:drop",
-            "attack": 0.6,
+            "from": "since:drop",
+            "over": 1.4,
+            "curve": "ease-out",
             "to": [
               0,
               1.5
@@ -1358,7 +1295,8 @@
           "drives": "shake",
           "about": "a jolt in any direction, in shares of the width",
           "map": {
-            "from": "cue:drop",
+            "from": "hit:drop",
+            "release": 0.5,
             "to": [
               0,
               0.03
@@ -1366,39 +1304,14 @@
           }
         },
         {
-          "drives": "shake",
-          "about": "the jolt dying away",
-          "map": {
-            "from": "cue:drop",
-            "attack": 0.5,
-            "blend": "multiply",
-            "to": [
-              1,
-              0
-            ]
-          }
-        },
-        {
           "drives": "split",
           "about": "red against blue, in shares of the width",
           "map": {
-            "from": "cue:drop",
+            "from": "hit:drop",
+            "release": 0.4,
             "to": [
               0,
               0.02
-            ]
-          }
-        },
-        {
-          "drives": "split",
-          "about": "the colors together again",
-          "map": {
-            "from": "cue:drop",
-            "attack": 0.4,
-            "blend": "multiply",
-            "to": [
-              1,
-              0
             ]
           }
         }

@@ -311,7 +311,7 @@ async function openLive(source: SoundSource | AudioNode, options: OpenOptions): 
   }
   const stream = new Stream();
   stream.tempo = tempoOf(options.tempo ?? null);
-  stream.cues = cuesOf(options.cues ?? []);
+  stream.named = cuesOf(options.cues ?? []);
   const heard = listen(context, node, stems, stream, clock, options.tempo !== undefined);
   return new Scene({ clock, control: null, stream, samples: null, sampleRate: context.sampleRate, ...heard, options });
 }

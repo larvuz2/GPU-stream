@@ -345,6 +345,24 @@ export function countUntil(count: number, second: (index: number) => number, at:
   return from;
 }
 
+/** The cues of each list by their names, as hits of full strength. */
+const cueHits = new WeakMap<readonly Cue[], Map<string, readonly Hit[]>>();
+
+/**
+ * Finds the cues of a name.
+ *
+ * @param cues Every cue, a list that is replaced and never changed.
+ * @param name The name.
+ * @returns Them in order, as hits of strength 1, the same list each time; `null` where there is none.
+ */
+export function cuesNamed(cues: readonly Cue[], name: string): readonly Hit[] | null {
+  const named = cueHits.get(cues) ?? new Map<string, readonly Hit[]>();
+  cueHits.set(cues, named);
+  const held = named.get(name) ?? cues.filter((cue) => cue.name === name).map((cue): Hit => [cue.at, 1]).sort((one, other) => one[0] - other[0]);
+  named.set(name, held);
+  return held.length > 0 ? held : null;
+}
+
 /**
  * Reads a run of control frames at any frame position.
  *

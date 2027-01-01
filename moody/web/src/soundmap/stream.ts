@@ -9,7 +9,7 @@
  * track, and a little in the past where the sound itself is heard later than it was measured.
  * @module
  */
-import { beatAt, countUntil, EVENT_NAMES, splitAddress, type Cue, type Hit, type Tempo } from './control';
+import { beatAt, countUntil, cuesNamed, EVENT_NAMES, splitAddress, type Cue, type Hit, type Tempo } from './control';
 import type { Reader } from './mapper';
 
 /** Channels by name. */
@@ -45,7 +45,7 @@ export class Stream implements Reader {
   /** Its pulse, as far as it is known. */
   tempo: Tempo | null = null;
   /** Its named moments. */
-  cues: readonly Cue[] = [];
+  named: readonly Cue[] = [];
   readonly #frames: StreamFrame[] = [];
   readonly #struck = new Map<string, Hit[]>();
 
@@ -126,6 +126,9 @@ export class Stream implements Reader {
 
   /** @inheritdoc */
   hits(address: string): readonly Hit[] | null {
+    if (address.startsWith('hit:')) {
+      return this.cues(address.slice(4));
+    }
     const { name } = splitAddress(address);
     return this.#struck.get(address) ?? (EVENT_NAMES.some((kind) => kind === name) ? NO_HITS : null);
   }
@@ -136,8 +139,8 @@ export class Stream implements Reader {
   }
 
   /** @inheritdoc */
-  cue(name: string): number | null {
-    return this.cues.find((cue) => cue.name === name)?.at ?? null;
+  cues(name: string): readonly Hit[] | null {
+    return cuesNamed(this.named, name);
   }
 
   /**

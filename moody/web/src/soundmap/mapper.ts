@@ -21,7 +21,15 @@
  *      `s * d / attack` for its first `attack` seconds (`d = t - h`) and `s * exp(-(d - attack) / release)`
  *      from there; `x` is the largest of them, so a soft hit never cuts a loud one short. The two
  *      default to 0 and 0.25, and step 3 is left out.
- *    - `cue:name`: 0 before the first cue of that name and 1 after it, or `1 - exp(-d / attack)`.
+ *    - A cue, by its name: a moment the film is built on. `over` is a length in seconds, 4 where left
+ *      out; steps 1 and 2 alone apply to the first three, whose `release` counts for nothing.
+ *      - `until:name`, the way there: `1 - (c - t) / over`, `c` being the next cue of that name after
+ *        `t`. It climbs to 1 at the cue and is 0 from it on, until the next of that name nears.
+ *      - `since:name`, the way on: `(t - c) / over`, `c` being the last at or before `t`; 0 before
+ *        the first, and 1 once `over` has passed.
+ *      - `cue:name`, a switch: 0 before the first of that name and 1 from it on, or
+ *        `1 - exp(-d / attack)`.
+ *      - `hit:name`, a strike: an event of strength 1 at every cue of that name.
  *    - `beat` and `bar`: how far into the beat or the bar, `frac(b / every + phase)`, `b` being the
  *      beat number and a bar `meter` beats. `lfo`: `0.5 + 0.5 sin(2 pi (b / every + phase))`, `every`
  *      being 4 beats where left out. In a piece with no pulse, `beat` and `bar` are 0 and `lfo`
@@ -43,17 +51,19 @@
  * @module
  */
 import { isNumber, isRecord, isString } from '../lib/narrow';
-import { clamp01, countUntil, readLinear, type Control, type Hit } from './control';
+import { clamp01, countUntil, cuesNamed, readLinear, type Control, type Hit } from './control';
 
 /** How a mapped value meets the value already there. */
 export type Blend = 'set' | 'add' | 'multiply';
 
 /** Which part of the sound moves something, and how far. */
 export interface Mapping {
-  /** The source: a channel or an event, `beat`, `bar`, `lfo`, `cue:name`, or `time`. */
+  /** The source: a channel or an event, `beat`, `bar`, `lfo`, `time`, or a cue as `until:name`, `since:name`, `cue:name`, or `hit:name`. */
   readonly from: string;
   /** Beats in a cycle of `beat` and `lfo`, bars in one of `bar`. */
   readonly every?: number;
+  /** The seconds the way to or from a cue takes, for `until` and `since`. */
+  readonly over?: number;
   /** How far into its cycle it starts, in cycles. */
   readonly phase?: number;
   /** The source's value read as 0; 0 where left out. */
@@ -81,18 +91,20 @@ export interface Reader {
   readonly meter: number;
   /** A channel's value at a second, or `null` where there is no such channel. */
   channel(address: string, second: number): number | null;
-  /** An event's hits, or `null` where there is no such event. */
+  /** An event's hits, or those of a cue as `hit:name`, or `null` where there is no such event. */
   hits(address: string): readonly Hit[] | null;
   /** The beat number at a second, or `null` without a pulse. */
   beat(second: number): number | null;
-  /** The second of a cue, or `null` where there is none of that name. */
-  cue(name: string): number | null;
+  /** The cues of a name in order, as hits, or `null` where there is none. */
+  cues(name: string): readonly Hit[] | null;
 }
 
 /** How long an event rings where its mapping does not say, in seconds. */
 export const EVENT_RELEASE = 0.25;
 /** The beats in a cycle of `lfo` where its mapping does not say. */
 const LFO_BEATS = 4;
+/** The seconds the way to or from a cue takes where its mapping does not say. */
+const CUE_SEC = 4;
 
 /** The curves that take no number. */
 const CURVES: Readonly<Record<string, (u: number) => number>> = {
@@ -137,15 +149,15 @@ export function curveOf(name: string): (u: number) => number {
 export function readMapping(value: unknown): Mapping {
   const given = isString(value) ? { from: value } : value;
   if (!isRecord(given) || !isString(given.from) || given.from === '') {
-    throw new Error('A mapping has no from: name a channel, an event, beat, bar, lfo, cue:<name>, or time.');
+    throw new Error('A mapping has no from: name a channel, an event, beat, bar, lfo, time, or a cue as until:<name>, since:<name>, cue:<name>, or hit:<name>.');
   }
-  const numbers: Partial<Record<'every' | 'phase' | 'low' | 'high' | 'attack' | 'release', number>> = {};
-  for (const key of ['every', 'phase', 'low', 'high', 'attack', 'release'] as const) {
+  const numbers: Partial<Record<'every' | 'over' | 'phase' | 'low' | 'high' | 'attack' | 'release', number>> = {};
+  for (const key of ['every', 'over', 'phase', 'low', 'high', 'attack', 'release'] as const) {
     const field = given[key];
     if (field === undefined || field === null) {
       continue;
     }
-    if (!isNumber(field) || (key === 'every' && field <= 0) || ((key === 'attack' || key === 'release') && field < 0)) {
+    if (!isNumber(field) || ((key === 'every' || key === 'over') && field <= 0) || ((key === 'attack' || key === 'release') && field < 0)) {
       throw new Error(`The mapping of ${given.from} has a ${key} that is not a number it can use.`);
     }
     numbers[key] = field;
@@ -211,6 +223,40 @@ export function ring(hits: readonly Hit[], second: number, attack: number, relea
 }
 
 /**
+ * Reads where a cue's name stands in a source: `until:drop` is `until` and `drop`.
+ *
+ * @param from The source.
+ * @returns How the cue is read, and its name; `null` for a source that is no cue, and for `hit:name`,
+ *   which is an event.
+ */
+export function cueOf(from: string): { readonly way: 'until' | 'since' | 'cue'; readonly name: string } | null {
+  const [way, ...rest] = from.split(':');
+  return rest.length > 0 && (way === 'until' || way === 'since' || way === 'cue') ? { way, name: rest.join(':') } : null;
+}
+
+/**
+ * Reads how far the way to a cue, or on from it, is gone.
+ *
+ * @param cues The cues of one name, in order.
+ * @param way Which way is read.
+ * @param mapping The mapping.
+ * @param second The moment.
+ * @returns From 0 to 1.
+ */
+function cueAt(cues: readonly Hit[], way: 'until' | 'since' | 'cue', { attack = 0, over = CUE_SEC }: Mapping, second: number): number {
+  const passed = countUntil(cues.length, (index) => cues[index]?.[0] ?? 0, second);
+  if (way === 'until') {
+    const next = cues[passed]?.[0];
+    return next === undefined ? 0 : clamp01(1 - (next - second) / over);
+  }
+  const at = passed === 0 ? undefined : cues[way === 'cue' ? 0 : passed - 1]?.[0];
+  if (at === undefined) {
+    return 0;
+  }
+  return way === 'since' ? clamp01((second - at) / over) : attack > 0 ? 1 - Math.exp(-(second - at) / attack) : 1;
+}
+
+/**
  * Reads a mapping's source, and whether a lag still applies to it.
  *
  * @param reader The sound.
@@ -222,10 +268,10 @@ export function ring(hits: readonly Hit[], second: number, attack: number, relea
 function sourceAt(reader: Reader, mapping: Mapping, second: number): { readonly value: number; readonly shaped: boolean } | null {
   const { from, every, phase = 0 } = mapping;
   const plain = (value: number): { value: number; shaped: boolean } => ({ value, shaped: false });
-  if (from.startsWith('cue:')) {
-    const at = reader.cue(from.slice(4));
-    const attack = mapping.attack ?? 0;
-    return at === null ? null : { value: second < at ? 0 : attack > 0 ? 1 - Math.exp(-(second - at) / attack) : 1, shaped: true };
+  const cue = cueOf(from);
+  if (cue !== null) {
+    const cues = reader.cues(cue.name);
+    return cues === null ? null : { value: cueAt(cues, cue.way, mapping, second), shaped: true };
   }
   switch (from) {
     case 'time':
@@ -401,9 +447,9 @@ export function readerOf(control: Control): Reader {
     count: Math.floor(track.seconds * track.rate) + 1,
     meter: track.tempo?.meter ?? 4,
     channel: (address, second) => (control.frames(address) === null ? null : control.at(address, second)),
-    hits: (address) => control.hits(address),
+    hits: (address) => (address.startsWith('hit:') ? cuesNamed(track.cues, address.slice(4)) : control.hits(address)),
     beat: (second) => control.beat(second),
-    cue: (name) => track.cues.find((cue) => cue.name === name)?.at ?? null,
+    cues: (name) => cuesNamed(track.cues, name),
   };
 }
 

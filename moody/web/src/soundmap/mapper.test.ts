@@ -27,7 +27,11 @@ const track: ControlTrack = {
     peak: encodeChannel(Array.from({ length: 401 }, (_, index) => (index === 210 ? 0.8 : 0))),
   },
   events: { kick: [[1, 1], [1.1, 0.2], [3, 0.5]] },
-  cues: [{ at: 2, name: 'whale' }],
+  cues: [
+    { at: 1, name: 'door' },
+    { at: 2, name: 'whale' },
+    { at: 3, name: 'door' },
+  ],
   stems: { 'Wonder bed': { channels: { level: encodeChannel([0, 0.5, 1]) }, events: { note: [[0.5, 1]] } } },
 };
 const control = new Control(track);
@@ -112,6 +116,21 @@ near(at({ from: 'beat', every: 3, phase: 0.5 }, 0.5), 1 / 3 + 0.5, 1e-12, 'a cyc
 near(at({ from: 'lfo', every: 4 }, 0.5), 1, 1e-12, 'the top of a wave of four beats');
 check(at({ from: 'cue:whale' }, 1.99) === 0 && at({ from: 'cue:whale' }, 2) === 1, 'the cue does not step');
 near(at({ from: 'cue:whale', attack: 0.5 }, 2.5), 1 - Math.exp(-1), 1e-12, 'a cue that eases in');
+
+// the way to a cue climbs to 1 at it and is gone, the way on from it climbs and stays, and a strike dies away, at each cue of the name
+{
+  const until = (second: number): number => at({ from: 'until:door', over: 0.5 }, second);
+  check([0, 0.5, 0.75, 1, 1.5, 2.5, 2.75, 3, 4].map(until).join() === '0,0,0.5,0,0,0,0.5,0,0', 'the way there');
+  near(until(1 - 1e-6), 1, 1e-5, 'the last moment before it');
+  near(at({ from: 'until:whale' }, 1), 0.75, 1e-12, 'four seconds where no length is given');
+  const since = (second: number): number => at({ from: 'since:door', over: 0.5 }, second);
+  check([0.9, 1, 1.25, 1.5, 2.9, 3, 3.25, 4].map(since).join() === '0,0,0.5,1,1,0,0.5,1', 'the way on');
+  check(at({ from: 'until:door', over: 0.5, attack: 9, release: 9 }, 0.75) === 0.5, 'neither is lagged');
+  check(at({ from: 'hit:door', release: 0.5 }, 0.9) === 0 && at({ from: 'hit:door', release: 0.5 }, 3) === 1, 'a strike is nothing before and whole at it');
+  near(at({ from: 'hit:door', release: 0.5 }, 1.5), Math.exp(-1), 1e-12, 'a strike dies away');
+  check(at({ from: 'until:nobody', to: [3, 4] }, 1) === 3, 'a cue that is not there reads 0');
+  near(at({ from: 'until:door', over: 0.5, curve: 'pow:2', to: [1, 3] }, 0.75), 1.5, 1e-12, 'the curve and the output apply');
+}
 near(at({ from: 'time', high: 4, to: [0, 100] }, 1), 25, 1e-12, 'the time');
 check(at({ from: 'nowhere', to: [5, 9] }, 1) === 5, 'a source that is not there does not read as 0');
 

@@ -80,13 +80,26 @@ export function calmMapping(mapping: Mapping, beatSec: number, meter: number, st
 }
 
 /**
- * Reads a sound with its hits thinned.
+ * Reads a sound with its hits, and the cues of each name, thinned.
  *
  * @param reader The sound.
- * @returns The same sound, whose events hold at most three hits a second.
+ * @returns The same sound, which strikes at most three times a second of a kind.
  */
 export function calmReader(reader: Reader): Reader {
   const thinned = new WeakMap<readonly Hit[], { readonly last: Hit | undefined; readonly hits: readonly Hit[] }>();
+  const thin = (hits: readonly Hit[] | null): readonly Hit[] | null => {
+    if (hits === null) {
+      return null;
+    }
+    // The list of a sound heard as it comes is the same one, longer.
+    const held = thinned.get(hits);
+    if (held !== undefined && held.last === hits.at(-1)) {
+      return held.hits;
+    }
+    const kept = calmHits(hits, reader.rate !== null);
+    thinned.set(hits, { last: hits.at(-1), hits: kept });
+    return kept;
+  };
   return {
     rate: reader.rate,
     count: reader.count,
@@ -95,21 +108,8 @@ export function calmReader(reader: Reader): Reader {
     },
     channel: (address, second) => reader.channel(address, second),
     beat: (second) => reader.beat(second),
-    cue: (name) => reader.cue(name),
-    hits: (address) => {
-      const hits = reader.hits(address);
-      if (hits === null) {
-        return null;
-      }
-      // The list of a sound heard as it comes is the same one, longer.
-      const held = thinned.get(hits);
-      if (held !== undefined && held.last === hits.at(-1)) {
-        return held.hits;
-      }
-      const kept = calmHits(hits, reader.rate !== null);
-      thinned.set(hits, { last: hits.at(-1), hits: kept });
-      return kept;
-    },
+    cues: (name) => thin(reader.cues(name)),
+    hits: (address) => thin(reader.hits(address)),
   };
 }
 

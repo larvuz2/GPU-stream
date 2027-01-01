@@ -125,7 +125,7 @@ async function run(body: string, given: Readonly<Record<string, unknown>>): Prom
     for (const { drives, flash } of look.lanes) {
       const source = look.lanes.find((lane) => lane.drives === drives)?.map.from ?? '';
       check((seen[drives]?.size ?? 0) > 1 || source === 'width', `${look.name} moves ${drives}`);
-      check(sources.has(source) || source.startsWith('cue:'), `${look.name} reads ${source}`);
+      check(sources.has(source) || /^(?:until|since|hit|cue):(?:drop|next)$/u.test(source), `${look.name} reads ${source}`);
       check(flash === (drives === 'flash' || drives === 'invert'), `${look.name} marks ${drives}`);
     }
   }
@@ -141,9 +141,9 @@ async function run(body: string, given: Readonly<Record<string, unknown>>): Prom
     sm.draw(second);
     return values;
   };
-  check((at('riser-to-white', 7.999).flash ?? 0) > 0.9, 'white just before the cue, a little late as it is calmed');
+  near(at('riser-to-white', 7.999).flash ?? 0, 1, 0.01, 'white just before the cue');
   near(at('riser-to-white', 7.999).scale ?? 0, 1.4, 0.01, 'and grown');
-  near(at('riser-to-white', 8.01).flash ?? 1, 0, 1e-9, 'gone at the cue');
+  near(at('riser-to-white', 8).flash ?? 1, 0, 1e-9, 'gone at the cue');
   near(at('riser-to-white', 8.01).scale ?? 0, 1, 1e-6, 'and as it was');
   check(at('drop-shockwave', 7.9).flash === 0 && (at('drop-shockwave', 8.01).flash ?? 0) > 0.8 && (at('drop-shockwave', 10).flash ?? 1) < 0.01, 'one flash');
   check(isString(lookOf('kick-punch').title), 'a look is found by its name');
