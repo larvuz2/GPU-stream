@@ -145,7 +145,7 @@ def unpacked(channel: Mapping[str, Any]) -> tuple[np.ndarray, float, float]:
 
 def _part_out(part: Part) -> dict[str, Any]:
     channels = {name: packed(row, *part.ranges.get(name, (0.0, 1.0))) for name, row in part.channels.items()}
-    events = {name: [[round(at, 4), round(strength, 4)] for at, strength in rows] for name, rows in part.events.items()}
+    events = {name: [[round(at, 6), round(strength, 5)] for at, strength in rows] for name, rows in part.events.items()}
     return {"channels": channels, "events": events}
 
 
@@ -166,18 +166,18 @@ def to_json(control: Control) -> dict[str, Any]:
     out: dict[str, Any] = {
         "format": FORMAT,
         "title": control.title,
-        "seconds": round(control.seconds, 4),
+        "seconds": round(control.seconds, 6),
         "rate": int(control.rate) if float(control.rate).is_integer() else control.rate,
         "tempo": tempo
         and {
-            "bpm": round(tempo.bpm, 3),
-            "offset": round(tempo.offset, 4),
+            "bpm": round(tempo.bpm, 5),
+            "offset": round(tempo.offset, 6),
             "meter": tempo.meter,
             "confidence": round(tempo.confidence, 3),
         },
-        "beats": [round(at, 4) for at in control.beats],
+        "beats": [round(at, 6) for at in control.beats],
         **_part_out(control.mix),
-        "cues": [{"at": round(at, 4), "name": name} for at, name in control.cues],
+        "cues": [{"at": round(at, 6), "name": name} for at, name in control.cues],
     }
     if control.spectrum is not None:
         levels = np.floor(np.clip(control.spectrum.levels, 0, 1) * 255 + 0.5).astype(np.uint8)

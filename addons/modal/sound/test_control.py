@@ -11,7 +11,9 @@ from pathlib import Path
 
 import pytest
 
-np = pytest.importorskip("numpy", reason="a control track is NumPy arrays")
+pytest.importorskip("numpy", reason="a control track is NumPy arrays")
+
+import numpy as np
 
 from moody_sound import control as ct
 
