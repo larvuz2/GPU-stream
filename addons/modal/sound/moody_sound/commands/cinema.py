@@ -35,7 +35,8 @@ behind it are equally loud.
   `check` measures it for faults.
 
 - All of it may be used in a film that is sold. `show` and `lay` say what the
-  finished piece has to credit, if anything.
+  finished piece has to credit, if anything; `make` and `lay` keep it beside the
+  file too, in `credits.md` and `credits.json`, where `cutroom score` finds it.
 
 Where the picture is made in the browser and the sound is not its point, the
 Score Room's own sounds are quicker (`sound.list`, `sound.add`); the best of
@@ -185,9 +186,15 @@ def _show(args: argparse.Namespace) -> None:
     _credit([made])
 
 
-def _credit(sounds: list[Any]) -> None:
-    """Says what a finished piece has to credit for these sounds."""
+def _credit(sounds: list[Any], out: str | Path = "") -> None:
+    """Says what a finished piece has to credit for these sounds, and keeps it beside a file that was written."""
     from moody_sound.cinema import credits
+    from moody_sound.libraries import credits as kept
+
+    if out:
+        kept.leave(Path(out), credits.entries(sounds))
+        if credits.needed(sounds):
+            return
 
     lines = credits.needed(sounds)
     print("  credit    none: a film with it may be sold and shown without naming anybody" if not lines else "  credit    the finished piece has to show:")
@@ -258,7 +265,7 @@ def _make(args: argparse.Namespace) -> None:
     bpm = args.tempo or sound.bpm
     _beside(args, mix, parts, [(lands, "land")], Tempo(bpm, lands, sound.beats) if bpm else None, sound.name)
     print(f"{sound.id} {LANDS[sound.lands]} at {lands:.3f} s" + (f", in {done.key}" if done.key else f", and has no key: {args.key} changes nothing" if args.key else ""))
-    _credit([sound])
+    _credit([sound], args.out)
 
 
 def _lay(args: argparse.Namespace) -> None:
@@ -274,7 +281,7 @@ def _lay(args: argparse.Namespace) -> None:
     mix, parts = lay.laid(cues, args.total, print, args.stems == "family")
     silences = [(cue.land - cue.silence, "silence") for cue in cues if cue.silence]
     _beside(args, mix, dict(parts) if args.stems else {}, sorted([(cue.land, cue.id) for cue in cues] + silences))
-    _credit([book.sound(cue.id) for cue in cues])
+    _credit([book.sound(cue.id) for cue in cues], args.out)
 
 
 def _palette(args: argparse.Namespace) -> None:

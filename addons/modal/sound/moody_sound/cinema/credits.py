@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from moody_sound.cinema import book
+from moody_sound.libraries import credits as kept
 
 HERE = Path(__file__).resolve().parent
 SAMPLES = HERE.parents[1] / "instruments" / "samples.txt"
@@ -32,6 +33,7 @@ class Source:
     title: str
     license: str
     page: str = ""
+    author: str = ""
     credit: str = ""
     """What a published piece has to say; empty where it has to say nothing."""
     notice: str = ""
@@ -88,3 +90,12 @@ def of(sound: book.Sound) -> list[Source]:
 def needed(sounds: Iterable[book.Sound]) -> list[str]:
     """What a finished piece with these sounds in it has to say, each line once."""
     return list(dict.fromkeys(source.credit for sound in sounds for source in of(sound) if source.credit))
+
+
+def entries(sounds: Iterable[book.Sound]) -> list[dict[str, str]]:
+    """The sources of `needed` as `libraries.credits` keeps them beside a sound, so that a score the sound is laid into knows them."""
+    asking = dict.fromkeys(source for sound in sounds for source in of(sound) if source.credit)
+    return [
+        {"title": one.title, "author": one.author, "license": one.license, "license_url": kept.DEEDS[one.license], "page": one.page, "line": one.credit}
+        for one in asking
+    ]  # fmt: skip

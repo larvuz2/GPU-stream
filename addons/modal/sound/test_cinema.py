@@ -27,6 +27,8 @@ import numpy as np
 from moody_sound import cli
 from moody_sound.cinema import book, credits, effects, lay, make, quality, sheet, signal, sources, spaces, words
 from moody_sound.cli import Wrong
+from moody_sound.commands import cinema
+from moody_sound.libraries import credits as kept
 
 RATE = 48000
 MOODY = Path(__file__).resolve().parents[3] / "moody"
@@ -118,6 +120,17 @@ def test_every_source_may_be_used_in_a_film_that_is_sold_and_what_it_asks_is_tol
             assert bool(source.credit) == source.license.startswith("CC-BY")
     assert credits.needed([book.sound("braam-monolith")]) == []
     assert len(credits.needed([book.sound("piano-anchor"), book.sound("piano-clockwork")])) == 1
+
+
+def test_what_a_sound_asks_for_is_kept_beside_its_file_until_another_is_written_there(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    out = tmp_path / "note.wav"
+    cinema._credit([book.sound("piano-anchor"), book.sound("drums-siege")], out)
+    said = capsys.readouterr().out
+    held = kept.of_sound(out)
+    assert len(held) == 1 and "Alexander Holm" in held[0]["author"] and "Lars Muldjord" in held[0]["author"]
+    assert all(line in kept.line(held[0]) and line in said for line in credits.needed([book.sound("piano-anchor"), book.sound("drums-siege")]))
+    cinema._credit([book.sound("hit-gates")], out)
+    assert kept.of_sound(out) == [] and "without naming anybody" in capsys.readouterr().out
 
 
 def test_a_sound_of_the_score_room_is_told_as_one(capsys: pytest.CaptureFixture[str]) -> None:
