@@ -99,7 +99,7 @@ the rest.
 
 The music is the person's: nothing to pay, and nothing to say, for every library here, with two exceptions among the
 recorded instruments. A published piece with `concert grand` names the Salamander Grand Piano (CC BY 3.0), and one with
-the MuldjordKit drums names those (CC BY 4.0). `play` prints the line to show and keeps it in `credits.md` beside the sound,
+the MuldjordKit drums names those (CC BY 4.0). `play` prints the line to show and keeps it in a file beside the sound,
 where `cutroom score` reads it; `stretch`, `grain`, and `plugin` pass it on. The programs are under GPL, LGPL, AGPL, BSD, and MIT, which concern who
 passes on the program and not what is made with it. A sound you stretch, cut, or play through these keeps its own terms.
 `moody-sound libraries NAME` prints each license, and where the program's source is.
