@@ -15,16 +15,16 @@
  * words as the person's message. Nothing counts down and nothing is chosen for the person, and once
  * they have written anything the steps stay in view but no longer press.
  *
- * Under it, where the work was charged, a line in the style of a turn's footer says when, how many
- * credits, and leads to the setting that turns the work off. The pictures are named by their
- * library entries, so they show once the library is read.
+ * Under it, where there are settings, a line in the style of a turn's footer says when and leads to
+ * the setting that turns the work off. The pictures are named by their library entries, so they
+ * show once the library is read.
  * @module
  */
 import { useState, type ReactNode } from 'react';
 import { Check, ChevronRight, FileText } from 'lucide-react';
 import type { Asset, AwayData, AwayPicture } from '../lib/api';
 import { cx } from '../lib/cx';
-import { chargeText, shortDateTime } from '../lib/format';
+import { shortDateTime } from '../lib/format';
 import { useNow } from './hooks';
 import { MediaView } from './MediaView';
 import { ErrorNotice } from './Notice';
@@ -36,7 +36,7 @@ import { Viewable } from './viewer/Viewable';
 
 /** Props of {@link AwayMessage}. */
 interface AwayMessageProps {
-  /** What the agent wrote, tried, offers, and charged. */
+  /** What the agent wrote, tried, and offers. */
   away: AwayData;
   /** When it was written, as an ISO 8601 timestamp. */
   at: string;
@@ -143,7 +143,7 @@ export function AwayMessage({ away, at, reply, assets, tags, onTag, live, onChoo
           <ErrorNotice error={error} />
         </div>
       )}
-      {away.credits === undefined ? null : <Charge at={at} credits={away.credits} onTurnOff={onTurnOff} />}
+      {onTurnOff === null ? null : <AwayFooter at={at} onTurnOff={onTurnOff} />}
     </div>
   );
 }
@@ -190,40 +190,33 @@ function Pictures({ pictures, assets }: PicturesProps) {
   );
 }
 
-/** Props of {@link Charge}. */
-interface ChargeProps {
+/** Props of {@link AwayFooter}. */
+interface AwayFooterProps {
   /** When the message was written, as an ISO 8601 timestamp. */
   at: string;
-  /** The credits charged. */
-  credits: number;
-  /** Opens Settings where the work is turned off, or `null` where there are no settings. */
-  onTurnOff: (() => void) | null;
+  /** Opens Settings where the work is turned off. */
+  onTurnOff: () => void;
 }
 
 /**
- * Renders the line that says what the work was charged. It is a turn's footer in style, but stays
- * in view, since a charge is not something to find by hovering.
+ * Renders the line that says when the message was written, with the way to turn the work off. It is
+ * a turn's footer in style, but stays in view, since work nobody asked for is not something to find
+ * the switch of by hovering.
  *
  * @param props The component's props.
  * @returns The line.
  */
-function Charge({ at, credits, onTurnOff }: ChargeProps) {
+function AwayFooter({ at, onTurnOff }: AwayFooterProps) {
   const now = useNow(true, 30_000);
   return (
-    <div className="turn-footer away-charge">
+    <div className="turn-footer away-footer">
       <time dateTime={at} title={shortDateTime(at)}>
         {agoText(at, now)}
       </time>
       <span aria-hidden="true">·</span>
-      <span>Used {chargeText(credits)}</span>
-      {onTurnOff === null ? null : (
-        <>
-          <span aria-hidden="true">·</span>
-          <button type="button" className="link" onClick={onTurnOff}>
-            Turn off
-          </button>
-        </>
-      )}
+      <button type="button" className="link" onClick={onTurnOff}>
+        Turn off
+      </button>
     </div>
   );
 }

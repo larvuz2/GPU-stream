@@ -17,14 +17,17 @@ import pytest
 
 import schedule
 from agent import SPECS, Turn
+from agent_base import RUN_MADE_ENOUGH, RUN_MOST_CREDITS, RUN_NO_VIDEO, TAKE_FIRST
+from generation import HAPPY_WAN_WORDS
+from service import Refused
 from test_api import (
-    ALICE, answering, auth, events, message, new_project, reply, said, say, studio, tool_results, use,
+    ALICE, answering, auth, ended, events, fal_catalog, message, new_project, reply, said, say, studio, tool_results, use,
 )
 from test_own_loop import moody
 from test_socials import keep_teaser, paste, social
 
 # The backends the tests run on, which pytest finds by name in this module
-__all__ = ["moody", "social", "studio"]
+__all__ = ["fal_catalog", "moody", "social", "studio"]
 
 ZONE = "America/Sao_Paulo"
 
@@ -377,6 +380,73 @@ def test_a_video_waits_for_no_take_only_where_the_task_may_make_it(there):
     assert agent.asks_before_video(turn)
     agent, turn = scheduled_turn(there, may_make_video=True)
     assert not agent.asks_before_video(turn)
+
+
+def test_a_run_not_set_up_to_make_video_makes_none_whatever_the_persons_setting_and_is_sent_to_code(there):
+    agent, turn = scheduled_turn(there)
+    agent.takes_first = False
+    assert agent.asks_before_video(turn), "the card they agreed to said nothing of generated video"
+    assert agent.take_first(turn) == RUN_NO_VIDEO and "with code" in RUN_NO_VIDEO
+    there.store.insert("project_events", {
+        "project_id": there.project, "turn_id": turn.turn_id, "kind": "user_message", "data": {"text": "I am here", "queued": True},
+    })
+    assert not agent.asks_before_video(turn) and agent.take_first(turn) == TAKE_FIRST, "the person is there to see a card"
+
+
+def test_a_runs_video_is_made_in_one_pass_at_720p_unless_the_person_chose_a_model(there):
+    agent, turn = scheduled_turn(there, may_make_video=True)
+    assert agent.video_choice(turn) == "happy-wan"
+    state = agent.state(turn, list)
+    assert "Video model: Happy Wan" in state and "finish_draft" not in state
+    turn.settings["video_model"] = "kling"
+    assert agent.video_choice(turn) == "kling"
+    turn.settings.clear()
+    turn.scheduled = None
+    assert agent.video_choice(turn) == "", "a person's own turn keeps the draft, which they look at first"
+
+
+def test_a_run_makes_its_video_at_once_in_one_pass_and_one_that_may_not_makes_none(there, fal_catalog):
+    there.jobs.agent.takes_first = True
+    there.store.profiles[ALICE.id]["credits"] = 10_000
+    video = use("generate_video", prompt="A lighthouse at dusk, the sea turning under it", duration_seconds=5)
+    run(there, make(there, may_make_video=True), reply(video), reply(say("Made it.")))
+    ((endpoint, sent),) = fal_catalog.runs
+    assert endpoint == HAPPY_WAN_WORDS and sent["resolution"] == "720p"
+    (made,) = ended(there.client, there.project)
+    assert made["ok"] and made["credits"] > 0 and "credit" not in made["summary"]
+    run(there, make(there), reply(video), reply(say("Made it with code.")))
+    assert len(fal_catalog.runs) == 1 and ended(there.client, there.project)[-1]["ok"] is False
+    assert RUN_NO_VIDEO in tool_results(there.model.requests[-1])[video["id"]]["content"]
+
+
+def test_a_run_that_made_enough_makes_no_more_and_one_call_is_never_cut_by_its_length(there):
+    _, turn = scheduled_turn(there, may_make_video=True)
+    there.store.profiles[ALICE.id]["credits"] = 100_000
+    most = RUN_MOST_CREDITS * there.sessions.catalog.credit_usd
+    turn.reserve("videos", most * 3, reference="a-long-film")
+    assert turn.reserved["a-long-film"] > RUN_MOST_CREDITS, "a long film is made, whatever it takes"
+    with pytest.raises(Refused, match="generated all it may"):
+        turn.reserve("videos", 0.01, reference="another")
+    turn.reserved.clear()
+    assert turn.spent_out(video=True) is None, "a call that came to nothing holds nothing"
+    turn.noted(most, RUN_MOST_CREDITS)
+    refused = turn.spent_out(video=True)
+    assert refused is not None and refused.message == RUN_MADE_ENOUGH
+    assert not any(character.isdigit() for character in RUN_MADE_ENOUGH), "it names no amount"
+    turn.scheduled = None
+    assert turn.spent_out(video=True) is None, "a person's own turn is held by their balance alone"
+
+
+def test_a_run_ends_with_its_workspace_stopped(there):
+    work = use("workspace", command="python3 film.py", description="Making the film")
+    task = make(there, instructions="Make the film.")
+    run(there, task, reply(work), reply(say("Made it.")))
+    (machine,) = [row for row in there.store.tables["sessions"].values() if row["app"] == "workspace"]
+    assert machine["sandbox_id"] in there.launcher.stopped and machine["status"] == "ended"
+    there.model.script(reply(work), reply(say("Made it.")))
+    message(there.client, there.project, "Again, please.")
+    still = [row for row in there.store.tables["sessions"].values() if row["app"] == "workspace" and row["status"] == "running"]
+    assert len(still) == 1, "a person's own turn leaves it for what they ask next"
 
 
 def test_a_person_who_writes_during_a_run_is_asked_as_usual(there):

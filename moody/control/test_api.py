@@ -94,7 +94,7 @@ from agent_tools import OFFERED_NAMES, TOOL_NAMES
 from agent_unreal import reported_unreal
 from agent import media_kind as preview_kind
 from agent import OUR_FAULT
-from agent_base import MADE_ITEMS, credits_said
+from agent_base import MADE_ITEMS
 from github_client import agent_branch
 import merged
 from api import body_up_to, create_app
@@ -160,8 +160,8 @@ from launcher import ModalLauncher, origin
 from models import CLAUDE_SDK, LOOPS, MOODY, Models
 from test_models import NEWER, with_a_newer_claude
 from service import (
-    MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, Catalog, Config, OwnCopy, Refused, Sessions, Store, Taken,
-    User, hash_key, moody_capabilities, spending_item,
+    IDLE_SECONDS, MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, WORKSPACE_IDLE_SECONDS, Catalog, Config, OwnCopy, Refused,
+    Sessions, Store, Taken, User, hash_key, moody_capabilities, spending_item,
 )
 from service_github import Clone
 from memory import MEMORIES_MOST, SKILLS_MOST
@@ -2922,7 +2922,7 @@ def test_health_is_open_and_says_what_is_configured(world):
     client = world[0]
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
-        "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 44, "t4": 171}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
+        "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 39, "t4": 155}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
         "schedule": False, "outside_tools": False, "moody": [], "socials": {}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
 
@@ -3454,7 +3454,7 @@ def test_what_a_turn_may_spend_and_how_many_steps_it_may_take_are_the_persons_ow
     model.script(reply(use("library_list")), reply(use("library_list")), reply(say("never")))
     message(client, film["id"], "Spend")
     assert wrong()[-1] == {
-        "message": "This turn reached your spending limit of $0.0015 and stopped. You can change the limit in your settings. Send a message to go on.",
+        "message": "This turn reached your spending limit and stopped. You can change the limit in your settings. Send a message to go on.",
         "limit": "budget",
     }
     assert len(wrong()) == 2 and kinds(client, film["id"])[-3:] == ["error", "usage", "turn_end"]
@@ -5396,7 +5396,7 @@ def test_health_says_which_integrations_are_configured(studio, world):
     moody = health.pop("moody")
     assert health == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
-        "tiers": ["cpu", "t4"], "rates": {"cpu": 44, "t4": 171}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
+        "tiers": ["cpu", "t4"], "rates": {"cpu": 39, "t4": 155}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
         "schedule": True, "socials": {"discord": ["webhook"]}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
     assert [group["id"] for group in moody] == ["images", "video", "sound", "3d"], "generation alone: Moody's model groups"
@@ -5973,9 +5973,10 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     assert all(e["data"]["block"] and "partial" not in e["data"] for e in log["events"] if e["kind"] in ("text", "thinking"))
     ends = [e["data"] for e in log["events"] if e["kind"] == "tool_end"]
     assert all(end["ok"] for end in ends), ends
-    assert ends[2]["summary"] == "2 images saved to @mara, about 42 credits" and len(ends[2]["media"]) == 2
-    assert ends[3]["summary"] == "1 image, about 21 credits", "an image not saved anywhere"
-    assert ends[4]["summary"] == "1 video saved to @s01-sh01-t1, about 326 credits"
+    assert ends[2]["summary"] == "2 images saved to @mara" and len(ends[2]["media"]) == 2
+    assert ends[3]["summary"] == "1 image", "an image not saved anywhere"
+    assert ends[4]["summary"] == "1 video saved to @s01-sh01-t1"
+    assert charges(ends[2:5]) == [42, 21, 326], "each is charged, and its line on the page names no amount"
 
     # Every file the conversation shows is kept by where it is and signed for each reading of the log
     signed = "https://storage.example.test/"
@@ -9823,8 +9824,8 @@ def test_sound_is_generated_by_kind_shown_with_a_player_and_kept_like_pictures(s
     assert [[item["kind"] for item in end["media"]] for end in ends] == [["audio"], ["audio"] * 3, ["audio"] * 2, ["audio"], ["audio"], ["audio"]]
     assert all(item["url"].startswith("https://storage.example.test/") for end in ends for item in end["media"])
     assert [end["summary"] for end in ends] == [
-        "1 song saved to @song, about 11 credits", "3 instrumentals, about 33 credits", "2 sounds, about 2 credits", "1 sound, under 1 credit",
-        "1 spoken line, under 1 credit", "1 spoken line, under 1 credit"], (
+        "1 song saved to @song", "3 instrumentals", "2 sounds", "1 sound", "1 spoken line", "1 spoken line"]
+    assert charges(ends) == [11, 33, 2, 0, 0, 0], (
         "a song is costed by the seconds fal says it made, a sound by those asked for, a line by its characters")
     entry = next(e["data"]["asset"] for e in log if e["kind"] == "library")
     assert (entry["tag"], entry["section"], [item["kind"] for item in entry["media"]]) == ("@song", "Music", ["audio"])
@@ -9873,7 +9874,7 @@ def test_sound_is_generated_by_kind_shown_with_a_player_and_kept_like_pictures(s
     message(client, film["id"], "Again")
     assert tool_results(model.requests[-1])[none["id"]]["is_error"] and "no credit" in tool_results(model.requests[-1])[none["id"]]["content"]
     last = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_end"]
-    assert (last[-1]["ok"], "media" in last[-1]) == (False, False) and last[-3]["summary"] == "2 sounds, under 1 credit; 1 failed"
+    assert (last[-1]["ok"], "media" in last[-1]) == (False, False) and last[-3]["summary"] == "2 sounds; 1 failed"
 
 
 def test_a_look_where_no_picture_can_be_made_says_why_and_the_generation_stands(studio, monkeypatch):
@@ -12056,7 +12057,7 @@ class FakeSandboxModule:
 def test_the_launcher_starts_each_app_from_its_own_image_in_the_users_workspace():
     module = FakeSandboxModule()
     launcher = ModalLauncher(module, app="modal-app", site_url="https://moody.example/app/")
-    tier = {"gpu": None, "cpu": 2, "memory_gb": 4}
+    tier = {"gpu": None, "cpu": 2, "cpu_reserved": 1, "memory_gb": 4}
     project = str(uuid.uuid4())
     for app, project_id in (("filmcraft", project), ("filmcraft", project), ("nuke", project), ("blender", None)):
         launcher.start({"id": str(uuid.uuid4()), "user_id": ALICE.id, "app": app, "project_id": project_id}, tier, None)
@@ -12072,15 +12073,24 @@ def test_the_launcher_starts_each_app_from_its_own_image_in_the_users_workspace(
     assert origin("javascript:alert(1)") == "" and origin("http://localhost:5173/x") == "http://localhost:5173"
 
 
-def test_an_unreal_machine_may_build_on_16_cores_beyond_its_reservation_and_another_app_on_twice_its_tier():
+def test_a_machine_reserves_less_than_it_may_use_and_an_unreal_one_may_build_on_16_cores_more():
     module = FakeSandboxModule()
     launcher = ModalLauncher(module, app="modal-app", runs_as={"workspace": "cutroom"})
-    tier = {"gpu": "T4", "cpu": 4, "memory_gb": 16}
+    tier = {"gpu": "T4", "cpu": 4, "cpu_reserved": 2, "memory_gb": 16}
     for app in ("unreal", "blender", "workspace"):
         launcher.start({"id": str(uuid.uuid4()), "user_id": ALICE.id, "app": app, "project_id": None}, tier, None)
     unreal, blender, workspace = (settings["cpu"] for _, settings in module.started)
-    assert unreal == (4, 20), "the tier's cores reserved, 16 more to build with"
-    assert blender == (4, 8) and workspace == (4, 8), "every other app keeps twice its tier's cores as its limit"
+    assert unreal == (2, 20), "what is billed while it waits, and the tier's cores with 16 more to build with"
+    assert blender == (2, 8) and workspace == (2, 8), "every other app keeps twice its tier's cores as its limit"
+    assert [settings["idle_seconds"] for _, settings in module.started] == [IDLE_SECONDS, IDLE_SECONDS, WORKSPACE_IDLE_SECONDS]
+
+
+def test_every_machine_on_offer_reserves_part_of_its_cores_and_the_agents_own_the_least():
+    for tier in CATALOG.tiers.values():
+        assert 0 < tier["cpu_reserved"] <= tier["cpu"] / 2, tier["id"]
+    workspace = CATALOG.machines["workspace"]
+    assert workspace["cpu_reserved"] < min(tier["cpu_reserved"] for tier in CATALOG.tiers.values())
+    assert CATALOG.hour_credits("workspace") < min(CATALOG.hour_credits(tier) for tier in CATALOG.tiers)
 
 
 def test_the_launcher_finds_an_apps_command_channel_by_the_apps_id_and_says_where_there_is_none():
@@ -12118,7 +12128,7 @@ def test_the_launcher_finds_an_apps_command_channel_by_the_apps_id_and_says_wher
 def test_every_engine_of_a_project_opens_in_that_projects_folder_whatever_its_app():
     module = FakeSandboxModule()
     launcher = ModalLauncher(module, app="modal-app")
-    tier = {"gpu": None, "cpu": 2, "memory_gb": 4}
+    tier = {"gpu": None, "cpu": 2, "cpu_reserved": 1, "memory_gb": 4}
     project, other = str(uuid.uuid4()), str(uuid.uuid4())
     for app, project_id in (("filmcraft", project), ("blender", project), ("soundcraft", project), ("blender", other)):
         launcher.start({"id": str(uuid.uuid4()), "user_id": ALICE.id, "app": app, "project_id": project_id}, tier, None)
@@ -12177,7 +12187,7 @@ def test_the_launcher_pulls_unreal_with_each_users_own_named_secret(monkeypatch)
     monkeypatch.setitem(sys.modules, "modal", modal.module)
     module = FakeSandboxModule()
     launcher = ModalLauncher(module, app="modal-app")
-    tier = {"gpu": "L4", "cpu": 8, "memory_gb": 32}
+    tier = {"gpu": "L4", "cpu": 8, "cpu_reserved": 4, "memory_gb": 32}
     session = lambda user: {"id": str(uuid.uuid4()), "user_id": user.id, "app": "unreal", "project_id": None}
     with pytest.raises(RuntimeError, match="cannot build Unreal Engine's image yet"):
         launcher.start(session(ALICE), tier, None, OwnCopy("5.8"))
@@ -12227,7 +12237,7 @@ def test_the_launcher_hands_a_clone_to_its_start_alone_in_an_ephemeral_secret(mo
     monkeypatch.setitem(sys.modules, "modal", modal.module)
     module = FakeSandboxModule()
     launcher = ModalLauncher(module, app="modal-app")
-    tier = {"gpu": "L4", "cpu": 8, "memory_gb": 32}
+    tier = {"gpu": "L4", "cpu": 8, "cpu_reserved": 4, "memory_gb": 32}
     project = str(uuid.uuid4())
     session = {"id": str(uuid.uuid4()), "user_id": ALICE.id, "app": "unreal", "project_id": project}
     clone = Clone(repo=MULTIVERSE, branch="main", name="Alice Example", email="1001+alice-gh@users.noreply.github.com",
@@ -12751,6 +12761,11 @@ def ended(client: TestClient, project_id: str) -> list[dict[str, Any]]:
     return [e["data"] for e in events(client, project_id)["events"] if e["kind"] == "tool_end"]
 
 
+def charges(ends: list[dict[str, Any]]) -> list[int]:
+    """What each call's end says it was charged, in whole credits, 0 for under one."""
+    return [0 if end["credits"] < 1 else round(end["credits"]) for end in ends]
+
+
 def test_a_fault_of_the_code_reaches_the_model_and_never_the_page(studio, monkeypatch):
     """A call that breaks inside is said plainly on the page, while the model reads what broke."""
     film = new_project(studio.client)
@@ -12808,7 +12823,7 @@ def test_fal_models_and_fal_model_read_fals_live_catalog_with_the_tool_that_runs
     message(client, film["id"], "Something new, then a lamp")
     down, lamp = ended(client, film["id"])[-2:]
     assert not down["ok"] and "The model catalog could not be reached" in down["summary"] and "The presets still work" in down["summary"]
-    assert lamp["ok"] and lamp["summary"] == "1 image, about 11 credits"
+    assert lamp["ok"] and (lamp["summary"], *charges([lamp])) == ("1 image", 11)
 
 
 def test_the_agent_is_told_no_money_until_the_person_asks_and_credits_then_answers_with_the_balance_and_the_latest_charges(studio, fal_catalog):
@@ -12824,7 +12839,7 @@ def test_the_agent_is_told_no_money_until_the_person_asks_and_credits_then_answe
     made = tool_results(model.requests[1])[lamp["id"]]["content"]
     assert made.startswith("Generated 1 image.") and "credit" not in made, "a generation tells the agent no charge"
     (charged,) = [end for end in ended(client, film["id"]) if end["call_id"] == lamp["id"]]
-    assert charged["summary"] == "1 image, about 11 credits", "the page line still says what it cost"
+    assert charged["summary"] == "1 image", "nor does the page line"
     answered = json.loads(tool_results(model.requests[2])[balance["id"]]["content"])
     assert answered == {"credits": int(before - charged["credits"]), "latest_charges": [{"what": charged["summary"], "credits": charged["credits"]}]}
     assert SPECS["credits"]["description"].startswith("Only when the person asks about their credits or what something cost")
@@ -12858,8 +12873,9 @@ def test_generate_image_runs_a_named_fal_endpoint_with_its_references_on_the_edi
     assert told.splitlines()[2] == f"{TEXT_TO_IMAGE} takes no references, so {EDIT}, its sibling that does, ran with them."
     assert len(tool_results(model.requests[2])[direct["id"]]["content"].splitlines()) == 2, "an edit given references is no swap"
     swapped, kept = ended(client, film["id"])
-    assert (swapped["summary"], len(swapped["media"])) == ("2 images saved to @dusk, about 15 credits", 2)
-    assert kept["summary"] == "1 image, about 15 credits", "fal's estimate of a call, where its price is in units no call counts"
+    assert (swapped["summary"], len(swapped["media"])) == ("2 images saved to @dusk", 2)
+    assert kept["summary"] == "1 image"
+    assert charges([swapped, kept]) == [15, 15], "fal's estimate of a call, where its price is in units no call counts"
     title = next(e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start")
     assert title == "Generating 2 images on GPT Image 2.5 Flare"
     dusk = next(a for a in client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"] if a["tag"] == "@dusk")
@@ -12921,8 +12937,9 @@ def test_fal_run_places_library_files_by_field_and_keeps_every_file_it_makes_and
     assert all(request.url.host != "elsewhere.example" for request in fal_catalog.requests)
 
     ends = ended(client, film["id"])
-    assert ends[0]["summary"] == "2 files from H3.1 Text To 3d saved to @boat, about 39 credits"
-    assert ends[1]["summary"] == "1 file from H3.1 Image To 3d, about 52 credits", "a 3D model is charged as a connector's work"
+    assert ends[0]["summary"] == "2 files from H3.1 Text To 3d saved to @boat"
+    assert ends[1]["summary"] == "1 file from H3.1 Image To 3d"
+    assert charges(ends[:2]) == [39, 52], "a 3D model is charged as a connector's work"
     assert not ends[2]["ok"] and ends[2]["summary"] == "references.image_url takes one tag, and 2 were given."
     assert not ends[3]["ok"] and ends[3]["summary"].endswith("those that do: image_url (image URL).")
     library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
@@ -12943,8 +12960,9 @@ def test_generate_audio_and_generate_video_run_a_named_endpoint_with_each_argume
     assert fal_catalog.runs == [(MUSIC, {"prompt": "A slow piano theme", "music_length_ms": 30000, "force_instrumental": True})] * 2 + [
         (VIDEO, {"prompt": "A boat at dawn", "duration": 6, "aspect_ratio": "9:16"})]
     takes, shot = ended(client, film["id"])
-    assert (takes["summary"], len(takes["media"])) == ("2 instrumentals saved to @theme, about 104 credits", 2)
-    assert shot["summary"] == "1 video, about 48 credits", "fal's price a second times the length asked for"
+    assert (takes["summary"], len(takes["media"])) == ("2 instrumentals saved to @theme", 2)
+    assert shot["summary"] == "1 video"
+    assert charges([takes, shot]) == [104, 48], "fal's price a second times the length asked for"
     titles = [e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"]
     assert titles == ["Generating 2 instrumentals on Music 2.5", "Generating a video on Kling 4"]
 
@@ -12960,7 +12978,7 @@ def test_a_generation_of_any_kind_runs_without_asking_and_is_charged_in_credits(
     message(client, film["id"], "Two from the render, a clip, and a model of it")
     assert not any(e["kind"] == "approval" for e in events(client, film["id"])["events"]), "spending is never asked about"
     assert [run[0] for run in fal_catalog.runs] == [EDIT, VIDEO, TEXT_TO_3D], "an image given a reference runs on the edit endpoint"
-    assert all(end["ok"] and end["summary"].endswith(" credits") for end in ended(client, film["id"])), "its cost is said in the result"
+    assert all(end["ok"] and end["credits"] > 0 and "credit" not in end["summary"] for end in ended(client, film["id"]))
     assert len(tool_charges(studio)) == 3 and all(row["delta"] < 0 for row in tool_charges(studio)), "each is charged"
 
     # A model that is no endpoint id never reaches fal
@@ -12984,7 +13002,8 @@ def test_the_presets_run_as_before_and_read_nothing_of_fals_catalog(studio, fal_
     assert (song, played) == audio_arguments("music", "A slow theme", None, None, None, None)
     asked = {request.url.path for request in fal_catalog.requests if request.url.host in ("api.fal.ai", "fal.ai")}
     assert asked == {"/v1/models/pricing"}, "a preset reads no catalog and no schema: only fal's price"
-    assert [end["summary"] for end in ended(client, film["id"])] == ["1 image, about 11 credits", "1 instrumental, about 8 credits"]
+    ends = ended(client, film["id"])
+    assert ([end["summary"] for end in ends], charges(ends)) == (["1 image", "1 instrumental"], [11, 8])
 
 
 # treg's outside tools, through the agent's tools
@@ -13040,9 +13059,8 @@ def test_treg_search_tool_and_call_reach_treg_through_the_control_plane_and_keep
 
     ends = ended(client, film["id"])
     assert [end["summary"] for end in ends] == [
-        "1 tool for tiktok profile", PROFILE, f"{PROFILE}, under 1 credit",
-        f"{PICTURE}, 2 files kept, under 1 credit", f"{VOICE}, 1 file kept, about 4 credits",
-        f"{READER}, under 1 credit"]
+        "1 tool for tiktok profile", PROFILE, PROFILE, f"{PICTURE}, 2 files kept", f"{VOICE}, 1 file kept", READER]
+    assert charges(ends[2:]) == [0, 0, 4, 0]
     library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
     assert [m["kind"] for m in next(a for a in library if a["tag"] == "@lighthouse")["media"]] == ["image", "image"]
     titles = [e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"]
@@ -13059,7 +13077,7 @@ def test_a_treg_task_still_running_comes_back_pending_with_the_free_check_that_k
     pending = json.loads(tool_results(model.requests[1])[started["id"]]["content"])
     assert pending["pending"]["tool"] == STATUS and pending["pending"]["input"] == {"id": "prediction-1"}
     assert "cost_is" not in pending and "credits" not in pending and pending["kept"] == []
-    assert ended(client, film["id"])[0]["summary"] == f"{PICTURE} (still running), under 1 credit reserved"
+    assert ended(client, film["id"])[0]["summary"] == f"{PICTURE} (still running)"
 
     treg_catalog.polls_before_done = 0
     checked = use("treg_call", tool=STATUS, input={"id": "prediction-1"}, save_to={"section": "References", "name": "Lighthouse"})
@@ -13556,7 +13574,7 @@ def seed_use(store: FakeStore) -> dict[str, str]:
     ids["limit"] = turn(
         songs, timedelta(hours=48), {"text": "Write a song about the night"},
         *call("c5", "generate_audio", "2 songs, under $0.01"),
-        ("error", {"message": "This turn reached your spending limit of $1 and stopped.", "limit": "budget"}), usage(1.25, (30000, 2000)),
+        ("error", {"message": "This turn reached your spending limit and stopped.", "limit": "budget"}), usage(1.25, (30000, 2000)),
     )
     ids["open"] = turn(songs, timedelta(hours=47), {"text": "", "ui": {"ui_id": "kind", "value": "Song"}}, ended=False)
     ids["stopped"] = turn(songs, timedelta(hours=72), {"text": "Render it"}, *call("c6", "engine_exec", "Stopped", ok=False),
@@ -13861,12 +13879,12 @@ def test_an_admins_margin_replaces_the_catalogs_default_for_the_next_charge(oper
 
 def test_a_machines_hourly_price_follows_the_compute_margin(operated):
     client, store = operated.client, operated.store
-    assert client.get("/v1/health").json()["rates"] == {"cpu": 44, "t4": 171}, "Modal's price plus 15%, in whole credits an hour"
+    assert client.get("/v1/health").json()["rates"] == {"cpu": 39, "t4": 155}, "Modal's price plus 15%, in whole credits an hour"
     assert set_margin(client, "compute", 0).status_code == 200
-    assert client.get("/v1/health").json()["rates"] == {"cpu": 38, "t4": 149}, "at no margin, what the machine costs Moody"
+    assert client.get("/v1/health").json()["rates"] == {"cpu": 34, "t4": 135}, "at no margin, what the machine costs Moody"
     started = client.post("/v1/sessions", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
     assert started.status_code == 200, started.text
-    assert store.sessions[started.json()["session"]["id"]]["credits_per_minute"] == round(38 / 60, 4), "charged a minute at a sixtieth"
+    assert store.sessions[started.json()["session"]["id"]]["credits_per_minute"] == round(34 / 60, 4), "charged a minute at a sixtieth"
 
 
 def test_the_admin_pricing_report_adds_up_by_item(operated):
@@ -13886,10 +13904,10 @@ def test_the_admin_pricing_report_adds_up_by_item(operated):
     assert (items["images"]["charges"], items["images"]["credits"], items["images"]["cost_usd"], items["images"]["revenue_usd"]) == (1, 14, 0.1, 0.14)
     assert (items["agent"]["charges"], items["agent"]["credits"], items["agent"]["cost_usd"]) == (2, 7.476, 0.0623), "the period's rows alone"
     assert (items["compute"]["charges"], items["compute"]["credits"]) == (1, 20), "the Blender engine of two hours ago"
-    assert items["compute"]["cost_usd"] == round(10 * 0.38 / 60, 4), "its ten minutes at what a Starter machine costs an hour"
+    assert items["compute"]["cost_usd"] == round(10 * 0.34 / 60, 4), "its ten minutes at what a Starter machine costs an hour"
     assert items["videos"]["charges"] == 0 and items["videos"]["percent"] == items["videos"]["default"] == 15
     assert round(sum(item["revenue_usd"] for item in report["items"]), 4) == round(sum(item["credits"] for item in report["items"]) * 0.01, 4)
-    assert report["tiers"][0] == {"id": "cpu", "name": "Starter", "cost_usd_hour": 0.38, "hour_credits": 44, "usd_hour": 0.44}
+    assert report["tiers"][0] == {"id": "cpu", "name": "Starter", "cost_usd_hour": 0.34, "hour_credits": 39, "usd_hour": 0.39}
     assert {plan["id"]: plan["subscribers"] for plan in report["plans"]} == {"lite": 1, "plus": 1, "ultra": 0}
     assert [pack["id"] for pack in report["packs"]] == [pack["id"] for pack in CATALOG.data["credit_packs"]]
     assert report["granted"] == {"plan": 2000, "purchase": 1000, "signup": 0} and report["credit_usd"] == 0.01
@@ -14443,7 +14461,7 @@ def test_the_workspace_starts_once_per_project_and_is_reused(studio):
 
     (machine,) = workspace_rows(store)
     assert [session["app"] for session, _, _ in launcher.started] == ["workspace"], "one machine for every command of the project"
-    assert (machine["project_id"], machine["tier"]) == (film["id"], "cpu")
+    assert (machine["project_id"], machine["tier"]) == (film["id"], "workspace")
     folder = project_folder(film["id"])
     ran = [command for sandbox, command in launcher.commands if sandbox == "sb-1"]
     assert [command.split("\n", 1)[1] for command in ran] == ["ffmpeg -version", "python3 -c 'print(2)'", "ls"]
@@ -14533,13 +14551,13 @@ def test_the_workspace_is_never_listed_or_shown(studio):
     assert machine["sandbox_id"] in launcher.stopped, "deleting the project stops its workspace with its engines"
 
 
-def test_a_workspace_is_asked_for_at_its_tiers_minute_price_at_the_margin_of_machines(studio):
+def test_a_workspace_is_asked_for_at_its_own_minute_price_at_the_margin_of_machines(studio):
     client, model, store, sessions = studio.client, studio.model, studio.store, studio.sessions
     film, other = new_project(client), new_project(client, name="Other")
     model.script(reply(use("workspace", command="ls", description="Listing the files")), reply(say("Listed.")))
     message(client, film["id"], "List them")
     (machine,) = workspace_rows(store)
-    assert machine["credits_per_minute"] == sessions.minute_credits(CATALOG.workspace["tier"]) > 0, "a minute of the cpu tier"
+    assert machine["credits_per_minute"] == sessions.minute_credits("workspace") > 0
 
     store.tables["margins"]["compute"] = {"item": "compute", "percent": sessions.margin("compute") + 30}
     sessions.forget_margins()
@@ -14657,7 +14675,7 @@ def test_the_launcher_runs_the_workspace_on_the_machine_it_names():
     module = FakeSandboxModule()
     launcher = ModalLauncher(module, app="modal-app", runs_as={"workspace": "cutroom"})
     project = str(uuid.uuid4())
-    launcher.start({"id": str(uuid.uuid4()), "user_id": ALICE.id, "app": "workspace", "project_id": project}, {"gpu": None, "cpu": 2, "memory_gb": 4}, None)
+    launcher.start({"id": str(uuid.uuid4()), "user_id": ALICE.id, "app": "workspace", "project_id": project}, CATALOG.workspace, None)
     ((_, settings),) = module.started
     assert module.images == ["cutroom"] and settings["image"] == "image:cutroom" and settings["application"] == "cutroom"
     assert settings["env"]["SELKIES_MODAL_PROJECT"] == f"projects/{project}", "it opens in the project's folder as an engine does"
@@ -14673,9 +14691,9 @@ def media_entry(studio: SimpleNamespace, project_id: str, tag: str, name: str, k
     return studio.sessions.store_media(project, row, b"media", content_type, f"{tag.lstrip('@')}{ending}", facts)
 
 
-def credits_for(studio: SimpleNamespace, made: str, usd: float) -> str:
-    """What the person is told a generation of this many dollars costs them, at the margin of what it makes."""
-    return credits_said(studio.sessions.price(MADE_ITEMS[made], usd))
+def credits_for(studio: SimpleNamespace, made: str, usd: float) -> float:
+    """What a generation of this many dollars is charged, in credits, at the margin of what it makes."""
+    return studio.sessions.price(MADE_ITEMS[made], usd)
 
 
 def test_a_cinematic_take_names_its_pictures_clips_and_voices_as_happy_wan_documents_and_is_charged_with_its_reference_seconds(
@@ -14708,8 +14726,8 @@ def test_a_cinematic_take_names_its_pictures_clips_and_voices_as_happy_wan_docum
 
     assert "approval" not in kinds(client, film["id"]), "a take is never asked about"
     (made,) = ended(client, film["id"])
-    charged = credits_for(studio, "video", 0.10 * 38)
-    assert made["summary"] == f"1 video saved to @e01-s01-t1, {charged}", "charged what fal billed: the take's and the clip's seconds"
+    assert made["summary"] == "1 video saved to @e01-s01-t1"
+    assert made["credits"] == credits_for(studio, "video", 0.10 * 38), "charged what fal billed: the take's and the clip's seconds"
 
     # Where fal does not say what it billed, the take is charged as it bills: its seconds and the clip's, at 1080p twice 720p's
     del fal_catalog.billing[HAPPY_WAN]
@@ -14717,7 +14735,7 @@ def test_a_cinematic_take_names_its_pictures_clips_and_voices_as_happy_wan_docum
                            model="cinematic")), reply(say("Made.")))
     message(client, film["id"], "Again, sharper")
     assert fal_catalog.runs[-1][1]["resolution"] == "1080p" and "audio" not in fal_catalog.runs[-1][1], "the sound track left to the model"
-    assert ended(client, film["id"])[-1]["summary"] == f"1 video, {credits_for(studio, 'video', 0.10 * (12 + 8) * 2)}"
+    assert ended(client, film["id"])[-1]["credits"] == credits_for(studio, "video", 0.10 * (12 + 8) * 2)
 
 
 def test_a_long_cinematic_take_is_waited_for_longer_than_a_short_one_and_never_past_the_ceiling(studio, fal_catalog, monkeypatch):
@@ -14928,8 +14946,9 @@ def test_a_storyboard_runs_on_nano_banana_3_its_edit_with_the_cast_named_in_plai
     assert blank == STORYBOARD and plain["resolution"] == "8K" and "image_urls" not in plain, "without references, the plain endpoint"
     assert best == IMAGE_MODELS["best"][1] and sharp["resolution"] == "4K", "the best model makes the resolution asked for"
     ends = ended(client, film["id"])
-    assert ends[0]["summary"] == f"1 image saved to @board-e01-s01, {credits_for(studio, 'image', 0.0846)}", "the dollars fal billed"
-    assert ends[1]["summary"].endswith(credits_for(studio, "image", 0.16)), "fal's estimate of a call, where it billed nothing said"
+    assert ends[0]["summary"] == "1 image saved to @board-e01-s01"
+    assert ends[0]["credits"] == credits_for(studio, "image", 0.0846), "the dollars fal billed"
+    assert ends[1]["credits"] == credits_for(studio, "image", 0.16), "fal's estimate of a call, where it billed nothing said"
     assert not ends[3]["ok"] and ends[3]["summary"].endswith("The quick model takes no resolution: its size follows the aspect ratio, so leave resolution out.")
 
 

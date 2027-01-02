@@ -1423,7 +1423,7 @@ def test_a_turn_stops_at_its_persons_own_limits_and_says_which(studio):
     model.script(AGENT, reply(say("Listing."), use("library_list")))
     message(client, film["id"], "Spend")
     assert wrong()[-1] == {
-        "message": "This turn reached your spending limit of $0.0001 and stopped. You can change the limit in your "
+        "message": "This turn reached your spending limit and stopped. You can change the limit in your "
         "settings. Send a message to go on.",
         "limit": "budget",
     }

@@ -436,6 +436,24 @@ function endedState(data: { ok: boolean; summary: string | null }): ToolState {
   return data.summary === STOPPED_SUMMARY ? 'stopped' : 'failed';
 }
 
+/**
+ * The ending that says what a call was charged, as summaries already in the log carry it (`, about
+ * 14 credits`, `, under 1 credit reserved`, `, about $0.15`), also before a `; 1 failed`.
+ */
+const CHARGE_ENDING = /, (?:(?:about [\d,]+|under 1) credits?(?: reserved)?|(?:about |under )?\$\d+\.\d+)(?=$|; )/;
+
+/**
+ * A tool's summary as the page shows it, which is without what the call was charged. The charge
+ * always follows a comma, so an answer that is an amount by itself (`1,234 credits`, to a person
+ * who asked for their balance) stands.
+ *
+ * @param summary The summary the log holds.
+ * @returns The summary without its charge.
+ */
+export function shownSummary(summary: string | null): string | null {
+  return summary?.replace(CHARGE_ENDING, '') ?? null;
+}
+
 /** The catalog activity of the agent between two steps, and while it reasons. */
 const THINKING_ACTIVITY = 'thinking';
 
@@ -761,7 +779,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         const index = tools.get(event.data.call_id);
         const card = index === undefined ? undefined : items[index];
         const state = endedState(event.data);
-        const ended = { state, summary: event.data.summary, media: event.data.media ?? [] };
+        const ended = { state, summary: shownSummary(event.data.summary), media: event.data.media ?? [] };
         if (index !== undefined && card?.type === 'tool') {
           items[index] = { ...card, ...ended };
           toolTurns.delete(index);

@@ -64,7 +64,7 @@ import relay
 import voices
 from turn import BUILT_INS, CALLS_AT_ONCE, CREDITS_NEEDED, PLAN_STOPPED
 import video_look
-from agent_base import Result, log
+from agent_base import RUN_NO_VIDEO, TAKE_FIRST, Result, log
 from agent_tools import SPECS, STEP, misasked
 
 if TYPE_CHECKING:
@@ -963,11 +963,22 @@ class Gates:
     def asks_before_video(self, turn: Turn) -> bool:
         """Whether a video waits for a take the person approved: always, unless they (`TAKE_SETTING`) or the operator turned it off.
 
-        A scheduled run whose task may make video waits for none: the person approved that as they set it up.
+        A scheduled run whose task may make video waits for none: the person
+        approved that as they set it up. One whose task may not makes none
+        while nobody is there, whatever their setting: the card they agreed to
+        said nothing of generated video.
         """
-        if turn.scheduled is not None and turn.scheduled.get("may_make_video"):
-            return False
+        if turn.scheduled is not None:
+            if turn.scheduled.get("may_make_video"):
+                return False
+            if not turn.queued(turn.opening_id):
+                return True
         return self.takes_first and turn.controls.holds("take_first") and not turn.settings.get(TAKE_SETTING)
+
+    @staticmethod
+    def take_first(turn: Turn) -> str:
+        """What a video that waits (`asks_before_video`) is refused with: to show a take, or in a run nobody watches to make it with code."""
+        return TAKE_FIRST if turn.scheduled is None or turn.queued(turn.opening_id) else RUN_NO_VIDEO
 
     def approved_take(self, turn: Turn, take_id: str) -> dict[str, Any]:
         """The take a video is made from: as the person last approved it, with its prompt, its `save_to`, and the approval's id.

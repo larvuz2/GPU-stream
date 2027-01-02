@@ -217,7 +217,7 @@
  *
  * The agent runs on either of the catalog's loops and on the models of both its providers
  * ({@link demoModels}): Anthropic's, which either loop runs, and a few of OpenRouter's, as its
- * public list describes them, which only Moody's loop runs. Every turn's cost line names the loop
+ * public list describes them, which only Moody's loop runs. Every turn's `usage` names the loop
  * and the model it ran on, chosen from the account's settings as the control plane chooses them:
  * a loop or a model the deployment does not offer, or a model the loop does not run, gives way to
  * the default.
@@ -323,7 +323,7 @@ import {
   type Script,
   type Simulation,
 } from './demoKit';
-import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling';
+import { demoBilling, demoRates } from './demoBilling';
 import { demoMemory, MEMORY_SCENE, memoryTurns } from './demoMemory';
 import { demoSecrets } from './demoSecrets';
 import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
@@ -1018,7 +1018,7 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
       data: {
         call_id: 'c5b',
         ok: true,
-        summary: '1 sound saved to @cog-chime, about $0.02',
+        summary: '1 sound saved to @cog-chime',
         // A generated file carries no name of its own, as the control plane's do not.
         media: [{ kind: 'audio', url: CHIME.url, made_with: DEMO_MADE_WITH_IDS.chime }],
       },
@@ -1424,7 +1424,7 @@ function streamedTurn(turn: TurnId, start: number, asked?: string, answer = STRE
       event: {
         turn_id: turn,
         kind: 'usage',
-        data: { input_tokens: 6310, output_tokens: 320, cost_usd: 0.04, seconds, agents: 0 },
+        data: { input_tokens: 6310, output_tokens: 320, seconds, agents: 0 },
       },
     },
     { at: at + 0.3 * SECOND, event: { turn_id: turn, kind: 'turn_end', data: {} } },
@@ -1748,7 +1748,7 @@ function filmDeciding(now: number): Scheduled[] {
       event: {
         turn_id: turn,
         kind: 'usage',
-        data: { input_tokens: 21400, output_tokens: 612, cost_usd: 0.14, seconds: 525, agents: 3 },
+        data: { input_tokens: 21400, output_tokens: 612, seconds: 525, agents: 3 },
       },
     },
     { at: at(25.5), event: { turn_id: turn, kind: 'turn_end', data: {} } },
@@ -1812,7 +1812,7 @@ function teaserMusic(turn: TurnId, at: (seconds: number) => number): Scheduled[]
       event: {
         turn_id: turn,
         kind: 'usage',
-        data: { input_tokens: 8800, output_tokens: 120, cost_usd: 0.04, seconds: 1.8, agents: 0 },
+        data: { input_tokens: 8800, output_tokens: 120, seconds: 1.8, agents: 0 },
       },
     },
     { at: at(2), event: { turn_id: turn, kind: 'turn_end', data: {} } },
@@ -1843,7 +1843,7 @@ function gameEvents(start: number, cloned: number, engine: Session): Scheduled[]
       turn_id: first,
       kind: 'text',
       data: {
-        text: `I’ll start Unreal Engine on a Builder machine, ${String(demoRate(GAME_TIER))} credits an hour. It builds and publishes the game and shows you pictures of it; the Unreal Editor itself is a step away whenever you want to watch. It comes up as a desktop with the GitHub client, Git LFS, Firefox, and Blender, so the game comes in first.`,
+        text: `I’ll start Unreal Engine on a Builder machine. It builds and publishes the game and shows you pictures of it; the Unreal Editor itself is a step away whenever you want to watch. It comes up as a desktop with the GitHub client, Git LFS, Firefox, and Blender, so the game comes in first.`,
       },
     }),
     step(4, {
@@ -2528,7 +2528,7 @@ function reply(
           event: {
             turn_id: turn,
             kind: 'usage',
-            data: { input_tokens: 9120, output_tokens: 840, cost_usd: 0.06, seconds: 2.9, agents: 0 },
+            data: { input_tokens: 9120, output_tokens: 840, seconds: 2.9, agents: 0 },
           },
         },
         { at: at(3), event: { turn_id: turn, kind: 'turn_end', data: {} } },
@@ -2559,7 +2559,7 @@ function reply(
         event: {
           turn_id: turn,
           kind: 'usage',
-          data: { input_tokens: 5240, output_tokens: 61, cost_usd: 0.03, seconds: 1.9, agents: 0 },
+          data: { input_tokens: 5240, output_tokens: 61, seconds: 1.9, agents: 0 },
         },
       },
       { at: at(2), event: { turn_id: turn, kind: 'turn_end', data: {} } },
@@ -2618,7 +2618,7 @@ function filmOpening(turn: TurnId, at: (seconds: number) => number): Scheduled[]
       event: {
         turn_id: turn,
         kind: 'usage',
-        data: { input_tokens: 18460, output_tokens: 412, cost_usd: 0.12, seconds: 5.9, agents: 0 },
+        data: { input_tokens: 18460, output_tokens: 412, seconds: 5.9, agents: 0 },
       },
     },
     { at: at(6), event: { turn_id: turn, kind: 'turn_end', data: {} } },
@@ -3190,13 +3190,12 @@ export function createDemoControlPlane(
   }
 
   /**
-   * What a turn's cost line says it was charged: credits, or nothing on the person's own key.
+   * Whether a turn ran on the person's own key, as its `usage` says it.
    *
-   * @param costUsd What the model's work cost, in US dollars.
-   * @returns The fields a `usage` event carries for it.
+   * @returns The field, or nothing without a key.
    */
-  function charged(costUsd: number): { credits: number } | { own_key: true } {
-    return money.ownKey() === null ? { credits: demoTurnCredits(costUsd) } : { own_key: true };
+  function ownKeyed(): { own_key?: true } {
+    return money.ownKey() === null ? {} : { own_key: true };
   }
 
   if (!scene || scene.startsWith('schedule')) {
@@ -3657,11 +3656,10 @@ export function createDemoControlPlane(
           data: {
             input_tokens: 2810,
             output_tokens: 38,
-            cost_usd: 0.02,
             seconds: 1.4,
             agents: 0,
             ...runsOn(),
-            ...charged(0.02),
+            ...ownKeyed(),
           },
         },
       });
@@ -3694,7 +3692,7 @@ export function createDemoControlPlane(
       pauses.set(projectId, pause);
     }
     simulations = [...simulations, ...engines];
-    // A turn's cost line names what it ran on and what it was charged, as the control plane's does.
+    // A turn's `usage` names what it ran on, as the control plane's does.
     const engine = runsOn();
     const written = events.map(
       (entry): Scheduled =>
@@ -3703,7 +3701,7 @@ export function createDemoControlPlane(
               ...entry,
               event: {
                 ...entry.event,
-                data: { ...entry.event.data, ...engine, ...charged(entry.event.data.cost_usd) },
+                data: { ...entry.event.data, ...engine, ...ownKeyed() },
               },
             }
           : entry,

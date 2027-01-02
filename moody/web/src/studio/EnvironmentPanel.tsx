@@ -20,7 +20,7 @@
  * section's title. Either opens a menu of the apps the project can start, the discipline's first and
  * the rest behind "Other apps", less the engines the person's settings set aside (`appsSetAside`: an
  * engine a setting switches to, until the person switches to it). Choosing an app starts it at once where
- * it starts best: in this tab for an app with a build for the browser, which costs nothing, else on
+ * it starts best: in this tab for an app with a build for the browser, else on
  * the tier the catalog names as the app's own (`default_tier`: Unreal Engine's machine without a GPU,
  * which builds the game, with the Unreal Editor a step away on the Screen) where it is open, else on
  * the first open tier with a GPU. Every tier with the memory the app needs is offered. An app that
@@ -106,12 +106,11 @@ import {
   runsOnMachine,
   tierFits,
   isOwnLicense,
-  minutesOn,
   type CatalogApp,
 } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { unrealFork } from '../lib/unreal';
-import { clock, creditCount, minutesText, sizeText, timestamp } from '../lib/format';
+import { clock, sizeText, timestamp } from '../lib/format';
 import { spendable, useCreditsWay } from './billing/credits';
 import { FoldSection } from './FoldSection';
 import { useNow } from './hooks';
@@ -376,7 +375,7 @@ interface Place {
   name: string;
   /** What it is, in a few words, as the right of its row says. */
   short: string;
-  /** What it is and costs, as its row's title says. */
+  /** What it is, as its row's title says. */
   note: string;
 }
 
@@ -434,20 +433,11 @@ function AddEngineItems({ project, health, me, epic, machines, onPick, onEpic }:
     const tiers = catalog.tiers.filter(
       (tier) => runsOnMachine(app) && (openTiers === null || openTiers.includes(tier.id)) && tierFits(tier, app),
     );
-    const machinesOf = tiers.map((tier): Place => {
-      const rate = health?.rates?.[tier.id];
-      const minutes = me === null || rate === undefined ? null : minutesOn(spendable(me), rate);
-      return {
-        id: tier.id,
-        name: tier.name,
-        short: tier.gpu ?? 'No GPU',
-        note: `${gpuLabel(tier)} · ${rate === undefined ? '—' : creditCount(rate)} credits an hour${minutes === null ? '' : ` · about ${minutesText(minutes)} on your credits`}`,
-      };
-    });
+    const machinesOf = tiers.map((tier): Place => ({ id: tier.id, name: tier.name, short: tier.gpu ?? 'No GPU', note: gpuLabel(tier) }));
     const browser: Place[] =
       app.browser === undefined
         ? []
-        : [{ id: BROWSER_TIER, name: BROWSER_TIER_NAME, short: 'Free', note: 'Runs in this tab on your own computer. No credits.' }];
+        : [{ id: BROWSER_TIER, name: BROWSER_TIER_NAME, short: 'Your computer', note: 'Runs in this tab on your own computer.' }];
     const own = defaultTier(app, openTiers);
     const best =
       browser[0] ??
@@ -709,7 +699,7 @@ function EngineRow({ engine, onScreen, onShow, onStop, detail }: EngineRowProps)
   const why = running
     ? null
     : inBrowser(engine)
-      ? 'Its program is loading into this tab: a few seconds, longer the first time. It costs no credits.'
+      ? 'Its program is loading into this tab: a few seconds, longer the first time.'
       : engine.status === 'queued'
         ? 'A machine is being found for it. Nothing is billed until it runs.'
         : startingOnGpu(engine)

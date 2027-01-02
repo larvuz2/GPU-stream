@@ -1004,7 +1004,7 @@ def test_a_turn_stops_at_its_persons_own_limits_the_same_on_both_loops_and_says_
     assert errors[MOODY] == errors[CLAUDE_SDK] == [
         {"message": "This turn reached your limit of 2 steps and stopped. You can change the limit in your settings. Send a message to go on.",
          "limit": "steps"},
-        {"message": "This turn reached your spending limit of $0.0015 and stopped. You can change the limit in your settings. Send a "
+        {"message": "This turn reached your spending limit and stopped. You can change the limit in your settings. Send a "
                     "message to go on.", "limit": "budget"},
     ]
     assert len(moody.provider.requests) == 4, "two requests each: the steps' limit counts them, the budget their cost"
@@ -1167,7 +1167,7 @@ def test_a_turn_stops_where_the_balance_runs_out_and_says_so_on_both_loops_while
     message(client, film["id"], "Spend")
     moody.provider.steps.clear()
     assert [without_facts(problem) for problem in errors_of(moody, film["id"])] == [
-        {"message": "This turn reached your spending limit of $0.0015 and stopped. You can change the limit in your settings. Send a "
+        {"message": "This turn reached your spending limit and stopped. You can change the limit in your settings. Send a "
                     "message to go on.", "limit": "budget"}
     ]
 

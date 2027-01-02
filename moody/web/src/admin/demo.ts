@@ -442,7 +442,7 @@ for (let day = 89; day >= 0; day -= 1) {
           outcome === 'error'
             ? 'The model is busy right now. Try again in a minute.'
             : outcome === 'limit'
-              ? 'This turn reached your spending limit of $15 and stopped. You can change the limit in your settings.'
+              ? 'This turn reached your spending limit and stopped. You can change the limit in your settings.'
               : null,
       });
       if (recipe.engine !== undefined) {

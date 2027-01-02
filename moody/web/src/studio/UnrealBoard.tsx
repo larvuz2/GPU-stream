@@ -23,8 +23,8 @@
  * level's place is a grid like an editor's top view, which says the map lands there. A first
  * publish takes minutes and says when it started; a failed one says why, with the way to try again.
  *
- * Opening the Unreal Editor stops this machine and starts one with a GPU, at the higher rate the
- * confirmation states before anything happens, with the same project opened where it was
+ * Opening the Unreal Editor stops this machine and starts one with a GPU, as the confirmation says
+ * before anything happens, with the same project opened where it was
  * ({@link HandoverScreen} follows it); Close Unreal Editor ({@link CloseEditor}) goes back the same
  * way. The person never chooses between two running machines: one machine at a time writes the
  * project.
@@ -47,7 +47,7 @@ import { playAddress } from '../games/hostLink';
 import { HANDOVER_STATES, type Session, type UnrealHandover, type WebRead } from '../lib/api';
 import { defaultTier, editorTier, findApp, findTier, type Tier } from '../lib/catalog';
 import { cx } from '../lib/cx';
-import { clock, creditCount } from '../lib/format';
+import { clock } from '../lib/format';
 import { UNREAL_APP } from '../lib/unreal';
 import { useNow } from './hooks';
 import { PictureDialog } from './PictureDialog';
@@ -55,21 +55,6 @@ import { agoText } from './present';
 import { handoverSteps, type BoardPictures, type BoardShot, type Handover } from './unrealEditor';
 import { useUnrealGate } from './unrealGate';
 import { refusal, runWebCall, useWebLink, type WebLinkCalls } from './webLink';
-
-/** What credits an hour the control plane charges, by tier, as its health reports them. */
-type Rates = Readonly<Record<string, number>> | null;
-
-/**
- * A tier's rate in words.
- *
- * @param rates The rates, or `null` before they are read.
- * @param tier The tier.
- * @returns Text such as `124 credits an hour`, or the words without the figure where it is unknown.
- */
-function rateText(rates: Rates, tier: Tier | undefined): string {
-  const rate = tier === undefined ? undefined : rates?.[tier.id];
-  return rate === undefined ? 'its hourly rate' : `${creditCount(rate)} credits an hour`;
-}
 
 /**
  * A tier's name with its GPU, as the confirmation names the machine.
@@ -91,8 +76,6 @@ interface UnrealBoardProps {
   webLink: WebLinkCalls;
   /** The project's hand-over to and from the Unreal Editor. */
   handover: Handover;
-  /** The credits an hour of each tier, or `null` before they are read. */
-  rates: Rates;
   /** The tiers that can start now, or `null` where the control plane lists none. */
   openTiers: readonly string[] | null;
   /** Whether Play opens the link; the demo's link plays nothing, so its Play opens nothing. */
@@ -107,7 +90,7 @@ interface UnrealBoardProps {
  * @param props The component's props.
  * @returns The view.
  */
-export function UnrealBoard({ engine, pictures, webLink, handover, rates, openTiers, playable, wide }: UnrealBoardProps) {
+export function UnrealBoard({ engine, pictures, webLink, handover, openTiers, playable, wide }: UnrealBoardProps) {
   const [enlarged, setEnlarged] = useState<BoardShot | null>(null);
   const now = useNow(true, 30_000);
   const { overview, assets } = pictures;
@@ -174,7 +157,7 @@ export function UnrealBoard({ engine, pictures, webLink, handover, rates, openTi
             </ul>
           </section>
         )}
-        <EditorCard engine={engine} handover={handover} rates={rates} openTiers={openTiers} />
+        <EditorCard engine={engine} handover={handover} openTiers={openTiers} />
       </div>
       {enlarged === null ? null : (
         <PictureDialog
@@ -415,20 +398,18 @@ interface EditorCardProps {
   engine: Session;
   /** The project's hand-over. */
   handover: Handover;
-  /** The credits an hour of each tier. */
-  rates: Rates;
   /** The tiers that can start now. */
   openTiers: readonly string[] | null;
 }
 
 /**
- * Renders the way to the Unreal Editor: what it is and costs, Open Unreal Editor and its
+ * Renders the way to the Unreal Editor: what it is, Open Unreal Editor and its
  * confirmation, and why the last opening failed, with the way to try again.
  *
  * @param props The component's props.
  * @returns The card.
  */
-function EditorCard({ engine, handover, rates, openTiers }: EditorCardProps) {
+function EditorCard({ engine, handover, openTiers }: EditorCardProps) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const app = findApp(UNREAL_APP);
@@ -448,7 +429,7 @@ function EditorCard({ engine, handover, rates, openTiers }: EditorCardProps) {
         <p className="text-xs leading-relaxed text-muted">
           {editor === undefined
             ? 'Watch and work in the editor yourself on a machine with a GPU. None can start right now.'
-            : `Watch and work in the editor yourself, on ${editor.name} at ${rateText(rates, editor)}.`}
+            : `Watch and work in the editor yourself, on ${editor.name}.`}
         </p>
       ) : (
         <p className="flex gap-1.5 text-xs leading-relaxed text-soft" role="status">
@@ -481,7 +462,6 @@ function EditorCard({ engine, handover, rates, openTiers }: EditorCardProps) {
           direction="open"
           editor={editor}
           builder={here}
-          rates={rates}
           onClose={() => {
             setConfirming(false);
           }}
@@ -510,8 +490,6 @@ interface EditorDialogProps {
   editor: Tier | undefined;
   /** The tier without one that builds the game. */
   builder: Tier | undefined;
-  /** The credits an hour of each tier. */
-  rates: Rates;
   /** Closes it, changing nothing. */
   onClose: () => void;
   /** Starts the hand-over; resolves once the control plane answered, whatever it answered. */
@@ -519,13 +497,13 @@ interface EditorDialogProps {
 }
 
 /**
- * Renders the confirmation of a hand-over: which machine starts, what it costs an hour, which one
+ * Renders the confirmation of a hand-over: which machine starts, which one
  * stops, and that the work is saved and opens again.
  *
  * @param props The component's props.
  * @returns The dialog.
  */
-function EditorDialog({ open, direction, editor, builder, rates, onClose, onConfirm }: EditorDialogProps) {
+function EditorDialog({ open, direction, editor, builder, onClose, onConfirm }: EditorDialogProps) {
   const title = useId();
   const lines = useId();
   const [busy, setBusy] = useState(false);
@@ -540,24 +518,17 @@ function EditorDialog({ open, direction, editor, builder, rates, onClose, onConf
           <>
             <p>
               The editor runs on{' '}
-              <strong className="font-semibold text-fg">{editor === undefined ? 'a machine with a GPU' : machineName(editor)}</strong>, at{' '}
-              <strong className="font-semibold text-fg">{rateText(rates, editor)}</strong>. It takes the place of{' '}
-              {builder === undefined ? 'this machine' : builder.name}
-              {builder === undefined ? '' : `, at ${rateText(rates, builder)}`}, which stops.
+              <strong className="font-semibold text-fg">{editor === undefined ? 'a machine with a GPU' : machineName(editor)}</strong>. It takes
+              the place of {builder === undefined ? 'this machine' : builder.name}, which stops.
             </p>
             <p>Your work is saved first and opens in the editor where you left it. It takes a minute or two.</p>
-            <p>Close the Unreal Editor when you are done to go back to building at the lower rate.</p>
+            <p>Close the Unreal Editor when you are done to go back to building without it.</p>
           </>
         ) : (
           <>
             <p>
               Your work is saved, and Unreal Engine goes on building your game on{' '}
               <strong className="font-semibold text-fg">{builder === undefined ? 'a machine without a GPU' : builder.name}</strong>
-              {builder === undefined ? '' : (
-                <>
-                  , at <strong className="font-semibold text-fg">{rateText(rates, builder)}</strong>
-                </>
-              )}
               , without the editor&rsquo;s picture. The agent&rsquo;s previews and the play link show the game instead.
             </p>
             <p>It takes a minute or two.</p>
@@ -591,8 +562,6 @@ function EditorDialog({ open, direction, editor, builder, rates, onClose, onConf
 interface CloseEditorProps {
   /** The project's hand-over. */
   handover: Handover;
-  /** The credits an hour of each tier. */
-  rates: Rates;
   /** The tiers that can start now. */
   openTiers: readonly string[] | null;
   /** Whether the Screen is in focus mode, where the button has room for its words. */
@@ -608,7 +577,7 @@ interface CloseEditorProps {
  * @param props The component's props.
  * @returns The button and its dialog.
  */
-export function CloseEditor({ handover, rates, openTiers, wide, onError }: CloseEditorProps) {
+export function CloseEditor({ handover, openTiers, wide, onError }: CloseEditorProps) {
   const [confirming, setConfirming] = useState(false);
   const app = findApp(UNREAL_APP);
   const builder = app === undefined ? undefined : defaultTier(app, openTiers);
@@ -631,7 +600,6 @@ export function CloseEditor({ handover, rates, openTiers, wide, onError }: Close
         direction="close"
         editor={undefined}
         builder={builder}
-        rates={rates}
         onClose={() => {
           setConfirming(false);
         }}

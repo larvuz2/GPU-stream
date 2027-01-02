@@ -1097,7 +1097,6 @@ export function Workspace(props: WorkspaceProps) {
             away={props.paneCollapsed && !focus}
             board={board}
             handover={handover}
-            rates={account.health?.rates ?? null}
             openTiers={account.health?.tiers ?? null}
           />
 

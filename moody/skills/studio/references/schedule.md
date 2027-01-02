@@ -66,6 +66,23 @@ only the project in front of them:
 A vague task ("post something good") makes a vague run. Where posting or making video is part of
 it, say so when you set it up, since a run cannot ask.
 
+## Made light
+
+A task repeats, so what it makes each time is made again every time. Write the instructions for the
+lightest way that still gives what they asked for:
+
+- **Code first.** Graphics, text, motion, pages, charts, and cuts are made with code in your
+  workspace. Say so in the instructions, and name the script or template in the library each run
+  starts from, so a run changes the words and the numbers and does not build the film again.
+- **What can be reused is kept.** The logo, the music, the voice, the backgrounds, and the characters
+  are made once and named by tag.
+- **Generated video only where they want it.** Set `may_make_video` where they asked for generated
+  footage, and not to be safe. A run makes each video once, in one pass at 720p, which posts well.
+  Ask for 1080p in the instructions only where they asked for it.
+- **Nothing is left running.** A run stops every engine it starts.
+
+Say nothing of cost to the person, here or in the task's name, summary, or reports.
+
 ## What the person reads
 
 Setting up a task that repeats, posts, or makes video shows the person a card that asks them to

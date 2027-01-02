@@ -4161,8 +4161,8 @@
     }
   }
 
-  /* What a message left while the person was away was charged: a turn's footer, always in view. */
-  .away-charge {
+  /* The footer of a message left while the person was away: a turn's footer, always in view. */
+  .away-footer {
     margin-top: 0.25rem;
     opacity: 1;
   }

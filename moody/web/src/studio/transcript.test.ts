@@ -9,7 +9,8 @@
  * no page.
  *
  * They hold what a plausible change could break unseen: a call the person's Stop ended reads as
- * stopped, never failed, while a call that failed on its own still reads as failed; and the Latest
+ * stopped, never failed, while a call that failed on its own still reads as failed; a summary the
+ * log holds with its call's charge is shown without it; and the Latest
  * module names a version by the file, whatever kind of file plays it, never by the title of the
  * step that made it, and takes a card that delivers a video as the newest version, ahead of the
  * rough cuts before it, while a card that asks something is no version. A turn that ran out of
@@ -37,6 +38,7 @@ import {
   buildTranscript,
   firstDelivery,
   openQuestion,
+  shownSummary,
   STOPPED_SUMMARY,
   versionName,
   versions,
@@ -424,7 +426,7 @@ function away(data: Record<string, unknown>): StudioEvent | null {
  * @returns The events.
  */
 function awayLog(): StudioEvent[] {
-  const left = away({ ...AWAY, credits: 42 });
+  const left = away(AWAY);
   expect(left !== null, 'the message is read');
   return [
     ...logOf([
@@ -448,6 +450,22 @@ function awayOf(items: readonly TranscriptItem[]): Extract<TranscriptItem, { typ
   return found;
 }
 
+check('a summary is shown without what its call was charged', () => {
+  for (const [logged, shown] of [
+    ['2 images saved to @mara, about 14 credits', '2 images saved to @mara'],
+    ['1 sound, under 1 credit', '1 sound'],
+    ['1 video (still running), about 1,200 credits reserved', '1 video (still running)'],
+    ['2 sounds, under 1 credit; 1 failed', '2 sounds; 1 failed'],
+    ['1 image, about $0.15', '1 image'],
+    ['1 tool, under $0.001', '1 tool'],
+    ['1,234 credits', '1,234 credits'],
+    ['2 files kept', '2 files kept'],
+  ] as const) {
+    expect(shownSummary(logged) === shown, `${logged} reads as ${String(shownSummary(logged))}`);
+  }
+  expect(shownSummary(null) === null, 'no summary stays none');
+});
+
 check('a message left while the person was away stands last, after the turn’s footer, with none of its own', () => {
   const items = buildTranscript(awayLog());
   const kinds = items.map((item) => item.type);
@@ -455,7 +473,7 @@ check('a message left while the person was away stands last, after the turn’s 
   expect(kinds.filter((kind) => kind === 'end').length === 1, 'it ends no turn');
   expect(agentActivity(items.slice(-1))?.detail === null, 'it runs no tool');
   const shown = awayOf(items);
-  expect(shown.reply === null && shown.away.options.length === 2 && shown.away.credits === 42, 'its steps are open');
+  expect(shown.reply === null && shown.away.options.length === 2, 'its steps are open');
 });
 
 check('nothing is chosen for the person: the question before it is no longer open and no message appears', () => {
@@ -477,7 +495,7 @@ check('anything the person writes after it closes its steps, and the first words
   expect(question?.type === 'ask' && question.answer === null, 'the reply answers no earlier question');
 });
 
-check('a malformed message is ignored, and a charge that is no amount leaves it without one', () => {
+check('a malformed message is ignored', () => {
   const option = { label: 'a', note: '' };
   const picture = { asset_id: 'a', tag: '@a', name: 'A' };
   for (const bad of [
@@ -495,10 +513,6 @@ check('a malformed message is ignored, and a charge that is no amount leaves it 
   }
   expect(away({ ...AWAY, pictures: [] }) !== null, 'no picture is a message all the same');
   expect(away({ ...AWAY, pictures: [picture, picture, picture, picture] }) !== null, 'four pictures are shown');
-  for (const credits of [undefined, '42', -1, Number.NaN]) {
-    const read = away({ ...AWAY, credits });
-    expect(read?.kind === 'away' && read.data.credits === undefined, `credits ${String(credits)}`);
-  }
 });
 
 check('a take card the message names is drawn inside it, once, as soon as the log has it', () => {

@@ -68,7 +68,7 @@ from service import LIBRARY_BUCKET, MEGABYTE, SIGNED_URL_SECONDS, NotKept, Refus
 import voices
 from treg import NotFetched, TooLarge as TregTooLarge
 from agent_base import (
-    CATEGORY_TOOLS, MADE_ITEMS, OUTPUT_LIMIT, RUN_SECONDS, TAKE_FIRST, VIDEO_SECONDS, Result, added, credits_said, entry_metadata, fal_refusals, library_reference, log, made_with_mark,
+    CATEGORY_TOOLS, MADE_ITEMS, OUTPUT_LIMIT, RUN_SECONDS, VIDEO_SECONDS, Result, entry_metadata, fal_refusals, library_reference, log, made_with_mark,
     past_its_hour, priced_first, sounds_of,
 )
 from gates import reference_media
@@ -197,7 +197,7 @@ class GenerationTools:
             return None if expected is None else round(expected)
         model = str(arguments.get("model") or "")
         if model in ("", takes_module.CINEMATIC):
-            model = str(turn.settings.get(media_models.SETTINGS["video"]) or DEFAULT_VIDEO_MODEL)
+            model = self.video_choice(turn) or DEFAULT_VIDEO_MODEL
         preset = video_preset(model)
         if preset is None or preset.pace is None:
             return None
@@ -709,28 +709,20 @@ class GenerationTools:
         return text, urls
 
     @staticmethod
-    def costed(summary: str, credits: float | None) -> str:
-        """A spending tool's line for the page, ending with what it cost the person (`about 14 credits`) where that is known."""
-        return summary + ("" if credits is None else f", {credits_said(credits)}")
-
-    @classmethod
     def generated(
-        cls,
         noun: str,
         endpoint: str,
         media: list[dict[str, Any]],
         target: dict[str, Any] | None,
         seed: Any,
-        credits: float | None,
         looked: tuple[list[dict[str, Any]], dict[str, str]] | None,
         told: list[str] | None = None,
     ) -> Result:
         """What a generation tool gives back: where the results went, for the model, and a line for the page.
 
-        `credits` is what the generation cost the person (`Turn.charged`),
-        which only the page line says, in credits and never in dollars: a
-        model told what each step costs sizes the work to it, so the model's
-        facts carry no money (`tool_credits` answers when the person asks).
+        Neither says what the generation cost: a model told what each step
+        costs sizes the work to it, and the person reads their spending in
+        their usage, not beside the work (`tool_credits` answers when they ask).
 
         `looked` is what `pictured` made of the results where the model asked
         to look: the pictures, which lead the result, and why any is missing.
@@ -751,7 +743,7 @@ class GenerationTools:
                 facts["no_picture"] = missing
         text = f"Generated {made}. {kept} The person sees the results in the conversation.\n{json.dumps(facts)}"
         text += "".join(f"\n{line}" for line in told or ())
-        return Result([*pictures, {"type": "text", "text": text}] if pictures else text, cls.costed(summary, credits), media=media)
+        return Result([*pictures, {"type": "text", "text": text}] if pictures else text, summary, media=media)
 
     def endpoint_call(
         self,
@@ -875,11 +867,10 @@ class GenerationTools:
                 totals[unit] = totals.get(unit, 0.0) + float(count)
         references = getattr(turn.actor, "fal_take_references", [])
         if references:
-            credits = None
             for reference, one, units in zip(references, costs, counted):
-                credits = added(credits, turn.charged(MADE_ITEMS[made], one, reference, endpoint=endpoint, units=units))
+                turn.charged(MADE_ITEMS[made], one, reference, endpoint=endpoint, units=units)
         else:
-            credits = turn.charged(MADE_ITEMS[made], cost, endpoint=endpoint, units=totals)
+            turn.charged(MADE_ITEMS[made], cost, endpoint=endpoint, units=totals)
         stem = ((target or {}).get("tag") or noun or made).replace(" ", "-").lstrip("@")
         target, media, pictures = self.keep(
             turn, [one.url for files in kept for one in files], target, stem, told, silent=silent,
@@ -887,7 +878,7 @@ class GenerationTools:
         )
         seeds = [output["seed"] for output in outputs if isinstance(output, dict) and output.get("seed") is not None]
         seed = seeds[0] if len(seeds) == 1 else seeds or None
-        return self.generated(noun or made, endpoint, media, target, seed, credits, self.pictured(pictures) if looks else None, told)
+        return self.generated(noun or made, endpoint, media, target, seed, self.pictured(pictures) if looks else None, told)
 
     def tool_generate_image(
         self,
@@ -970,10 +961,10 @@ class GenerationTools:
         output, billed = self.submitted(turn, endpoint, arguments, IMAGE_SECONDS)
         made = len(output.get("images") or [])
         made_now = {"image": float(made), "unit": float(made)}
-        credits = turn.charged("images", call_cost(generator, endpoint, billed, made_now), endpoint=endpoint, units=made_now)
+        turn.charged("images", call_cost(generator, endpoint, billed, made_now), endpoint=endpoint, units=made_now)
         stem = ((target or {}).get("tag") or "image").lstrip("@")
         target, media, files = self.keep(turn, [image["url"] for image in output["images"]], target, stem)
-        result = self.generated("image", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
+        result = self.generated("image", endpoint, media, target, output.get("seed"), self.pictured(files) if look else None)
         result = self.noted(self.look_checked(turn, in_look, result), line)
         return self.noted(result, self.style_reminder(turn, references or [], save_to))
 
@@ -1115,11 +1106,10 @@ class GenerationTools:
         costs = [call_cost(generator, endpoint, billed, audio_units(kind, prompt, output.get("duration") or seconds)) for output, billed in runs]
         references = getattr(turn.actor, "fal_take_references", [])
         if references:
-            credits = None
             for reference, cost in zip(references, costs):
-                credits = added(credits, turn.charged("sound", cost, reference))
+                turn.charged("sound", cost, reference)
         else:
-            credits = turn.charged("sound", round(sum(costs), 6) if all(one is not None for one in costs) else None)
+            turn.charged("sound", round(sum(costs), 6) if all(one is not None for one in costs) else None)
         stem = ((target or {}).get("tag") or noun.replace(" ", "-")).lstrip("@")
         target, media, _ = self.keep(turn, [output["audio"]["url"] for output in outputs], target, stem)
         if turn.actor.media_duration is None:
@@ -1127,7 +1117,7 @@ class GenerationTools:
             turn.actor.media_duration = next((length for length in lengths if isinstance(length, (int, float))), None)
         seeds = [output["seed"] for output in outputs if output.get("seed") is not None]
         seed = seeds[0] if len(seeds) == 1 else seeds or None
-        result = self.generated(noun, endpoint, media, target, seed, credits, None)
+        result = self.generated(noun, endpoint, media, target, seed, None)
         return self.with_failed_takes(result, failed, count)
 
     @staticmethod
@@ -1248,8 +1238,8 @@ class GenerationTools:
 
     def fal_ran(
         self, turn: Turn, found: Endpoint, arguments: dict[str, Any], sent: list[str]
-    ) -> tuple[Any, list[Made], list[str], float | None]:
-        """Run a call `fal_input` settled, and charge the person for it: fal's answer, its files, what of it is not kept and why, and the credits.
+    ) -> tuple[Any, list[Made], list[str]]:
+        """Run a call `fal_input` settled, and charge the person for it: fal's answer, its files, and what of it is not kept and why.
 
         It runs on fal's queue as a generation does, so a stopped turn cancels
         it, for `RUN_SECONDS` at most. What fal billed for it (`call_cost`),
@@ -1268,8 +1258,8 @@ class GenerationTools:
         output, billed = self.submitted(turn, found.id, arguments, RUN_SECONDS)
         files, left = self.fetched(output, sent, None)
         counted = {**asked_units(arguments, found.category.rsplit("-to-", 1)[-1]), **made_units(output, files)}
-        credits = turn.charged(fal_item(found.category), call_cost(generator, found.id, billed, counted), endpoint=found.id, units=counted)
-        return output, files, left, credits
+        turn.charged(fal_item(found.category), call_cost(generator, found.id, billed, counted), endpoint=found.id, units=counted)
+        return output, files, left
 
     def tool_fal_run(
         self,
@@ -1299,7 +1289,7 @@ class GenerationTools:
         if fal_item(found.category) == "videos":
             if self.asks_before_video(turn):
                 preset = made_with.PRESETS["generate_video"].get(found.id, found.id)
-                raise Refused(409, f"{TAKE_FIRST} A video endpoint runs as generate_video's model, so give the take model {preset}.")
+                raise Refused(409, f"{self.take_first(turn)} A video endpoint runs as generate_video's model, so give the take model {preset}.")
             self.sessions.paid_needed(turn.user)
         return self.fal_result(turn, found, arguments, sent, save_to)
 
@@ -1318,7 +1308,7 @@ class GenerationTools:
         target = self.save_target(turn, save_to)
         if answers_in_words(found.category):
             turn.took_in(found.id)
-        output, files, left, credits = self.fal_ran(turn, found, arguments, sent)
+        output, files, left = self.fal_ran(turn, found, arguments, sent)
         stem = ((target or {}).get("tag") or found.id.rsplit("/", 1)[-1]).lstrip("@")
         pictures, notes = boarded(found.id, arguments), []
         target, media, _ = self.keep(turn, [one.url for one in files], target, stem, left, board_pictures=pictures, notes=notes)
@@ -1338,7 +1328,7 @@ class GenerationTools:
         made = f"{len(media)} file{'s' if len(media) != 1 else ''}"
         text = f"Ran {found.id}: {made}. {kept} The person sees the files in the conversation.\n{json.dumps(facts)}"
         summary = f"{made} from {media_models.name_of(found.id)}" + (f" saved to {target['tag'] or target['name']}" if target else "")
-        result = Result(text[:OUTPUT_LIMIT], self.costed(summary, credits), media=media)
+        result = Result(text[:OUTPUT_LIMIT], summary, media=media)
         result = self.noted_draft(result, found.id, arguments, output, target, pictures)
         return self.handed_over(result) if "draft" in result.record else result
 

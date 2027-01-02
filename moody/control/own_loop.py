@@ -266,9 +266,8 @@ class OwnSettings:
     # own ChatGPT plan, for the agent, its subagents, and its summaries alike, since they are all asked through the one
     # provider; which of the two is the model's provider (`turn.BaseTurn.plan`)
     own_key: bool = False
-    # The person's own spending limit, which `budget_usd` is where their credits do not pay for less, and whether they do
+    # Whether `budget_usd` is what the person's credits pay for, where that is less than their own spending limit
     # (`turn.BaseTurn`)
-    limit_usd: float | None = None
     by_credits: bool = False
 
 
@@ -643,7 +642,7 @@ class OwnTurn(BaseTurn):
     ) -> None:
         super().__init__(
             host, turn, job.subagents, activities, settings.turn_limit, settings.budget_usd, settings.own_key,
-            settings.limit_usd, settings.by_credits, plan=settings.model.provider == CHATGPT,
+            settings.by_credits, plan=settings.model.provider == CHATGPT,
         )
         self.job = job
         self.settings = settings

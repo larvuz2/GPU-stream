@@ -15,8 +15,8 @@
  * `take.ts`), a row of small squares of the pictures the video is made from (`madeFrom`; each opens
  * in the studio's viewer, whose arrows move through the row), one sentence of the length and the
  * model (`madeLine`: "A 43-second video in 9 shots, made with Kling 4.5 draft.") with how long that
- * takes, and two controls: Generate, with its price in credits, and View details. It fits a phone
- * without scrolling past most of the screen.
+ * takes, and two controls: Generate and View details. It fits a phone without scrolling past most
+ * of the screen.
  *
  * The look arrives chosen: their words, the project's, a reference they gave, else the one the
  * agent recommends. The takes are written in it, so another cannot be swapped into the words: a
@@ -27,10 +27,10 @@
  *
  * View details unfolds it in place. Each take then shows what it makes (length, model, frame, and
  * resolution, each model bringing its own, and no control where it leaves no choice), how long it
- * takes, which follows each of those as it is changed, and its price in credits, the library
- * entries it names as small square pictures each with its tag and nothing more (a press opens the
- * studio's viewer), its time as a bar drawn to scale, then its two halves. The general part,
- * folded: who each reference picture is, its note edited in place, and the standing paragraphs
+ * takes, which follows each of those as it is changed, the library entries it names as small square
+ * pictures each with its tag and nothing more (a press opens the studio's viewer), its time as a
+ * bar drawn to scale, then its two halves. The general part, folded: who each reference picture
+ * is, its note edited in place, and the standing paragraphs
  * every take keeps (look, staging, lighting, camera, acting, continuity, music, and what to avoid).
  * Then shot by shot, as a list or, under "As text", as one text to write or paste whole
  * (`shotsText` and `readShots`). In the list a shot is closed on its number, its time, the start of
@@ -44,19 +44,19 @@
  * The roles the references play are not edited here: the answer carries each as the card received
  * it, so what the control plane reads (`takes.read_answer`) is the same as when the card edited
  * them. A text that does not read as shots, a shot that says nothing of what happens, or a timeline
- * with a gap says why in place of the price, and Generate waits for it.
+ * with a gap says why, and Generate waits for it.
  *
  * A film take that is long to make comes with a fast first version the person can see their film
  * move in before they wait for it (`takes.fast_first`), in one line with one button, folded as
  * unfolded. Where one take holds it, the button switches the take to the fast model on the card:
- * that is the Model control's own edit, so Undo and that control take it back, the wait and the
- * price follow it, and Generate makes it with no turn of the agent between. Where it needs more
- * takes than the card has, or leaves out something the take uses, the takes are the agent's to
- * write, and the button sends that request as "Ask for changes" would.
+ * that is the Model control's own edit, so Undo and that control take it back, the wait follows it,
+ * and Generate makes it with no turn of the agent between. Where it needs more takes than the card
+ * has, or leaves out something the take uses, the takes are the agent's to write, and the button
+ * sends that request as "Ask for changes" would.
  *
- * The prompt, the price, and the wait are the control plane's, never the page's: the card shows what the
+ * The prompt and the wait are the control plane's, never the page's: the card shows what the
  * agent wrote until the person changes something, then asks for the take as it stands
- * ({@link TakeServices.preview}), which assembles and prices it the way the generation will. A take
+ * ({@link TakeServices.preview}), which assembles it the way the generation will. A take
  * the control plane would refuse says why instead, and Generate waits for it.
  *
  * Generate locks the card in with the takes as the person left them and the ones they approve
@@ -110,7 +110,6 @@ import {
   type UiData,
   type UiMedia,
 } from "../../lib/api";
-import { chargeText } from "../../lib/format";
 import { arrayOf, isRecord } from "../../lib/narrow";
 import { AssetThumb, Square } from "../AssetThumb";
 import { readPreference, writePreference } from "../hooks";
@@ -176,7 +175,7 @@ import type { Attaching } from "../useAttachments";
 /** The look row, loaded with the style library the first time a card shows a look. */
 const TakeLook = lazy(() => import("./TakeLook"));
 
-/** How long the card waits after an edit before asking for the take's prompt and price, in milliseconds. */
+/** How long the card waits after an edit before asking for the take's prompt and wait, in milliseconds. */
 const PREVIEW_DELAY_MS = 400;
 
 /** What a reference's square shows, and what the viewer opens from it. */
@@ -453,11 +452,6 @@ export function TakeCard({
   const chosen = takes.filter((take) => approve.has(take.take_id));
   const previewOf = (take: TakeFields): TakePreview | undefined =>
     previews[takes.indexOf(take)];
-  const total = takes.reduce(
-    (sum, take, index) =>
-      sum + (approve.has(take.take_id) ? (previews[index]?.credits ?? 0) : 0),
-    0,
-  );
   const blocked =
     chosen.length === 0
       ? "Choose at least one take to make."
@@ -554,7 +548,7 @@ export function TakeCard({
       ? (waiting ?? "The take is written again in this look. Generate comes back with it.")
       : (blocked ??
       (unfolded
-        ? `Makes ${String(chosen.length)} ${chosen.length === 1 ? "video" : "videos"} for ${chargeText(total)}.`
+        ? `Makes ${String(chosen.length)} ${chosen.length === 1 ? "video" : "videos"}.`
         : null));
   const summary = shotLines(said, shown);
   const details = (
@@ -830,9 +824,6 @@ export function TakeCard({
                   <Check className="size-4" aria-hidden="true" />
                 )}
                 {restyled === null ? (ui.submit ?? "Generate") : "Update the take"}
-                {restyled === null && total > 0 ? (
-                  <span className="take-price">{chargeText(total)}</span>
-                ) : null}
               </button>
             </div>
             {asking && unfolded ? (
@@ -879,18 +870,17 @@ export function TakeCard({
 }
 
 /**
- * Keeps each take's prompt, price, and wait as the control plane gives them for the take as it stands.
+ * Keeps each take's prompt and wait as the control plane gives them for the take as it stands.
  *
  * A take as the agent wrote it reads its own; a take the person changed is asked for a moment
  * after the last change, and keeps the last answer, or at its first change the agent's own, until a
- * newer one arrives: the price does not pass through nothing, and no line leaves the card and comes
- * back as the person types.
+ * newer one arrives: no line leaves the card and comes back as the person types.
  *
  * @param uiId The card.
  * @param takes The takes as they stand.
  * @param opened The takes as the card opened.
- * @param shown The takes as the agent wrote them, with their prompts and prices.
- * @returns Each take's prompt, price, and wait, in order.
+ * @param shown The takes as the agent wrote them, with their prompts.
+ * @returns Each take's prompt and wait, in order.
  */
 function usePreviews(
   uiId: string,
@@ -978,7 +968,7 @@ interface TakeViewProps {
   take: TakeFields;
   /** The take as the agent wrote it, with the models it may switch to. */
   shown: ShownTake | undefined;
-  /** Its prompt, price, and wait as the control plane last gave them, each absent while first asked for. */
+  /** Its prompt and wait as the control plane last gave them, each absent while first asked for. */
   preview: TakePreview;
   /** What keeps it from being made, or `null`. */
   problem: string | null;
@@ -998,7 +988,7 @@ interface TakeViewProps {
   aspects: readonly string[];
   /** Whether the card is locked in. */
   frozen: boolean;
-  /** Whether it is one of several takes, each approved, titled, and priced on its own; one take's price is the card's. */
+  /** Whether it is one of several takes, each approved and titled on its own. */
   batch: boolean;
   /** Whether it is to be made. */
   approved: boolean;
@@ -1087,14 +1077,6 @@ function TakeView({
               onEdit((each) => ({ ...each, title: value }));
             }}
           />
-          <span
-            className="take-credits"
-            data-pending={preview.credits === undefined ? true : undefined}
-          >
-            {preview.credits === undefined
-              ? "…"
-              : chargeText(preview.credits)}
-          </span>
         </div>
       ) : null}
       <div className="take-specs">

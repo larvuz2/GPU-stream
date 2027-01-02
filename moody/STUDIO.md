@@ -209,9 +209,13 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   project's own, never an app started for them: the `workspace` tool, and the
   engine id `"workspace"` every tool that takes an engine accepts. It is a
   session of the internal app `workspace` (the catalog's `workspace` entry: the
-  Cut Room's image and the cpu tier), opened in the project's folder, started
-  on the first call that needs it and stopped when unused like any machine. Its
-  minutes are charged at its tier's price with the margin of `compute`, as
+  Cut Room's image, on a machine of its own size that reserves half a core and
+  2 GiB and may use four cores while it works), opened in the project's folder
+  and started on the first call that needs it. Nobody looks at it, so it stops
+  after five minutes unused (`service.WORKSPACE_IDLE_SECONDS`), where a machine
+  a person has open waits ten, and as soon as a scheduled run ends
+  (`Sessions.close_workspace`); a command still running keeps it. Its
+  minutes are charged at its own price with the margin of `compute`, as
   every machine's are, and it is stopped when the account's credits run out; an
   account whose credits do not pay a minute of it is refused a new one, which
   the agent is told as any spend refused for credits (migration
@@ -1406,7 +1410,10 @@ Every charge is what a thing cost Moody plus the margin of its item
 compute, the machines), in credits to three decimals, and the ledger keeps
 each under its item with its cost and project. A machine's price is a whole
 number of credits an hour, its `cost_usd_hour` plus the margin of `compute`,
-charged by the minute at a sixtieth of that. The pricing report's `items` are
+charged by the minute at a sixtieth of that. Modal bills a machine the larger of
+what it reserves and what it uses, so a machine reserves part of its cores
+(`cpu_reserved`) and may use twice its `cpu`: waiting costs little, and work runs
+as fast. The pricing report's `items` are
 the ledger's rows of the period by item (a machine's cost is the minutes
 charged at its tier's `cost_usd_hour`), each with how many of its credits
 came from plans' weekly allowances (`from_allowance`) and how many from extra
@@ -1699,7 +1706,8 @@ every step re-reads the whole session; the next turn resumes from the summary.
   `{field: [tags]}`, every file it makes kept in the library. Only fal's own
   hosts are reached and the key leaves no answer. Video and `fal_run` ask the
   person first, naming the endpoint and fal's estimate; an image or a sound
-  runs at once, its cost on its step's line on the page and never in what the
+  runs at once. What a call cost is in its `tool_end` (`credits`) and on no
+  line, card, or page of the work, and never in what the
   agent is told (below). That cost is fal's price of the
   endpoint times the units fal says it billed the call (`generation.call_cost`),
   so a call is not run until fal has given its price. A price of $1 a unit is
@@ -2194,6 +2202,9 @@ every step re-reads the whole session; the next turn resumes from the summary.
   that fails is logged and the turn goes on. The person sees credits; the
   agent reads them only when the person asks (`credits`); what Moody paid is
   the admin's alone.
+- **No amount on the work.** The person sees their balance, and what was spent,
+  in Settings, and nowhere a piece of work is shown: no step's line, take,
+  approval, scheduled task, or message says what it costs or cost.
 - **Stopping.** `POST /v1/projects/{pid}/stop` interrupts the loop: a call
   still running ends with a `tool_end` that is not ok, a subagent's card ends
   `stopped`, and what was written of the answer stays as its last snapshot.
@@ -2907,7 +2918,7 @@ project's `Game`) is shown and named as it is, and only plays no game.
   renders as the way on. A turn's state says whether machines and video are
   open, so the agent plans around them, and names no balance; no tool result
   names a charge, a price in credits, or a balance, since a model told them
-  sizes the work to them. The page line of each step still says what it cost.
+  sizes the work to them, and no step's line on the page does either.
   Only `credits`, which the agent calls when the person asks about their
   credits or what something cost, reads the balance and the project's latest
   charges. The one exception is an account that is not paid for with less left
@@ -3556,7 +3567,7 @@ The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
   Seed Audio's stem separation does it; SAM Audio's separation where Seed
   Audio is not in the catalog, refuses the sound's length or size, or fails.
   It answers the files written, the lanes nothing was found for, the model,
-  and why it fell back; the credits are on its line on the page. With
+  and why it fell back. With
   `instruments`, a song is separated by its players in place of those lanes,
   into `stems/<name>-vocals.wav`, `-drums`, `-bass`, and `-other`, by Demucs.
 - **`shot_redo {edit, at | shot, how, prompt, seconds?, references?,
@@ -3578,8 +3589,7 @@ The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
   the editor's line that swaps it in, as does a stop of the turn while the
   take's sound is separated. Then the glimpse is made and shown as a
   `preview`, which carries the timeline. The answer is the shot's timeline
-  entry, the take, its file and stems, and the model; the credits are on its
-  line on the page. Each fal
+  entry, the take, its file and stems, and the model. Each fal
   call is charged as it answers (above). Two calls may redo different shots
   of one edit at once; the same shot twice at once is refused.
 
@@ -4212,7 +4222,8 @@ for every model, and for subagents.
   `takes.assemble`, one function behind one interface per model family:
   `timed` (the presets, the cinematic skill's shot list) and
   `paragraph` (any other endpoint). `credits` is the price `generate_video`
-  charges for it (`Sessions.take_credits`, the same quote the charge uses).
+  charges for it (`Sessions.take_credits`, the same quote the charge uses), kept
+  with the card and shown nowhere.
 - **Only what is new.** A take may give `like`: the id of a take already shown
   in the project, its own where it is a revision (which a take shown again under
   its id is without saying), or of an earlier take on the same card. Whatever it
@@ -5097,6 +5108,15 @@ hour, at a different minute each time", or "Every day at 09:00, up to 30 minutes
 "title", "due_at", "timezone", "may_post": [social id], "may_make_video"}`. Those are not words the person typed: nothing that
 learns from, counts, or waits on the person's messages takes them for theirs. The turn is told that it runs on its own,
 that nobody is there to ask, and to do the work whole or say what stopped it.
+
+**Made the lean way.** A run is told to make the piece with code in its workspace wherever code can, from what the library
+holds, and to generate video only where the instructions ask for it, once. A video that names no model, where the person
+chose none, is made in one pass at 720p (`media_models.SCHEDULED_DEFAULTS`): a draft is for a person to look at before its
+full quality is made, and nobody is there to look. A run whose task may not make video makes none while nobody is there,
+whatever the person's own setting for takes, and is sent to code instead (`agent_base.RUN_NO_VIDEO`). One that has spent
+`agent_base.RUN_MOST_CREDITS` on generations makes no more and is told to finish with what it has (`RUN_MADE_ENOUGH`): a
+call begun under it is always finished, so a long film is never cut, and only a run that goes on making stops. The project's
+workspace stops as the run ends, unless the person's next turn follows at once.
 
 **What it may do unasked.** Setting a task up is where the person says yes. A task that may post, may make video,
 or repeats is made, or changed in what it does or when, only by the person on the page or on an approval card, every

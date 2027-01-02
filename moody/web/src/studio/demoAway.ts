@@ -70,7 +70,6 @@ const MESSAGES: Readonly<Record<string, AwayData>> = {
       { label: 'Add a shot between them, the city small on the horizon', note: 'Bridges the two, but the opening gets slower.' },
       { label: 'Keep the picture and try a first pass of sound', note: 'Wind on the flats that turns into the hum of the city.' },
     ],
-    credits: 42,
   },
   [CREW_SCENE]: {
     text: 'We left off on the wide opening, so I took it a step further: the cut into the city, and a first take of what follows, @mara at the door of @glasshouse. Both frames sit in one dusk now, but the jump from open flats to a packed city is still hard. The take is written and not made yet, so change any beat you like.',
@@ -86,7 +85,6 @@ const MESSAGES: Readonly<Record<string, AwayData>> = {
       { label: 'Open the city on the tall spire alone', note: 'One thing to look at as the flats end.' },
       { label: 'Cut from the city straight to Mara at the door', note: 'Faster, though the glasshouse arrives without warning.' },
     ],
-    credits: 310,
   },
 };
 

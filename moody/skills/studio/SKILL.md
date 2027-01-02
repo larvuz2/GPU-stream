@@ -129,8 +129,9 @@ command cannot be run.
 - A link they paste is downloaded with `selkies-modal-download URL --to footage` (Google Drive files
   and folders; it says when a file is not shared, or is a Docs, Sheets, or Slides document to export).
   Keep what you will use with `library_keep`.
-- It starts on your first call (up to a minute) and stops itself when unused. `library_keep`,
-  `preview`, `engine_files.send`, and `files` calls take `"workspace"` as the engine.
+- It starts on your first call (up to a minute) and stops itself after five minutes unused, so do its
+  work in one go and keep what matters. `library_keep`, `preview`, `engine_files.send`, and `files`
+  calls take `"workspace"` as the engine.
 - It is yours, not theirs: never name it to them or offer to show it. Work on footage or sound that
   exists follows [exact work](#exact-work-on-picture-and-sound).
 
