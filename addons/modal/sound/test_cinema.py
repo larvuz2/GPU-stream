@@ -10,8 +10,11 @@ machine with the libraries.
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 import re
+import tomllib
+import zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -22,11 +25,12 @@ pytest.importorskip("numpy", reason="the commands measure with NumPy")
 import numpy as np
 
 from moody_sound import cli
-from moody_sound.cinema import book, credits, effects, lay, make, quality, sheet, sources, spaces, words
+from moody_sound.cinema import book, credits, effects, lay, make, quality, sheet, signal, sources, spaces, words
 from moody_sound.cli import Wrong
 
 RATE = 48000
-ROOM = Path(__file__).resolve().parents[3] / "moody" / "web" / "src" / "engines" / "scoreroom" / "sounds"
+MOODY = Path(__file__).resolve().parents[3] / "moody"
+ROOM = MOODY / "web" / "src" / "engines" / "scoreroom" / "sounds"
 
 
 def tone(hertz: float, seconds: float, level: float = 0.2) -> np.ndarray:
@@ -48,16 +52,16 @@ def recipe(**said: object) -> book.Sound:
 # The recipes
 
 
-def test_there_are_a_hundred_sounds_in_eighteen_families_and_none_of_a_name_the_score_room_has() -> None:
+def test_there_are_over_a_hundred_sounds_in_nineteen_families_and_none_of_a_name_the_score_room_has() -> None:
     sounds = book.sounds()
-    assert len(sounds) == 100
-    assert len(book.families()) == 18
+    assert len(sounds) == 106
+    assert len(book.families()) == 19
     assert min(Counter(made.family.id for made in sounds.values()).values()) >= 4
     taken = {entry["id"] for path in ROOM.glob("*.json") if path.stem in ("hits", "motion", "beat", "beds", "color", "small") for entry in json.loads(path.read_text(encoding="utf-8"))}
     assert len(taken) > 90
     assert taken == book.elsewhere()
     assert not taken & set(sounds)
-    assert len({made.name for made in sounds.values()}) == 100
+    assert len({made.name for made in sounds.values()}) == 106
 
 
 @pytest.mark.parametrize("made", book.sounds().values(), ids=lambda made: made.id)
@@ -132,14 +136,40 @@ def test_a_palette_names_sounds_there_are_and_is_found_by_its_film() -> None:
     assert book.palette("zxqv") is None
 
 
-def test_a_sound_is_found_by_a_scene() -> None:
-    def families(text: str) -> set[str]:
-        return {made.family.id for made in book.search(text)[:5]}
+@pytest.mark.parametrize(
+    ("scene", "expected"),
+    [
+        ("a door opens into space", "door-airlock drone-hangar drone-orbit hit-gates scifi-iris"),
+        ("the hull groans as the submarine sinks", "metal-leviathan drone-hangar"),
+        ("she walks alone down a dark hospital corridor", "horror-below drone-hangar"),
+        ("the army marches over the hill at dawn", "orchestra-march drums-vanguard"),
+        ("he reads the last letter from his dead wife", "reverse-letter orchestra-elegy piano-underwater"),
+        ("the monster is right behind her", "horror-behind horror-throat"),
+        ("a car races past the camera at night", "whoosh-freight"),
+        ("the company logo appears on white", "logo-daybreak logo-still-water"),
+        ("the robot arm turns and its eyes light up", "door-servo scifi-ignition"),
+        ("snow falls on a silent forest", "texture-first-snow drone-permafrost"),
+        ("the king enters the throne room", "orchestra-throne"),
+        ("the building explodes in slow motion", "sub-gravity hit-shatter"),
+        ("a child's toy moves by itself", "horror-nursery"),
+        ("the hacker breaks into the server", "scifi-archive pulse-lattice"),
+        ("time is running out, the bomb ticks", "pulse-needle pulse-vein"),
+        ("a heavy prison gate slams shut", "hit-gates door-portcullis metal-stairwell"),
+        ("the astronaut drifts away from the station", "drone-orbit drone-nebula"),
+        ("they kiss in the rain", "orchestra-wave orchestra-hearth pad-amber"),
+        ("the earthquake begins", "sub-quake"),
+        ("a wide shot of the mountains, we fly over them", "pad-hinterland braam-horizon"),
+        ("the stone door of the tomb grinds open", "door-crypt"),
+        ("the thieves open the bank vault", "door-vault"),
+    ],
+)
+def test_a_scene_finds_the_sounds_a_director_would_want(scene: str, expected: str) -> None:
+    found = [made.id for made in book.suited(scene)]
+    assert set(expected.split()) <= set(found), found
 
-    assert "braam" in families("the title appears over the city")
-    assert families("a door slams in a prison") & {"metal", "hit"}
-    assert "horror" in families("something scary behind her")
-    assert "logo" in families("end card with the logo")
+
+def test_the_sounds_for_a_scene_are_of_several_families() -> None:
+    assert max(Counter(made.family.id for made in book.suited("the company logo appears on white")).values()) == 3
     assert book.search("zxqv") == []
     with pytest.raises(Wrong, match="near it: .*braam-monolith"):
         book.sound("braam-monolit-huge-brass")
@@ -213,8 +243,8 @@ def test_a_key_moves_what_has_a_pitch() -> None:
 
     assert pitch("D") == pytest.approx(220, abs=3)
     assert pitch("F") == pytest.approx(220 * 2 ** (3 / 12), abs=3)
-    with pytest.raises(Wrong, match="no key"):
-        make.make(recipe(root=""), make.Asked(key="F"))
+    plain, asked = (make.make(recipe(root=""), make.Asked(key=key)) for key in ("", "F"))
+    assert np.array_equal(plain.sound, asked.sound) and asked.key == ""
 
 
 def test_what_cannot_be_asked_for_is_refused_with_what_can() -> None:
@@ -291,7 +321,54 @@ def test_before_a_hit_that_asks_for_it_there_is_silence_and_only_a_bed_that_goes
         lay.read([{"id": "riser-ascent", "land": 5, "silence": 0.5}])
 
 
+def bed(level: float, **said: object) -> tuple[lay.Cue, np.ndarray]:
+    return lay.Cue("drone-abyss", 0.0, **said), tone(200, 12) * np.float32(signal.gain(level))
+
+
+def test_a_hit_opens_the_film_by_turning_down_what_was_before_it_and_no_more_than_it_has_to() -> None:
+    hit = lay.Cue("hit-colossus", 6.0, opens=9.0)
+
+    def opened(before: float, after: float) -> tuple[float | None, lay.Piece, lay.Piece]:
+        (early, low), (_, high) = bed(before, until=6.0), bed(after)
+        first = lay.Piece(early, 0, low[:, : 6 * RATE].copy(), True)
+        later = lay.Piece(lay.Cue("pad-first-light", 6.0), 6 * RATE, high[:, : 6 * RATE].copy(), True)
+        struck = lay.Piece(hit, 6 * RATE, tone(80, 1), False)
+        return lay.opened([first, struck, later], hit), first, later
+
+    down, first, later = opened(0, 0)
+    assert down == pytest.approx(9, abs=0.3)
+    assert np.abs(first.sound[:, RATE : 2 * RATE]).max() == pytest.approx(signal.gain(-down) * np.abs(later.sound[:, RATE : 2 * RATE]).max(), rel=0.05)
+    assert opened(-6, 0)[0] == pytest.approx(3, abs=0.3)
+    assert opened(-12, 0)[0] == 0
+    assert opened(20, 0)[0] == lay.OPENS
+    with pytest.raises(Wrong, match="riser-ascent does not"):
+        lay.read([{"id": "riser-ascent", "land": 5, "opens": 6}])
+
+
+def test_a_bed_that_goes_on_behind_the_hit_is_at_its_own_level_there() -> None:
+    cue, sound = bed(0)
+    piece = lay.Piece(cue, 0, sound, True)
+    down = lay.opened([piece], lay.Cue("hit-colossus", 6.0, opens=6.0))
+    assert down == pytest.approx(6, abs=0.3)
+    before, after = (float(np.abs(piece.sound[:, at * RATE : (at + 1) * RATE]).max()) for at in (2, 8))
+    assert after / before == pytest.approx(signal.gain(down), rel=0.02)
+
+
+def test_each_cue_has_a_part_of_its_own_and_a_family_one_of_its_sounds() -> None:
+    pieces = [lay.Piece(lay.Cue(name, 0.0), 0, tone(200, 1), False) for name in ("drone-abyss", "drone-orbit", "drone-abyss")]
+    assert [name for name, _ in lay._parts(pieces, RATE, np.float32(1), False)] == ["drone-abyss", "drone-orbit", "drone-abyss-2"]
+    assert [name for name, _ in lay._parts(pieces, RATE, np.float32(1), True)] == ["drone"]
+
+
 # Measuring
+
+
+def test_a_second_stroke_is_told_and_an_echo_that_fades_is_none() -> None:
+    rings = tone(200, 4) * np.exp(-np.arange(4 * RATE) / (0.3 * RATE)).astype(np.float32)
+    twice = rings.copy()
+    twice[:, 2 * RATE :] += 0.7 * rings[:, : 2 * RATE]
+    assert quality.again(rings, 0.0) == []
+    assert quality.again(twice, 0.0) == [2.0]
 
 
 @pytest.mark.parametrize(
@@ -338,7 +415,7 @@ def test_a_sheet_shows_the_sounds_side_by_side() -> None:
 
 def test_the_command_lists_shows_and_suggests(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["cinema", "list"]) == 0
-    assert capsys.readouterr().out.count("\n") > 118
+    assert capsys.readouterr().out.count("\n") > 124
     assert cli.main(["cinema", "list", "--for", "a door opens into space"]) == 0
     assert "instead" in capsys.readouterr().out
     assert cli.main(["cinema", "show", "piano-anchor"]) == 0
@@ -355,5 +432,30 @@ def test_any_file_is_checked_for_faults(tmp_path: Path, capsys: pytest.CaptureFi
     from moody_sound import media
 
     media.write_sound(tmp_path / "x.wav", tone(300, 2))
-    assert cli.main(["cinema", "check", str(tmp_path / "x.wav")]) == 0
-    assert "end_level" in capsys.readouterr().out
+    assert cli.main(["cinema", "check", str(tmp_path / "x.wav"), str(tmp_path / "x.wav")]) == 0
+    assert capsys.readouterr().out.count("end_level") >= 4
+
+
+# The Score Room's bank
+
+
+def test_the_bank_of_the_score_room_is_what_was_made_from_its_list_and_may_be_given_to_anybody() -> None:
+    """`moody/scoreroom/bank/build.py` was run after the last change of a recipe that is in it."""
+    bank = tomllib.loads((MOODY / "scoreroom" / "bank" / "bank.toml").read_text(encoding="utf-8"))
+    entries = json.loads((ROOM / "bank.json").read_text(encoding="utf-8"))
+    assert [(entry["id"], entry["family"]) for entry in entries] == [(name, family) for family, names in bank["families"].items() for name in names]
+    archive = MOODY / "web" / "engines" / "archives" / f"scoreroom-bank-{bank['version']}.zip"
+    app = next(app for app in json.loads((MOODY / "catalog.json").read_text(encoding="utf-8"))["apps"] if app["id"] == "scoreroom")
+    assert app["bank"] == {"version": bank["version"], "sha256": hashlib.sha256(archive.read_bytes()).hexdigest()}
+    with zipfile.ZipFile(archive) as held:
+        sizes = {info.filename: info.file_size for info in held.infolist()}
+        notices = held.read("NOTICES.txt").decode()
+    assert sizes.pop("NOTICES.txt") and sizes == {entry["recording"]["file"]: entry["recording"]["bytes"] for entry in entries}
+    assert sum(sizes.values()) < 10_000_000
+    for entry in entries:
+        made = book.sound(entry["id"])
+        of = credits.of(made)
+        assert all(source.license in ("ours", "CC0-1.0", "MIT", "CC-BY-3.0", "CC-BY-4.0") and source.title in notices for source in of)
+        assert entry["recording"]["credit"] == [source.credit for source in of if source.credit]
+        assert (entry["name"], entry["line"], entry["see"], entry["loop"]) == (made.name, made.line, made.see, made.loop)
+        assert abs(entry["measured"]["lufs"] - made.measured()["lufs"]) < 0.5 and abs(entry["measured"]["landSec"] - made.measured()["lands"]) < 0.005, f"{made.id} is not the one its recipe makes"

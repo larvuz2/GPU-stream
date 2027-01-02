@@ -194,10 +194,8 @@ def make(sound: book.Sound, asked: Asked | None = None) -> Made:
     asked = asked or Asked()
     knobs = _Knobs(sound, asked.settings)
     clock, seconds = _clock(sound, asked)
-    if asked.key and not sound.root:
-        raise Wrong(f"{sound.id} has no key: it is the same in all of them")
     try:
-        moved = words.steps(sound.root, asked.key.rstrip("m")) if asked.key else 0
+        moved = words.steps(sound.root or asked.key.rstrip("m"), asked.key.rstrip("m")) if asked.key else 0
     except ValueError as problem:
         raise Wrong(str(problem)) from problem
     lead, over = _around(sound, clock)
@@ -224,7 +222,7 @@ def make(sound: book.Sound, asked: Asked | None = None) -> Made:
             return spaces.respond(name, sent, knobs.decay, effects.Bench(clock, _random(sound, asked.seed, name)))
 
         parts.update(zip([f"space-{name}" for name in rooms], pool.map(answer, rooms), strict=True))
-    return _finished(sound, parts, clock, seconds, lead, over, _random(sound, asked.seed, "bus"), knobs, asked.key or sound.root)
+    return _finished(sound, parts, clock, seconds, lead, over, _random(sound, asked.seed, "bus"), knobs, (asked.key or sound.root) if sound.root else "")
 
 
 def _around(sound: book.Sound, clock: words.Clock) -> tuple[float, float]:

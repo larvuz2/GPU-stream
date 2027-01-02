@@ -14,6 +14,10 @@
 and a row may have `key`, `seconds`, `seed`, `tempo`, and `set` too. `"silence": 0.5`
 on a hit leaves nothing for that long before it: beds, tails, and rises stop
 there, and so does the hit's own breath. Land the rise where the silence begins.
+`"opens": 8` on a hit is what makes a place open up: what is heard before it is
+turned down until what follows is that many dB louder (3 is another shot, 8 a
+door that opens, 12 a door into space). Without it, a bed before a hit and one
+behind it are equally loud.
 
 - A sound lands: `--land` is the second of the film its moment is on, not its
   beginning. A rise that would begin before the film is made shorter.
@@ -24,7 +28,8 @@ there, and so does the hit's own breath. Land the rise where the silence begins.
   `land` (each sound's id as its cue from `lay`), for the mappings `show`
   prints, `moody-sound react`, and the browser.
 - `--stems` writes the parts: the front, body, sub, air, and tail layers and
-  the rooms of one sound, or each family's of a list.
+  the rooms of one sound, or each cue's of a list (`--stems family`: each
+  family's).
 - The loudness is a film's: a braam is loud and a texture quiet. Mix by
   `gain` under it. Nobody has listened to what you made: `sheet` draws it, and
   `check` measures it for faults.
@@ -79,17 +84,18 @@ def register(parser: argparse.ArgumentParser) -> None:
     laid.add_argument("--total", type=float, required=True, metavar="SECONDS", help="the film's length")
     laid.add_argument("--key", default="", help="the key of all that have one")
     laid.add_argument("--out", required=True, type=Path)
+    made.add_argument("--stems", action="store_true", help="write its parts beside it, in a folder of its name")
+    laid.add_argument("--stems", nargs="?", const="cue", choices=("cue", "family"), help="write every cue's sound beside it, or each family's")
     for one in (made, laid):
-        one.add_argument("--stems", action="store_true", help="write its parts beside it, in a folder of its name")
         one.add_argument("--control", action="store_true", help="write its control track beside it")
     palette = does.add_parser("palette", help="a set for a kind of film")
     palette.add_argument("words", nargs="*", metavar="WORD")
     sheet = does.add_parser("sheet", help="a picture of waveforms and spectra")
     sheet.add_argument("what", nargs="+", metavar="ID|FILE")
     sheet.add_argument("--out", required=True, type=Path)
-    check = does.add_parser("check", help="measures a sound of any kind, and names its faults")
-    check.add_argument("what", metavar="ID|FILE")
-    check.add_argument("--land", type=float, help="the second a file's hit is at")
+    check = does.add_parser("check", help="measures sounds of any kind, and names their faults")
+    check.add_argument("what", nargs="+", metavar="ID|FILE")
+    check.add_argument("--land", type=float, help="the second the files' hit is at")
     check.add_argument("--loop", action="store_true", help="it goes round")
     measured = does.add_parser("measure", help="for the builders of these sounds: renders all and writes what was measured")
     measured.add_argument("ids", nargs="*", metavar="ID")
@@ -134,7 +140,7 @@ def _list(args: argparse.Namespace) -> None:
     if text and not found:
         raise Wrong("nothing answers to that; say what is seen or felt, or see `moody-sound cinema list`")
     if args.scene:
-        found = found[:7]
+        found = book.suited(text, args.family)
     if args.json:
         print(json.dumps([_entry(made) for made in found], ensure_ascii=False, indent=1))
     elif args.scene:
@@ -163,6 +169,8 @@ def _show(args: argparse.Namespace) -> None:
     print(f"  mood      {', '.join(made.mood)}")
     how = f"goes round every {entry['seconds']:.1f} s" + (f", {made.bpm:g} beats a minute (--tempo)" if made.bpm else "") if made.loop else f"{entry['seconds']:.1f} s, {LANDS[made.lands]} at {entry['land']:.2f} s"
     print(f"  time      {how}\n  key       {made.root or 'none'}")
+    if again := measured.get("again"):
+        print(_told("strikes again " + ", ".join(f"{late:g}" for late in again[:8]) + (", ..." if len(again) > 8 else "") + " s after that", "            "))
     if measured:
         print(f"  measured  {measured['lufs']:.1f} LUFS, true peak {measured['true_peak']:.1f} dB, the middle of its spectrum {measured['center']:.0f} Hz")
     for name, setting in entry["settings"].items():
@@ -249,7 +257,7 @@ def _make(args: argparse.Namespace) -> None:
         mix, lands = lay.placed(mix, lands, land, total, sound.loop), land
     bpm = args.tempo or sound.bpm
     _beside(args, mix, parts, [(lands, "land")], Tempo(bpm, lands, sound.beats) if bpm else None, sound.name)
-    print(f"{sound.id} {LANDS[sound.lands]} at {lands:.3f} s" + (f", in {done.key}" if done.key else ""))
+    print(f"{sound.id} {LANDS[sound.lands]} at {lands:.3f} s" + (f", in {done.key}" if done.key else f", and has no key: {args.key} changes nothing" if args.key else ""))
     _credit([sound])
 
 
@@ -263,9 +271,9 @@ def _lay(args: argparse.Namespace) -> None:
     except (OSError, ValueError) as problem:
         raise Wrong(f"{args.cues}: {problem}") from problem
     cues = sorted(lay.read(rows, args.key), key=lambda cue: cue.land)
-    mix, parts = lay.laid(cues, args.total, print)
+    mix, parts = lay.laid(cues, args.total, print, args.stems == "family")
     silences = [(cue.land - cue.silence, "silence") for cue in cues if cue.silence]
-    _beside(args, mix, dict(parts), sorted([(cue.land, cue.id) for cue in cues] + silences))
+    _beside(args, mix, dict(parts) if args.stems else {}, sorted([(cue.land, cue.id) for cue in cues] + silences))
     _credit([book.sound(cue.id) for cue in cues])
 
 
@@ -314,14 +322,15 @@ def _sheet(args: argparse.Namespace) -> None:
 def _check(args: argparse.Namespace) -> None:
     from moody_sound.cinema import quality
 
-    sound, lands, kind, loop, own, name = _heard(args.what)
-    if args.land is not None:
-        lands, kind = args.land, "attack"
-    loop = loop or args.loop
-    measured = quality.measure(sound, lands or 0.0, kind, loop)
-    print(f"{name}: " + ", ".join(f"{what} {value:g}" for what, value in measured.items()))
-    found = quality.faults(measured, kind, loop, own)
-    print("\n".join(f"  {one}" for one in found) or "  no fault by these numbers, which is not to say that it is good")
+    for what in args.what:
+        sound, lands, kind, loop, own, name = _heard(what)
+        if args.land is not None:
+            lands, kind = args.land, "attack"
+        loop = loop or args.loop
+        measured = quality.measure(sound, lands or 0.0, kind, loop)
+        print(f"{name}: " + ", ".join(f"{what} {value:g}" for what, value in measured.items()))
+        found = quality.faults(measured, kind, loop, own)
+        print("\n".join(f"  {one}" for one in found) or "  no fault by these numbers, which is not to say that it is good")
 
 
 def _one(name: str) -> tuple[str, dict[str, Any], list[str]]:
@@ -338,6 +347,7 @@ def _one(name: str) -> tuple[str, dict[str, Any], list[str]]:
     found = quality.faults(measured, sound.lands, sound.loop, {**sound.family.bounds, **sound.bounds})
     mix = analyze.analyze(done.sound, RATE).mix
     measured["channels"] = {part: [round(float(np.percentile(row, 20)), 3), round(float(np.percentile(row, 98)), 3)] for part, row in mix.channels.items()}
+    measured["again"] = [] if sound.loop or sound.lands == "start" else quality.again(done.sound, done.lands)
     measured["events"] = {part: len(hits) for part, hits in mix.events.items()}
     return sound.id, measured, found
 

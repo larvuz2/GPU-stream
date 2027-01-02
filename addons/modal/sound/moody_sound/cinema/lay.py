@@ -10,7 +10,11 @@ else begins late. A loop is a bed: it starts at the second, goes round as
 often as it takes, and ends where the next second of it is asked for or the
 film is over.
 
-A cue that hits may ask for `silence`: that many seconds of nothing before it.
+Every sound has its family's loudness, so a bed before a hit and one behind it
+are equally loud, and no place opens. A cue that hits may ask that it `opens`
+the film by so many decibels (`opened`).
+
+It may ask for `silence`: that many seconds of nothing before it.
 What was there is faded out in a moment and stays away, tails and rises as
 well; only a bed whose `until` is later comes back, with the hit. The hit's
 own breath before its moment is cut too.
@@ -18,7 +22,7 @@ own breath before its moment is cut too.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -30,6 +34,8 @@ from moody_sound.cli import Wrong
 
 HUSHED, STRUCK = 0.04, 0.01
 """The seconds the film falls silent in where the silence begins, and those before the hit it is back in."""
+OPENS = 18.0
+"""The most decibels a film is turned down by before a hit that opens it: under that, what is before it is lost."""
 IN, OUT = 0.03, 1.5
 """The seconds a bed fades in and out over, where nothing else is asked for."""
 
@@ -45,11 +51,13 @@ class Cue:
     """The second a bed ends at."""
     silence: float = 0.0
     """The seconds of nothing before it."""
+    opens: float = 0.0
+    """The decibels what follows it is louder by than what was before it, at least."""
     asked: make.Asked = field(default_factory=make.Asked)
 
 
 def read(rows: Any, key: str = "") -> list[Cue]:
-    """A list of cues as it is written: `{"id", "land", "gain", "until", "silence", "key", "seconds", "seed", "set", "tempo"}`.
+    """A list of cues as it is written: `{"id", "land", "gain", "until", "silence", "opens", "key", "seconds", "seed", "set", "tempo"}`.
 
     `key` is everybody's who has one and states none.
 
@@ -60,7 +68,7 @@ def read(rows: Any, key: str = "") -> list[Cue]:
         raise Wrong('the cues are a list: [{"id": "riser-ascent", "land": 12.5}, {"id": "hit-colossus", "land": 12.5, "gain": -2}]')
     found = []
     for number, row in enumerate(rows, 1):
-        known = {"id", "land", "gain", "until", "silence", "key", "seconds", "seed", "set", "tempo"}
+        known = {"id", "land", "gain", "until", "silence", "opens", "key", "seconds", "seed", "set", "tempo"}
         if not isinstance(row, dict) or "id" not in row or "land" not in row or set(row) - known:
             raise Wrong(f"cue {number}: it takes id and land, and {', '.join(sorted(known - {'id', 'land'}))}")
         sound = book.sound(str(row["id"]))
@@ -70,11 +78,13 @@ def read(rows: Any, key: str = "") -> list[Cue]:
                 {name: float(value) for name, value in dict(row.get("set", {})).items()}, None if row.get("tempo") is None else float(row["tempo"]),
             )  # fmt: skip
             until = None if row.get("until") is None else float(row["until"])
-            cue = Cue(sound.id, float(row["land"]), float(row.get("gain", 0)), until, float(row.get("silence", 0)), asked)
+            cue = Cue(sound.id, float(row["land"]), float(row.get("gain", 0)), until, float(row.get("silence", 0)), float(row.get("opens", 0)), asked)
         except (TypeError, ValueError) as problem:
             raise Wrong(f"cue {number}, {sound.id}: {problem}") from problem
-        if cue.silence and sound.lands != "attack":
-            raise Wrong(f"cue {number}: silence goes before a sound that hits, and {sound.id} does not")
+        if (cue.silence or cue.opens) and sound.lands != "attack":
+            raise Wrong(f"cue {number}: silence and opens are for a sound that hits, and {sound.id} does not")
+        if not 0 <= cue.opens <= OPENS:
+            raise Wrong(f"cue {number}: opens is 0 to {OPENS:g} dB")
         if cue.silence and not 0.1 <= cue.silence <= cue.land:
             raise Wrong(f"cue {number}: silence is 0.1 s or more, and fits before the second the sound lands on")
         found.append(cue)
@@ -143,32 +153,122 @@ def placed(sound: np.ndarray, lands: float, land: float, total: float, loop: boo
     return out
 
 
-def laid(cues: Sequence[Cue], total: float, tell: Callable[[str], None] = lambda said: None) -> tuple[np.ndarray, Mapping[str, np.ndarray]]:
-    """The track of a list of cues, and each family's part of it.
+@dataclass
+class Piece:
+    """One cue's sound in the film, without the nothing before and behind it."""
+
+    cue: Cue
+    first: int
+    sound: np.ndarray
+    bed: bool
+
+    def between(self, start: int, end: int, out: np.ndarray) -> None:
+        """Adds what is heard of it between two samples of the film."""
+        low, high = max(start, self.first), min(end, self.first + self.sound.shape[1])
+        if high > low:
+            out[:, low - start : high - start] += self.sound[:, low - self.first : high - self.first]
+
+
+def _level(pieces: Sequence[Piece], start: float, end: float) -> float | None:
+    """How loud pieces are together between two seconds, in LUFS: their beds, where there are any."""
+    first, last = max(0, round(start * RATE)), round(end * RATE)
+    for some in ([piece for piece in pieces if piece.bed], pieces):
+        out = np.zeros((2, max(0, last - first)), np.float32)
+        for piece in some:
+            piece.between(first, last, out)
+        if out.shape[1] >= RATE // 2 and np.abs(out).max() > 1e-5:
+            return float(dsp.lufs(dsp.weighted_power(out, RATE, 0.4, 0.1).mean()))
+    return None
+
+
+def opened(pieces: Sequence[Piece], hit: Cue) -> float | None:
+    """Turns down what is heard before a hit until what follows is louder by what the hit asks for.
+
+    Beds are compared where both sides have one, since a hit is loud by
+    itself and says nothing of the place it opens. A bed that goes on behind
+    the hit is at its own level again there. A rise that leads to the hit
+    stays as it is.
+
+    Returns:
+        The decibels it was turned down by, `OPENS` at most, or None where one side is silent.
+    """
+    struck = round((hit.land - STRUCK) * RATE)
+    early = [piece for piece in pieces if piece.cue.land < hit.land - 0.05]
+    late = [piece for piece in pieces if piece.cue.land >= hit.land - 0.05 or (piece.bed and piece.first + piece.sound.shape[1] > struck + RATE)]
+    before = _level(early, hit.land - 6, hit.land - max(hit.silence, 0.1))
+    after = _level(late, hit.land + 0.5, hit.land + 6.5)
+    if before is None or after is None:
+        return None
+    missing = min(OPENS, max(0.0, hit.opens - (after - before)))
+    for piece in early:
+        if book.sound(piece.cue.id).lands == "end" and piece.cue.land > hit.land - 2:
+            continue
+        down = np.float32(signal.gain(-missing))
+        if not piece.bed:
+            piece.sound = piece.sound * down
+            continue
+        here = min(max(0, struck - piece.first), piece.sound.shape[1])
+        back = min(round(STRUCK * RATE), piece.sound.shape[1] - here)
+        curve = np.concatenate([np.full(here, down), down + (1 - down) * dsp.fade(back), np.ones(piece.sound.shape[1] - here - back)]).astype(np.float32)
+        piece.sound = piece.sound * curve
+    return missing
+
+
+def laid(cues: Sequence[Cue], total: float, tell: Callable[[str], None] = lambda said: None, families: bool = False) -> tuple[np.ndarray, Iterator[tuple[str, np.ndarray]]]:
+    """The track of a list of cues, and each cue's part of it, or each family's.
 
     The levels are the sounds' own with each cue's gain. Only where they add
     up to more than a true peak of -1.5 dB is the whole turned down and, by 4
-    dB at most, limited.
+    dB at most, limited. The parts are as they were before that limiter, and
+    are laid out one after the other as they are asked for.
 
     Raises:
         Wrong: A cue cannot be made, or lies outside the film.
     """
-    parts: dict[str, np.ndarray] = {}
+    pieces: list[Piece] = []
     hits = [cue for cue in cues if cue.silence]
     for cue in cues:
         sound = book.sound(cue.id)
         done = made_for(sound, cue.asked, cue.land)
         piece = placed(done.sound, done.lands, cue.land, total, sound.loop, cue.until) * np.float32(signal.gain(cue.gain))
         piece = hushed(piece, cue, hits)
-        family = sound.family.id
-        parts[family] = parts[family] + piece if family in parts else piece
-        tell(f"{cue.land:8.2f}  {cue.id}{f' {cue.gain:+g} dB' if cue.gain else ''}" + (f", begins {cue.land - done.lands:.2f}" if not sound.loop else f" until {cue.until if cue.until is not None else total:g}") + (f", after silence from {cue.land - cue.silence:.2f}" if cue.silence else ""))
-    mix = np.sum(list(parts.values()), axis=0)
+        heard = np.flatnonzero(piece.any(axis=0))
+        first, last = (int(heard[0]), int(heard[-1]) + 1) if len(heard) else (0, 1)
+        pieces.append(Piece(cue, first, piece[:, first:last].copy(), sound.loop))
+        tell(
+            f"{cue.land:8.2f}  {cue.id}{f' {cue.gain:+g} dB' if cue.gain else ''}"
+            + (f" until {cue.until if cue.until is not None else total:g}" if sound.loop else f", begins {cue.land - done.lands:.2f}")
+            + (f", after silence from {cue.land - cue.silence:.2f}" if cue.silence else "")
+            + (f", and has no key: {cue.asked.key} changes nothing" if cue.asked.key and not sound.root else "")
+        )
+    for cue in cues:
+        if cue.opens:
+            down = opened(pieces, cue)
+            tell(f"{cue.land:8.2f}  {cue.id} opens it by {cue.opens:g} dB: " + ("there is nothing on one side of it to compare" if down is None else f"what is before it is turned down by {down:.1f} dB" + (", and no further" if down >= OPENS else "")))
+    length = round(total * RATE)
+    mix = np.zeros((2, length), np.float32)
+    for piece in pieces:
+        piece.between(0, length, mix)
     peaks = dsp.true_peaks(mix)
     over = float(dsp.db(peaks.max())) - make.CEILING
+    down = np.float32(1)
     if over > 0:
-        down = signal.gain(-max(0.0, over - 4))
-        mix = mixing.limited(mix * np.float32(down), peaks * np.float32(down), make.CEILING)
-        parts = {name: part * np.float32(down) for name, part in parts.items()}
+        down = np.float32(signal.gain(-max(0.0, over - 4)))
+        mix = mixing.limited(mix * down, peaks * down, make.CEILING)
         tell(f"they add up to {over:.1f} dB too much: turned down {max(0.0, over - 4):.1f} dB, and the rest limited")
-    return mix, parts
+    return mix, _parts(pieces, length, down, families)
+
+
+def _parts(pieces: Sequence[Piece], length: int, down: np.float32, families: bool) -> Iterator[tuple[str, np.ndarray]]:
+    """The pieces as tracks of the film's length, by cue, numbered where a sound comes twice, or by family."""
+    groups: dict[str, list[Piece]] = {}
+    for piece in pieces:
+        name = book.sound(piece.cue.id).family.id if families else piece.cue.id
+        if not families and name in groups:
+            name = next(f"{name}-{number}" for number in range(2, len(pieces) + 2) if f"{name}-{number}" not in groups)
+        groups.setdefault(name, []).append(piece)
+    for name, some in groups.items():
+        out = np.zeros((2, length), np.float32)
+        for piece in some:
+            piece.between(0, length, out)
+        yield name, out * down

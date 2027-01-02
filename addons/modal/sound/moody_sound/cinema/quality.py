@@ -98,6 +98,28 @@ def _hiss(power: np.ndarray, f: np.ndarray) -> float:
     return _db(float(np.percentile(tops, 10)) / (float(power.sum(axis=1).max()) + 1e-20))
 
 
+def again(sound: np.ndarray, lands: float) -> list[float]:
+    """The seconds after its landing at which a sound strikes again, a roll as its first stroke only.
+
+    A stroke is a band that rises by 6 dB within 40 ms to less than 18 dB
+    under the loudest moment, so that an echo and a tail are none.
+    """
+    hop = RATE // 100
+    mono = sound[:, : sound.shape[1] // hop * hop].mean(axis=0)
+    spectrum, f = np.fft.rfft(mono), np.fft.rfftfreq(len(mono), 1 / RATE)
+    rows = []
+    for low, high in ((20, 150), (150, 800), (800, 4000), (4000, 14000)):
+        band = np.fft.irfft(np.where((f >= low) & (f < high), spectrum, 0), len(mono))
+        rows.append(np.convolve(np.square(band).reshape(-1, hop).mean(axis=1), np.ones(3) / 3, "same"))
+    levels = 10 * np.log10(np.stack(rows) + 1e-10)
+    top, found = float(levels.max()), []
+    for frame in range(round((lands + 0.25) * 100), levels.shape[1] - 6):
+        height = levels[:, frame : frame + 4].max(axis=1)
+        if ((height - np.median(levels[:, max(0, frame - 10) : frame], axis=1) > 6) & (height > top - 18)).any() and (not found or frame - found[-1] > 25):
+            found.append(frame)
+    return [round(frame / 100 + 0.02 - lands, 1) for frame in found]
+
+
 def _db(power: float) -> float:
     return float(10 * np.log10(max(power, 1e-12)))
 

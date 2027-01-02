@@ -92,3 +92,17 @@ def test_a_list_of_cues_becomes_one_track(tmp_path: Path) -> None:
     measured = quality.measure(media.read_sound(tmp_path / "film.wav"), 4, "start", False)
     assert measured["seconds"] == pytest.approx(7, abs=0.01)
     assert measured["true_peak"] <= -0.9
+
+
+def test_a_door_opens_into_a_wider_sound_and_each_cue_has_a_stem(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    cues = [{"id": "drone-hangar", "land": 0, "until": 3.5}, {"id": "hit-gates", "land": 3, "opens": 6}, {"id": "pad-vapor", "land": 3, "until": 9}]
+    (tmp_path / "cues.json").write_text(json.dumps(cues), encoding="utf-8")
+    assert cli.main(["cinema", "lay", str(tmp_path / "cues.json"), "--total", "9", "--key", "D", "--out", str(tmp_path / "film.wav"), "--stems"]) == 0
+    film = media.read_sound(tmp_path / "film.wav")
+    assert {path.stem for path in (tmp_path / "film").glob("*.wav")} == {"drone-hangar", "hit-gates", "pad-vapor"}
+    assert np.abs(sum(media.read_sound(path) for path in (tmp_path / "film").glob("*.wav")) - film).max() < 0.05, "the stems add up to the film but for its limiter"
+    before, after = (20 * np.log10(np.sqrt(np.square(film[:, int(at * RATE) : int((at + 1.5) * RATE)]).mean())) for at in (1.2, 5.5))
+    assert after - before > 4, "what follows the hit stands over what was before it"
+    capsys.readouterr()
+    assert cli.main(["cinema", "check", str(tmp_path / "film.wav"), str(tmp_path / "film" / "hit-gates.wav")]) in (0, 1)
+    assert capsys.readouterr().out.count("LUFS") >= 2

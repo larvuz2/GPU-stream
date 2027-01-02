@@ -90,11 +90,11 @@ layers = [
 
 [metal-stairwell]
 name = "Stairwell"
-line = "An iron step that gives, struck once, with every floor below it answering: a synthetic plate and a real one that share a shaft."
+line = "An iron step that gives, struck once, with every floor below it answering for seconds: a synthetic plate and a real one that share a shaft."
 when = "Parking garages, ships, fire escapes, prisons; a door that is somewhere, not here."
 instead = "Over impact-metal where the building should answer; over metal-toll where there should be no note."
 mood = ["industrial", "uneasy", "cold", "threat"]
-words = ["iron", "stairs", "clang", "shaft", "prison", "garage", "echo"]
+words = ["door", "bulkhead", "iron", "stairs", "clang", "shaft", "prison", "garage", "echo"]
 see = "Look up, or down; the light goes on a floor at a time."
 root = "D"
 seconds = 7
@@ -103,7 +103,7 @@ at = 0.02
 settings = { tone = true, weight = true, space = true, grit = true }
 layers = [
   { as = "front", sample = "metal-hit-5", at = 0.02, make = ["speed -4"], gain = -3, fx = ["snap 4"], space = "tunnel -6, canyon -9" },
-  { as = "body-stairs", play = "Metal Staircase 1", notes = "0.02s D2,A2 3 ff; 1.45s D2 2 mp; 2.6s A1 2 p", gain = 0, fx = ["drive 5", "low 0:10000 3:2500"], space = "tunnel -7, hall -8" },
-  { as = "body-plate", play = "metal impacts", notes = "0.02s C2 1 fff; 1.45s D2 1 pp", fixed = true, make = ["speed -9"], gain = -3, fx = ["drive 6", "low 5000", "pan 0:0 1.4:-0.6 3:0.5"], space = "tunnel -4, canyon -7" },
+  { as = "body-stairs", play = "Metal Staircase 1", notes = "0.02s D2,A2 3 ff", gain = 0, fx = ["drive 5", "low 0:10000 3:2500"], space = "tunnel -7, hall -8" },
+  { as = "body-plate", play = "metal impacts", notes = "0.02s C2 1 fff", fixed = true, make = ["speed -9"], gain = -3, fx = ["drive 6", "low 5000"], space = "tunnel -4, canyon -7" },
   { as = "low", sample = "giant-drum-mallet", at = 0.02, make = ["speed -7"], gain = 1, fx = ["low 900", "drive 7"], space = "hall -8" },
 ]

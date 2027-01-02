@@ -34,8 +34,11 @@ families share are in `families.toml`.
 from __future__ import annotations
 
 import json
+import math
 import re
 import tomllib
+from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -48,19 +51,43 @@ HERE = Path(__file__).resolve().parent
 RECIPES = HERE / "recipes"
 LANDS = ("attack", "peak", "end", "start")
 SOURCES = ("play", "patch", "sample", "tone", "noise", "of")
-IDLE = {"a", "an", "and", "the", "with", "of", "for", "in", "to", "on", "at", "is", "it", "when", "sound", "sounds", "some", "like", "that", "this", "his", "her", "my", "we", "i"}
+IDLE = frozenset(
+    "a an and the with of for in to on at is it when sound sounds some like that this his her my we i he she they him them their our your you its itself himself herself by over into from away as are be was has have "
+    "had out up down while then there which who what where one two something somebody someone anything begins begin starts start comes come goes go gets get moves move appears appear breaks shot building".split()
+)
+"""Words that say nothing of a sound."""
 MEANS = {
-    "scary": ("horror", "dread", "fear"), "creepy": ("horror", "dread", "uneasy"), "ghost": ("horror", "choir"), "monster": ("huge", "threat", "braam"), "villain": ("threat", "braam", "dark"),
-    "explosion": ("hit", "boom"), "explodes": ("hit", "boom"), "bang": ("hit",), "slam": ("hit", "metal"), "door": ("hit", "metal"), "crash": ("hit", "metal"), "punch": ("hit",),
-    "buildup": ("riser",), "build": ("riser", "swell"), "rise": ("riser", "swell"), "rises": ("riser",), "drop": ("sub", "fall"), "fall": ("sub", "fall"), "falls": ("sub", "fall"),
-    "space": ("scifi", "cosmic", "drone"), "planet": ("cosmic", "drone", "awe"), "ship": ("scifi", "metal"), "robot": ("scifi", "machine"), "machine": ("scifi", "metal", "industrial"), "computer": ("scifi",),
-    "sad": ("grief", "sad", "piano", "strings"), "grief": ("sad", "strings", "choir"), "love": ("warm", "tender"), "hope": ("hopeful", "warm", "awe"), "happy": ("bright", "hopeful"), "memory": ("piano", "memory", "tender"),
-    "war": ("percussion", "threat", "braam"), "battle": ("percussion", "epic"), "chase": ("pulse", "percussion", "urgent"), "running": ("pulse", "urgent"), "fight": ("percussion", "hit"), "action": ("percussion", "pulse", "hit"),
-    "fast": ("whoosh", "urgent"), "passes": ("whoosh",), "flies": ("whoosh",), "camera": ("whoosh",), "cut": ("hit", "whoosh", "reverse"), "transition": ("whoosh", "reverse"), "title": ("braam", "logo", "hit"),
-    "logo": ("logo", "sting"), "ending": ("logo", "pad", "strings"), "reveal": ("riser", "braam", "swell", "awe"), "suspense": ("tension", "pulse", "strings"), "tension": ("tension", "horror", "strings"),
-    "dark": ("dark", "dread"), "epic": ("epic", "huge"), "big": ("huge", "epic"), "huge": ("huge", "epic"), "soft": ("soft", "tender"), "gentle": ("soft", "tender"), "quiet": ("soft", "still"),
-    "church": ("sacred", "choir"), "god": ("sacred", "choir", "awe"), "water": ("water", "glass"), "underwater": ("water", "deep"), "ice": ("glass", "cold"), "snow": ("cold", "glass"), "night": ("dark", "drone"),
-    "scifi": ("scifi",), "sci": ("scifi",), "fi": ("scifi",), "trailer": ("braam", "hit", "riser", "epic"), "silence": ("still", "soft"), "slow": ("sub", "drone", "still"), "motion": ("sub", "whoosh"),
+    word: tuple(means.split())
+    for words, means in {
+        # Places
+        "space cosmos galaxy universe": "scifi cosmic astronaut void orbit drone hangar", "astronaut station satellite shuttle": "cosmic orbit void astronaut space drone", "planet moon earth": "cosmic orbit planet awe",
+        "ship spaceship spacecraft starship": "scifi hull hangar engine machine hum", "hull submarine": "hull groan metal hangar engine", "airlock hatch": "door seal scifi metal hangar suck",
+        "room hall corridor hallway hospital": "room hum corridor ambience uneasy bed", "basement cellar attic": "basement house haunted dread", "house": "haunted bed home", "prison jail cell": "prison iron metal industrial",
+        "factory plant warehouse garage": "industrial machine hum factory", "lab laboratory server datacenter": "machine hum data science scifi", "church temple cathedral chapel": "sacred choir organ", "forest woods jungle": "nature wind organic birds",
+        "mountain mountains hills cliff glacier": "mountain landscape wide far ice nature", "valley desert field plain": "landscape wide far wind desert", "sea ocean lake river": "sea water deep", "underwater": "water deep underwater",
+        "city street skyline": "city night neon", "castle palace kingdom": "noble epic ancient fanfare", "cave tunnel tomb": "cave underground tomb dark", "school kitchen garden": "warm home family",
+        # Things and beings
+        "door gate": "door gate metal slam seal bolt", "window mirror": "glass window", "glass crystal": "glass", "logo brand mark": "logo brand sting", "title titles card": "braam logo title hit", "phone message": "quiet tension memory",
+        "monster creature beast alien": "creature monster threat growl huge", "ghost spirit demon": "haunted ghost horror choir", "villain enemy killer": "threat dark ominous", "robot android cyborg": "machine scifi robot engine",
+        "machine machinery mechanism gears": "machine mechanism gears industrial", "engine motor turbine": "engine machine turbine hum", "computer hacker screen algorithm code ai": "data digital tech scifi", "child baby doll toy": "child toy musicbox",
+        "king queen emperor": "noble fanfare throne", "god gods angel heaven": "sacred choir awe", "army soldiers troops": "army war driving", "car truck train bus": "pass fast engine", "plane rocket jet": "pass engine launch", "bomb timer": "ticking countdown clock urgent",
+        "heart pulse blood": "heartbeat heart body", "fire flames": "embers fire warm", "insects bugs spiders": "insects swarm crawl", "birds flock": "flock birds nature", "letter photograph diary": "memory flashback piano",
+        "sword swords knife blade": "metal battle sharp", "product device": "tech clean product",
+        # What happens
+        "opens open opening": "opens reveal portal", "closes close shuts shut slams slam locks": "slam final door seal", "explosion explodes explode blast bomb": "boom huge hit violent", "earthquake quake collapse collapses": "rumble fall deep quake",
+        "bang crash crashes smash": "hit crash metal", "punch punches kick fight fights": "punch fist percussion action", "breathes breath gasps": "breath inhale", "falls fall falling drops drop": "fall drop descent", "rises rise climbs grows": "riser swell build",
+        "buildup build builds": "riser build swell", "reveal reveals discovers discovery": "discovery reveal riser awe", "flies fly flying passes pass races race speeds": "pass fast whoosh travel", "runs running chase chases escape escapes": "chase urgent driving pulse",
+        "walks walk walking wanders": "walking journey slow", "marches march marching": "march army driving", "wakes wake awakens": "wakes power ignition", "sinks sink drowns": "descent sunken deep water", "drifts floats drift float": "void orbit still weightless",
+        "dies die death dead funeral": "grief loss funeral final", "kiss kisses love lovers wedding": "warm tender love strings", "cries cry tears": "sad grief tender", "wins win victory triumph": "victory triumph epic", "remembers memory dream dreams": "memory dream tender nostalgic",
+        "waits waiting watches": "waiting suspense still", "scans scan searches": "scan sweep search", "hacks hacking hack": "data tech digital", "ticks tick ticking clock countdown": "ticking clock countdown", "scare jumpscare stinger": "scare stinger shock horror",
+        "cut transition": "whoosh reverse cut", "swells swell": "swell", "battle war attack": "battle war percussion epic",
+        # How it feels and looks
+        "scary creepy eerie haunted spooky": "horror dread uneasy fear", "suspense tension tense nervous": "tension suspense uneasy", "sad lonely alone melancholy": "sad lonely grief", "grief mourning": "grief loss sad", "happy joy joyful": "bright hopeful warm", "hope hopeful": "hopeful warm awe",
+        "calm peaceful gentle": "calm soft still warm", "quiet silent silence": "quiet still soft", "slow slowly": "slow still", "motion": "slow sub drop", "fast quick": "fast urgent", "heavy massive enormous giant big": "huge heavy massive deep", "epic grand heroic": "epic noble huge",
+        "dark night": "dark night", "light lights glow sunrise dawn": "light bright sunrise", "rain storm": "rain night city", "snow snowy winter ice frozen": "ice snow cold", "cold": "cold ice", "wide aerial vast": "wide landscape far", "future futuristic": "scifi modern tech",
+        "scifi sci fi": "scifi", "trailer teaser": "trailer epic braam hit riser", "luxury elegant fashion": "luxury elegant minimal", "ending end finale credits": "ending final credits logo",
+    }.items()
+    for word in words.split()
 }  # fmt: skip
 """Words of a scene, and what they are looked for as."""
 
@@ -300,14 +327,29 @@ def _stem(word: str) -> str:
     return word.rstrip("e") if len(word) > 4 else word
 
 
-def score(texts: list[tuple[str, float]], asked: list[str]) -> float:
-    """How well weighted texts answer words, one that only means the same counting for less."""
+def score(texts: list[tuple[str, float]], asked: list[str], rare: Callable[[str], float] = lambda word: 1.0) -> float:
+    """How well weighted texts answer words: one that only means the same counts for less, and one that many sounds answer to as well (`rare`)."""
     held = [({_stem(word) for word in _asked(text)}, weight) for text, weight in texts]
 
     def weigh(word: str) -> float:
-        return max((weight for known, weight in held if _stem(word) in known), default=0.0)
+        return max((weight for known, weight in held if _stem(word) in known), default=0.0) * rare(_stem(word))
 
-    return sum(max(weigh(word), 0.6 * max((weigh(other) for other in MEANS.get(word, ())), default=0.0)) for word in asked)
+    def meant(word: str) -> float:
+        found = sorted((weigh(other) for other in MEANS.get(word, ())), reverse=True)
+        return 0.6 * sum(mark / 2**place for place, mark in enumerate(found))
+
+    return sum(max(weigh(word), meant(word)) for word in asked)
+
+
+def _texts(made: Sound) -> list[tuple[str, float]]:
+    """What a sound is found by, and how much each part of it counts."""
+    return [(f"{made.id} {made.name}", 4), (f"{made.family.id} {made.family.name}", 3), (" ".join((*made.words, *made.mood, *made.family.words)), 3), (made.when, 2), (f"{made.line} {made.see}", 1)]
+
+
+@lru_cache(maxsize=1)
+def _spread() -> Counter[str]:
+    """How many sounds each word stands in."""
+    return Counter(word for made in sounds().values() for word in {_stem(word) for text, _ in _texts(made) for word in _asked(text)})
 
 
 def search(text: str = "", family: str = "") -> list[Sound]:
@@ -316,11 +358,23 @@ def search(text: str = "", family: str = "") -> list[Sound]:
     kept = [made for made in sounds().values() if not family or made.family.id == family]
     if not asked:
         return kept
-    marks = [
-        (score([(f"{made.id} {made.name}", 4), (f"{made.family.id} {made.family.name}", 3), (" ".join((*made.words, *made.mood, *made.family.words)), 3), (made.when, 2), (f"{made.line} {made.see}", 1)], asked), made)
-        for made in kept
-    ]
+
+    def rare(word: str) -> float:
+        return 1 / (1 + math.log2(1 + _spread()[word] / 3))
+
+    marks = [(score(_texts(made), asked, rare), made) for made in kept]
     return [made for mark, made in sorted(marks, key=lambda row: -row[0]) if mark > 0]
+
+
+def suited(text: str, family: str = "", most: int = 12) -> list[Sound]:
+    """The few sounds for a scene, three of a family at most, since a scene wants a bed, a hit, and what leads to it."""
+    taken: Counter[str] = Counter()
+    found = []
+    for made in search(text, family):
+        taken[made.family.id] += 1
+        if family or taken[made.family.id] <= 3:
+            found.append(made)
+    return found[:most]
 
 
 def palette(text: str) -> tuple[str, dict[str, Any]] | None:

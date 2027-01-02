@@ -9,10 +9,10 @@
 
 [settings.tone]
 says = "darker to brighter: every filter an octave down or up, and the air with it"
-moves = { "*.cut" = 1.0, "bus.tilt" = 3.5, "air.gain" = 3 }
+moves = { "*.cut" = 1.0, "bus.tilt" = 2.5, "air.gain" = 2 }
 [settings.weight]
 says = "less or more under 90 Hz"
-moves = { "sub.gain" = 7, "bus.floor" = 2.5 }
+moves = { "sub.gain" = 5, "bus.floor" = 2 }
 [settings.space]
 says = "close to far: how much of the rooms there is, and how long they ring"
 moves = { "*.send" = 7, "decay" = 0.5 }
@@ -163,6 +163,20 @@ bounds = { max_harsh = 6 }
 [[families.metal.picture]]
 moves = "sharpness: a displacement, an edge, a split of the colors"
 mapping = { from = "high", attack = 0.02, release = 0.3, curve = "linear", to = [0, 1], blend = "set" }
+
+[families.door]
+name = "Doors and mechanisms"
+line = "Things that open, close, and turn, put together from a chain, bricks, ratchets, and plates; none is a recording of a door."
+words = ["door", "mechanism", "machine", "lock", "metal"]
+lufs = -19
+bus = ["squeeze -6 1.7 attack=25 release=220", "drive 1.5", "width 0.9"]
+bounds = { max_harsh = 6 }
+[[families.door.picture]]
+moves = "the part itself: how far it has opened, or how fast it turns"
+mapping = { from = "mid", attack = 0.02, release = 0.25, curve = "linear", to = [0, 1], blend = "set" }
+[[families.door.picture]]
+moves = "a shake of a pixel or two, for what weighs something"
+mapping = { from = "bass", attack = 0.01, release = 0.2, curve = "linear", to = [0, 1], blend = "set" }
 
 [families.percussion]
 name = "Epic percussion"
