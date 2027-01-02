@@ -190,9 +190,11 @@ on the page where the browser holds sound; painting and rendering do not.
 
 ## A picture that moves with the music
 
-A page drawn from the piece: one of seven templates, or a page of yours. It lies over the film where there is one. `strand` is
-made for that: a title and strands of light with no ground of their own. The others (`silk`, `swarm`, `words`, `terrain`,
-`product`, `echo`) paint the whole picture, so the film is not seen: take them where there is none. Which sound should move what is in the `sound-and-image` skill.
+A page drawn from the piece: one of seven templates, or a page of yours. It lies over the film where there is one.
+`strand` is made for that: a title and strands of light with no ground of their own (`"values": {"title": 0, "shade":
+0}` leaves the strands alone, where the film has its title). The others (`silk`, `swarm`, `words`, `terrain`, `product`,
+`echo`) paint the whole picture, so the film is not seen: take them where there is none. Which sound should move what is
+in the `sound-and-image` skill.
 
 ```text
 stage.templates {}
@@ -212,8 +214,11 @@ control.export {"name": "Cut"}                the piece as numbers, with its WAV
   (`Wonder stars.note`, exact, where a sound heard is an estimate), or a marker (`until:Logo`, `hit:Logo`).
 - Read `driven` and `errors` in each answer. `driven: false` means that the page does not follow the music.
 - The person has the same knobs under "Moving picture" on the page. Tell them.
-- `visuals.film` holds the frames their computer managed: read `drawnPerSecond`. For a film that misses none, step the
-  page of `stage.export` frame by frame on your workspace (the `sound-and-image` skill's `references/web.md`).
+- **The page and the film as one file**: `stage.export` and `score.render`, `library_keep` for each, `engine_import`
+  of both into your workspace with the film, and there `moody-sound film PAGE.html out.mp4 --over FILM.mp4 --sound
+  SCORE.wav`. It misses no frame, and 20 seconds took a minute or more, so run it as a job. Look first, at two
+  seconds: `moody-sound film PAGE.html still.png --over FILM.mp4 --at 2.5,14`.
+- `visuals.film` holds only the frames their computer managed: read `drawnPerSecond`.
 
 ## Finishing
 

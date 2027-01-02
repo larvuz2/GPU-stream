@@ -40,10 +40,10 @@ address sets the page for a picture of one state, by the names in its `knobs`, a
 Publish `echo.html` with the `artifact` tool as its `path`. It makes its sound in the browser, so it needs no `media`.
 `terrain.html` and `form.html` also load Three.js, and all of them a typeface, from a host a published page may use.
 
-To hand over its sound, or a film of it (`film.py` is in [web.md](web.md#the-same-page-as-a-film)):
+To hand over its sound, or a film of it:
 
 ```text
-workspace(command="/opt/studio/venv/bin/python /opt/moody-sound/experiments/wav.py echo.html echo.wav && /opt/studio/venv/bin/python film.py echo.html echo.wav echo.mp4 8 30 1280x720", description="Saving the echo's sound and a film of it")
+workspace(command="/opt/studio/venv/bin/python /opt/moody-sound/experiments/wav.py echo.html echo.wav && moody-sound film echo.html echo.mp4 --sound echo.wav --seconds 8", description="Saving the echo's sound and a film of it")
 ```
 
 Read a page before you change it. Everything between `<!-- bench` and `<!-- /bench -->` is the same in all of them (the

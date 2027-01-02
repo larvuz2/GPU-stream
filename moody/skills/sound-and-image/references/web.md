@@ -193,45 +193,20 @@ vec3 toCode(vec3 v) { return mix(12.92 * v, 1.055 * pow(v, vec3(1.0 / 2.4)) - 0.
 
 ## The same page as a film
 
-Put the page's sound in by its file's name, since a film has no media list, and save this beside it as `film.py`:
+Put the page's sound in by its file's name, since a film has no media list, look at two seconds, then film:
 
 ```text
-workspace(command="moody-sound inline page.html --control song.control.json --audio song.mp3 --out film.html && /opt/studio/venv/bin/python film.py film.html song.mp3 film.mp4 20 24 1280x720 && moody-sound check film.mp4 song.mp3", description="Drawing the page into a film")
+workspace(command="moody-sound inline page.html --control song.control.json --audio song.mp3 --out film.html && moody-sound film film.html still.png --at 2.5,18.05", description="Two frames of the film")
+workspace(command="moody-sound film film.html film.mp4 --sound song.mp3 --seconds 20 --fps 24 --size 1280x720 && moody-sound check film.mp4 song.mp3", description="Drawing the page into a film")
 ```
 
-```python
-"""film.py PAGE.html SOUND OUT.mp4 SECONDS [FPS] [WIDTHxHEIGHT]: a page that moves with a sound, drawn frame by frame."""
-import functools, http.server, os, subprocess, sys, threading
-from playwright.sync_api import sync_playwright
+Every frame is drawn for its own second, so none is missed or late however slowly the page draws, and `#play` is left out.
+**Over their footage**, take `--over their-film.mp4` in place of the rate and the size: the film shows wherever the page
+paints no ground, so leave `background` off `html` and `body`, and give a Three.js renderer `alpha: true`.
 
-page, sound, out, seconds, fps, size = (*sys.argv[1:], "30", "1920x1080")[:6]
-width, height = map(int, size.split("x"))
-http.server.SimpleHTTPRequestHandler.log_message = lambda *_: None
-server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory="."))
-threading.Thread(target=server.serve_forever, daemon=True).start()
-film = ["ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-framerate", fps, "-i", "-", "-i", sound, "-map", "0:v", "-map", "1:a",
-        "-t", seconds, "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", out]
-draw = """async ([n, fps]) => {
-  if (window.frame && window.frame !== window.frames) await window.frame(n, fps); else if (window.seek) await window.seek(n / fps);
-  else { sm.frame(n, fps); await sm.settled(); }
-  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-}"""
-with sync_playwright() as play:
-    chrome = play.chromium.launch(executable_path=os.environ.get("CHROME", "/opt/hyperframes/chrome/chrome"), args=["--enable-unsafe-swiftshader"])
-    view = chrome.new_page(viewport={"width": width, "height": height})
-    view.goto(f"http://127.0.0.1:{server.server_port}/{page}")
-    view.add_style_tag(content="#play { display: none }")
-    view.wait_for_function("window.sm || window.frame || window.seek")
-    with subprocess.Popen(film, stdin=subprocess.PIPE) as made:
-        for n in range(round(float(seconds) * float(fps))):
-            view.evaluate(draw, [n, float(fps)])
-            made.stdin.write(view.screenshot(type="jpeg", quality=95))
-```
-
-What runs past a minute is a job: `selkies-modal-job start film -- ...`, then `wait film`.
-20 seconds of the landscape at 1280 by 720 and 24 frames took one to two minutes; a 2D page is three times as fast. A page of
-yours with a `frame(n, fps)` or a `seek(second)` of its own is driven by it. What is fed by its own last frame (trails,
-feedback) is right only when drawn in order from the start, as this does.
+20 seconds of the landscape took two minutes; a 2D page is faster. What runs past a minute is a job: `selkies-modal-job start
+film -- ...`, then `wait film`. A page with a `frame(n, fps)` or a `seek(second)` of its own is driven by it. What is fed by
+its own last frame (trails, feedback) is right only when drawn in order from the start, as this does, and not with `--at`.
 
 ## When it goes wrong
 
