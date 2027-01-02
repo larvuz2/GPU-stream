@@ -27,6 +27,11 @@ is heard as a click where a loop goes round, so a loop's file goes on around it
 for `AROUND` on both sides, and the page cuts it out. A hit, whose front is gone
 in a few milliseconds, gets more bits than a bed.
 
+The same take is rendered each time, and mostly the same bytes come out. A
+synthesizer whose oscillators drift starts each run elsewhere, though, so a
+second build may differ in a few files that are as good: the archive is carried
+in the repository and pinned, and not built again by the site.
+
 A sound is taken only if all it is made of may be given to anybody, in a piece
 that is sold as well. A file that breaks the rules of `quality` after it was
 decoded, or an archive over ten megabytes, stops the build.

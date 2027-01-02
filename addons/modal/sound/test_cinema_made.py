@@ -105,4 +105,4 @@ def test_a_door_opens_into_a_wider_sound_and_each_cue_has_a_stem(tmp_path: Path,
     assert after - before > 4, "what follows the hit stands over what was before it"
     capsys.readouterr()
     assert cli.main(["cinema", "check", str(tmp_path / "film.wav"), str(tmp_path / "film" / "hit-gates.wav")]) in (0, 1)
-    assert capsys.readouterr().out.count("LUFS") >= 2
+    assert capsys.readouterr().out.count(", lufs ") == 2

@@ -91,10 +91,10 @@ layers = [
 [metal-stairwell]
 name = "Stairwell"
 line = "An iron step that gives, struck once, with every floor below it answering for seconds: a synthetic plate and a real one that share a shaft."
-when = "Parking garages, ships, fire escapes, prisons; a door that is somewhere, not here."
+when = "Parking garages, ships, fire escapes, prisons, the hull of a station; a door that opens somewhere, not here."
 instead = "Over impact-metal where the building should answer; over metal-toll where there should be no note."
 mood = ["industrial", "uneasy", "cold", "threat"]
-words = ["door", "bulkhead", "iron", "stairs", "clang", "shaft", "prison", "garage", "echo"]
+words = ["door", "opens", "space", "bulkhead", "iron", "stairs", "clang", "shaft", "prison", "garage", "echo"]
 see = "Look up, or down; the light goes on a floor at a time."
 root = "D"
 seconds = 7

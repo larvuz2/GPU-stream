@@ -9,10 +9,10 @@
 
 [settings.tone]
 says = "darker to brighter: every filter an octave down or up, and the air with it"
-moves = { "*.cut" = 1.0, "bus.tilt" = 2.5, "air.gain" = 2 }
+moves = { "*.cut" = 0.8, "bus.tilt" = 1, "air.gain" = 0.5 }
 [settings.weight]
 says = "less or more under 90 Hz"
-moves = { "sub.gain" = 5, "bus.floor" = 2 }
+moves = { "sub.gain" = 3, "bus.floor" = 0.5 }
 [settings.space]
 says = "close to far: how much of the rooms there is, and how long they ring"
 moves = { "*.send" = 7, "decay" = 0.5 }

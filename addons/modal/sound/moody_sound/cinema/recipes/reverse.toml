@@ -63,10 +63,10 @@ layers = [
 [reverse-gasp]
 name = "Gasp"
 line = "A second of air and wood pulled back into nothing, close to the ear."
-when = "Comedy and horror alike: the half beat that is taken out before something happens."
+when = "Comedy and horror alike: the half beat before a door opens into nothing, or something jumps."
 instead = "Over reverse-suck where a room and a drum should be heard in it."
 mood = ["surprise", "urgent", "close"]
-words = ["airlock", "vacuum", "door", "short", "suck", "inhale", "drum", "jump"]
+words = ["airlock", "vacuum", "space", "door", "opens", "short", "suck", "inhale", "drum", "jump"]
 see = "Two frames of everything leaning back."
 seconds = 1.1
 lands = "end"

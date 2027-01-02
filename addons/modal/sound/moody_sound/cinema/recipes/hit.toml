@@ -123,7 +123,7 @@ see = "Draw everything to the center, go black for three frames, and cut."
 seconds = 6
 lands = "attack"
 at = 1.35
-settings = { tone = true, weight = true, space = true, grit = true }
+settings = { tone = { moves = { "*.cut" = 0.5, "bus.tilt" = 0.7 } }, weight = true, space = true, grit = true }
 layers = [
   { as = "air-gong", sample = "gong-reversed", end = 1.24, make = ["speed 3", "cut 1.4 9"], gain = -5, fx = ["low 0:900 1.2:8000"], level = "0:-24 1.1:0 1.24:0 1.26:-60" },
   { as = "air-cymbal", sample = "cymbal-reversed", end = 1.24, gain = -9, fx = ["high 500"], level = "0:-30 1.2:0 1.25:-60" },

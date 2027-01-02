@@ -139,7 +139,7 @@ def test_a_palette_names_sounds_there_are_and_is_found_by_its_film() -> None:
 @pytest.mark.parametrize(
     ("scene", "expected"),
     [
-        ("a door opens into space", "door-airlock drone-hangar drone-orbit hit-gates scifi-iris"),
+        ("a door opens into space", "door-airlock drone-hangar drone-orbit hit-gates metal-stairwell reverse-gasp scifi-iris"),
         ("the hull groans as the submarine sinks", "metal-leviathan drone-hangar"),
         ("she walks alone down a dark hospital corridor", "horror-below drone-hangar"),
         ("the army marches over the hill at dawn", "orchestra-march drums-vanguard"),
