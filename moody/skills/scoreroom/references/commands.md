@@ -134,6 +134,8 @@ chain.add {"id": "master-film"}               -18 LUFS; master-social -14, maste
 - A pulse follows the piece's tempo: `set_tempo` first.
 - A master chain renders the piece twice or more and may outlast the call. Before adding it again, look with
   `get_channel {"channel": "master"}`.
+- The biggest hit belongs to the biggest picture. Render, and compare them with `cutroom listen --cues`, one cue to a hit:
+  the logo's is the loudest by 3 dB or more, or lower the others' `gainDb`.
 - One deep sub at a time: two booms with a sub on the same second take each other's front.
 
 ## Painting
@@ -175,8 +177,8 @@ listen {"channel": "sound", "soundId": 2000000000, "seconds": 8, "fromSec": 16}
 ```
 
 On a new piece the master chain is the space, an EQ (index 1), a compressor, and a limiter (index 3): check with
-`get_channel` before naming an index. The limiter starts with 12 dB of make-up gain, which makes a score far too
-loud to sit under a voice: set it as above, once, before painting.
+`get_channel` before naming an index. The limiter starts with `autoGain` at 12 dB and `gain` at 0, which makes a score
+far too loud to sit under a voice: set both as above, once, before painting.
 
 `listen` plays for as long as it measures and answers `level` (`lufs`, `peakDb`, `truePeakDb`, `averageDb`,
 `loudestDb`, `quietestDb`), `spectrum` (sub to air), `key`, and `silent`. It needs one click of the person's
@@ -184,8 +186,8 @@ on the page where the browser holds sound; painting and rendering do not.
 
 ## A picture that moves with the music
 
-A page drawn from the piece, over or beside the film: one of six templates (`silk`, `swarm`, `words`, `terrain`, `product`,
-`echo`) or a page of yours. Which sound should move what is in the `sound-and-image` skill.
+A page drawn from the piece: one of six templates (`silk`, `swarm`, `words`, `terrain`, `product`, `echo`) or a page of
+yours. Which sound should move what is in the `sound-and-image` skill.
 
 ```text
 stage.templates {}

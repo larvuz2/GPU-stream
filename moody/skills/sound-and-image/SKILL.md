@@ -28,9 +28,13 @@ Not here: the plan of a film's whole sound (the `studio` skill's `references/sou
 the person's own tab (`scoreroom`), tracks and a mix (`soundcraft`), one fragment shader with a library sound (`shaders`).
 Each of those comes here for its mapping.
 
+**One reference is enough to begin**, the one of the thing you make: a page is `web.md`, a render or footage is `programs.md`,
+a trailer's sounds are `sounds.md`. In the Score Room it is the `scoreroom` skill and its `commands.md`, which holds the film
+sounds and the moving picture, and none of these. Open a second one only for a question the first cannot answer.
+
 | Read | When |
 |---|---|
-| [references/mappings.md](references/mappings.md) | before you choose what moves what: from an intention ("heavier", "a memory") to the pair and its numbers |
+| [references/mappings.md](references/mappings.md) | step 4 below is not enough to choose what moves what: from an intention ("heavier", "a memory") to the pair and its numbers |
 | [references/web.md](references/web.md) | the picture is a web page, in whichever library, or a film drawn by one |
 | [references/programs.md](references/programs.md) | it is footage, the Cut Room, Blender, Unreal, a code film, HyperFrames, FilmCraft, TouchDesigner, MIDI, or OSC |
 | [references/sounds.md](references/sounds.md) | before you pick or layer a cinematic sound, or land one on a cut |

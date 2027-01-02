@@ -68,7 +68,8 @@ still climbing: end the phrase earlier.
 | Voice against music where someone speaks | the voice clearly above, about 10 dB |
 
 Quiet music stays quiet: do not push a calm piece to the top of the range. The level is the limiter's `gain`
-on the master ([commands.md](commands.md#mixing-and-hearing)).
+on the master ([commands.md](commands.md#mixing-and-hearing)). A film's compressed sound peaks up to a decibel over
+the WAV it came from, so measure the film itself, and where it passes -1 dB, make the score 1 dB lower.
 
 ## Measure
 

@@ -33,7 +33,7 @@ takes 157, or 359 with its stems, and the kit 49. Over it: `--rate 30` halves th
 landscape or bars), and `--channels level,bass` keeps those alone. Run `inline` again after every change of the page.
 
 In the page, `await SoundMap.open()` **with nothing in its brackets** finds the track and the sound that were put in.
-Sound starts on a press and never before one: a button with an id, which `look`, `listen`, and the film below press or hide.
+Open the scene before the press, so that the press only calls `play()`. Sound starts on a press and never before one: a button with an id, which `look`, `listen`, and the film below press or hide.
 
 ## Bindings
 
@@ -61,6 +61,8 @@ play.onclick = () => sm.play();
   The drums' own stem is the sure way.
 - To run it: `sm.play()`, `sm.pause()`, `sm.seek(second)`, `sm.playing`, and `sm.seconds`, the length, for a button that
   pauses and a bar to drag. `sm.calm` is whether whole-picture flashes are held to three a second.
+- Knobs for the person, or for the Score Room around the page: `sm.expose({ size: { min: 0.5, max: 2, value: 1, label: 'Size' } },
+  { size: { from: 'bass', to: [0.7, 1.8] } })`, the knobs and then what moves each. In `onFrame`, `sm.values.size` is the number now.
 - To read without binding: `sm.time`, `sm.beat`, `sm.get('bass')`, `SoundMap.bands(sm, 32)` (each has `index` and
   `level`), and `sm.spectrum(second, array)`, the 32 bands at **any** second, which is how a picture looks ahead.
 - `sm.dice()` in place of `Math.random()`, and `sm.time` in place of `performance.now()`: the same picture at each run.

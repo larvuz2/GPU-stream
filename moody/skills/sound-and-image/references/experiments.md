@@ -12,7 +12,7 @@ notice, and change it from there.
 
 | They ask about | Page | Turn first |
 |---|---|---|
-| delay, echo, trails | `d-echo.html` | Comes back |
+| delay, echo, trails | `d-echo.html` | Comes back, then What goes in |
 | why two copies get hollow, phase, moire | `a-cancel.html` | Copy late by |
 | distortion, curves, contrast | `b-curve.html` | draw on the line |
 | stereo, width, saturation | `c-width.html` | Width |
@@ -33,8 +33,18 @@ workspace(command="moody-sound inline /opt/moody-sound/experiments/d-echo.html -
 preview("workspace", path="echo.png", look=true, step=true)
 ```
 
+The start button is `#play` in all of them. Under it the person chooses `Hear and see`, `Hear only`, or `See only`. The
+address sets the page for a picture of one state, by the names in its `knobs`, a named choice by its place from 0:
+`cutroom look "echo.html?notes=1&back=0.5" --click "#play" --out phrase.png`, or `?sense=see`.
+
 Publish `echo.html` with the `artifact` tool as its `path`. It makes its sound in the browser, so it needs no `media`.
 `terrain.html` and `form.html` also load Three.js, and all of them a typeface, from a host a published page may use.
+
+To hand over its sound, or a film of it (`film.py` is in [web.md](web.md#the-same-page-as-a-film)):
+
+```text
+workspace(command="/opt/studio/venv/bin/python /opt/moody-sound/experiments/wav.py echo.html echo.wav && /opt/studio/venv/bin/python film.py echo.html echo.wav echo.mp4 8 30 1280x720", description="Saving the echo's sound and a film of it")
+```
 
 Read a page before you change it. Everything between `<!-- bench` and `<!-- /bench -->` is the same in all of them (the
 button, the knobs, the checks, and the loop), and the experiment itself is what follows.
@@ -45,9 +55,10 @@ They bring a hunch ("what if the fog were the reverb?"). Make it small enough to
 
 1. **One question**, in their words: does fog read as distance when the echo says so too?
 2. **One knob.** It turns the sound and the picture, both from one number. Two knobs are two experiments.
-3. **Both senses, each alone.** The page lets them mute one: an idea that holds with only one of them is about that one.
+3. **Both senses, each alone.** Let them choose `Hear only` and `See only`: an idea that holds with only one of them is about
+   that one.
 4. **One number that proves it**, worked out before you look: at 0.5 the echo is 6 dB down, and the second block has half the
-   light of the first. Print the two side by side on the page.
+   light of the first. Print the two side by side on the page, in words first and then the number.
 5. **Turn it all the way**, both ways, and say where it stops working. That edge is usually the finding.
 
 Copy `starter.html` for it: seventy lines with a sound, a picture, a knob, and a film's two functions. Where you want the

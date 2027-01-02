@@ -109,7 +109,9 @@ synthesizers ([libraries.md](libraries.md)).
 4. **Make the silence before the hit.** It is the strongest thing you have, and tails fill it. `"silence": 0.75` on the hit's
    row stops everything that long before it, tails too; land the rise where the silence begins. Take for the title a sound that
    `show` says hits at 0.00.
-5. **Let the picture hit too.** A title that fades in under a hard hit feels late, however exact the sound is: the hit goes
+5. **Compare the hits.** `cutroom listen fx.wav --cues` with every hit in it prints how loud each is: the title's is the
+   loudest by 3 dB or more, and where it is not, lower the others.
+6. **Let the picture hit too.** A title that fades in under a hard hit feels late, however exact the sound is: the hit goes
    on its first visible frame, and a title that arrives whole, a little large, and settles is stronger. Changing their
    picture is theirs to decide, so give them the film with it untouched as well.
 
