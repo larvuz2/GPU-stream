@@ -23,6 +23,32 @@ One file, used by every target. A name of yours, then a mapping whose `to` is in
 `--map` takes this file, the same as text, or the name of a finished look (`moody-sound maps --looks`). A look has lanes of
 its own names, which are what `--bind` then speaks of.
 
+A named cue is a source too, and one lane may have several mappings, in a list, each on top of the one before it:
+
+```json
+{"push": {"from": "kick", "release": 0.3, "to": [0, 1]},
+ "light": [{"from": "until:drums", "over": 2, "curve": "ease-in", "to": [0.2, 1]},
+           {"from": "snare", "release": 0.35, "to": [0, 3], "blend": "add"}]}
+```
+
+`until:drums` climbs for `over` seconds to the cue and lets go on it; `since:drums` climbs from it and stays; `hit:drums`
+jumps on it and dies away by `release`; `cue:drums` is 0 before and 1 after. `blend` is `set`, `add`, or `multiply`. Curves
+are `linear`, `smooth`, `ease-in`, `ease-out`, `pow:2`, `db`, and `steps:4`.
+
+## A passage of a song
+
+Measure the whole song and bake the stretch: it keeps the song's own quiet and loud, and its beats. From 0:16 to 0:24, with
+the drums at 0:18:
+
+```text
+moody-sound map song.mp3 --cues '18 drums' --sheet song.png
+moody-sound bake song.control.json --map moves.json --start 16 --end 24 --fps 24 --to blender --bind 'push=objects["Sound"].location[0]' --bind 'light=objects["Sound"].location[2]' --out sound_keys.py
+ffmpeg -y -ss 16 -t 8 -i song.mp3 part.wav
+```
+
+Second 16 of the song is then the first frame of the picture and second 0 of `part.wav`, which is what you lay under it and
+what `check` is given. The drums are at frame 49 of a scene that begins at frame 1, not 48.
+
 ## Footage they gave: `react`
 
 ```text
@@ -80,8 +106,30 @@ blender scene.blend --background --python sound_keys.py -- --save
 A place is the data path Blender shows (right-click a field, Copy Full Data Path, without `bpy.data.`). The keys sit at their
 seconds by the scene's own frame rate, cues become markers, and a second run writes them anew. Set the scene's last frame to
 the song's length and put the sound in yourself; a Glow or a value inside a node tree takes
-`materials["Glow"].node_tree.nodes["Emission"].inputs["Strength"].default_value`. For many objects at once, give a driver to
-each from one empty whose scale you baked. This was run in Blender's own Python, not in its window.
+`materials["Glow"].node_tree.nodes["Emission"].inputs["Strength"].default_value`. This was run in Blender's own Python, not in
+its window.
+
+For many things at once, bake into one empty, a lane to each part of its place, and let drivers read it. Each thing then has
+its own share of the hit:
+
+```python
+import bpy
+sound = bpy.data.objects.new("Sound", None); bpy.context.scene.collection.objects.link(sound)
+def follow(thing, path, index, expression):
+    """`k` in the expression is the kick's lane, `g` the light's."""
+    driver = thing.driver_add(path, index).driver
+    for name, lane in (("k", "location[0]"), ("g", "location[2]")):
+        place = driver.variables.new(); place.name = name
+        place.targets[0].id, place.targets[0].data_path = sound, lane
+    driver.expression = expression
+for n, one in enumerate(o for o in bpy.data.objects if o.type == "MESH"):
+    follow(one, "location", 2, f"{one.location.z:.3f} + {0.2 + 0.1 * (n % 3):.2f} * k")
+bpy.ops.wm.save_mainfile()
+```
+
+Run it before `sound_keys.py`, which needs the empty. Look first at stills: the frame of the turn, the one before it, and one
+in the quiet. On a processor, 640 by 360 with motion blur took about 5 s a frame at 9 samples and 10 s at 16, so 8 seconds of
+film is a quarter of an hour or more: say so, and run it as a job.
 
 ## Unreal Engine
 
