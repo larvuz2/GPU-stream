@@ -111,7 +111,8 @@ synthesizers ([libraries.md](libraries.md)).
    That took under a minute, and `listen` found the braam and the title on the sound's own change, within 0.01 s.
 4. **Make the silence before the hit.** It is the strongest thing you have, and tails fill it. `"silence": 0.75` on the hit's
    row stops everything that long before it, tails too (`silence.add` in the Score Room); land the rise where the silence begins. Take for the title a sound that
-   `show` says hits at 0.00.
+   `show` says hits at 0.00. Where the title stands longer than the hit rings (many are gone after 4 s), lay a quiet drone
+   under it, from the hit to the end.
 5. **Compare the hits.** `cutroom listen fx.wav --cues` with every hit in it prints how loud each is: the title's is the
    loudest by 3 dB or more, and where it is not, lower the others.
 6. **Let the picture hit too.** A title that fades in under a hard hit feels late, however exact the sound is: the hit goes

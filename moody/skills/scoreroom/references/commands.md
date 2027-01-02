@@ -218,11 +218,40 @@ control.export {"name": "Cut"}                the piece as numbers, with its WAV
   (`Wonder stars.note`, exact, where a sound heard is an estimate), or a marker (`until:Logo`, `hit:Logo`).
 - Read `driven` and `errors` in each answer. `driven: false` means that the page does not follow the music.
 - The person has the same knobs under "Moving picture" on the page. Tell them.
-- **The page and the film as one file**: `stage.export` and `score.render`, `library_keep` for each, `engine_import`
-  of both into your workspace with the film, and there `moody-sound film PAGE.html out.mp4 --over FILM.mp4 --sound
-  SCORE.wav`. It misses no frame, and 20 seconds took a minute or more, so run it as a job. Look first, at two
-  seconds: `moody-sound film PAGE.html still.png --over FILM.mp4 --at 2.5,14`.
 - `visuals.film` holds only the frames their computer managed: read `drawnPerSecond`.
+
+**A page of yours**, over the film: no ground, `live: 'parent'`, and its knobs named, each with what moves it. Save it, keep it
+in the library, and bring it in with `engine_import`. This one was run as it stands; `Logo` is a marker of the piece:
+
+```html
+<!doctype html>
+<meta charset="utf-8"><title>Ring</title>
+<style>html, body { margin: 0; height: 100%; background: none; overflow: hidden }
+#ring { position: fixed; inset: 0; margin: auto; width: 60vh; height: 60vh; border: 0.4vh solid #bfe3ff; border-radius: 50% }</style>
+<script src="soundmap.js"></script>
+<div id="ring"></div>
+<script type="module">
+const sm = (window.sm = await SoundMap.open({ live: 'parent' }));
+sm.expose(
+  { size: { min: 0.5, max: 2, value: 1, label: 'Size' }, light: { min: 0, max: 1, value: 0.2, label: 'Light' } },
+  { size: { from: 'hit:Logo', release: 1.5, to: [1, 1.4] }, light: { from: 'level', low: 0.3, high: 0.9, release: 0.6, to: [0.05, 1] } },
+);
+sm.onFrame(() => { ring.style.transform = `scale(${sm.values.size})`; ring.style.opacity = sm.values.light; });
+</script>
+```
+
+**The page, the film, and the score as one finished cut**: `stage.export` and `score.render`, `library_keep` for each, and
+`engine_import` of both into your workspace with the film. Then, at the paths the import answered:
+
+```text
+moody-sound film PAGE.html still.png --over FILM.mp4 --at 2.5,14                 look at these first
+moody-sound film PAGE.html moving.mp4 --over FILM.mp4 --sound SCORE.wav          no frame missed; a minute or more for 20 s: a job
+cutroom edit trailer add moving.mp4 && cutroom edit trailer render               edits/trailer.mp4, at -14 LUFS
+cutroom listen edits/trailer.mp4 --cues "14.25 logo"
+```
+
+`--sound` takes the place of the film's own sound. Where that is to be heard as well, leave `--sound` out and lay the score
+with `cutroom edit trailer sound SCORE.wav --as music --volume 1` before the render.
 
 ## Finishing
 

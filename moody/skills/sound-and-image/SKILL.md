@@ -79,10 +79,11 @@ sounds and the moving picture, and none of these. Open a second one only for a q
    `low` and `high` are the quiet and the loud of that channel in this sound, as `map` printed them, `attack` and
    `release` are seconds, and `to` is the picture's own two values.
 6. **Measure the lag**: `moody-sound check FILM.mp4 song.wav`, or a page. It prints one lag, then how many hits of
-   each kind the picture answered: read the line of what you bound. Within 45 ms it reads as together, and
-   a late picture is noticed sooner than an early one. Leave a picture that is under that. Where it says to move
-   one, look at the frame of a hit first: on an even beat, another beat can fit as well. With one single hit in the film it
-   has too little to measure: compare the title's first frame with the cue's second in `cutroom listen`.
+   each kind the picture answered: read the line of what you bound. Within 45 ms it reads as together, and a late
+   picture is noticed sooner than an early one. Leave a picture that is under that. Where it says to move one, look at
+   the frame of a hit first: on an even beat, another beat can fit as well. Where it says that the lag was not
+   measured, the film has too few hits for it: compare the title's first frame with the cue's second in `cutroom
+   listen`.
 7. **Look**, at a frame on a hit, one just before it, and one in the quietest stretch. Then show the person, and say what
    follows what, so they know what to watch for.
 
@@ -145,8 +146,8 @@ workspace(command="moody-sound react film.mp4 song.wav --control song.control.js
 | white flashes | a flash on every hit | three a second at most over the whole picture, one thing rather than all of it |
 | it fights the scene | the music was followed, not the story | map the scene's one tension to one thing, and drop the rest |
 
-Flashing harms some people. The kit and `react` hold whole-picture flashes to three a second: only the person lifts
-that, for a film that will carry a warning, and never you.
+Flashing harms some people. The kit and `react` hold whole-picture flashes to three a second, and `check` counts them: only
+the person lifts that, for a film that will carry a warning, and never you.
 
 ## Time
 
