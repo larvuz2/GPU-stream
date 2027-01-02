@@ -46,9 +46,11 @@ these are there too.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import textwrap
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
 
@@ -57,6 +59,8 @@ from moody_sound.cli import Wrong
 
 ABOUT = "film sounds with real instruments, landed on the cut: braams, hits, risers, drones, horror, logos"
 LANDS = {"attack": "hits", "peak": "peaks", "end": "its rise ends", "start": "starts"}
+SHORTEST, LOOPS = 0.1, 0.3
+"""The fewest seconds a file is measured with, and those a loop is, whose seam is compared with what is around it."""
 
 
 def register(parser: argparse.ArgumentParser) -> None:
@@ -215,11 +219,18 @@ def _settings(given: list[str]) -> dict[str, float]:
     return found
 
 
-def _beside(args: argparse.Namespace, sound: Any, parts: dict[str, Any], cues: list[tuple[float, str]], tempo: Any = None, title: str = "") -> None:
-    """Writes a sound, and its parts and its control track where they are asked for."""
+def _beside(
+    args: argparse.Namespace, sound: Any, parts: dict[str, Any], whose: dict[str, list[Any]], cues: list[tuple[float, str]], tempo: Any = None, title: str = ""
+) -> None:  # fmt: skip
+    """Writes a sound, and its parts and its control track where they are asked for.
+
+    `whose` names the film sounds in each part. Their credits are kept beside
+    the part's file as well, so that one that is laid alone keeps its line.
+    """
     from moody_sound import analyze, control
-    from moody_sound.cinema import quality
+    from moody_sound.cinema import credits, quality
     from moody_sound.cinema.signal import RATE
+    from moody_sound.libraries import credits as kept
     from moody_sound.libraries import words
 
     out = words.output(str(args.out))
@@ -232,6 +243,8 @@ def _beside(args: argparse.Namespace, sound: Any, parts: dict[str, Any], cues: l
         folder.mkdir(exist_ok=True)
         for name, part in parts.items():
             media.write_sound(folder / f"{name}.wav", part)
+            with redirect_stdout(io.StringIO()):
+                kept.leave(folder / f"{name}.wav", credits.entries(whose[name]))
         print(f"{folder}/: {', '.join(parts)}, before the bus")
     if args.control:
         path = out.with_suffix(".control.json")
@@ -263,7 +276,7 @@ def _make(args: argparse.Namespace) -> None:
         parts = {name: lay.placed(part, lands, land, total, sound.loop) for name, part in parts.items()}
         mix, lands = lay.placed(mix, lands, land, total, sound.loop), land
     bpm = args.tempo or sound.bpm
-    _beside(args, mix, parts, [(lands, "land")], Tempo(bpm, lands, sound.beats) if bpm else None, sound.name)
+    _beside(args, mix, parts, dict.fromkeys(parts, [sound]), [(lands, "land")], Tempo(bpm, lands, sound.beats) if bpm else None, sound.name)
     print(f"{sound.id} {LANDS[sound.lands]} at {lands:.3f} s" + (f", in {done.key}" if done.key else f", and has no key: {args.key} changes nothing" if args.key else ""))
     _credit([sound], args.out)
 
@@ -280,7 +293,10 @@ def _lay(args: argparse.Namespace) -> None:
     cues = sorted(lay.read(rows, args.key), key=lambda cue: cue.land)
     mix, parts = lay.laid(cues, args.total, print, args.stems == "family")
     silences = [(cue.land - cue.silence, "silence") for cue in cues if cue.silence]
-    _beside(args, mix, dict(parts) if args.stems else {}, sorted([(cue.land, cue.id) for cue in cues] + silences))
+    whose: dict[str, list[Any]] = {}
+    for name, cue in zip(lay.names(cues, args.stems == "family"), cues, strict=True):
+        whose.setdefault(name, []).append(book.sound(cue.id))
+    _beside(args, mix, dict(parts) if args.stems else {}, whose, sorted([(cue.land, cue.id) for cue in cues] + silences))
     _credit([book.sound(cue.id) for cue in cues], args.out)
 
 
@@ -303,10 +319,18 @@ def _palette(args: argparse.Namespace) -> None:
 
 def _heard(what: str) -> tuple[Any, float | None, str, bool, dict[str, Any], str]:
     """A sound by its id or from a file: itself, where it lands, how, whether it loops, its own bounds, and its name."""
+    import numpy as np
+
     from moody_sound.cinema import book, make
+    from moody_sound.cinema.signal import RATE
 
     if Path(what).is_file():
-        return media.read_sound(what), None, "start", False, {}, Path(what).name
+        sound, name = media.read_sound(what), Path(what).name
+        if sound.shape[1] < SHORTEST * RATE:
+            raise Wrong(f"{name} is {sound.shape[1] / RATE:.3f} s long, and nothing can be measured of less than {SHORTEST:g} s")
+        if not np.isfinite(sound).all():
+            raise Wrong(f"{name} is broken: some of its samples are no numbers")
+        return sound, None, "start", False, {}, name
     sound = book.sound(what)
     done = make.make(sound)
     return done.sound, done.lands, sound.lands, sound.loop, {**sound.family.bounds, **sound.bounds}, sound.id
@@ -328,12 +352,18 @@ def _sheet(args: argparse.Namespace) -> None:
 
 def _check(args: argparse.Namespace) -> None:
     from moody_sound.cinema import quality
+    from moody_sound.cinema.signal import RATE
 
     for what in args.what:
         sound, lands, kind, loop, own, name = _heard(what)
+        seconds = sound.shape[1] / RATE
         if args.land is not None:
+            if not 0 <= args.land < seconds:
+                raise Wrong(f"{name} is {seconds:.2f} s long, so nothing lands in it at {args.land:g} s")
             lands, kind = args.land, "attack"
         loop = loop or args.loop
+        if loop and seconds < LOOPS:
+            raise Wrong(f"{name} is {seconds:.2f} s long, and how it goes round is measured from {LOOPS:g} s on")
         measured = quality.measure(sound, lands or 0.0, kind, loop)
         print(f"{name}: " + ", ".join(f"{what} {value:g}" for what, value in measured.items()))
         found = quality.faults(measured, kind, loop, own)

@@ -334,6 +334,43 @@ def test_before_a_hit_that_asks_for_it_there_is_silence_and_only_a_bed_that_goes
         lay.read([{"id": "riser-ascent", "land": 5, "silence": 0.5}])
 
 
+@pytest.fixture
+def toned(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every sound made as a tone, which needs no library."""
+    monkeypatch.setattr(make, "make", lambda sound, asked=None: make.Made(tone(200, 4, 0.05), 0.0, {"body": tone(200, 4, 0.05)}, "", 0.0))
+
+
+@pytest.mark.parametrize(
+    ("rows", "said"),
+    [
+        ([{"id": "drone-abyss", "land": 0}, {"id": "hit-colossus", "land": 9, "silence": 0.5}], "hit-colossus hits at 9 s, and the film is 6 s long"),
+        ([{"id": "hit-colossus", "land": 1, "seed": -1}], "cue 1, hit-colossus: a seed is 0 or more"),
+        ([{"id": "hit-colossus", "land": float("nan")}], "cue 1, hit-colossus: land, gain, until, and silence are plain numbers"),
+        ([{"id": "pulse-needle", "land": 0, "tempo": -3}], "cue 1, pulse-needle: a tempo is 20 to 300"),
+    ],
+)
+def test_a_list_that_cannot_be_laid_is_refused(toned: None, rows: list[dict[str, object]], said: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "cues.json").write_text(json.dumps(rows), encoding="utf-8")
+    assert cli.main(["cinema", "lay", str(tmp_path / "cues.json"), "--total", "6", "--out", str(tmp_path / "x.wav")]) != 0
+    assert said in capsys.readouterr().err
+
+
+def test_a_take_of_a_negative_number_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["cinema", "make", "hit-hush", "--seed", "-1", "--out", "x.wav"]) != 0
+    assert "a seed is 0 or more" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("by", "asking", "free"), [("cue", {"piano-anchor", "piano-anchor-2"}, {"hit-gates"}), ("family", {"piano"}, {"hit"})])
+def test_each_stem_keeps_the_credit_of_what_is_in_it(toned: None, by: str, asking: set[str], free: set[str], tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    rows = [{"id": "piano-anchor", "land": 0}, {"id": "hit-gates", "land": 1}, {"id": "piano-anchor", "land": 2}]
+    (tmp_path / "cues.json").write_text(json.dumps(rows), encoding="utf-8")
+    assert cli.main(["cinema", "lay", str(tmp_path / "cues.json"), "--total", "6", "--out", str(tmp_path / "x.wav"), "--stems", by]) == 0
+    assert {path.stem for path in (tmp_path / "x").glob("*.wav")} == asking | free
+    assert all("Alexander Holm" in kept.line(kept.of_sound(tmp_path / "x" / f"{name}.wav")[0]) for name in asking)
+    assert not any(kept.of_sound(tmp_path / "x" / f"{name}.wav") for name in free)
+    assert kept.of_sound(tmp_path / "x.wav") and capsys.readouterr().out.count("Alexander Holm") == 1
+
+
 def bed(level: float, **said: object) -> tuple[lay.Cue, np.ndarray]:
     return lay.Cue("drone-abyss", 0.0, **said), tone(200, 12) * np.float32(signal.gain(level))
 
@@ -447,6 +484,29 @@ def test_any_file_is_checked_for_faults(tmp_path: Path, capsys: pytest.CaptureFi
     media.write_sound(tmp_path / "x.wav", tone(300, 2))
     assert cli.main(["cinema", "check", str(tmp_path / "x.wav"), str(tmp_path / "x.wav")]) == 0
     assert capsys.readouterr().out.count("end_level") >= 4
+
+
+@pytest.mark.parametrize("does", ["check", "sheet"])
+@pytest.mark.parametrize(
+    ("samples", "said"),
+    [(np.full((2, 1), 0.2, np.float32), "is 0.000 s long"), (np.full((2, RATE), np.nan, np.float32), "is broken")],
+)
+def test_a_file_that_cannot_be_measured_is_refused(does: str, samples: np.ndarray, said: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from moody_sound import media
+
+    media.write_sound(tmp_path / "x.wav", samples)
+    out = ["--out", str(tmp_path / "x.png")] if does == "sheet" else []
+    assert cli.main(["cinema", does, str(tmp_path / "x.wav"), *out]) != 0
+    assert f"x.wav {said}" in capsys.readouterr().err
+
+
+def test_a_landing_outside_a_file_and_a_loop_of_a_moment_are_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from moody_sound import media
+
+    media.write_sound(tmp_path / "x.wav", tone(300, 0.2))
+    for asked, said in ((["--land", "5"], "nothing lands in it"), (["--land", "nan"], "nothing lands in it"), (["--loop"], "goes round")):
+        assert cli.main(["cinema", "check", str(tmp_path / "x.wav"), *asked]) != 0
+        assert said in capsys.readouterr().err
 
 
 # The Score Room's bank

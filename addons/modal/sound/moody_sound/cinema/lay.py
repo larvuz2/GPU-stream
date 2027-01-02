@@ -22,6 +22,7 @@ own breath before its moment is cut too.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -79,8 +80,10 @@ def read(rows: Any, key: str = "") -> list[Cue]:
             )  # fmt: skip
             until = None if row.get("until") is None else float(row["until"])
             cue = Cue(sound.id, float(row["land"]), float(row.get("gain", 0)), until, float(row.get("silence", 0)), float(row.get("opens", 0)), asked)
-        except (TypeError, ValueError) as problem:
+        except (TypeError, ValueError, OverflowError, Wrong) as problem:
             raise Wrong(f"cue {number}, {sound.id}: {problem}") from problem
+        if not all(math.isfinite(value) for value in (cue.land, cue.gain, cue.silence, until or 0.0)):
+            raise Wrong(f"cue {number}, {sound.id}: land, gain, until, and silence are plain numbers")
         if (cue.silence or cue.opens) and sound.lands != "attack":
             raise Wrong(f"cue {number}: silence and opens are for a sound that hits, and {sound.id} does not")
         if not 0 <= cue.opens <= OPENS:
@@ -111,7 +114,7 @@ def hushed(piece: np.ndarray, cue: Cue, hits: Sequence[Cue]) -> np.ndarray:
 
 def made_for(sound: book.Sound, asked: make.Asked, land: float | None) -> make.Made:
     """A sound, made shorter where its rise does not fit before the second it lands on."""
-    if land is not None and land < 0:
+    if land is not None and not 0 <= land < math.inf:
         raise Wrong("a sound lands at 0 or later")
     done = make.make(sound, asked)
     if land is None or asked.seconds is not None or sound.bpm or sound.loop or done.lands <= land + 0.02:
@@ -225,6 +228,9 @@ def laid(cues: Sequence[Cue], total: float, tell: Callable[[str], None] = lambda
     Raises:
         Wrong: A cue cannot be made, or lies outside the film.
     """
+    for cue in cues:
+        if cue.land >= total and book.sound(cue.id).lands == "attack":
+            raise Wrong(f"{cue.id} hits at {cue.land:g} s, and the film is {total:g} s long")
     pieces: list[Piece] = []
     hits = [cue for cue in cues if cue.silence]
     for cue in cues:
@@ -259,13 +265,21 @@ def laid(cues: Sequence[Cue], total: float, tell: Callable[[str], None] = lambda
     return mix, _parts(pieces, length, down, families)
 
 
+def names(cues: Sequence[Cue], families: bool = False) -> list[str]:
+    """The part each cue is in: its sound's id, numbered where a sound comes twice, or its family."""
+    found: list[str] = []
+    for cue in cues:
+        name = book.sound(cue.id).family.id if families else cue.id
+        if not families and name in found:
+            name = next(f"{name}-{number}" for number in range(2, len(cues) + 2) if f"{name}-{number}" not in found)
+        found.append(name)
+    return found
+
+
 def _parts(pieces: Sequence[Piece], length: int, down: np.float32, families: bool) -> Iterator[tuple[str, np.ndarray]]:
-    """The pieces as tracks of the film's length, by cue, numbered where a sound comes twice, or by family."""
+    """The pieces as tracks of the film's length, by the part each is in (`names`)."""
     groups: dict[str, list[Piece]] = {}
-    for piece in pieces:
-        name = book.sound(piece.cue.id).family.id if families else piece.cue.id
-        if not families and name in groups:
-            name = next(f"{name}-{number}" for number in range(2, len(pieces) + 2) if f"{name}-{number}" not in groups)
+    for name, piece in zip(names([piece.cue for piece in pieces], families), pieces, strict=True):
         groups.setdefault(name, []).append(piece)
     for name, some in groups.items():
         out = np.zeros((2, length), np.float32)

@@ -69,6 +69,13 @@ class Asked:
     settings: Mapping[str, float] = field(default_factory=dict)
     tempo: float | None = None
 
+    def __post_init__(self) -> None:
+        """Refuses a take and a tempo that no sound can be made with."""
+        if self.seed < 0:
+            raise Wrong(f"a seed is 0 or more, and not {self.seed}")
+        if self.tempo is not None and not 20 <= self.tempo <= 300:
+            raise Wrong("a tempo is 20 to 300 beats a minute")
+
 
 @dataclass
 class Made:
