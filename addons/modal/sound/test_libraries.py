@@ -25,7 +25,7 @@ import numpy as np
 from moody_sound import cli, media, score
 from moody_sound.cli import Wrong
 from moody_sound.commands import play
-from moody_sound.libraries import catalog, grain, index, measure, moves, notes, places, prepare, presets, render, stretch
+from moody_sound.libraries import catalog, grain, host, index, measure, moves, notes, places, prepare, presets, render, stretch
 
 HERE = Path(__file__).resolve().parent
 INSTRUMENTS = HERE / "instruments"
@@ -394,6 +394,45 @@ def test_the_state_of_an_sfz_file_holds_the_controllers_the_file_starts(tmp_path
     path.write_text("// set_cc7=1\n<control> set_cc1=127 set_hdcc20=0.5\n<region> sample=*sine\n")
     state = presets.parts(presets.sfizz(path))[1]
     assert struct.pack("<iIHfHf", -1, 2, 1, 1.0, 20, 0.5) in state
+
+
+class Knob:
+    """A parameter of `Anew`, which shows where it stands."""
+
+    name, num_steps, is_discrete, is_boolean, label = "level", 2, False, False, ""
+
+    def __init__(self, raw_value: float) -> None:
+        self.raw_value = raw_value
+
+    def get_text_for_raw_value(self, place: float) -> str:
+        """Its place as a number."""
+        return f"{place:.3f}"
+
+
+class Anew:
+    """An effect that is opened anew when it is started over, as Pedalboard does with one whose sound outlasts that."""
+
+    def __init__(self) -> None:
+        self._parameters = [Knob(1.0)]
+
+    def reset(self) -> None:
+        """Puts another parameter in the place of the one there was."""
+        self._parameters = [Knob(self._parameters[0].raw_value)]
+
+    def __call__(self, sound: np.ndarray, rate: int, buffer_size: int, reset: bool) -> np.ndarray:
+        """The sound at the level."""
+        if reset:
+            self.reset()
+        return sound * self._parameters[0].raw_value
+
+
+def test_what_moves_in_an_effect_is_looked_up_after_the_effect_is_started_over() -> None:
+    hosted = object.__new__(host.Hosted)
+    hosted.plugin, hosted.rate, hosted.stem, hosted.scales = Anew(), 48000, "anew", {}
+    hosted.scale("level")
+    made = hosted.process(np.ones((2, 48000), np.float32), [{"parameter": "level", "times": [0, 1], "values": [0, 1], "raw": True}])
+    assert made.shape == (2, 48000)
+    assert made[0, 0] == 0 and made[0, 24000] == pytest.approx(0.5, abs=0.01) and made[0, -1] > 0.99
 
 
 def test_no_note_for_soundcraft_starts_with_the_bounce() -> None:

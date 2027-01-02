@@ -23,9 +23,9 @@
 # - `plugins`: the three, with their licenses in /opt/sound/licenses. They are
 #   built for any x86-64 processor since 2009, without a browser or the network
 #   in them. Shortcircuit XT is its CLAP plug-in, which its VST3 one only
-#   wraps. Granade keeps its state in one place for the whole program, and
-#   SoundCraft makes a second Granade to bounce with, which ends SoundCraft;
-#   granade.patch gives each its own.
+#   wraps. granade.patch has Granade bounce in SoundCraft without ending it. It
+#   is built without JUCE's parameter for every MIDI controller: SoundCraft
+#   hands those over at 0, and Granade turns its own knobs by them.
 # - `clean`, privileged again: takes off every package `tools` added.
 #
 # What the base lacks for running them, install.sh's `packages` adds.
@@ -136,7 +136,7 @@ case "${1-}" in
     sed -i 's/-march=native/-march=x86-64-v2/' "${own}/granade/src/CMakeLists.txt" "${own}/granade/src/build.sh"
     sed -i -e 's/set(CMAKE_BUILD_TYPE Debug)/set(CMAKE_BUILD_TYPE Release)/' -e 's/NEEDS_CURL TRUE.*/NEEDS_CURL FALSE/' \
       -e 's/NEEDS_WEB_BROWSER TRUE.*/NEEDS_WEB_BROWSER FALSE/' \
-      -e "s|^  \"DATA_DIR=.*|  JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 \"DATA_DIR=\\\\\"${data}\\\\\"\"|" \
+      -e "s|^  \"DATA_DIR=.*|  JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_VST3_EMULATE_MIDI_CC_WITH_PARAMETERS=0 \"DATA_DIR=\\\\\"${data}\\\\\"\"|" \
       "${own}/granade/src/CMakeLists.txt"
     (cd "${own}/granade/src" && bash ./build.sh target:vst config:release) || echo "sound: Granade's script goes on to package a program that is not wanted here"
     made="$(find "${own}/granade" -name 'Granade.vst3' -type d | head -n 1)"

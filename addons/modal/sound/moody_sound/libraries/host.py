@@ -265,15 +265,22 @@ class Hosted:
         return np.concatenate(out, axis=1)[:, :samples]
 
     def process(self, sound: np.ndarray, lanes: list[dict[str, Any]]) -> np.ndarray:
-        """What the effect makes of a sound, as long as it is and in step with it."""
+        """What the effect makes of a sound, as long as it is and in step with it.
+
+        Pedalboard starts an effect whose sound outlasts a reset over by opening
+        it anew, and the parameters of the one before are gone with it: what
+        moves is looked up after that, and nothing is reset from there on.
+        """
         samples = sound.shape[1]
         padded = np.pad(sound, ((0, 0), (0, self.rate)))
         if not lanes:
             return self.plugin(padded, self.rate, buffer_size=LONG_BLOCK, reset=True)[:, :samples]
+        self.plugin.reset()
+        self.scales.clear()
         moved, out, settled = self.moved(lanes, padded.shape[1]), [], {}
         for index, start in enumerate(range(0, padded.shape[1], BLOCK)):
             _move(moved, index, settled)
-            out.append(self.plugin(padded[:, start : start + BLOCK], self.rate, buffer_size=BLOCK, reset=index == 0))
+            out.append(self.plugin(padded[:, start : start + BLOCK], self.rate, buffer_size=BLOCK, reset=False))
         made = np.concatenate(out, axis=1)[:, :samples]
         return np.pad(made, ((0, 0), (0, samples - made.shape[1])))
 
