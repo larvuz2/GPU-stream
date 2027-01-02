@@ -38,7 +38,7 @@ distance, machines, or memory.
 ## Silence
 
 - A gap of half a second to two seconds before the biggest hit makes it land: `silence.add {"fromSec": 13.5, "toSec": 14.25}`.
-  To erase the strokes is not enough: their tails and the master's room fill the gap.
+  To erase the strokes is not enough: their tails and the master's room fill the gap. A drone under it ends there: lay another from the hit on, or give `"resume": true`.
 - Stop the music for one line that matters. Keep the room or the rain under it, so it is quiet and not broken.
 - Where the film's own sound carries a moment (a laugh, a door), leave it alone.
 

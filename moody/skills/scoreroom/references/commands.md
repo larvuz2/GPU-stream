@@ -141,7 +141,8 @@ chain.add {"id": "master-film"}               -18 LUFS; master-social -14, maste
 - `rows` in the answer says where each layer lies, and `far`, where it is there, which came to lie dull and what to do.
 - **The biggest hit belongs to the biggest picture.** `score.levels {}` renders and answers every moment, the loudest first:
   the logo's leads by 2 dB or more, or lower the others with `update_strokes`. Measure again: the limiter pulls hits
-  together, and 3 dB off two braams took 1.5 off here.
+  together, and 3 dB off two braams took 1.5 off here. `covered` names sounds that are lost under others. With many sounds it
+  takes a minute or more; where the call runs out of time, ask again and it goes on.
 - One deep sub at a time: two booms with a sub on the same second take each other's front.
 
 ## Painting
@@ -160,7 +161,10 @@ edit_span {"action": "move", "fromSec": 20, "toSec": 32, "shiftRows": 8}
 vary_strokes {"strokeIds": ["region-..."]}                another take of a shipped sound, never of a made one
 clear_strokes {}                                          everything off; ask first
 undo {"steps": 2}
-silence.add {"fromSec": 13.5, "toSec": 14.25}             nothing is heard there, tails and the master's room included
+silence.add {"fromSec": 13.5, "toSec": 14.25}             nothing is heard there, tails and the master's room included;
+                                                         a bed that lies across it ends there: `ended` names it
+silence.add {"fromSec": 13.5, "toSec": 14.25, "resume": true}   the bed goes on after it
+update_strokes {"updates": [{"strokeId": "ID", "fadeOutSec": 0.03}]}   a drone held up to the cut, not fading ahead of it
 silence.list {}                                           silence.remove {"atSec": 14} takes one away, {} all
 ```
 
@@ -178,7 +182,7 @@ remove_effect {"channel": "sound", "soundId": 2000000000, "index": 0}
 set_strip_tools {"channel": "sound", "soundId": 2000000000, "eq": true}   an EQ made for long sounds
 set_strip_tools {"channel": "master", "comp": false}
 update_effect {"channel": "master", "index": 3, "params": {"autoGain": 0, "ceiling": -1.5, "gain": 6}}
-update_effect {"channel": "master", "index": 1, "params": {"lowCut": 45, "low": -4}}
+update_effect {"channel": "master", "index": 1, "bypass": false, "params": {"lowCut": 45, "low": -4}}   the master's EQ starts off
 set_control {"controlId": "reverb.mix", "value": 0.3}
 listen {"seconds": 8, "fromSec": 16}
 listen {"channel": "sound", "soundId": 2000000000, "seconds": 8, "fromSec": 16}
@@ -196,7 +200,7 @@ on the page where the browser holds sound; painting and rendering do not.
 
 A page drawn from the piece: one of seven templates, or a page of yours. It lies over the film where there is one.
 `strand` is made for that: a title and strands of light with no ground of their own (`"values": {"title": 0, "shade":
-0}` leaves the strands alone, where the film has its title). The others (`silk`, `swarm`, `words`, `terrain`, `product`,
+0}` leaves the strands alone, where the film has its title; `"hue": 205, "color": 1` gives its white flare a color). The others (`silk`, `swarm`, `words`, `terrain`, `product`,
 `echo`) paint the whole picture, so the film is not seen: take them where there is none. Which sound should move what is
 in the `sound-and-image` skill.
 
