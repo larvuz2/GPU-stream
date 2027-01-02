@@ -62,8 +62,9 @@ Do that first, let them hear it, then make it theirs.
    for the motif or the bed (`update_sound`), one sound that belongs to this place (`sound.list` finds it by
    film words), one silence before the biggest moment (`silence.add`, which
    holds tails and the room too). Under speech, lower the melodic strokes by 6 to 9 dB or end them.
-6. **Render**: `score.render {"name": "..."}`. Read `loudnessLufs` and `truePeakDb`: aim for -16 to -20 LUFS
-   with the peak at -1.5 or under, and move only the limiter's `gain` to get there;
+6. **Render**: `score.render {"name": "..."}`. Read `loudnessLufs` and `truePeakDb`: aim for -16 to -20 LUFS,
+   and move only the limiter's `gain` to get there. The peak is held at -1.5 dB, and `turnedDownDb` says by how much
+   the whole came down for it.
    `chain.add {"id": "master-film"}` sets a whole master by measuring, at the end.
    Where it goes toward one hit, `score.levels {}` has to name that hit first.
 7. **Check it by the second** where it matters: keep it, bring it into your workspace, and `cutroom listen` it
@@ -96,7 +97,7 @@ Look up the ids first (`list_strokes`, `get_mix`). Change the one thing they nam
 | "A picture that moves with it" | `stage.open {"template": "silk"}`, then `stage.look {"atSec": 12}`; what should follow what is the `sound-and-image` skill's |
 | "Shorter" (the film is the same) | `erase_span` from the second it should stop, then `fadeOutSec` on what remains |
 | "The film is a new cut" | `engine_import` it, `film.fit`, `film.scenes.find {"mark": true}`, move the strokes to the new marks, render again |
-| "Undo that" | `undo {"steps": 1}` |
+| "Undo that" | `undo {"steps": 1}`; a silence is a step of its own, and the strokes it ended come back with it |
 | "Try another mood", "start over" | ask first, then `mood.paint` with `"replace": true` |
 
 ## Finishing

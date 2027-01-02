@@ -14,7 +14,7 @@
  * is made with.
  * @module
  */
-import type { ScoreRoomFile, ScoreRoomTool } from './contract';
+import type { ScoreRoomFile, ScoreRoomPasses, ScoreRoomTool } from './contract';
 import type { LoadedFilm, Marker } from './room';
 
 /** What the room knows of the piece as it stands. */
@@ -37,6 +37,8 @@ export interface Finished {
   /** How loud it is, and its true peak; `null` for silence. */
   loudnessLufs: number | null;
   truePeakDb: number | null;
+  /** How far the whole of it was turned down to hold its true peak. */
+  turnedDownDb: number;
 }
 
 /** What the room lends a part. */
@@ -55,9 +57,17 @@ export interface Hands {
   still(atSec: number): Promise<Blob | null>;
   /** What tells one state of the finished sound from another. */
   revision(): string;
+  /** Names the edit the program's undo takes back next ({@link ScoreRoomApp.edit}). */
+  edit(): number;
   /** A file of the table, by its path or its name. */
   read(path: string): Promise<Uint8Array<ArrayBuffer>>;
   put(path: string, file: Blob): void;
+  /**
+   * Puts a file among those the piece may use, numbered where another has its name.
+   *
+   * @returns Its path, and whether it is there only now: the same file under the name is left as it is.
+   */
+  place(name: string, file: Blob): Promise<{ path: string; fresh: boolean }>;
   /** Renders the finished sound, or gives the last render where nothing changed since; asked within {@link serial}. */
   finished(name: string | null): Promise<Finished>;
   /** The name the finished sound has where none is asked. */
@@ -74,8 +84,8 @@ export interface Hands {
 export interface Finishing {
   /** What tells one state of it from another. */
   key: string;
-  /** Does it to a WAV. */
-  over: (wav: Uint8Array<ArrayBuffer>) => Uint8Array<ArrayBuffer>;
+  /** Does it to a WAV that holds the piece once, from its start, or as an export of it lies. */
+  over: (wav: Uint8Array<ArrayBuffer>, lies?: ScoreRoomPasses) => Uint8Array<ArrayBuffer>;
 }
 
 /** A part of the Score Room. */
@@ -88,7 +98,20 @@ export interface Part {
   answer(method: string, params: Record<string, unknown>): Promise<unknown>;
   /** What it does to the finished sound, or `null` for nothing. */
   finishing?(): Finishing | null;
-  /** What is saved with the piece, or `undefined` for nothing. */
+  /** Forgets what belongs to the piece that was there, where an empty one takes its place; what it leaves standing, as the film is, it keeps. */
+  begin?(): void;
+  /**
+   * Takes back its own last change of the piece, where nothing was changed after it.
+   *
+   * @returns What the answer says of it, or `null` where the last change is not its own.
+   */
+  undo?(): Promise<Record<string, unknown> | null>;
+  /** Does again what {@link undo} took back last, where that comes next. */
+  redo?(): Promise<Record<string, unknown> | null>;
+  /**
+   * What is saved with the piece, or `undefined` for nothing. What was saved and could not be read or shown is
+   * given as it was, until something takes its place: a save forgets nothing that only failed to open.
+   */
   saved?(): unknown;
   /** Takes back what was saved, or nothing of it where another piece opened. */
   restore?(saved: unknown): Promise<void>;

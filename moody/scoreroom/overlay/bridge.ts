@@ -252,6 +252,8 @@ function scoreRoomApp(live: () => AgentHost): ScoreRoomApp {
       return status === 'remote' ? 'failed' : status;
     },
     revision,
+    piece: () => live().arrangement.piece,
+    edit: () => live().arrangement.editMark,
     onChange(listener) {
       let seen = revision();
       let last = clock();

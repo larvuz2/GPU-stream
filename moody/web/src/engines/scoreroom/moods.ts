@@ -16,6 +16,7 @@
  * @module
  */
 import { isNumber, isRecord, isString } from '../../lib/narrow';
+import { late } from './late';
 
 /** One command of a mood or of `engine.run`. */
 export interface Step {
@@ -66,6 +67,9 @@ export function readSteps(value: unknown): Step[] {
     return { call: step.call, args: isRecord(step.args) ? step.args : {}, as: isString(step.as) ? step.as : null };
   });
 }
+
+/** The moods there are (`moodBook.ts`), loaded the first time they are offered or asked for. */
+export const allMoods = late(async () => (await import('./moodBook')).MOODS);
 
 /**
  * Reads the moods.

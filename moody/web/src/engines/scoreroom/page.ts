@@ -24,7 +24,15 @@
  *
  * **The stage** (`stage.ts`) shows a web creation over the film, or in its place, and is told of the
  * music on every frame drawn; "Moving picture" opens the panel that chooses one and maps the music
- * to it (`mapping.ts`).
+ * to it (`mapping.ts`). A page the piece was saved with that was not opened is offered beside what the
+ * room says.
+ *
+ * **The silences** (`silence.ts`) are drawn on the bar, and "Silences" lists them, each with what takes
+ * it away.
+ *
+ * **What is loaded when.** The page's own look and the piece come first. What a moving picture needs
+ * (`picturing.ts`) is loaded beside the program, which takes longer; the sounds, the moods, the
+ * measuring of loudness, the search for a film's scenes, and the picture of the page, each at its first use.
  *
  * **The frame's height** picks the layout (`page.css`). Under 600 px the controls are one row,
  * what does not fit in it going into "More"; under 300 px only film, play, time, and scenes stay
@@ -34,25 +42,15 @@
  */
 import '@fontsource-variable/inter';
 import { ENGINE_NOTICE, studioMessage, type Choice } from '../../lib/engineHost';
-import { analyzeApart } from './analysis';
 import { studioApi } from './bridge';
 import type { ScoreRoomApp, ScoreRoomStem } from './contract';
-import { Tracks } from './control';
-import { Easel } from './easel';
-import { Ears } from './hearing';
-import { Levels } from './levels';
-import { MappingPanel } from './mapping';
-import type { Mood } from './moods';
-import { APP, MOODS, NOTHING_PAINTED, Room, wordsOf, type Marker, type Outside, type RoomView } from './room';
+import type { MappingPanel } from './mapping';
+import { allMoods, type Mood } from './moods';
+import { APP, NOTHING_PAINTED, Room, wordsOf, type Marker, type Outside, type RoomView } from './room';
 import { ProgramView } from './programView';
 import { Projector } from './screen';
-import { loadScripts } from './scripts';
-import { Shelf } from './shelf';
-import { pictureOfPage } from './shot';
 import { Gates, Silences } from './silence';
-import { Stage } from './stage';
-import { TEMPLATES } from './stages';
-import { Visuals } from './visuals';
+import type { Stage } from './stage';
 import { endOfFilm } from './sync';
 
 /** How long the program is given to load. */
@@ -136,6 +134,11 @@ const moreMenu = byId('moremenu', HTMLElement);
 const say = byId('say', HTMLElement);
 const fitScenesButton = byId('fitscenes', HTMLButtonElement);
 const pictureButton = byId('picture', HTMLButtonElement);
+const showPictureButton = byId('showpicture', HTMLButtonElement);
+const silencesButton = byId('silences', HTMLButtonElement);
+const silenceBox = byId('silence-box', HTMLDialogElement);
+const silenceList = byId('silence-list', HTMLUListElement);
+const heldBar = byId('held', HTMLElement);
 const mapping = byId('mapping', HTMLElement);
 const transport = moreRow.parentElement ?? controls;
 
@@ -207,7 +210,7 @@ const outside: Outside = {
       URL.revokeObjectURL(address);
     }, 60_000);
   },
-  picture: () => pictureOfPage(program),
+  picture: async () => (await import('./shot')).pictureOfPage(program),
   memory: kept('mood-sounds'),
 };
 
@@ -295,13 +298,68 @@ function numberTicks(): void {
   }
 }
 
+/** What the silences were last drawn from, so that the list keeps its focus while nothing of it changes. */
+let drawnSilences = '';
+
+/**
+ * Draws the silences on the bar and in their list.
+ *
+ * @param room The room.
+ * @param silences What holds them.
+ */
+function drawSilences(room: Room, silences: Silences): void {
+  const all = silences.all();
+  const whole = barSec(room);
+  const now = JSON.stringify([all, whole]);
+  if (now === drawnSilences) {
+    return;
+  }
+  drawnSilences = now;
+  silencesButton.hidden = all.length === 0;
+  silencesButton.textContent = all.length === 1 ? '1 silence' : `${all.length} silences`;
+  heldBar.replaceChildren(
+    ...all
+      .filter(({ fromSec }) => fromSec < whole)
+      .map(({ fromSec, toSec }) => {
+        const part = document.createElement('i');
+        part.style.left = `${(fromSec / whole) * 100}%`;
+        part.style.width = `${((Math.min(toSec, whole) - fromSec) / whole) * 100}%`;
+        return part;
+      }),
+  );
+  const at = [...silenceList.querySelectorAll('button')].findIndex((button) => button === document.activeElement);
+  silenceList.replaceChildren(
+    ...all.map(({ fromSec, toSec }) => {
+      const item = document.createElement('li');
+      const when = `${fromSec.toFixed(2)} s to ${toSec.toFixed(2)} s`;
+      const words = document.createElement('span');
+      words.textContent = when;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', `Remove the silence from ${when}`);
+      remove.addEventListener('click', () => {
+        press(room, () => silences.answer('silence.remove', { atSec: (fromSec + toSec) / 2 }));
+      });
+      item.append(words, remove);
+      return item;
+    }),
+  );
+  if (all.length === 0) {
+    silenceBox.close();
+  } else if (at !== -1) {
+    // The one pressed is gone, and the next stands in its place.
+    silenceList.querySelectorAll('button')[Math.min(at, all.length - 1)]?.focus();
+  }
+}
+
 /** A frame too short for the whole page, and one so short it only glances at film and music. */
 const short = matchMedia('(max-height: 600px)');
 const glance = matchMedia('(max-height: 300px)');
 
 /** The quiet buttons in their order, and the order they leave a full row in. */
 const quietButtons = [...moreRow.children];
-const LEAVE_FIRST = ['change', 'marker', 'picture', 'fit', 'remood', 'undo'];
+const LEAVE_FIRST = ['change', 'marker', 'silences', 'picture', 'fit', 'remood', 'undo'];
 
 /**
  * In a short frame, puts the status in the row of controls and moves what does not fit there into
@@ -327,7 +385,7 @@ function arrangeRow(): void {
   } else {
     controls.append(say);
   }
-  say.hidden = !short.matches && status.textContent === '' && fitScenesButton.hidden;
+  say.hidden = !short.matches && status.textContent === '' && fitScenesButton.hidden && showPictureButton.hidden;
   if (focused instanceof HTMLElement && focused !== document.activeElement) {
     focused.focus();
   }
@@ -364,8 +422,9 @@ const STAGE_ASPECT = 16 / 9;
  *
  * @param room The room.
  * @param stage What shows a web creation.
+ * @param silences What holds the music silent.
  */
-function draw(room: Room, stage: Stage): void {
+function draw(room: Room, stage: Stage, silences: Silences): void {
   const view = room.view();
   const { film, painted, painting } = view;
   const staged = stage.view() !== null;
@@ -395,6 +454,9 @@ function draw(room: Room, stage: Stage): void {
   }
   choosingMood &&= painted;
   moods.hidden = layout === 'invite' || painting !== null || (painted && !choosingMood);
+  if (!moods.hidden) {
+    offerMoods(room);
+  }
   remoodButton.hidden = !painted || painting !== null;
   remoodButton.setAttribute('aria-expanded', String(choosingMood));
   byId('moods-title', HTMLElement).textContent = painted ? 'Paint it again in another mood' : 'Pick a mood to start';
@@ -403,8 +465,12 @@ function draw(room: Room, stage: Stage): void {
   status.dataset.bad = String(painting === null && (view.notice !== null || view.delivery.state === 'failed'));
   status.dataset.busy = String(painting !== null);
   fitScenesButton.hidden = !view.offer || painting !== null;
+  const waiting = stage.unshown();
+  showPictureButton.hidden = waiting?.why == null || painting !== null;
+  showPictureButton.title = waiting === null ? '' : `Open ${waiting.title}, the picture this piece was saved with`;
   bar.setAttribute('aria-valuemax', String(Math.round(barSec(room))));
   drawTicks(room, view.markers);
+  drawSilences(room, silences);
   arrangeRow();
 }
 
@@ -458,14 +524,34 @@ async function pickMood(room: Room, mood: Mood): Promise<void> {
   }
 }
 
+/** Whether the moods are in their row, or on their way there. */
+let moodsOffered = false;
+
 /**
- * Puts the moods in their row.
+ * Puts the moods in their row, the first time it is shown.
  *
  * @param room The room.
  */
 function offerMoods(room: Room): void {
+  if (moodsOffered) {
+    return;
+  }
+  moodsOffered = true;
+  allMoods().then(
+    (all) => {
+      fillMoods(room, all);
+    },
+    (failure: unknown) => {
+      moodsOffered = false;
+      room.say(`The moods could not be loaded: ${wordsOf(failure)}`);
+    },
+  );
+}
+
+/** Draws the moods, each a button that paints it. */
+function fillMoods(room: Room, all: readonly Mood[]): void {
   moodRow.replaceChildren(
-    ...MOODS.map((mood) => {
+    ...all.map((mood) => {
       const item = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
@@ -642,8 +728,9 @@ function openMapping(panel: MappingPanel, open: boolean): void {
  * @param room The room.
  * @param stage The stage.
  * @param panel Its panel.
+ * @param silences What holds the music silent.
  */
-function wire(room: Room, stage: Stage, panel: MappingPanel): void {
+function wire(room: Room, stage: Stage, panel: MappingPanel, silences: Silences): void {
   pictureButton.addEventListener('click', () => {
     openMapping(panel, mapping.hidden !== false);
   });
@@ -688,14 +775,23 @@ function wire(room: Room, stage: Stage, panel: MappingPanel): void {
   }
   byId('without', HTMLButtonElement).addEventListener('click', () => {
     dismissed = true;
-    draw(room, stage);
+    draw(room, stage, silences);
   });
   remoodButton.addEventListener('click', () => {
     choosingMood = !choosingMood;
-    draw(room, stage);
+    draw(room, stage, silences);
   });
   fitScenesButton.addEventListener('click', () => {
     press(room, () => room.fitScenes());
+  });
+  showPictureButton.addEventListener('click', () => {
+    press(room, () => stage.resume());
+  });
+  silencesButton.addEventListener('click', () => {
+    silenceBox.showModal();
+  });
+  byId('silence-close', HTMLButtonElement).addEventListener('click', () => {
+    silenceBox.close();
   });
   moreMenu.addEventListener('click', () => {
     moreMenu.hidePopover();
@@ -711,7 +807,6 @@ function wire(room: Room, stage: Stage, panel: MappingPanel): void {
       await room.undo();
     });
   });
-  offerMoods(room);
   byId('picker-close', HTMLButtonElement).addEventListener('click', () => {
     picker.close();
   });
@@ -777,13 +872,14 @@ function wire(room: Room, stage: Stage, panel: MappingPanel): void {
     }
   });
 
+  const asking = (): boolean => picker.open || ask.open || silenceBox.open;
   const typing = (target: EventTarget | null): boolean =>
     target instanceof HTMLTextAreaElement ||
     target instanceof HTMLSelectElement ||
     (target instanceof HTMLElement && target.isContentEditable) ||
     (target instanceof HTMLInputElement && !['range', 'button', 'checkbox', 'file'].includes(target.type));
   window.addEventListener('keydown', (event) => {
-    if (event.code === 'Space' && !picker.open && !ask.open && !typing(event.target) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (event.code === 'Space' && !asking() && !typing(event.target) && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       if (!event.repeat) {
         press(room, () => room.toggle());
@@ -792,7 +888,7 @@ function wire(room: Room, stage: Stage, panel: MappingPanel): void {
   });
   // A button would be pressed again as Space is let go.
   window.addEventListener('keyup', (event) => {
-    if (event.code === 'Space' && !picker.open && !ask.open && !typing(event.target)) {
+    if (event.code === 'Space' && !asking() && !typing(event.target)) {
       event.preventDefault();
     }
   });
@@ -830,7 +926,7 @@ function failed(error: string): void {
 /** Loads the program, builds the room, and says the page is ready. */
 async function start(): Promise<void> {
   program.src = `app/index.html${version === '' ? '' : `?v=${encodeURIComponent(version)}`}`;
-  const app = await programInFrame();
+  const [app, picturing] = await Promise.all([programInFrame(), import('./picturing')]);
   const room = new Room(app, projector, outside);
   const gates = new Gates(app);
   const silences = room.add((hands) => new Silences(hands, gates));
@@ -838,12 +934,16 @@ async function start(): Promise<void> {
     gates.keep();
   }, GATES_MS);
   const apart = async (soundIds: readonly number[]): Promise<ScoreRoomStem[]> => silences.within(await app.renderSounds(soundIds));
-  const tracks = room.add((hands) => new Tracks(hands, apart, analyzeApart));
-  const stage = room.add((hands) => new Stage(hands, tracks, new Easel(byId('easel', HTMLElement)), new Ears(app, gates), TEMPLATES, loadScripts));
-  room.add((hands) => new Shelf(hands));
-  room.add((hands) => new Levels(hands, apart));
-  room.add((hands) => new Visuals(hands, app, () => program.contentDocument));
-  const panel = new MappingPanel(mapping, stage, {
+  const tracks = room.add((hands) => new picturing.Tracks(hands, apart, picturing.analyzeApart));
+  const stage = room.add((hands) => new picturing.Stage(hands, tracks, new picturing.Easel(byId('easel', HTMLElement)), new picturing.Ears(app, gates), picturing.TEMPLATES, picturing.loadScripts, kept('opening-picture')));
+  // Left while it runs, so the picture being opened did not stop it.
+  window.addEventListener('pagehide', () => {
+    stage.leave();
+  });
+  room.addLate(['sound.', 'chain.'], async (hands) => new (await import('./shelf')).Shelf(hands));
+  room.addLate(['score.levels'], async (hands) => new (await import('./levels')).Levels(hands, apart));
+  room.addLate(['visuals.'], async (hands) => new (await import('./visuals')).Visuals(hands, app, () => program.contentDocument));
+  const panel = new picturing.MappingPanel(mapping, stage, {
     act: (work) => {
       press(room, () => Promise.resolve().then(work));
     },
@@ -865,12 +965,12 @@ async function start(): Promise<void> {
     }
   });
   room.subscribe(() => {
-    draw(room, stage);
+    draw(room, stage, silences);
     if (!mapping.hidden) {
       panel.draw();
     }
   });
-  wire(room, stage, panel);
+  wire(room, stage, panel, silences);
   const resized = (): void => {
     arrangeRow();
     numberTicks();
@@ -880,7 +980,7 @@ async function start(): Promise<void> {
   window.addEventListener('resize', resized);
   // The row also gets crowded by words that change between draws, as Play becoming Pause does.
   new ResizeObserver(arrangeRow).observe(status);
-  draw(room, stage);
+  draw(room, stage, silences);
   resized();
   tick(room, stage, panel);
   loading.hidden = true;

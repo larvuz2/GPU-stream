@@ -9,7 +9,7 @@
  * (`soundmap/maps/global.ts`), with the camera
  * (`camera.ts`) on the stage and what runs the page by itself (`outside.ts`) where it leaves it.
  *
- * The page has no origin and no network, so it cannot load them: each is built to one classic
+ * The page has no origin and may load nothing of this site, so it cannot load them: each is built to one classic
  * script, read here as text, and written into the page (`stagePage.ts`). Under `vite dev` they are
  * modules that cannot be written in, so the stage needs a built site.
  * @module

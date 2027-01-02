@@ -14,13 +14,17 @@
  * there. The sounds heard at that moment are named by how loud each is by itself, so that the mix says
  * where its loudest hit is and what makes it: a hit that is louder than the one the piece goes toward
  * takes that one's weight away, and nothing in the list of strokes shows it.
+ *
+ * {@link truePeakOf} is how high the wave goes between the samples too, by the filter the same
+ * recommendation gives in its Annex 2: a cut and a silence put steps into a wave, so the peak is read
+ * of the sound that is written.
  * @module
  */
 import { isNumber } from '../../lib/narrow';
 import { command, object } from './commands';
 import type { ScoreRoomApp, ScoreRoomStem, ScoreRoomTool } from './contract';
+import { paintedOf, type Painted } from './painted';
 import type { Hands, Part } from './part';
-import { paintedOf, type Painted } from './sounds';
 import { readSample, wavShape } from './wav';
 
 /** The length of a block the power is summed over, and how many blocks a window and its step have. */
@@ -143,6 +147,59 @@ export function loudnessOf(bytes: Uint8Array): number | null {
   }
   const least = lufs(mean(heard)) - UNDER_LU;
   return Math.round(lufs(mean(heard.filter((power) => lufs(power) > least))) * 10) / 10;
+}
+
+/** The filter of BS.1770-4, Annex 2, that gives four samples for each: its first two phases; the others are these backward. */
+const PHASES = [
+  [0.001708984375, 0.010986328125, -0.0196533203125, 0.033203125, -0.0594482421875, 0.1373291015625, 0.97216796875, -0.102294921875, 0.047607421875, -0.026611328125, 0.014892578125, -0.00830078125],
+  [-0.0291748046875, 0.029296875, -0.0517578125, 0.089111328125, -0.16650390625, 0.465087890625, 0.77978515625, -0.2003173828125, 0.1015625, -0.0582275390625, 0.0330810546875, -0.0189208984375],
+] as const;
+const BETWEEN = [...PHASES, ...PHASES.map((taps) => taps.toReversed())].map((taps) => Float64Array.from(taps));
+const TAPS = 12;
+/** The most the filter can make of samples no higher than 1. */
+const MOST_GAIN = Math.max(...BETWEEN.map((taps) => taps.reduce((sum, tap) => sum + Math.abs(tap), 0)));
+/** How many frames are passed over at once where none of them can reach the peak so far. */
+const PEAK_BLOCK = 256;
+
+/**
+ * The true peak of a WAV.
+ *
+ * @param bytes The file.
+ * @returns dB under full scale, or `null` for silence.
+ */
+export function truePeakOf(bytes: Uint8Array): number | null {
+  const { channels, bits, dataAt, frames } = wavShape(bytes);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const width = bits / 8;
+  let peak = 0;
+  for (let channel = 0; channel < channels; channel += 1) {
+    // Nothing is ahead of the sound and behind it, and the filter reaches there.
+    const samples = new Float64Array(frames + 2 * TAPS);
+    for (let frame = 0; frame < frames; frame += 1) {
+      samples[TAPS + frame] = readSample(view, dataAt + (frame * channels + channel) * width, width) / 2 ** (bits - 1);
+    }
+    for (let start = 0; start < samples.length - TAPS; start += PEAK_BLOCK) {
+      const end = Math.min(start + PEAK_BLOCK, samples.length - TAPS);
+      let highest = 0;
+      for (let at = start; at < end + TAPS; at += 1) {
+        highest = Math.max(highest, Math.abs(samples[at] ?? 0));
+      }
+      peak = Math.max(peak, highest);
+      if (highest * MOST_GAIN <= peak) {
+        continue;
+      }
+      for (let at = start; at < end; at += 1) {
+        for (const taps of BETWEEN) {
+          let sum = 0;
+          for (let tap = 0; tap < TAPS; tap += 1) {
+            sum += (taps[tap] ?? 0) * (samples[at + tap] ?? 0);
+          }
+          peak = Math.max(peak, Math.abs(sum));
+        }
+      }
+    }
+  }
+  return peak === 0 ? null : 20 * Math.log10(peak);
 }
 
 /** A moment something is at its loudest, and how loud it is there. */

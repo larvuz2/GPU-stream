@@ -268,6 +268,20 @@ body[data-shape='wide'] {
   background: var(--warm);
 }
 
+/* Where the music is held silent, over what was played */
+#held {
+  position: absolute;
+  inset: 0;
+}
+
+#held i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 3px;
+  background: repeating-linear-gradient(-45deg, var(--ink-900) 0 2px, var(--soft) 2px 4px);
+}
+
 #ticks {
   position: absolute;
   inset: 0;
@@ -791,6 +805,55 @@ main {
   gap: 8px;
 }
 
+/* The silences */
+
+#silence-box {
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--ink-900);
+  color: var(--fg);
+}
+
+#silence-box::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+#silence-box .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#silence-box h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+#silence-box p {
+  margin: 4px 0 8px;
+  color: var(--muted);
+}
+
+#silence-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#silence-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The picker */
 
 #picker {
@@ -905,6 +968,10 @@ main {
   #mapping .set label,
   #mapping select {
     min-height: 44px;
+  }
+
+  #mapping input[type='range'] {
+    height: 44px;
   }
 
   /* Smaller, and a phone zooms in on what is typed in. */

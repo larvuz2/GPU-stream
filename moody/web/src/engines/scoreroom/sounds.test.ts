@@ -13,11 +13,12 @@
  */
 import { isNumber, isRecord, isString } from '../../lib/narrow';
 import type { Hands } from './part';
-import { MOODS } from './room';
+import { MOODS } from './moodBook';
 import { landings, refitted, retimed, type Step } from './moods';
-import { CHAINS, FAMILIES, PALETTES, Shelf, SOUNDS } from './shelf';
+import { FAMILIES, Shelf } from './shelf';
 import { fitted, found, freeRow, pictureOf, readKey, type Wish } from './sounds';
 import deviceData from './sounds/devices.json';
+import { CHAINS, PALETTES, SOUNDS } from './stock';
 
 /**
  * Fails unless a condition holds.
@@ -301,9 +302,11 @@ const hands: Hands = {
   film: () => null,
   still: () => Promise.resolve(null),
   revision: () => '',
+  edit: () => 0,
   read: () => Promise.reject(new Error('No file is read.')),
   put: () => undefined,
-  finished: () => Promise.resolve({ path: '/exports/Score.wav', bytes: new Uint8Array(0), seconds: 32, loudnessLufs: -21, truePeakDb: -6 }),
+  place: () => Promise.reject(new Error('no files here')),
+  finished: () => Promise.resolve({ path: '/exports/Score.wav', bytes: new Uint8Array(0), seconds: 32, loudnessLufs: -21, truePeakDb: -6, turnedDownDb: 0 }),
   scoreName: () => 'Score',
   bring: () => Promise.reject(new Error('Nothing is brought.')),
   offer: () => undefined,

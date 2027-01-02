@@ -22,13 +22,20 @@
  * keeps its front. What sounded before would come back with it, a long tail under a logo's hit, so the
  * strokes that reach across are ended there, unless they are to go on. The film's own sound is not
  * the piece's, and plays on.
+ *
+ * An export of the piece holds it in each of its passes ({@link gainOver}); a take, which is what was
+ * played, is left as it was recorded.
+ *
+ * A silence belongs to its piece: an empty one begins with none, and undo takes back one that was the
+ * last change, the strokes it ended with it. The program keeps the history of its own edits alone, so
+ * each silence notes which of them was the last when it was made ({@link Hands.edit}).
  * @module
  */
 import { isNumber, isRecord } from '../../lib/narrow';
 import { command, object, seconds } from './commands';
-import type { ScoreRoomApp, ScoreRoomTool } from './contract';
+import type { ScoreRoomApp, ScoreRoomPasses, ScoreRoomTool } from './contract';
+import { paintedOf } from './painted';
 import type { Finishing, Hands, Part } from './part';
-import { paintedOf } from './sounds';
 import { shaped } from './wav';
 
 /** A stretch of the piece nothing is heard in. */
@@ -51,7 +58,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'silence.add',
     'Hold a silence',
-    'Holds the whole score silent from one second to another, tails, echoes, and the master’s effects included, live and in every render: {"fromSec": 7.5, "toSec": 8} ahead of a hit at 8. What sounds fades out over the first 30 ms, and a sound that starts at toSec keeps its front. What sounded before does not go on after it: a stroke that would sound on past it is ended where the silence begins, and ended names those (one undo brings them back); only the last of the room’s reverb is left then, lower the longer the silence. resume: true leaves the strokes as they are, so that a bed goes on after the gap. The film’s own sound is not touched. One that meets another becomes one with it. Answers all there are.',
+    'Holds the whole score silent from one second to another, tails, echoes, and the master’s effects included, live and in every render: {"fromSec": 7.5, "toSec": 8} ahead of a hit at 8. What sounds fades out over the first 30 ms, and a sound that starts at toSec keeps its front. What sounded before does not go on after it: a stroke that would sound on past it is ended where the silence begins, and ended names those; only the last of the room’s reverb is left then, lower the longer the silence. resume: true leaves the strokes as they are, so that a bed goes on after the gap. The film’s own sound is not touched. One that meets another becomes one with it. undo takes it back where it was the last change, the strokes it ended with it. It belongs to this piece: new_session and mood.paint with replace: true begin without it. Answers all there are.',
     false,
     object({ fromSec: seconds, toSec: seconds, resume: { type: 'boolean', description: 'Whether what sounded before goes on after it; false where not given.' } }, ['fromSec', 'toSec']),
   ),
@@ -59,7 +66,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'silence.remove',
     'Take a silence away',
-    'Takes away the silence at a second, or all of them where none is given. Strokes it ended stay ended.',
+    'Takes away the silence at a second, or all of them where none is given. Strokes it ended stay ended; undo right after silence.add brings them back.',
     false,
     object({ atSec: seconds }),
   ),
@@ -75,6 +82,24 @@ const COMMANDS: readonly ScoreRoomTool[] = [
 export function gainAt(silences: readonly Silence[], atSec: number): number {
   const held = silences.find(({ fromSec, toSec }) => atSec > fromSec && atSec < toSec);
   return held === undefined ? 1 : Math.max(0, 1 - (atSec - held.fromSec) / CLOSE_SEC, 1 - (held.toSec - atSec) / OPEN_SEC);
+}
+
+/**
+ * What an export of the piece is turned to at a second: each pass holds the silences again, and where
+ * the piece goes on into another pass, no silence reaches over into it.
+ *
+ * @param silences The silences.
+ * @param atSec The second of the file.
+ * @param pieceSec How long the piece is.
+ * @param lies How it lies in the file.
+ * @returns From 0 to 1.
+ */
+export function gainOver(silences: readonly Silence[], atSec: number, pieceSec: number, { passes, shape }: ScoreRoomPasses): number {
+  // What rings on after a one shot's last pass is that pass's own; a fade-out goes on into the piece again.
+  const last = shape === 'one-shot' ? passes - 1 : Infinity;
+  const pass = Math.min(Math.floor(atSec / pieceSec + 1e-9), last);
+  const within = pass === last ? silences : silences.map(({ fromSec, toSec }) => ({ fromSec, toSec: Math.min(toSec, pieceSec) }));
+  return gainAt(within, atSec - pass * pieceSec);
 }
 
 /**
@@ -163,11 +188,26 @@ export class Gates {
   }
 }
 
+/** A change of the silences. */
+interface Change {
+  before: readonly Silence[];
+  after: readonly Silence[];
+  /** Whether it ended strokes, which was the program's last edit then. */
+  ended: boolean;
+  /** The program's last edit when it was made. */
+  edit: number;
+}
+
 /** The silences of the piece, as a part of the room. */
 export class Silences implements Part {
   readonly name = 'silence';
   readonly commands = COMMANDS;
   private silences: readonly Silence[] = [];
+  /** What the piece was saved with, as it was written, until the silences are changed. */
+  private written: unknown;
+  /** The changes made, and those taken back, the latest last. */
+  private done: Change[] = [];
+  private undone: Change[] = [];
   private readonly hands: Hands;
   private readonly gates: Pick<Gates, 'hold'>;
 
@@ -180,10 +220,68 @@ export class Silences implements Part {
     this.gates = gates;
   }
 
-  private hold(silences: readonly Silence[]): void {
+  /** The silences there are, in order. */
+  all(): readonly Silence[] {
+    return this.silences;
+  }
+
+  private hold(silences: readonly Silence[], written?: unknown): void {
     this.silences = silences;
+    this.written = written;
     this.gates.hold(silences);
     this.hands.changed();
+  }
+
+  /** Holds other silences, as a step that can be taken back. */
+  private change(after: readonly Silence[], ended: boolean): void {
+    this.done.push({ before: this.silences, after, ended, edit: this.hands.edit() });
+    this.undone = [];
+    this.hold(after);
+  }
+
+  async undo(): Promise<Record<string, unknown> | null> {
+    const last = this.done.at(-1);
+    const edit = this.hands.edit();
+    // The program was edited after it, so that edit goes first.
+    if (last === undefined || edit > last.edit) {
+      return null;
+    }
+    if (last.ended && edit === last.edit) {
+      await this.hands.tool('undo', {});
+    }
+    this.done.pop();
+    this.undone.push(last);
+    this.hold(last.before);
+    return { silences: this.silences };
+  }
+
+  async redo(): Promise<Record<string, unknown> | null> {
+    const next = this.undone.at(-1);
+    if (next === undefined) {
+      return null;
+    }
+    if (next.ended) {
+      const answer = await this.hands.tool('redo', {}).catch(() => null);
+      if (this.hands.edit() !== next.edit) {
+        // Something else was done since, and what the program brought back is that.
+        this.undone = [];
+        return answer === null ? null : {};
+      }
+    } else if (this.hands.edit() !== next.edit) {
+      return null;
+    }
+    this.undone.pop();
+    this.done.push(next);
+    this.hold(next.after);
+    return { silences: this.silences };
+  }
+
+  begin(): void {
+    this.done = [];
+    this.undone = [];
+    if (this.silences.length > 0 || this.written !== undefined) {
+      this.hold([]);
+    }
   }
 
   answer(method: string, params: Record<string, unknown>): Promise<unknown> {
@@ -196,7 +294,9 @@ export class Silences implements Part {
         if (kept.length === this.silences.length && isNumber(atSec)) {
           throw new Error(`There is no silence at ${atSec} s.`);
         }
-        this.hold(kept);
+        if (kept.length < this.silences.length) {
+          this.change(kept, false);
+        }
         break;
       }
       case 'silence.list':
@@ -220,7 +320,7 @@ export class Silences implements Part {
       throw new Error(`There are ${MOST} silences already.`);
     }
     const ended = resume === true ? [] : await this.end(fromSec, toSec, pieceSec);
-    this.hold(all);
+    this.change(all, ended.length > 0);
     return { silences: this.silences, ...(ended.length === 0 ? {} : { ended }) };
   }
 
@@ -241,7 +341,10 @@ export class Silences implements Part {
 
   finishing(): Finishing | null {
     const { silences } = this;
-    return silences.length === 0 ? null : { key: JSON.stringify(silences), over: (wav) => shaped(wav, (atSec) => gainAt(silences, atSec)) };
+    const { pieceSec } = this.hands.piece();
+    return silences.length === 0
+      ? null
+      : { key: JSON.stringify(silences), over: (wav, lies) => shaped(wav, (atSec) => (lies === undefined ? gainAt(silences, atSec) : gainOver(silences, atSec, pieceSec, lies))) };
   }
 
   /**
@@ -264,16 +367,19 @@ export class Silences implements Part {
   }
 
   saved(): unknown {
-    return this.silences.length === 0 ? undefined : this.silences;
+    return this.written ?? (this.silences.length === 0 ? undefined : this.silences);
   }
 
   restore(saved: unknown): Promise<void> {
     const entries: unknown[] = Array.isArray(saved) ? saved : [];
+    this.done = [];
+    this.undone = [];
     this.hold(
       entries.reduce<Silence[]>(
         (all, one) => (isRecord(one) && isNumber(one.fromSec) && isNumber(one.toSec) && one.toSec > one.fromSec ? joined(all, { fromSec: one.fromSec, toSec: one.toSec }) : all),
         [],
       ),
+      saved,
     );
     return Promise.resolve();
   }

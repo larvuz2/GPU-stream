@@ -37,6 +37,10 @@
  * **What a saved piece uses** goes with the save: the film, and the files of the sounds painted.
  * The studio forgets the other files it was keeping for the app (`lib/engineHost.ts`).
  *
+ * **What a save keeps.** What the saved piece names and could not be shown or read, a film or a page that
+ * is gone from the library for now, or a part this page does not know, is written again as it was: a
+ * save takes nothing from a piece that only failed to open.
+ *
  * **Unsaved** is what the program's revision, the markers, the film, and its level are since the
  * last save or open; each new state is told to the studio (`<id>:dirty`), which saves a few
  * seconds later (`file.save`).
@@ -44,7 +48,12 @@
  * **Parts** with commands of their own (the control track, the stage, the film sounds, the
  * silences, the loudness of the moments, the program's visuals) are added to the room
  * ({@link Room.add}) and reach the piece through what it lends them (`part.ts`). One may change the
- * finished sound after its render ({@link Part.finishing}).
+ * finished sound after its render ({@link Part.finishing}), and has its own last change taken back by
+ * `undo` ahead of the program's ({@link Part.undo}).
+ *
+ * **How loud the finished sound may get.** A piece begun here is held to {@link PEAK_MOST_DB}, which its
+ * note says (`stamp.ts`). One saved without that sounds as it did when it was saved, and
+ * `score.render` holds it where asked.
  *
  * Work that changes what is open (opening, importing, saving, fitting, marking) runs one at a
  * time, in the order it was asked.
@@ -53,11 +62,9 @@
 import type { Choice, StudioMessage } from '../../lib/engineHost';
 import { arrayOf, isBoolean, isNumber, isRecord, isString, type Guard } from '../../lib/narrow';
 import { PAGE_COMMANDS, PAGE_GUIDE } from './commands';
-import type { ScoreRoomApp, ScoreRoomTool } from './contract';
-import filmMoodData from './moods-film.json';
-import { loudnessOf } from './levels';
-import moodData from './moods.json';
-import { landings, readMoods, readSteps, refitted, retimed, runSteps, StepError, timeMap, type Mood, type Step } from './moods';
+import type { ScoreRoomApp, ScoreRoomFile, ScoreRoomTool } from './contract';
+import { late } from './late';
+import { allMoods, landings, readSteps, refitted, retimed, runSteps, StepError, timeMap, type Mood, type Step } from './moods';
 import type { Finished, Finishing, Hands, Part } from './part';
 import { stamped, stampOf } from './stamp';
 import { cutWav, shaped } from './wav';
@@ -178,6 +185,14 @@ interface Loose {
   scenes: Marker[];
 }
 
+/** A piece as it stood, with what the parts had for it. */
+interface Before {
+  bytes: Uint8Array<ArrayBuffer>;
+  truePeak: number | null;
+  /** What each part that begins anew with a piece had saved, by its name. */
+  parts: ReadonlyMap<string, unknown>;
+}
+
 /** What the program's state says that the page needs. */
 interface Told {
   markers: Marker[];
@@ -237,9 +252,6 @@ function scenesOf(cuts: readonly number[]): Marker[] {
   return [0, ...cuts].map((atSec, index) => ({ atSec: Math.round(atSec * 1000) / 1000, name: `Scene ${index + 1}` }));
 }
 
-/** The moods, read from their file. */
-export const MOODS: readonly Mood[] = [...readMoods(moodData), ...readMoods(filmMoodData)];
-
 const VIDEO_NAME = /\.(mp4|m4v|mov|webm|ogv|mkv)$/i;
 const SOUND_NAME = /\.(wav|mp3|ogg|oga|flac|m4a|aac)$/i;
 const PROJECT_NAME = /\.ambient$/i;
@@ -248,7 +260,9 @@ const PAGE_NAME = /\.html?$/i;
 const PICTURE_NAME = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
 
 /** The highest true peak a finished sound has, in dB: the formats a film is posted in raise peaks, which then clip over 0. */
-const PEAK_MOST_DB = -1.5;
+export const PEAK_MOST_DB = -1.5;
+/** The lowest a render may be asked to be held to. */
+const PEAK_LEAST_DB = -20;
 
 /** Checks a value into a marker of the program's state. */
 const isProgramMarker: Guard<{ positionSec: number; name: string }> = (value): value is { positionSec: number; name: string } =>
@@ -372,11 +386,11 @@ export function wordsOf(failure: unknown): string {
 }
 
 /** Waits for a promise no longer than a limit. */
-async function within<T>(work: Promise<T>, milliseconds: number, late: string): Promise<T> {
+async function within<T>(work: Promise<T>, milliseconds: number, slow: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      reject(new Error(late));
+      reject(new Error(slow));
     }, milliseconds);
   });
   try {
@@ -420,12 +434,19 @@ export class Room {
   /** The sounds moods made, each with what it was made as. */
   private readonly made = new Map<number, string>();
   /** The piece as it stood before the last mood, and the program's revision once that was painted. */
-  private before: { bytes: Uint8Array<ArrayBuffer>; revision: string } | null = null;
+  private before: (Before & { revision: string }) | null = null;
+  /** Which piece is on the field ({@link ScoreRoomApp.piece}), and what its finished sound is held to, or `null`. */
+  private piece = 0;
+  private truePeak: number | null = PEAK_MOST_DB;
+  /** What the saved piece keeps for parts this page does not have. */
+  private strange: Record<string, unknown> = {};
   private loose: Loose | null = null;
   private offered = false;
   private readonly parts: Part[] = [];
-  /** The last render of the finished sound, and what the piece was then. */
-  private rendered: (Finished & { revision: string; name: string; loudnessLufs: number | null; truePeakDb: number | null }) | null = null;
+  /** Those made when they are first asked for ({@link addLate}). */
+  private readonly later: { begins: readonly string[]; part: () => Promise<Pick<Part, 'name' | 'commands' | 'answer'>> }[] = [];
+  /** The last render of the finished sound, what the piece was then, and what it was held to. */
+  private rendered: (Finished & { revision: string; name: string; most: number | null }) | null = null;
   /** Where a part asked to be played ends, or `null`. */
   stopAt: number | null = null;
 
@@ -455,6 +476,49 @@ export class Room {
     }
   }
 
+  /** What the room lends its parts. */
+  private readonly hands: Hands = {
+    tool: (name, args) => this.tool(name, args),
+    sound: (file) => this.app.addSound(file),
+    serial: (work) => this.serial(work),
+    refresh: () => this.refresh(),
+    piece: () => this.told,
+    film: () => this.film,
+    still: async (atSec) => {
+      const { film } = this;
+      return film === null ? null : new Blob([(await this.screening.frame(Math.min(Math.max(atSec, 0), film.seconds))).png], { type: 'image/png' });
+    },
+    revision: () => this.soundRevision(),
+    edit: () => this.app.edit(),
+    read: (path) => this.readFile(path),
+    put: (path, file) => {
+      this.put(path, file);
+    },
+    place: async (name, file) => {
+      const path = await this.place(name, file);
+      const fresh = !this.files.has(path);
+      if (fresh) {
+        this.put(path, file);
+      }
+      return { path, fresh };
+    },
+    finished: (name) => this.sound(name),
+    scoreName: () => this.scoreName(),
+    bring: async (tag) => {
+      const { name, error } = await this.fetched(tag);
+      if (error !== null || name === null) {
+        throw new Error(error ?? `The library has no file under ${tag}.`);
+      }
+      return `/files/${name}`;
+    },
+    offer: (name) => {
+      this.outside.post({ type: `${APP}:add`, name });
+    },
+    changed: () => {
+      this.mark();
+    },
+  };
+
   /**
    * Adds a part.
    *
@@ -462,40 +526,20 @@ export class Room {
    * @returns The part.
    */
   add<P extends Part>(make: (hands: Hands) => P): P {
-    const part = make({
-      tool: (name, args) => this.tool(name, args),
-      sound: (file) => this.app.addSound(file),
-      serial: (work) => this.serial(work),
-      refresh: () => this.refresh(),
-      piece: () => this.told,
-      film: () => this.film,
-      still: async (atSec) => {
-        const { film } = this;
-        return film === null ? null : new Blob([(await this.screening.frame(Math.min(Math.max(atSec, 0), film.seconds))).png], { type: 'image/png' });
-      },
-      revision: () => this.soundRevision(),
-      read: (path) => this.readFile(path),
-      put: (path, file) => {
-        this.put(path, file);
-      },
-      finished: (name) => this.sound(name),
-      scoreName: () => this.scoreName(),
-      bring: async (tag) => {
-        const { name, error } = await this.fetched(tag);
-        if (error !== null || name === null) {
-          throw new Error(error ?? `The library has no file under ${tag}.`);
-        }
-        return `/files/${name}`;
-      },
-      offer: (name) => {
-        this.outside.post({ type: `${APP}:add`, name });
-      },
-      changed: () => {
-        this.mark();
-      },
-    });
+    const part = make(this.hands);
     this.parts.push(part);
     return part;
+  }
+
+  /**
+   * Adds a part of commands alone, which keeps nothing with the piece and does nothing to its sound:
+   * it is made the first time one of them is asked for, or all the commands are listed.
+   *
+   * @param begins What its commands' names begin with.
+   * @param make Loads and makes it of what the room lends it.
+   */
+  addLate(begins: readonly string[], make: (hands: Hands) => Promise<Pick<Part, 'name' | 'commands' | 'answer'>>): void {
+    this.later.push({ begins, part: late(() => make(this.hands)) });
   }
 
   /** What the parts do to the finished sound. */
@@ -511,9 +555,10 @@ export class Room {
   /** Empties the field and starts following the program. */
   async start(): Promise<void> {
     await this.app.newSession();
+    this.piece = this.app.piece();
     this.app.onFiles((files) => {
       for (const file of files) {
-        this.takeFile(file.name, file.bytes);
+        this.takeFile(file);
       }
     });
     this.app.onChange(() => {
@@ -595,15 +640,54 @@ export class Room {
    */
   private async tool(name: string, args: unknown = {}): Promise<unknown> {
     const reply = await this.app.call(name, args);
+    this.follow();
     if (!reply.ok) {
       throw new Error(reply.error);
     }
     return reply.result;
   }
 
+  /**
+   * Sees to a piece that took the field's place without this page's doing, as the program's own New and
+   * its `new_session` put one there: it begins without what belonged to the one before.
+   */
+  private follow(): void {
+    const piece = this.app.piece();
+    if (piece !== this.piece) {
+      this.piece = piece;
+      this.begin();
+    }
+  }
+
+  /** Forgets what belonged to the piece before, where an empty one takes its place. */
+  private begin(): void {
+    this.truePeak = PEAK_MOST_DB;
+    for (const part of this.parts) {
+      part.begin?.();
+    }
+  }
+
+  /** The piece as it stands, to open again. */
+  private async asIs(): Promise<Before> {
+    const parts = this.parts.filter((part) => part.begin !== undefined).map((part): [string, unknown] => [part.name, part.saved?.()]);
+    return { bytes: (await this.app.saveSession(this.document.name)).bytes, truePeak: this.truePeak, parts: new Map(parts) };
+  }
+
+  /** Opens the piece as it stood. */
+  private async backTo({ bytes, truePeak, parts }: Before): Promise<void> {
+    await this.app.openSession({ name: this.document.name, bytes });
+    this.piece = this.app.piece();
+    this.truePeak = truePeak;
+    for (const part of this.parts) {
+      if (parts.has(part.name)) {
+        await part.restore?.(parts.get(part.name));
+      }
+    }
+  }
+
   /** What tells one state of the piece and its film from another. */
   private key(): string {
-    return JSON.stringify([this.app.revision(), this.told.markers, this.film?.name ?? this.wantedFilm, this.level, this.keeping()]);
+    return JSON.stringify([this.app.revision(), this.told.markers, this.film?.name ?? this.wantedFilm, this.level, this.truePeak, this.keeping()]);
   }
 
   /** What the parts want saved with the piece, by part, or `undefined` for nothing. */
@@ -612,7 +696,8 @@ export class Room {
       const value = part.saved?.();
       return value === undefined ? [] : [[part.name, value]];
     });
-    return kept.length === 0 ? undefined : Object.fromEntries(kept);
+    const all = [...Object.entries(this.strange), ...kept];
+    return all.length === 0 ? undefined : Object.fromEntries(all);
   }
 
   /** Reads the program's state anew, and tells the studio of a change of what is saved. */
@@ -841,7 +926,10 @@ export class Room {
     this.opening += 1;
     try {
       await this.app.openSession({ name: file, bytes });
+      this.piece = this.app.piece();
       const stamp = stampOf(bytes);
+      this.truePeak = stamp?.truePeak ?? null;
+      this.strange = Object.fromEntries(Object.entries(stamp?.parts ?? {}).filter(([name]) => !this.parts.some((part) => part.name === name)));
       if (stamp !== null) {
         this.level = stamp.level;
         this.screening.setLevel(stamp.level);
@@ -1167,9 +1255,10 @@ export class Room {
     waitMs: number = SCENES_WAIT_MS,
   ): Promise<{ mood: string; sounds: { soundId: unknown; name: string }[]; strokes: number; seconds: number }> {
     return this.serial(async () => {
-      const mood = MOODS.find((one) => one.id === id);
+      const moods = await allMoods();
+      const mood = moods.find((one) => one.id === id);
       if (mood === undefined) {
-        throw new Error(`There is no mood ${id}. There are: ${MOODS.map((one) => one.id).join(', ')}.`);
+        throw new Error(`There is no mood ${id}. There are: ${moods.map((one) => one.id).join(', ')}.`);
       }
       await this.refresh();
       const over = this.told.strokes > 0;
@@ -1183,25 +1272,30 @@ export class Room {
       };
       this.dropFit();
       let found: Marker[] | null = null;
-      let late = false;
+      let early = false;
       if (scenes === null && film !== null && this.search?.film === film && (this.told.markers.length === 0 || JSON.stringify(this.told.markers) === this.searched)) {
         say('finding the scenes');
         const waited = await within(this.search.cuts, waitMs, 'Still looking.').then(
           (times) => ({ times }),
           () => null,
         );
-        late = waited === null;
+        early = waited === null;
         const cuts = waited?.times ?? null;
         await this.refresh();
         found = cuts !== null && cuts.length > 0 && (this.told.markers.length === 0 || JSON.stringify(this.told.markers) === this.searched) ? scenesOf(cuts) : null;
       }
-      const before = (await this.app.saveSession(this.document.name)).bytes;
+      const before = await this.asIs();
       const marks = [...(scenes ?? found ?? this.told.markers)];
       const sounds: { soundId: unknown; name: string }[] = [];
+      this.truePeak = PEAK_MOST_DB;
       try {
         say('getting ready');
         if (over) {
           await this.app.newSession();
+          this.piece = this.app.piece();
+        }
+        if (over || replace) {
+          this.begin();
         }
         const names = new Map<string, unknown>();
         const first = mood.steps.findIndex((step) => step.call === 'add_strokes');
@@ -1243,11 +1337,11 @@ export class Room {
           Math.min(film?.seconds ?? length, length),
         );
         await run(mood.steps.slice(cut).map((step) => (step.call === 'add_strokes' ? { ...step, args: retimed(step.args, map) } : step)));
-        if (late && film !== null) {
+        if (early && film !== null) {
           this.loose = { film, mood, turns: mood.scenes.map((scene) => scene.atSec), map, scenes: [] };
         }
       } catch (failure) {
-        await this.app.openSession({ name: this.document.name, bytes: before });
+        await this.backTo(before);
         await this.forget(new Set());
         await this.refresh();
         throw failure;
@@ -1257,24 +1351,70 @@ export class Room {
       }
       await this.forget(new Set(sounds.map((sound) => sound.soundId)));
       await this.refresh();
-      this.before = { bytes: before, revision: this.app.revision() };
+      this.before = { ...before, revision: this.app.revision() };
       this.delivery = { state: 'idle', words: '' };
       this.emit();
       return { mood: mood.id, sounds, strokes: this.told.strokes, seconds: this.told.pieceSec };
     });
   }
 
-  /** Brings back the piece as it stood before the last mood. */
+  /** Brings back the piece as it stood before the last mood, or before what a part did to it since. */
   undo(): Promise<void> {
     return this.serial(async () => {
-      if (this.before === null) {
+      if (this.before === null || (await this.ofParts('undo')) !== null) {
         return;
       }
-      await this.app.openSession({ name: this.document.name, bytes: this.before.bytes });
+      await this.backTo(this.before);
       this.before = null;
       this.dropFit();
       await this.forget(new Set());
       await this.refresh();
+    });
+  }
+
+  /** Has the part that made the last change take it back, or do it again; `null` where that is none of theirs. */
+  private async ofParts(way: 'undo' | 'redo'): Promise<Record<string, unknown> | null> {
+    for (const part of this.parts) {
+      const said = (await part[way]?.()) ?? null;
+      if (said !== null) {
+        return said;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Takes back the last changes of the piece, or does them again, each by whose it was: the program
+   * keeps the history of its own edits, and a part that of what it does to the piece by itself.
+   *
+   * @param way Which.
+   * @param steps How many.
+   * @returns How many were, and what the program and the parts say of it.
+   * @throws Error with the program's words where there was nothing to take back.
+   */
+  private step(way: 'undo' | 'redo', steps: number): Promise<Record<string, unknown>> {
+    return this.serial(async () => {
+      let said: Record<string, unknown> = {};
+      let count = 0;
+      while (count < steps) {
+        const ofPart = await this.ofParts(way);
+        if (ofPart === null) {
+          try {
+            const answer = await this.tool(way, {});
+            said = { ...said, ...(isRecord(answer) ? answer : {}) };
+          } catch (failure) {
+            if (count === 0) {
+              throw failure;
+            }
+            break;
+          }
+        } else {
+          said = { ...said, ...ofPart };
+        }
+        count += 1;
+      }
+      await this.refresh();
+      return { ...said, [way === 'undo' ? 'undone' : 'redone']: count, strokes: this.told.strokes };
     });
   }
 
@@ -1409,7 +1549,7 @@ export class Room {
       const key = this.key();
       const file = await this.app.saveSession(name);
       const uses = this.inUse();
-      const bytes = stamped(file.bytes, { film: this.film?.name ?? this.wantedFilm, level: this.level, parts: this.keeping() });
+      const bytes = stamped(file.bytes, { film: this.film?.name ?? this.wantedFilm, level: this.level, truePeak: this.truePeak ?? undefined, parts: this.keeping() });
       this.document = { name, path: `/projects/${name}` };
       this.put(this.document.path ?? name, new Blob([bytes]));
       if (this.outside.hosted) {
@@ -1436,15 +1576,15 @@ export class Room {
     return [...(film === null ? [] : [film]), ...sounds, ...this.parts.flatMap((part) => part.uses?.() ?? [])];
   }
 
-  /** Takes a file the program would otherwise have the browser download. */
-  private takeFile(name: string, bytes: Uint8Array<ArrayBuffer>): void {
+  /** Takes a file the program would otherwise have the browser download: an export of the piece is finished as a render is, and no other file. */
+  private takeFile({ name, bytes, piece }: ScoreRoomFile): void {
     if (PROJECT_NAME.test(name)) {
       void this.save().catch((failure: unknown) => {
         this.say(`The piece could not be saved: ${wordsOf(failure)}`);
       });
       return;
     }
-    const made = /\.wav$/i.test(name) ? this.finishings().reduce((wav, { over }) => over(wav), bytes) : bytes;
+    const made = piece === undefined ? bytes : this.finishings().reduce((wav, { over }) => over(wav, piece), bytes);
     this.put(`/exports/${name}`, new Blob([made]));
     if (this.outside.hosted) {
       const sent = made.slice().buffer;
@@ -1456,23 +1596,29 @@ export class Room {
 
   /**
    * The finished sound: the piece rendered, cut to the film where there is one, with what the parts
-   * do to it, and turned down where its true peak is over {@link PEAK_MOST_DB}.
+   * do to it, and turned down where its true peak is then over the most it may be.
    *
    * A whole file turned down keeps its dynamics, where a limiter would change them, and a piece with
-   * no master of its own is the one that needs it. The loudness is read of what comes out.
+   * no master of its own is the one that needs it. The peak and the loudness are read of what comes out.
+   *
+   * @param name What to call it.
+   * @param most The most its true peak may be, in dB, or `null` to leave it as it is mixed.
    */
-  private async finished(name: string): Promise<{ bytes: Uint8Array<ArrayBuffer>; seconds: number; loudnessLufs: number | null; truePeakDb: number | null }> {
+  private async finished(name: string, most: number | null): Promise<Omit<Finished, 'path'>> {
     const film = this.film;
+    const { loudnessOf, truePeakOf } = await import('./levels');
     const render = await this.app.render(name);
     const whole = this.finishings().reduce((wav, { over }) => over(wav), film === null ? render.bytes : cutWav(render.bytes, film.seconds));
-    const peak = render.truePeakDb ?? -Infinity;
-    const down = Math.min(0, PEAK_MOST_DB - peak);
+    const peak = truePeakOf(whole);
+    const down = most === null || peak === null ? 0 : Math.min(0, most - peak);
     const bytes = down === 0 ? whole : shaped(whole, () => 10 ** (down / 20));
+    const tenths = (value: number): number => Math.round(value * 10) / 10;
     return {
       bytes,
       seconds: film === null ? render.seconds : film.seconds,
       loudnessLufs: loudnessOf(bytes),
-      truePeakDb: render.truePeakDb === null ? null : Math.round((peak + down) * 10) / 10,
+      truePeakDb: peak === null ? null : tenths(peak + down),
+      turnedDownDb: tenths(Math.abs(down)),
     };
   }
 
@@ -1480,18 +1626,19 @@ export class Room {
    * The finished sound in the file table: the last render of it where nothing changed since.
    *
    * @param name What to call it, or `null` for any name.
+   * @param most What to hold its true peak to; what the piece says where not given.
    */
-  private async sound(name: string | null): Promise<NonNullable<Room['rendered']>> {
+  private async sound(name: string | null, most: number | null = this.truePeak): Promise<NonNullable<Room['rendered']>> {
     const revision = this.soundRevision();
-    const last = this.rendered?.revision === revision ? this.rendered : null;
+    const last = this.rendered?.revision === revision && this.rendered.most === most ? this.rendered : null;
     if (last !== null && (name === null || name === last.name)) {
       return last;
     }
     const plain = name ?? this.scoreName();
-    const { bytes, ...facts } = last ?? (await this.finished(plain));
+    const { bytes, ...facts } = last ?? (await this.finished(plain, most));
     const path = `/exports/${plain}.wav`;
     this.put(path, new Blob([bytes], { type: 'audio/wav' }));
-    this.rendered = { ...facts, bytes, path, revision, name: plain };
+    this.rendered = { ...facts, bytes, path, revision, name: plain, most };
     return this.rendered;
   }
 
@@ -1504,13 +1651,14 @@ export class Room {
    * Renders the finished sound into `/exports/`.
    *
    * @param name Its name, without an ending.
-   * @returns Its path, length, and loudness.
+   * @param most What to hold its true peak to; what the piece says where not given.
+   * @returns Its path, length, and loudness, and how far it was turned down.
    */
-  render(name: string | null): Promise<{ path: string; seconds: number; loudnessLufs: number | null; truePeakDb: number | null }> {
+  render(name: string | null, most?: number): Promise<Omit<Finished, 'bytes'>> {
     return this.serial(async () => {
       const plain = stem(baseName(name ?? this.scoreName()).replace(/\.wav$/i, '')).trim() || 'Score';
-      const { path, seconds, loudnessLufs, truePeakDb } = await this.sound(plain);
-      return { path, seconds, loudnessLufs, truePeakDb };
+      const { path, seconds, loudnessLufs, truePeakDb, turnedDownDb } = await this.sound(plain, most);
+      return { path, seconds, loudnessLufs, truePeakDb, turnedDownDb };
     });
   }
 
@@ -1528,7 +1676,7 @@ export class Room {
       }
       const film = this.film;
       const name = `${this.scoreName()}.wav`;
-      const sound = await this.serial(() => this.finished(stem(name)));
+      const sound = await this.serial(() => this.finished(stem(name), this.truePeak));
       if (!this.outside.hosted) {
         this.outside.download(name, sound.bytes);
         this.delivery = { state: 'added', words: 'Saved to your computer.' };
@@ -1638,8 +1786,9 @@ export class Room {
   }
 
   /** The commands there are: the program's and the page's. */
-  private commands(): ScoreRoomTool[] {
-    return [...PAGE_COMMANDS, ...this.parts.flatMap((part) => part.commands), ...this.app.tools()];
+  private async commands(): Promise<ScoreRoomTool[]> {
+    const later = await Promise.all(this.later.map(({ part }) => part()));
+    return [...PAGE_COMMANDS, ...[...this.parts, ...later].flatMap((part) => part.commands), ...this.app.tools()];
   }
 
   /**
@@ -1721,7 +1870,7 @@ export class Room {
         const query = isString(params.query) ? params.query.toLowerCase() : '';
         const area = isString(params.area) ? params.area : null;
         return {
-          commands: this.commands()
+          commands: (await this.commands())
             .filter((one) => (area === null || one.area === area) && `${one.name} ${one.title}`.toLowerCase().includes(query))
             .map((one) => ({ id: one.name, title: one.title, area: one.area })),
         };
@@ -1731,9 +1880,10 @@ export class Room {
         if (names.length === 0 || names.length > 12) {
           throw new Error('engine.describe takes names: from 1 to 12 command names.');
         }
+        const all = await this.commands();
         return {
           commands: names.map((name) => {
-            const found = this.commands().find((one) => one.name === name);
+            const found = all.find((one) => one.name === name);
             if (found === undefined) {
               throw new Error(`There is no command ${name}.`);
             }
@@ -1746,7 +1896,7 @@ export class Room {
       case 'engine.run':
         return this.run(params.steps);
       case 'mood.list':
-        return { moods: MOODS.map(({ id, name, line }) => ({ id, name, line })) };
+        return { moods: (await allMoods()).map(({ id, name, line }) => ({ id, name, line })) };
       case 'mood.paint': {
         if (!isString(params.mood)) {
           throw new Error('mood.paint needs a mood; mood.list names them.');
@@ -1800,8 +1950,16 @@ export class Room {
       case 'film.clear':
         await this.clearFilm();
         return { film: null };
-      case 'score.render':
-        return this.render(isString(params.name) ? params.name : null);
+      case 'score.render': {
+        const { truePeakDb } = params;
+        if (truePeakDb !== undefined && (!isNumber(truePeakDb) || truePeakDb > 0 || truePeakDb < PEAK_LEAST_DB)) {
+          throw new Error(`score.render takes truePeakDb from ${PEAK_LEAST_DB} to 0.`);
+        }
+        return this.render(isString(params.name) ? params.name : null, truePeakDb);
+      }
+      case 'undo':
+      case 'redo':
+        return this.step(method, isNumber(params.steps) ? params.steps : 1);
       case 'ui.inspect': {
         await this.refresh();
         const clock = this.app.clock();
@@ -1826,7 +1984,9 @@ export class Room {
         }
         return this.save(params.path);
       default: {
-        const part = this.parts.find((one) => one.commands.some((command) => command.name === method));
+        const part =
+          this.parts.find((one) => one.commands.some((command) => command.name === method)) ??
+          (await this.later.find(({ begins }) => begins.some((start) => method.startsWith(start)))?.part());
         return part === undefined ? noted(method, params, await this.tool(method, params)) : part.answer(method, params);
       }
     }

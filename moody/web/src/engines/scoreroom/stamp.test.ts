@@ -32,5 +32,6 @@ check(stampOf(marked)?.film === 'clip ü.mp4' && stampOf(marked)?.level === 0.25
 check(stampOf(stamped(marked, { film: null, level: 2 }))?.film === null, 'a new note takes the old one’s place');
 check(stampOf(stamped(marked, { film: null, level: 2 }))?.level === 1, 'a level is kept within 0 and 1');
 check(new DataView(marked.buffer).getUint16(20, true) === marked.length - 22, 'it is the archive’s comment, of the length said');
+check(stampOf(stamped(archive, { film: null, level: 1, truePeak: -1.5 }))?.truePeak === -1.5 && stampOf(marked)?.truePeak === undefined, 'what its peak is held to reads back, and is not said of a piece that has none');
 check(stampOf(archive) === null, 'an archive with no note has none');
 check(stampOf(new Uint8Array([1, 2, 3])) === null && stamped(new Uint8Array([1, 2, 3]), { film: null, level: 1 }).length === 3, 'what is no archive is left as it is');

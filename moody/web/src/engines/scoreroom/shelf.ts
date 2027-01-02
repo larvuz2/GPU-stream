@@ -24,127 +24,35 @@
  *   set to make up the difference, then the piece is rendered again to say where it came out.
  * @module
  */
-import { arrayOf, isNumber, isRecord, isString } from '../../lib/narrow';
-import { BANK, isRecording, loaded, tuned, type Recording } from './bank';
-import chainData from './chains.json';
+import { isNumber, isRecord, isString } from '../../lib/narrow';
+import { isRecording, loaded, tuned, type Recording } from './bank';
 import { command, object, seconds } from './commands';
 import type { ScoreRoomFile, ScoreRoomTool } from './contract';
 import { stemNames } from './control';
+import { late } from './late';
 import { runSteps, type Step } from './moods';
+import { paintedOf } from './painted';
 import type { Finished, Hands, Part } from './part';
 import {
-  field,
   fitted,
   found,
   keyWords,
   matched,
-  paintedOf,
   pictureOf,
   readFamilies,
   readKey,
-  readSounds,
-  records,
   wordsOf,
   type Key,
   type Sound,
   type Weighed,
 } from './sounds';
-import beat from './sounds/beat.json';
-import beds from './sounds/beds.json';
-import color from './sounds/color.json';
 import familyData from './sounds/families.json';
-import hits from './sounds/hits.json';
-import library from './sounds/library.json';
-import motion from './sounds/motion.json';
-import paletteData from './sounds/palettes.json';
-import small from './sounds/small.json';
 
-/** The sounds of the library that the program makes. */
-export const SOUNDS: readonly Sound[] = readSounds([hits, motion, beat, beds, color, small]);
-/** Every sound there is: those, and the recordings of the bank. */
-const ALL: readonly Sound[] = [...SOUNDS, ...BANK];
-/** Their families. */
+/** What the shelf has (`stock.ts`), which is far larger than what finds it. */
+const stock = late(() => import('./stock'));
+
+/** The families of the sounds. */
 export const FAMILIES = readFamilies(familyData);
-
-/** An effect chain. */
-export interface Chain {
-  id: string;
-  name: string;
-  /** What sort of change it is: a space, a distance, grit, a medium, width, and so on. */
-  kind: string;
-  line: string;
-  when: string;
-  words: string[];
-  /** What it is for: a sound, the master, or either. */
-  on: 'sound' | 'master' | 'both';
-  /** The loudness a master brings the piece to, and the peak it keeps under. */
-  lufs: number | null;
-  truePeak: number | null;
-  /** What it was measured to do to one test sound. */
-  measured: Record<string, unknown>;
-  effects: Record<string, unknown>[];
-}
-
-const isPlace = (value: unknown): value is Chain['on'] => value === 'sound' || value === 'master' || value === 'both';
-
-/** The effect chains. */
-export const CHAINS: readonly Chain[] = records(chainData, 'chains').map((chain) => ({
-  id: field(chain, 'id', isString),
-  name: field(chain, 'name', isString),
-  kind: field(chain, 'kind', isString),
-  line: field(chain, 'line', isString),
-  when: field(chain, 'when', isString),
-  words: field(chain, 'words', arrayOf(isString)),
-  on: field(chain, 'on', isPlace),
-  lufs: isNumber(chain.lufs) ? chain.lufs : null,
-  truePeak: isNumber(chain.truePeak) ? chain.truePeak : null,
-  measured: field(chain, 'measured', isRecord),
-  effects: records(chain.effects, 'effects'),
-}));
-
-/** A sound or a chain of a palette, and what it is for there. */
-interface Pick {
-  id: string;
-  use: string;
-}
-
-/** A set of sounds and chains for a kind of film. */
-export interface Palette {
-  id: string;
-  name: string;
-  line: string;
-  words: string[];
-  /** The mood to paint first, where the piece is still empty. */
-  mood: string;
-  key: string;
-  bpm: number;
-  /** The order the sounds come in. */
-  order: string;
-  sounds: Pick[];
-  chains: Pick[];
-}
-
-/** The palettes. */
-export const PALETTES: readonly Palette[] = records(paletteData, 'palettes').map((palette) => ({
-  id: field(palette, 'id', isString),
-  name: field(palette, 'name', isString),
-  line: field(palette, 'line', isString),
-  words: field(palette, 'words', arrayOf(isString)),
-  mood: field(palette, 'mood', isString),
-  key: field(palette, 'key', isString),
-  bpm: field(palette, 'bpm', isNumber),
-  order: field(palette, 'order', isString),
-  sounds: records(palette.sounds, 'sounds').map((pick) => ({ id: field(pick, 'id', isString), use: field(pick, 'use', isString) })),
-  chains: records(palette.chains, 'chains').map((pick) => ({ id: field(pick, 'id', isString), use: field(pick, 'on', isString) })),
-}));
-
-/** The purposes the program's own devices and sounds are listed by. */
-const PURPOSES = records(library.purposes, 'purposes').map((purpose) => ({
-  id: field(purpose, 'id', isString),
-  line: field(purpose, 'line', isString),
-  words: field(purpose, 'words', arrayOf(isString)),
-  entry: purpose,
-}));
 
 const settingsSchema = {
   type: 'object',
@@ -272,7 +180,8 @@ const rowOf = (sound: Sound): Record<string, unknown> => ({
 });
 
 /** The sound of an id. */
-function soundOf(id: unknown): Sound {
+async function soundOf(id: unknown): Promise<Sound> {
+  const { ALL } = await stock();
   const sound = ALL.find((one) => one.id === id);
   if (sound === undefined) {
     const near = isString(id) ? found(ALL, FAMILIES, id).slice(0, 5) : [];
@@ -310,17 +219,17 @@ export class Shelf implements Part {
   answer(method: string, params: Record<string, unknown>): Promise<unknown> {
     switch (method) {
       case 'sound.list':
-        return Promise.resolve(this.list(params));
+        return this.list(params);
       case 'sound.get':
-        return Promise.resolve(this.get(params.id));
+        return this.get(params.id);
       case 'sound.add':
         return this.hands.serial(() => this.add(params));
       case 'sound.palette':
-        return Promise.resolve(this.palette(text(params.for)));
+        return this.palette(text(params.for));
       case 'sound.index':
-        return Promise.resolve(this.index(text(params.for)));
+        return this.index(text(params.for));
       case 'chain.list':
-        return Promise.resolve(this.chains(text(params.for), params.on));
+        return this.chains(text(params.for), params.on);
       case 'chain.add':
         return this.hands.serial(() => this.chain(params));
       default:
@@ -328,7 +237,8 @@ export class Shelf implements Part {
     }
   }
 
-  private list(params: Record<string, unknown>): unknown {
+  private async list(params: Record<string, unknown>): Promise<unknown> {
+    const { ALL } = await stock();
     const family = text(params.family);
     const word = text(params.word);
     const purpose = text(params.for);
@@ -346,8 +256,8 @@ export class Shelf implements Part {
     return { total: rows.length, sounds: rows.slice(0, limit).map(rowOf) };
   }
 
-  private get(id: unknown): unknown {
-    const sound = soundOf(id);
+  private async get(id: unknown): Promise<unknown> {
+    const sound = await soundOf(id);
     const family = FAMILIES.find((one) => one.id === sound.family);
     return {
       ...sound,
@@ -361,24 +271,27 @@ export class Shelf implements Part {
     };
   }
 
-  private palette(asked: string | null): unknown {
+  private async palette(asked: string | null): Promise<unknown> {
+    const { CHAINS, PALETTES } = await stock();
     const palette = asked === null ? null : best(PALETTES, (one) => [[`${one.id} ${one.name}`, 4], [one.words.join(' '), 3], [one.line, 1]], asked);
     if (palette === null) {
       return { palettes: PALETTES.map(({ id, name, line }) => ({ id, name, line })), ...(asked === null ? {} : { note: `None is for ${asked}; these are the nearest there are. sound.list {"for": …} searches the sounds.` }) };
     }
     return {
       ...palette,
-      sounds: palette.sounds.map(({ id, use }) => ({ ...rowOf(soundOf(id)), use })),
+      sounds: await Promise.all(palette.sounds.map(async ({ id, use }) => ({ ...rowOf(await soundOf(id)), use }))),
       chains: palette.chains.map(({ id, use }) => ({ id, on: use, line: CHAINS.find((chain) => chain.id === id)?.line })),
     };
   }
 
-  private index(asked: string | null): unknown {
+  private async index(asked: string | null): Promise<unknown> {
+    const { PURPOSES } = await stock();
     const purpose = asked === null ? null : best(PURPOSES, (one) => [[one.id, 4], [one.words.join(' '), 3], [one.line, 1]], asked);
     return purpose === null ? { purposes: PURPOSES.map(({ id, line }) => ({ id, line })) } : purpose.entry;
   }
 
-  private chains(asked: string | null, on: unknown): unknown {
+  private async chains(asked: string | null, on: unknown): Promise<unknown> {
+    const { CHAINS } = await stock();
     const words = asked === null ? [] : wordsOf(asked);
     const kept = CHAINS.filter((chain) => on === undefined || chain.on === on || chain.on === 'both')
       .map((chain) => [chain, matched([[`${chain.id} ${chain.name}`, 4], [chain.words.join(' '), 3], [`${chain.kind} ${chain.when}`, 2], [chain.line, 1]], words)] as const)
@@ -418,7 +331,7 @@ export class Shelf implements Part {
 
   /** Carries out `add_recording`: finds the recording among the piece's sounds, or loads it. */
   private async recorded({ id, name, speed }: Record<string, unknown>): Promise<{ soundId: number; name: string }> {
-    const sound = BANK.find((one) => one.id === id);
+    const sound = (await stock()).BANK.find((one) => one.id === id);
     if (sound === undefined || !isString(name) || !isNumber(speed)) {
       throw new Error(`The bank has no ${String(id)}.`);
     }
@@ -466,7 +379,7 @@ export class Shelf implements Part {
   }
 
   private async add(params: Record<string, unknown>): Promise<unknown> {
-    const chosen = soundOf(params.id);
+    const chosen = await soundOf(params.id);
     const family = FAMILIES.find((one) => one.id === chosen.family);
     const named = text(params.key);
     const key = named === null ? await this.key() : readKey(named);
@@ -566,6 +479,7 @@ export class Shelf implements Part {
   }
 
   private async chain(params: Record<string, unknown>): Promise<unknown> {
+    const { CHAINS } = await stock();
     const chain = CHAINS.find((one) => one.id === params.id);
     if (chain === undefined) {
       throw new Error(`There is no chain ${String(params.id)}. There are: ${CHAINS.map((one) => one.id).join(', ')}.`);

@@ -22,7 +22,9 @@ python3 -m pytest -rs addons/modal/sound/test_stage_page.py
 
 from __future__ import annotations
 
+import base64
 import functools
+import io
 import json
 import os
 import re
@@ -32,6 +34,7 @@ import sys
 import threading
 import time
 import tomllib
+import wave
 import zipfile
 from collections.abc import Callable, Iterator
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -78,6 +81,14 @@ COLORS = """async ([path, places]) => {
   const pen = new OffscreenCanvas(picture.width, picture.height).getContext('2d');
   pen.drawImage(picture, 0, 0);
   return places.map(([x, y]) => [...pen.getImageData(x, y, 1, 1).data].slice(0, 3));
+}"""
+TELLS = "<!doctype html><title>Tells</title><script>throw new Error(`peers: ${typeof RTCPeerConnection}, ${typeof webkitRTCPeerConnection}`)</script>"
+# A piece as the room saved it, opened as the studio opens one.
+OPEN = """async (path) => {
+  const room = window.scoreroom;
+  const piece = await room.readFile(path);
+  room.openFile('Piece.ambient', piece);
+  await room.request('film.info', {});
 }"""
 DEAF = "<!doctype html><title>Deaf</title><p>It does not listen.</p>"
 
@@ -147,6 +158,13 @@ def room(built: Path) -> Iterator[Any]:
     server.server_close()
 
 
+def heard(data: bytes, start: float, end: float) -> int:
+    """How many bytes of a stretch of a WAV, in seconds, are not silence."""
+    with wave.open(io.BytesIO(data)) as sound:
+        sound.setpos(round(start * sound.getframerate()))
+        return sum(byte != 0 for byte in sound.readframes(round((end - start) * sound.getframerate())))
+
+
 def call(room: Any, name: str, /, **given: Any) -> Any:
     """What a command of the Score Room answers."""
     return room.evaluate("([name, given]) => window.scoreroom.request(name, given)", [name, given])
@@ -205,6 +223,61 @@ def test_a_silence_is_held_on_the_way_to_the_loudspeakers(room: Any) -> None:
     seen: list[tuple[float, float]] = []
     until(room, lambda: seen.append(tuple(room.evaluate(HEARD))) or seen[-1][0] > 3.2, 30)
     held = [gain for at, gain in seen if 1.1 < at < 2.9]
-    heard = [gain for at, gain in seen if 0 < at < 0.9 or at > 3.05]
+    heard_at = [gain for at, gain in seen if 0 < at < 0.9 or at > 3.05]
     assert held and max(held) == 0, seen
-    assert heard and min(heard) == 1, seen
+    assert heard_at and min(heard_at) == 1, seen
+
+
+def test_a_page_has_no_connection_to_other_browsers(room: Any) -> None:
+    told = call(room, "stage.open", html=TELLS, name="Tells")
+    assert any("peers: undefined, undefined" in error for error in told["errors"]), told
+
+
+def test_a_page_that_stopped_the_room_is_shown_only_where_someone_asks(room: Any) -> None:
+    call(room, "sound.add", id="impact-trailer", atSec=0)
+    call(room, "stage.open", template="silk")
+    assert room.evaluate("localStorage.getItem('scoreroom:opening-picture')") == "silk"
+    until(room, lambda: room.evaluate("localStorage.getItem('scoreroom:opening-picture')") == "", 10)
+    path = call(room, "file.saveAs", path="/projects/Piece.ambient")["path"]
+    call(room, "stage.close")
+    room.evaluate("localStorage.setItem('scoreroom:opening-picture', 'silk')")
+    room.evaluate(OPEN, path)
+    until(room, lambda: "stopped while it was opened" in (call(room, "stage.info").get("waiting", {}).get("why") or ""), 10)
+    assert room.locator("#easel iframe").count() == 0
+    show = room.get_by_role("button", name="Show the picture")
+    assert show.is_visible()
+    show.click()
+    until(room, lambda: call(room, "stage.info")["title"] is not None, 20)
+    assert not show.is_visible()
+
+
+def test_a_silence_is_taken_away_by_the_keyboard_alone_and_by_a_thumb(room: Any) -> None:
+    call(room, "sound.add", id="impact-trailer", atSec=0)
+    call(room, "silence.add", fromSec=1, toSec=2, resume=True)
+    call(room, "silence.add", fromSec=4, toSec=5, resume=True)
+    room.get_by_role("button", name="2 silences").focus()
+    room.keyboard.press("Enter")
+    first = room.get_by_role("button", name="Remove the silence from 1.00 s to 2.00 s")
+    first.focus()
+    room.keyboard.press("Enter")
+    until(room, lambda: len(call(room, "silence.list")["silences"]) == 1, 5)
+    assert room.evaluate("document.activeElement.getAttribute('aria-label')") == "Remove the silence from 4.00 s to 5.00 s"
+    room.set_viewport_size({"width": 390, "height": 844})
+    assert room.evaluate("document.activeElement.getBoundingClientRect().height") >= 44
+    room.keyboard.press("Enter")
+    until(room, lambda: call(room, "silence.list")["silences"] == [], 5)
+    assert not room.locator("#silence-box").is_visible()
+
+
+def test_an_export_of_the_program_holds_the_silences_in_every_pass(room: Any) -> None:
+    room.mouse.click(5, 5)
+    call(room, "start_audio")
+    call(room, "set_length", bars=4)
+    call(room, "sound.add", id="impact-trailer", atSec=0)
+    call(room, "silence.add", fromSec=0.5, toSec=1, resume=True)
+    call(room, "export_audio", passes=2)
+    paths: list[str] = []
+    until(room, lambda: paths.extend(one["path"] for one in room.evaluate("window.scoreroom.files()") if one["path"].startswith("/exports/")) or paths != [], 10)
+    data = base64.b64decode(room.evaluate("async (path) => btoa(Array.from(await window.scoreroom.readFile(path), (byte) => String.fromCharCode(byte)).join(''))", paths[0]))
+    sounding = [heard(data, at, at + 0.3) for at in (0.1, 0.6, 8.1, 8.6)]
+    assert sounding[0] > 0 and sounding[1] == 0 and sounding[2] > 0 and sounding[3] == 0, sounding

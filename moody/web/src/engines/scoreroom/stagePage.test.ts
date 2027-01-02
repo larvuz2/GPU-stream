@@ -45,6 +45,38 @@ const titled = '<h1 id="words" class="a" data-stage-words="Title">Salt &amp; sea
 check(JSON.stringify(wordsOfPage(titled)) === '[{"id":"words","label":"Title","text":"Salt & sea"}]', 'the words a page lets be set are found, and no others');
 check(withWords(titled, { words: '<b>$& &', other: 'No' }) === titled.replace('Salt &amp; sea', () => '&lt;b&gt;$&amp; &amp;'), 'they are set as text, whatever is in them');
 
+const apart = '<p data-stage-words="Line" class="b" id="line">Two</p><p id="held" data-stage-words="No">one <b>two</b></p><p data-id="x" data-stage-words="None">x</p>';
+check(JSON.stringify(wordsOfPage(apart)) === '[{"id":"line","label":"Line","text":"Two"}]', 'whatever the order they are written in, and only where the element holds text alone');
+
+// A page is anyone's text, and is read while the music plays.
+const pages: [string, string][] = [
+  ['words that never end', '<a id="a" data-stage-words="'],
+  ['tags that never end', '<a id="a" '],
+  ['scripts that never end', '<script src='],
+  ['scripts with no end', '<script src="soundmap.js">'],
+  ['scripts of nothing', '<script '],
+  ['heads that never end', '<head '],
+  ['spaces', '<script src="soundmap.js">          '],
+  ['words', '<a id="a" data-stage-words="b">c</a>'],
+  ['names beside', '="a'],
+  ['quotes', '="'],
+  ['one long name', 'a.pn'],
+  ['references', 'moody-media://a'],
+];
+for (const [what, one] of pages) {
+  for (const text of [one.repeat(Math.ceil(2_000_000 / one.length)), `<p ${one.repeat(Math.ceil(2_000_000 / one.length))}`, `="${one.repeat(Math.ceil(2_000_000 / one.length))}`]) {
+    const from = performance.now();
+    wordsOfPage(text);
+    withWords(text, { a: 'x' });
+    namedBeside(text);
+    besideNamed(text, {});
+    stageDocument(text, {}, { kit: 'KIT', maps: 'MAPS', camera: 'CAMERA', outside: 'OUTSIDE' });
+    packedPage(text, {}, { kit: 'KIT', maps: 'MAPS', camera: 'CAMERA', outside: 'OUTSIDE' }, { track: {}, bindings: {}, values: {}, sound: null });
+    const took = performance.now() - from;
+    check(took < 3000, `two megabytes of ${what} are read in a moment: ${Math.round(took)} ms`);
+  }
+}
+
 const named = '<img src="dot.png"><img src="my folder/dot.png"><i style="background:url(dot.png)"><img src="https://x.test/dot.png"><img src="a/dot.png">';
 check(namedBeside(named).join() === 'dot.png', 'a file beside the page is found by its name, and no address of another host or folder');
 check(besideNamed(named, { 'dot.png': 'beside-0' }).split('moody-media://beside-0').length === 3, 'it is named the way the stage gives files');

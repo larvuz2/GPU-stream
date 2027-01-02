@@ -70,9 +70,9 @@ anybody and sold. `sound.list`, `sound.get`, and `sound.add` say where a piece h
 ## What is changed
 
 `overlay/` is the program's page: its own entry, the module that publishes `window.scoreRoomApp`,
-the isolation of each opening, files handed to the page instead of dialogs and downloads, Moody's
-colors, the name, and stand-ins for the MP3 writer (left out, since its encoder is LGPL) and for the
-lists of commands. The patches are what an alias cannot reach:
+the isolation of each opening, files handed to the page instead of dialogs and downloads (an
+export's with how the piece lies in it), Moody's colors, the name, and stand-ins for the MP3 writer
+(left out, since its encoder is LGPL) and for the lists of commands. The patches are what an alias cannot reach:
 
 | Patch | What it does |
 | --- | --- |

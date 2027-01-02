@@ -11,10 +11,12 @@
 import { studioMessage } from '../../lib/engineHost';
 import { isNumber, isRecord } from '../../lib/narrow';
 import { studioApi } from './bridge';
-import type { ScoreRoomApp } from './contract';
-import { fitFor, MOODS, Room, type Outside, type Screening } from './room';
+import type { ScoreRoomApp, ScoreRoomFile } from './contract';
+import { MOODS } from './moodBook';
+import { fitFor, Room, type Outside, type Screening } from './room';
+import { Silences } from './silence';
 import { stamped, stampOf } from './stamp';
-import { wavShape, cutWav } from './wav';
+import { cutWav, readSample, shaped, wavShape } from './wav';
 
 /**
  * Fails unless a condition holds.
@@ -61,6 +63,13 @@ let lastStrokes: unknown[] = [];
 let soundNames: string[] = [];
 const library = new Map<number, string>();
 const length = (): number => (transport.bars * 240) / transport.bpm;
+
+/** Which piece is open, and the edit that is undone next. */
+let piece = 0;
+let edit = 0;
+/** What the program hands on a file it made, and the sound it renders. */
+let handFiles: (files: ScoreRoomFile[]) => void = () => undefined;
+let sounding = (): Uint8Array<ArrayBuffer> => wav();
 
 /** How many strokes the next project opened has. */
 let opensWith = 0;
@@ -113,6 +122,14 @@ const app: ScoreRoomApp = {
       revision += 1;
     } else if (name === 'delete_sound') {
       library.delete(isNumber(given.soundId) ? given.soundId : 0);
+    } else if (name === 'undo') {
+      edit -= 1;
+      revision += 1;
+      return Promise.resolve({ ok: true, result: { undone: 1, strokes } });
+    } else if (name === 'new_session') {
+      piece += 1;
+      strokes = 0;
+      revision += 1;
     } else if (name === 'fails') {
       return Promise.resolve({ ok: false, error: 'No such thing.' });
     }
@@ -128,24 +145,30 @@ const app: ScoreRoomApp = {
   audio: () => 'live',
   revision: () => String(revision),
   onChange: () => () => undefined,
+  piece: () => piece,
+  edit: () => edit,
   newSession: () => {
+    piece += 1;
     strokes = 0;
     revision += 1;
     return Promise.resolve();
   },
   openSession: () => {
+    piece += 1;
     strokes = opensWith;
     revision += 1;
     return Promise.resolve();
   },
   saveSession: (name) => Promise.resolve({ name, bytes: new Uint8Array(archive) }),
   addSound: (file) => Promise.resolve({ soundId: 1, name: file.name, seconds: 2 }),
-  render: (name) => Promise.resolve({ name, bytes: wav(), seconds: 1, loudnessLufs: -20, truePeakDb: -3 }),
+  render: (name) => Promise.resolve({ name, bytes: sounding(), seconds: 1, loudnessLufs: -20, truePeakDb: -3 }),
   renderSounds: () => Promise.resolve([]),
   audioContext: () => null,
   gate: () => null,
   tap: () => null,
-  onFiles: () => undefined,
+  onFiles: (listener) => {
+    handFiles = listener;
+  },
 };
 
 let level = 0;
@@ -451,3 +474,88 @@ await patient.start();
 await patient.importUrl('https://example.test/a', 'agent.mp4');
 await patient.request('mood.paint', { mood: 'wonder' });
 check(startsAt(6.5) && !patient.view().offer, 'the agent’s call waits for the scenes, and answers with the music fitted');
+
+// A silence belongs to the piece it was set in.
+transport.markers = [];
+strokes = 0;
+cutting = () => Promise.resolve([]);
+const quiet = new Room(app, screening, outside);
+const silences = quiet.add((hands) => new Silences(hands, { hold: () => undefined }));
+await quiet.start();
+await quiet.request('mood.paint', { mood: 'wonder' });
+const hush = { fromSec: 4, toSec: 5, resume: true };
+await quiet.request('silence.add', hush);
+await quiet.request('mood.paint', { mood: 'grief', replace: true });
+check(silences.all().length === 0, 'a fresh piece begins without the silences of the one before');
+await quiet.undo();
+check(silences.all().length === 1, 'and undo brings them back with that one');
+await quiet.request('new_session');
+check(silences.all().length === 0, 'the program’s own new session begins without them too');
+strokes = 4;
+await quiet.request('silence.add', hush);
+piece += 1;
+strokes = 0;
+await quiet.request('film.info');
+check(silences.all().length === 0, 'and so does its New button');
+
+// Undo takes back the silence where that was the last change, and no work before it.
+edit = 7;
+await quiet.request('silence.add', hush);
+const back = await quiet.request('undo');
+check(edit === 7 && silences.all().length === 0 && isRecord(back) && back.undone === 1, 'undo takes back the silence, and not the edit before it');
+await quiet.request('redo');
+check(silences.all().length === 1, 'redo sets it again');
+const two = await quiet.request('undo', { steps: 2 });
+check(edit === 6 && silences.all().length === 0 && isRecord(two) && two.undone === 2, 'two steps are the silence and the edit');
+
+// A part of commands alone is made once one of them is asked for.
+let made = 0;
+quiet.addLate(['echo.'], () => {
+  made += 1;
+  return Promise.resolve({ name: 'echo', commands: [{ name: 'echo.say', title: 'Say', description: '', area: 'page', readOnly: true, input: {} }], answer: (method) => Promise.resolve({ method }) });
+});
+await quiet.request('film.info');
+check(made === 0, 'nothing of it is loaded before');
+const said = await quiet.request('echo.say');
+const named = await quiet.request('engine.commands', { query: 'echo' });
+check(isRecord(said) && said.method === 'echo.say' && made === 1 && JSON.stringify(named).includes('echo.say'), 'then it answers, and is listed among the commands');
+
+// An export of the piece holds them; a take, or a channel's settings, is another file.
+await quiet.request('silence.add', { fromSec: 0.2, toSec: 0.6, resume: true });
+/** A steady sound, as loud as 16 bits go but for a third of a dB. */
+const steady = (seconds: number): Uint8Array<ArrayBuffer> => {
+  const bytes = cutWav(wav(), seconds);
+  const view = new DataView(bytes.buffer);
+  for (let at = wavShape(bytes).dataAt; at < bytes.length; at += 2) {
+    view.setInt16(at, 31500, true);
+  }
+  return bytes;
+};
+const levelAt = (bytes: Uint8Array<ArrayBuffer>, atSec: number): number => readSample(new DataView(bytes.buffer, bytes.byteOffset), wavShape(bytes).dataAt + Math.round(atSec * 1000) * 2, 2);
+handFiles([{ name: 'take.wav', bytes: steady(1) }, { name: 'piece.wav', bytes: steady(1), piece: { passes: 1, shape: 'one-shot' } }]);
+check(levelAt(await quiet.readFile('/exports/take.wav'), 0.4) === 31500, 'a take is left as it was recorded');
+check(levelAt(await quiet.readFile('/exports/piece.wav'), 0.4) === 0, 'an export is silent where the piece is');
+
+// What is measured and turned down is what is written.
+sounding = () => shaped(steady(32), (atSec) => (atSec > 0.3 && atSec < 0.5 ? 1 : 0.1));
+const soft = await quiet.request('score.render', {});
+check(isRecord(soft) && isNumber(soft.truePeakDb) && soft.truePeakDb < -18 && soft.turnedDownDb === 0, `a peak that a silence takes away turns nothing down: ${JSON.stringify(soft)}`);
+await quiet.request('silence.remove');
+const held = await quiet.request('score.render', {});
+check(isRecord(held) && isNumber(held.truePeakDb) && Math.abs(held.truePeakDb + 1.5) < 0.11 && isNumber(held.turnedDownDb) && held.turnedDownDb > 1, `one that is written does, and the answer says how far: ${JSON.stringify(held)}`);
+
+// A piece saved before there was a most for its peak sounds as it did.
+const notes = { strange: { deep: [1, 2] } };
+await quiet.open('Old.ambient', stamped(archive, { film: null, level: 1, parts: notes }));
+const old = await quiet.request('score.render', {});
+check(isRecord(old) && old.turnedDownDb === 0 && isNumber(old.truePeakDb) && old.truePeakDb > -1, `an earlier piece is rendered as it is mixed: ${JSON.stringify(old)}`);
+const asks = await quiet.request('score.render', { truePeakDb: -3 });
+check(isRecord(asks) && isNumber(asks.truePeakDb) && Math.abs(asks.truePeakDb + 3) < 0.11, 'and held where that is asked');
+await quiet.save();
+const again = last('scoreroom:save')?.bytes;
+const stamp = again instanceof ArrayBuffer ? stampOf(new Uint8Array(again)) : null;
+check(stamp !== null && stamp.truePeak === undefined && JSON.stringify(stamp.parts) === JSON.stringify(notes), 'a save changes neither that, nor what a part this page does not have keeps');
+await quiet.request('mood.paint', { mood: 'wonder', replace: true });
+await quiet.save();
+const fresh = last('scoreroom:save')?.bytes;
+check(fresh instanceof ArrayBuffer && stampOf(new Uint8Array(fresh))?.truePeak === -1.5, 'a piece begun here says what it is held to');

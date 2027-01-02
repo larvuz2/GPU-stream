@@ -11,10 +11,11 @@
  * @module
  */
 import { isNumber, isRecord, isString } from '../../lib/narrow';
-import { BANK, frontOf, tuned, written } from './bank';
+import { frontOf, tuned, written } from './bank';
 import type { Hands } from './part';
-import { FAMILIES, Shelf, SOUNDS } from './shelf';
+import { FAMILIES, Shelf } from './shelf';
 import { readKey } from './sounds';
+import { BANK, SOUNDS } from './stock';
 import { readSample, wavShape } from './wav';
 
 /**
@@ -100,8 +101,10 @@ const hands: Hands = {
   piece: () => ({ bpm: 120, barBeats: 4, markers: [], pieceSec: 64, strokes: 0 }),
   film: () => null,
   revision: () => '',
+  edit: () => 0,
   read: () => Promise.reject(new Error('no files here')),
   put: () => undefined,
+  place: () => Promise.reject(new Error('no files here')),
   finished: () => Promise.reject(new Error('no sound here')),
   scoreName: () => 'Score',
   bring: () => Promise.reject(new Error('no library here')),

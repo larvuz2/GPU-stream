@@ -53,6 +53,7 @@
             <button id="undo" type="button" title="Bring back what was there before the mood" hidden>Undo</button>
             <button id="remood" type="button" class="quiet" aria-expanded="false" aria-controls="moods" title="Paint a different mood" hidden>Change mood</button>
             <button id="picture" type="button" class="quiet" aria-expanded="false" aria-controls="mapping" title="Show a picture that moves with the music">Moving picture</button>
+            <button id="silences" type="button" class="quiet" aria-haspopup="dialog" title="Show where the music is held silent" hidden>Silences</button>
             <button id="change" type="button" class="quiet" title="Choose another film">Change film</button>
           </span>
           <button id="morebtn" type="button" class="quiet" popovertarget="moremenu" hidden>More</button>
@@ -60,7 +61,7 @@
           <button id="deliver" type="button" class="primary" title="Put the finished music under your film">Add to film</button>
         </div>
         <div id="bar" role="slider" tabindex="0" aria-label="Position in the film" aria-valuemin="0">
-          <div id="track"><div id="played"></div></div>
+          <div id="track"><div id="played"></div><div id="held"></div></div>
           <div id="ticks"></div>
         </div>
         <div id="moods" role="group" aria-labelledby="moods-title" hidden>
@@ -70,6 +71,7 @@
         <div id="say">
           <p id="status" role="status"></p>
           <button id="fitscenes" type="button" title="Move the music’s turns onto the film’s scenes" hidden>Fit the music to them</button>
+          <button id="showpicture" type="button" title="Open the picture this piece was saved with" hidden>Show the picture</button>
         </div>
       </div>
     </section>
@@ -99,6 +101,16 @@
         <button id="device" type="button">From this device</button>
         <input id="file" type="file" accept="video/*" hidden />
       </div>
+    </dialog>
+    <dialog id="silence-box" aria-labelledby="silence-title">
+      <div class="head">
+        <h2 id="silence-title">Silences</h2>
+        <button id="silence-close" type="button" class="icon" aria-label="Close" title="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M4 4l8 8M12 4l-8 8" /></svg>
+        </button>
+      </div>
+      <p>The music is held silent here, in what you hear and in the finished file.</p>
+      <ul id="silence-list"></ul>
     </dialog>
     <dialog id="ask" aria-labelledby="ask-words">
       <p id="ask-words"></p>

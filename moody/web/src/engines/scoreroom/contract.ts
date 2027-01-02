@@ -50,6 +50,16 @@ export interface ScoreRoomFile {
   name: string;
   /** The file. */
   bytes: Uint8Array<ArrayBuffer>;
+  /** How the piece lies in it, for an export of the piece; no other file has one. */
+  piece?: ScoreRoomPasses;
+}
+
+/** How the piece lies in an export of it. */
+export interface ScoreRoomPasses {
+  /** How many times it is played through, from the file's start. */
+  passes: number;
+  /** What follows the last time: what rings on, nothing (the file goes round), or the piece once more, faded out. */
+  shape: 'one-shot' | 'loop' | 'fade-out';
 }
 
 /** The piece rendered to sound. */
@@ -109,6 +119,13 @@ export interface ScoreRoomApp {
   audio(): 'starting' | 'live' | 'held' | 'failed';
   /** What tells one state of the piece from another; the same as long as nothing in it changed. */
   revision(): string;
+  /** Names the piece on the field: another number for each one begun or opened. */
+  piece(): number;
+  /**
+   * Names the edit that the program's undo takes back next, 0 for none. A later edit has a higher number, and
+   * once it is undone the number is what it was before it.
+   */
+  edit(): number;
   /**
    * Follows the piece and the timeline: called when the piece changed, and when it starts, stops, or is moved.
    *

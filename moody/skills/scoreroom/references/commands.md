@@ -160,12 +160,13 @@ edit_span {"action": "mute", "fromSec": 8, "toSec": 16, "soundId": 2000000001}
 edit_span {"action": "move", "fromSec": 20, "toSec": 32, "shiftRows": 8}
 vary_strokes {"strokeIds": ["region-..."]}                another take of a shipped sound, never of a made one
 clear_strokes {}                                          everything off; ask first
-undo {"steps": 2}
+undo {"steps": 2}                                         strokes, sounds, and silences, whichever changed last
 silence.add {"fromSec": 13.5, "toSec": 14.25}             nothing is heard there, tails and the master's room included;
                                                          a bed that lies across it ends there: `ended` names it
 silence.add {"fromSec": 13.5, "toSec": 14.25, "resume": true}   the bed goes on after it
 update_strokes {"updates": [{"strokeId": "ID", "fadeOutSec": 0.03}]}   a drone held up to the cut, not fading ahead of it
-silence.list {}                                           silence.remove {"atSec": 14} takes one away, {} all
+silence.list {}                                           silence.remove {"atSec": 14} takes one away, {} all; the person has
+                                                         them under "Silences". A fresh piece begins without any
 ```
 
 `snap: false` keeps your seconds exact; left out, starts and lengths move to the beat. `row` 0 is in front, and a
@@ -208,6 +209,7 @@ in the `sound-and-image` skill.
 stage.templates {}
 stage.open {"template": "words", "words": {"words": "Salt & sea"}}
 stage.open {"path": "/files/mine.html"}       a page brought in with engine_import; changed, bring it in and open it again
+stage.open {"html": "<!doctype html>...", "name": "Ring"}   the page itself; changed, it is a file of its own, and `page` names it
 stage.map {"bindings": {"size": {"from": "Wonder bed.level", "to": [0.5, 2], "attack": 0.05, "release": 0.3}}}
 stage.look {"atSec": 12}                      a picture of that second, the film's frame under it: preview it with look: true
 stage.export {"name": "Salt", "sound": true}  one page that plays by itself, in /exports
@@ -221,6 +223,8 @@ control.export {"name": "Cut"}                the piece as numbers, with its WAV
 - `from` names a channel of the mix (`level`, `bass`, `mid`, `high`), one sound (`Wonder bed.level`), its notes
   (`Wonder stars.note`, exact, where a sound heard is an estimate), or a marker (`until:Logo`, `hit:Logo`).
 - Read `driven` and `errors` in each answer. `driven: false` means that the page does not follow the music.
+- `waiting` in `stage.info` names a page the piece was saved with that is not shown, and why. It stays with the piece.
+- A page can tell others what it is given. Give no picture of the project (`files`) to a page that somebody unknown wrote.
 - The person has the same knobs under "Moving picture" on the page. Tell them.
 - `visuals.film` holds only the frames their computer managed: read `drawnPerSecond`.
 
@@ -261,7 +265,8 @@ with `cutroom edit trailer sound SCORE.wav --as music --volume 1` before the ren
 
 ```text
 score.levels {"limit": 5}                the score's moments, the loudest first: lufs, underLoudest, rises
-score.render {"name": "Harbor score"}    answers {"path": "/exports/Harbor score.wav", "seconds", "loudnessLufs", "truePeakDb"}
+score.render {"name": "Harbor score"}    answers {"path": "/exports/Harbor score.wav", "seconds", "loudnessLufs", "truePeakDb", "turnedDownDb"}
+score.render {"truePeakDb": -1.5}        a piece of an earlier version is not turned down by itself: this holds its peak
 file.save {}
 file.saveAs {"path": "/projects/second.ambient"}
 ```

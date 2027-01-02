@@ -102,9 +102,9 @@ export const PAGE_COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'score.render',
     'Render the score',
-    'Renders the piece to a WAV cut to the film’s exact length, with a short fade where it is cut and its silences held, in /exports/<name>.wav; answers its path, length, loudness, and true peak, which is -1.5 dB at most: a mix over that is turned down as a whole, so that nothing clips where the film is encoded. score.levels says which of its hits is the loudest. For a picture that follows it, control.export writes the same sound as numbers over time.',
+    'Renders the piece to a WAV cut to the film’s exact length, with a short fade where it is cut and its silences held, in /exports/<name>.wav; answers its path, length, loudness, and true peak, which is -1.5 dB at most: a mix over that is turned down as a whole, by turnedDownDb, so that nothing clips where the film is encoded. A piece saved by an earlier version comes as it is mixed, as it did then (turnedDownDb 0): truePeakDb holds this render under that many dB, -1.5 for a film. score.levels says which of its hits is the loudest. For a picture that follows it, control.export writes the same sound as numbers over time.',
     false,
-    object({ name: { type: 'string' } }),
+    object({ name: { type: 'string' }, truePeakDb: { type: 'number', minimum: -20, maximum: 0, description: 'The most its true peak may be; the piece’s own where not given.' } }),
   ),
   command(
     'ui.inspect',
@@ -149,11 +149,11 @@ The person sees their film above the music. The music's timeline is the clock; t
 - sound.list {for: "hit when the door opens"} finds film sounds (impacts, risers, drones, whoosh, and so on), and sound.add {id, landOnSec} makes one in the piece's key and puts its peak on a cut. sound.palette {for: "sci-fi trailer"} answers a whole set. chain.list and chain.add are effect chains; add the master chain for film or social last. sound.index says what the program has of its own, by purpose.
 - film.info says which film is on screen and how long it is; film.fit makes the piece that long, once, before painting.
 - The film's cuts are found and marked by themselves when it comes on, so there is no time to guess: film.info answers the markers, film.scenes.find {mark: true} puts them on again, and film.scenes renames or replaces them.
-- silence.add {fromSec: 7.5, toSec: 8} holds everything silent ahead of a hit at 8, tails included. score.levels answers the piece’s moments, the loudest first: the hit it all goes toward belongs at the top.
-- A page brought in again under its name replaces the one before, at the same path; stage.open shows it. Another file under a name that is taken gets a number, and the answer says so (renamed).
+- silence.add {fromSec: 7.5, toSec: 8} holds everything silent ahead of a hit at 8, tails included; undo takes it back where it was the last change, and a fresh piece begins without it. score.levels answers the piece’s moments, the loudest first: the hit it all goes toward belongs at the top.
+- A page brought in again with engine_import under its name replaces the one before, at the same path; stage.open shows it. Any other file under a name that is taken gets a number, a page sent to stage.open as html too, and the answer says so (renamed, or page).
 - film.play {fromSec, toSec} plays a part with the film; film.sound sets the film's own sound under the music.
 - When the person likes it, score.render writes the finished WAV, cut to the film; keep it with library_keep.
-- A picture that moves with the music: stage.open {template} or {path, tag, html} shows a web page over the film or in its place, stage.map says what in the music moves what, stage.look pictures it at a second, and stage.export takes it away as one file that runs anywhere. The person does the same under Moving picture.
+- A picture that moves with the music: stage.open {template} or {path, tag, html} shows a web page over the film or in its place, stage.map says what in the music moves what, stage.look pictures it at a second, and stage.export takes it away as one file that runs anywhere. The person does the same under Moving picture. Such a page cannot reach the project, and can still tell others what it is given: give no pictures of the project to a page somebody unknown wrote.
 - control.export writes the piece as numbers over time, for a renderer, an editor, or any page to follow; visuals.suited, visuals.look, and visuals.film are for the pictures the program draws by itself.
 
 The rest is the program's own guide.

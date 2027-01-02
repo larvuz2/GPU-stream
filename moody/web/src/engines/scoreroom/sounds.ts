@@ -35,6 +35,7 @@
  */
 import { isNumber, isRecord, isString, type Guard, arrayOf } from '../../lib/narrow';
 import { readSteps, type Step } from './moods';
+import { STROKE_ROWS, type Taken } from './painted';
 
 /** What part a sound plays, which decides how loud it is. */
 export type Role = 'hit' | 'rise' | 'accent' | 'pulse' | 'bed' | 'tiny';
@@ -501,60 +502,8 @@ export interface Fitted {
   rate: number;
 }
 
-/** A stroke of the piece: its rows and its time. */
-export interface Taken {
-  row: number;
-  rows: number;
-  startSec: number;
-  endSec: number;
-}
-
-/** A stroke as the program lists it. */
-export interface Painted extends Taken {
-  strokeId: string;
-  soundId: number | null;
-  name: string;
-  muted: boolean;
-  /** The most treble its place leaves it, in hertz, or `null` in front, where it keeps all. */
-  topHz: number | null;
-  fadeInSec: number;
-  fadeOutSec: number;
-}
-
-/**
- * Reads the program's list of strokes.
- *
- * @param listed What `list_strokes` answered.
- * @returns The strokes.
- */
-export function paintedOf(listed: unknown): Painted[] {
-  const strokes: unknown[] = isRecord(listed) && Array.isArray(listed.strokes) ? listed.strokes : [];
-  return strokes.flatMap((stroke) => {
-    if (!isRecord(stroke) || !isNumber(stroke.startSec) || !isNumber(stroke.endSec) || !isNumber(stroke.row)) {
-      return [];
-    }
-    const place = isRecord(stroke.place) ? stroke.place : {};
-    return [
-      {
-        row: stroke.row,
-        rows: isNumber(stroke.rows) ? stroke.rows : STROKE_ROWS,
-        startSec: stroke.startSec,
-        endSec: stroke.endSec,
-        soundId: isNumber(stroke.soundId) ? stroke.soundId : null,
-        name: isString(stroke.name) ? stroke.name : '',
-        muted: stroke.muted === true,
-        topHz: isNumber(place.lowpassHz) ? place.lowpassHz : null,
-        strokeId: isString(stroke.strokeId) ? stroke.strokeId : '',
-        fadeInSec: isNumber(stroke.fadeInSec) ? stroke.fadeInSec : 0,
-        fadeOutSec: isNumber(stroke.fadeOutSec) ? stroke.fadeOutSec : 0,
-      },
-    ];
-  });
-}
-
-/** How many rows the field has, and how many a stroke of the usual brush covers. */
+/** How many rows the field has. */
 const FIELD_ROWS = 24;
-const STROKE_ROWS = 2;
 /** What a stroke of one row is quieter by than one of the usual brush, in decibels. */
 const THIN_DB = 6;
 /** What a row further back takes off a stroke, in decibels. */

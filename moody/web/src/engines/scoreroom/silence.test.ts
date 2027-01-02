@@ -10,7 +10,7 @@
  */
 import { isNumber, isRecord } from '../../lib/narrow';
 import type { Hands } from './part';
-import { CLOSE_SEC, gainAt, Gates, joined, OPEN_SEC, Silences, type Silence } from './silence';
+import { CLOSE_SEC, gainAt, gainOver, Gates, joined, OPEN_SEC, Silences, type Silence } from './silence';
 import { cutWav, readSample, wavShape } from './wav';
 
 /**
@@ -40,9 +40,18 @@ const unused = (): never => {
   throw new Error('not asked for');
 };
 const asked: { name: string; args: unknown }[] = [];
+/** The program's own history: how many edits there were, and the one undo takes back next. */
+let edits = 0;
+let edit = 0;
 const hands: Hands = {
   tool: (name, args) => {
     asked.push({ name, args });
+    if (name === 'edit_span') {
+      edits += 1;
+      edit = edits;
+    } else if (name === 'undo' || name === 'redo') {
+      edit += name === 'undo' ? -1 : 1;
+    }
     const stroke = (strokeId: string, startSec: number, endSec: number): unknown => ({ strokeId, name: strokeId, startSec, endSec, row: 0 });
     return Promise.resolve(name === 'list_strokes' ? { strokes: [stroke('Bed', 0, 8), stroke('Ends in it', 1, 2.2), stroke('Hit', 2.5, 4), stroke('Before', 0, 1)] } : {});
   },
@@ -53,8 +62,10 @@ const hands: Hands = {
   film: unused,
   still: unused,
   revision: unused,
+  edit: () => edit,
   read: unused,
   put: unused,
+  place: unused,
   finished: unused,
   scoreName: unused,
   bring: unused,
@@ -119,6 +130,37 @@ await silences.restore(kept);
 check(held.at(-1)?.[0]?.toSec === 2.5, 'and a saved piece has its own again');
 await silences.restore(undefined);
 check(held.at(-1)?.length === 0, 'where another has none');
+
+// What was saved and cannot be read stays as it was written, until the silences are changed.
+const later = [{ fromSec: 1, toSec: 2, depth: 0.5 }, { at: 'the hit' }];
+await silences.restore(later);
+check(silences.saved() === later && silences.all().length === 1, 'a saved entry this page reads in part is saved again whole');
+await silences.answer('silence.add', { fromSec: 5, toSec: 6, resume: true });
+check(JSON.stringify(silences.saved()) === '[{"fromSec":1,"toSec":2},{"fromSec":5,"toSec":6}]', 'and gives way to what is set since');
+
+// A silence belongs to its piece, and is a step of its history.
+silences.begin();
+check(silences.all().length === 0 && held.at(-1)?.length === 0 && silences.saved() === undefined && (await silences.undo()) === null, 'a fresh piece begins with none, and nothing to take back');
+const undone = (): number => asked.filter(({ name }) => name === 'undo').length;
+await silences.answer('silence.add', { fromSec: 2, toSec: 2.5, resume: true });
+check((await silences.undo()) !== null && silences.all().length === 0 && undone() === 0, 'one that ended nothing is taken back alone, and no work before it');
+check((await silences.redo()) !== null && silences.all().length === 1, 'and comes again');
+edits += 1;
+edit = edits;
+check((await silences.undo()) === null && silences.all().length === 1, 'an edit made after it is taken back ahead of it');
+edit -= 1;
+check((await silences.undo()) !== null && silences.all().length === 0, 'then it is its turn');
+await silences.answer('silence.add', { fromSec: 2, toSec: 2.5 });
+check((await silences.undo()) !== null && silences.all().length === 0 && undone() === 1, 'the strokes one ended come back with it, in one step');
+check((await silences.redo()) !== null && silences.all().length === 1 && asked.at(-1)?.name === 'redo', 'and end again with it');
+await silences.answer('silence.remove', {});
+check((await silences.undo()) !== null && silences.all().length === 1, 'one taken away is a step too');
+
+// An export holds them in every pass.
+const pass = { passes: 3, shape: 'one-shot' } as const;
+check([2.2, 10.2, 18.2].every((atSec) => gainOver(one, atSec, 8, pass) === 0) && [1, 9, 26.2].every((atSec) => gainOver(one, atSec, 8, pass) === 1), 'each pass holds the silence, and what rings on after the last does not');
+check(gainOver(one, 26.2, 8, { ...pass, shape: 'fade-out' }) === 0, 'while the piece goes on, fading out, it holds it again');
+check(gainOver([{ fromSec: 7.5, toSec: 9 }], 8, 8, pass) === 1 && gainOver([{ fromSec: 7.5, toSec: 9 }], 8.5, 8, { ...pass, passes: 1 }) === 0, 'and one past the piece’s end reaches into what rings on, not into the next pass');
 
 // Live: a stand-in for the gain and its clock.
 const set: string[] = [];

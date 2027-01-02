@@ -22,6 +22,10 @@
  * It also stands between the page and the browser's frames, so that the stage can have the page drawn
  * less often where the music would suffer for it (`moodyPace`, `pace.ts`).
  *
+ * And it takes from the page's window the one way out that no policy closes, a connection between
+ * browsers (`RTCPeerConnection`). A page that looks for another window to take it from still finds
+ * one, so this keeps a page from telling by carelessness, and not by intent.
+ *
  * The camera runs in a page that may be anyone's and can be rewritten by it, so what it answers is
  * the page's word and no more: the stage takes it as a file to write, and reads it as a PNG.
  *
@@ -100,8 +104,16 @@ async function shoot(width: number): Promise<{ png: string; width: number; heigh
   return { png: onto.toDataURL('image/png'), width: onto.width, height: onto.height };
 }
 
+/** Takes from this window what the page's policy does not reach. */
+function confine(): void {
+  for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection']) {
+    Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false });
+  }
+}
+
 /** Starts the camera. */
 function start(): void {
+  confine();
   // The stage is two windows up: the frame's parent is the shell that confines it.
   const stage = window.parent.parent;
   const ownFrame = window.requestAnimationFrame.bind(window);

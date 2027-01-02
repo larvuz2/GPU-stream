@@ -18,10 +18,12 @@
  * address, which the site's content policy does not let a page connect to; the same record of
  * blobs answers that read here, so the policy needs no exception.
  *
+ * An export of the piece says with its file how the piece lies in it ({@link lies}), as no other file does.
+ *
  * Imported for its effect before the program's first render, which looks for the shell once.
  * @module
  */
-import type { ScoreRoomFile } from './contract';
+import type { ScoreRoomFile, ScoreRoomPasses } from './contract';
 import type { DesktopFiles, ReadFile, WrittenFile } from '@/pages/live/session-files';
 import { sessionFileName, sessionNameOfFile } from '@/pages/live/session-file';
 
@@ -39,6 +41,19 @@ let together: Download[] = [];
 /** Takes the files instead of the page's handler while a render runs. */
 let collector: ((file: Download) => void) | null = null;
 
+/** How the piece lies in each file exported of it. */
+const pieces = new WeakMap<Blob, ScoreRoomPasses>();
+
+/**
+ * Notes that a file is an export of the piece.
+ *
+ * @param blob The file.
+ * @param how How the piece lies in it.
+ */
+export function lies(blob: Blob, how: ScoreRoomPasses): void {
+  pieces.set(blob, how);
+}
+
 /** The page's handler for files. */
 let handler: ((files: ScoreRoomFile[]) => void) | null = null;
 
@@ -53,7 +68,10 @@ async function hand(): Promise<void> {
   const files = together;
   together = [];
   const read = await Promise.all(
-    files.map(async ({ name, blob }) => ({ name, bytes: new Uint8Array(await blob.arrayBuffer()) })),
+    files.map(async ({ name, blob }): Promise<ScoreRoomFile> => {
+      const piece = pieces.get(blob);
+      return { name, bytes: new Uint8Array(await blob.arrayBuffer()), ...(piece === undefined ? {} : { piece }) };
+    }),
   );
   handler?.(read);
 }

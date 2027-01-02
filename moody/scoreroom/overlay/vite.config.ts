@@ -89,6 +89,7 @@ export default defineConfig({
       { find: '@inertiajs/react', replacement: path('../standalone/inertia-stub.tsx') },
       { find: '@/agent/webmcp', replacement: path('./bridge.ts') },
       { find: /^\.\/use-local-folders$/, replacement: path('./local-folders-tap.ts') },
+      { find: /^\.\/export-job$/, replacement: path('./export-job-tap.ts') },
       { find: '@/audio/mp3', replacement: path('./no-mp3.ts') },
       { find: /^(@\/agent|\.\.)\/coverage$/, replacement: path('./coverage-here.ts') },
       { find: /^\.\/use-palette-commands$/, replacement: path('./palette-commands-tap.ts') },

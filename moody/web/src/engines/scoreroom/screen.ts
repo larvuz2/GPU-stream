@@ -12,7 +12,6 @@
  * muted rather than standing still, and its sound comes back with the next press on Play.
  * @module
  */
-import { filmCuts } from './cuts';
 import type { FilmInfo, Screening } from './room';
 import { follow, learnLead, type Music } from './sync';
 
@@ -160,8 +159,12 @@ export class Projector implements Screening {
     return { png: new Uint8Array(await blob.arrayBuffer()), width: canvas.width, height: canvas.height };
   }
 
-  cuts(durationSec: number, signal: AbortSignal): Promise<number[]> {
-    return this.address === null ? Promise.reject(new Error('There is no film on screen.')) : filmCuts(this.address, durationSec, signal);
+  async cuts(durationSec: number, signal: AbortSignal): Promise<number[]> {
+    const { address } = this;
+    if (address === null) {
+      throw new Error('There is no film on screen.');
+    }
+    return (await import('./cuts')).filmCuts(address, durationSec, signal);
   }
 
   /**

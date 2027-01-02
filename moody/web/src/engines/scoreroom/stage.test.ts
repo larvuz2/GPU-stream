@@ -47,6 +47,8 @@ try {
 }
 check(named.includes('glow'), 'a mapping that is none is refused by its knob');
 
+/** The bell's name, which changes as a person renames it. */
+let bell = 'Bell';
 const files = new Map<string, Blob>();
 const kept: string[] = [];
 let revision = '1';
@@ -72,7 +74,7 @@ const hands: Hands = {
       name === 'list_strokes'
         ? { strokes: [{ soundId: 1, startSec: 0, endSec: 2 }, { soundId: 2, startSec: 1, endSec: 3 }] }
         : name === 'get_sound'
-          ? { soundId: 1, name: 'Bell', durationSec: 1, recipe: { notes: [{ atSec: 0.5 }] } }
+          ? { soundId: 1, name: bell, durationSec: 1, recipe: { notes: [{ atSec: 0.5 }] } }
           : null,
     ),
   sound: () => Promise.reject(new Error('no sounds here')),
@@ -86,14 +88,26 @@ const hands: Hands = {
     return Promise.resolve(new Blob(['film']));
   },
   revision: () => revision,
+  edit: () => 0,
   read: (path) => {
-    const file = files.get(path);
+    const file = files.get(path) ?? files.get(`/files/${path}`);
     return file === undefined ? Promise.reject(new Error(`No ${path}.`)) : file.arrayBuffer().then((bytes) => new Uint8Array(bytes));
   },
   put: (path, file) => {
     files.set(path, file);
   },
-  finished: () => Promise.resolve({ path: '/exports/Tide.wav', bytes: wav, seconds: 4, loudnessLufs: -20, truePeakDb: -3 }),
+  // As the room places a file: the same one under its name once, another under a number.
+  place: async (name, file) => {
+    for (const path of [`/files/${name}`, `/files/${name.replace('.', '-2.')}`]) {
+      const there = files.get(path);
+      if (there === undefined || (await there.text()) === (await file.text())) {
+        files.set(path, file);
+        return { path, fresh: there === undefined };
+      }
+    }
+    throw new Error(`no name is free for ${name}`);
+  },
+  finished: () => Promise.resolve({ path: '/exports/Tide.wav', bytes: wav, seconds: 4, loudnessLufs: -20, truePeakDb: -3, turnedDownDb: 0 }),
   scoreName: () => 'Tide',
   bring: (tag) => Promise.resolve(`/files/${tag}.html`),
   offer: (name) => {
@@ -156,7 +170,16 @@ const tracks = new Tracks(
   (channels, rate, options) => Promise.resolve(analyze(channels, rate, options)),
 );
 const template = { id: 'silk', name: 'Silk', line: 'Folds', read: () => Promise.resolve('<title>Silk</title><h1 id="words" data-stage-words="Words">Silk</h1>') };
-const stage = new Stage(hands, tracks, easel, hearing, [template], () => Promise.resolve({ kit: 'KIT', maps: 'MAPS', camera: 'CAMERA', outside: 'OUTSIDE' }));
+/** What the browser keeps of the page being opened. */
+let opening = '';
+const noted = (): string => opening;
+const memory = {
+  read: (): string => opening,
+  write: (text: string): void => {
+    opening = text;
+  },
+};
+const stage = new Stage(hands, tracks, easel, hearing, [template], () => Promise.resolve({ kit: 'KIT', maps: 'MAPS', camera: 'CAMERA', outside: 'OUTSIDE' }), memory);
 /** What was said last of a kind. */
 const last = <K extends HostMessage['kind']>(kind: K): Extract<HostMessage, { kind: K }> | undefined =>
   said.filter((message): message is Extract<HostMessage, { kind: K }> => message.kind === kind).at(-1);
@@ -212,6 +235,55 @@ check(stage.view()?.bindings.glow === null && shown.includes('>Satin</h1>'), 'a 
 await stage.answer('stage.open', { html: '<p>mine</p>', name: 'Mine' });
 check(files.has('/files/Mine.html') && stage.uses().includes('Mine.html'), 'a page sent as text is a file the piece needs');
 check(await refuses(stage.answer('stage.open', { path: '/files/Mine.png' }), 'not an HTML page'), 'a picture is no page');
+check(kept.join() === 'Mine.html', 'and the library is asked to keep it');
+const second = await stage.answer('stage.open', { html: '<p>mine, changed</p>', name: 'Mine' });
+check(isRecord(second) && second.page === 'Mine-2.html' && (await files.get('/files/Mine.html')?.text()) === '<p>mine</p>', 'another page of the name gets one of its own, and the one there stays as it is');
+check(stage.uses().join() === 'Mine-2.html' && kept.join() === 'Mine.html,Mine-2.html', 'and is kept beside it');
+files.set('/files/Theirs.html', new Blob(['<p>theirs</p>']));
+await stage.answer('stage.open', { html: '<p>theirs</p>', name: 'Theirs' });
+check(stage.uses().join() === 'Theirs.html' && !kept.includes('Theirs.html'), 'a page that is there already is that page, and is not kept twice');
+
+// What a piece was saved with and cannot be shown is not forgotten by a save.
+const entry = { page: 'Later.html', files: { sky: '/files/sky.png' }, bindings: { glow: { from: 'Bell.level' } }, values: {}, depth: 2 };
+check(await refuses(stage.restore(entry), 'Later.html'), 'a page that is gone for now says so');
+check(stage.view() === null && stage.saved() === entry && stage.uses().join() === 'Later.html,sky.png', 'and is saved again as it was written, with the files it needs');
+const gone = await stage.answer('stage.info', {});
+check(isRecord(gone) && isRecord(gone.waiting) && gone.waiting.title === 'Later', 'stage.info says what is missing');
+files.set('/files/Later.html', new Blob(['<p>later</p>']));
+files.set('/files/sky.png', new Blob([new Uint8Array([1])]));
+await stage.resume();
+check(shown.includes('<p>later</p>') && stage.unshown() === null && stage.view()?.bindings.glow !== null, 'once it is there again it is shown as it was set');
+files.delete('/files/Later.html');
+check((await refuses(stage.restore(entry), 'Later.html')) && stage.unshown() !== null, 'gone once more');
+await stage.answer('stage.close', {});
+check(stage.saved() === undefined && stage.unshown() === null, 'and forgotten where someone takes it off');
+await stage.restore(entry).catch(() => undefined);
+await stage.answer('stage.open', { template: 'silk' });
+check(stage.saved()?.template === 'silk' && stage.unshown() === null, 'or opens another');
+
+// A page that stopped everything while it was opened is not started again by itself.
+check(opening === 'silk', 'the browser is told which page is being opened');
+stage.leave();
+check(opening === '', 'and that it is not, as this page is left');
+await stage.restore(undefined);
+opening = 'silk';
+check((await refuses(stage.restore({ template: 'silk' }), 'stopped while it was opened')) && stage.view() === null && shown === '', 'a page that was being opened when everything stopped is not started');
+check(stage.unshown()?.title === 'Silk' && stage.saved()?.template === 'silk' && opening === 'silk', 'it stays with the piece, and noted');
+await stage.resume();
+check(stage.view()?.title === 'Glow' && stage.unshown() === null, 'and is shown where someone asks for it');
+await new Promise((resolve) => setTimeout(resolve, 3100));
+check(noted() === '', 'a page that this one outlives is forgotten');
+
+// What a sound moves, it moves under any name.
+await stage.answer('stage.map', { bindings: { glow: { from: 'Bell.level', low: 0.1 } } });
+bell = 'Church bell';
+revision = 'renamed';
+stage.frame({ playing: false, positionSec: 0, lengthSec: 4 }, 1000);
+await new Promise((resolve) => setTimeout(resolve, 20));
+check(JSON.stringify(stage.view()?.bindings.glow) === '{"from":"Church bell.level","low":0.1}' && last('map')?.bindings.glow?.from === 'Church bell.level', `a mapping follows its sound to another name: ${JSON.stringify(stage.view()?.bindings.glow)}`);
+bell = 'Bell';
+revision = 'back';
+
 files.set('/files/dot.png', new Blob([new Uint8Array([1])]));
 await stage.answer('stage.open', { html: '<img src="dot.png"><img src="gone.png">', name: 'Dot' });
 check(shown.includes('src="data:image/png;base64,AQ=="') && shown.includes('src="gone.png"') && stage.uses().includes('dot.png'), 'a picture the page names as lying beside it is found in the project');

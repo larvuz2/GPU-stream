@@ -23,10 +23,8 @@
  * file that begins and ends where the sound does, which is what makes a loop go round and a hit land.
  * @module
  */
-import { arrayOf, isNumber, isRecord, isString } from '../../lib/narrow';
 import type { ScoreRoomFile } from './contract';
-import { field, keyWords, readSounds, stretch, type Key, type Sound } from './sounds';
-import bankData from './sounds/bank.json';
+import { keyWords, stretch, type Key, type Sound } from './sounds';
 
 /** Where a bank sound comes from, and what goes with it. */
 interface Origin {
@@ -50,26 +48,6 @@ interface Origin {
 export interface Recording extends Sound {
   recording: Origin;
 }
-
-const isRoot = (value: unknown): value is number | null => value === null || isNumber(value);
-
-/** The sounds of the bank. */
-export const BANK: readonly Recording[] = readSounds([bankData]).map((sound, index) => {
-  const entry: unknown = bankData[index];
-  const from = field(isRecord(entry) ? entry : {}, 'recording', isRecord);
-  return {
-    ...sound,
-    recording: {
-      file: field(from, 'file', isString),
-      bytes: field(from, 'bytes', isNumber),
-      around: field(from, 'around', isNumber),
-      front: field(from, 'front', isNumber),
-      root: field(from, 'root', isRoot),
-      sources: field(from, 'sources', arrayOf(isString)),
-      credit: field(from, 'credit', arrayOf(isString)),
-    },
-  };
-});
 
 /** Whether a sound is one of the bank. */
 export const isRecording = (sound: Sound): sound is Recording => 'recording' in sound;

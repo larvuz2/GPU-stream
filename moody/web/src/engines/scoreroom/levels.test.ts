@@ -8,7 +8,7 @@
  * Checks of the loudness of a finished sound and of its moments (`levels.ts`), against tones whose loudness the standard gives (`npm test -- scoreroom`). A failure throws.
  * @module
  */
-import { loudnessOf, momentsOf, powersOfStem } from './levels';
+import { loudnessOf, momentsOf, powersOfStem, truePeakOf } from './levels';
 
 /**
  * Fails unless a condition holds.
@@ -55,6 +55,17 @@ check(loudnessOf(tone(10, 1000, () => -23)) === -23, 'a tone at -23 dBFS is -23 
 check(Math.abs((loudnessOf(tone(20, 1000, (atSec) => (atSec < 10 ? -23 : -60))) ?? 0) + 23) < 0.2, 'what lies far under the rest does not count');
 check((loudnessOf(tone(10, 40, () => -23)) ?? 0) < -24.5, 'a low tone is heard as quieter');
 check(loudnessOf(tone(2, 1000, () => -200)) === null, 'silence has no loudness');
+
+// A tone at a quarter of the rate, an eighth of a turn in, has its peaks between its samples, 3 dB over them.
+const between = tone(1, 1000, () => -200);
+const samples = new DataView(between.buffer);
+for (let frame = 0; frame < RATE; frame += 1) {
+  for (const side of [0, 2]) {
+    samples.setInt16(44 + frame * 4 + side, Math.round(16384 * Math.sin(Math.PI * (frame / 2 + 0.25))), true);
+  }
+}
+check(Math.abs((truePeakOf(between) ?? 0) + 6.02) < 0.3, `a peak between two samples is found: ${truePeakOf(between)}`);
+check(truePeakOf(tone(1, 1000, () => -200)) === null && Math.abs((truePeakOf(tone(1, 50, () => -12)) ?? 0) + 12) < 0.1, 'silence has none, and a low tone that of its samples');
 
 const RATE_STEM = 8000;
 /** The powers of a sound by itself: a tone at a level in dB that may change over time. */

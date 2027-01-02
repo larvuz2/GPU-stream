@@ -65,7 +65,7 @@ still climbing: end the phrase earlier.
 
 | What | Aim |
 |---|---|
-| The score alone, from `score.render` | -16 to -20 LUFS; its true peak is never over -1.5 dB |
+| The score alone, from `score.render` | -16 to -20 LUFS; its true peak is never over -1.5 dB, but for a piece of an earlier version, which needs `"truePeakDb": -1.5` |
 | The finished film, from the Cut Room's edit | -14 LUFS, true peak under -1.5 dB |
 | Voice against music where someone speaks | the voice clearly above, about 10 dB |
 
