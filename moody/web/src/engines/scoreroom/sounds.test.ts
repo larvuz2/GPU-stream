@@ -303,6 +303,7 @@ const hands: Hands = {
   still: () => Promise.resolve(null),
   revision: () => '',
   edit: () => 0,
+  note: () => undefined,
   read: () => Promise.reject(new Error('No file is read.')),
   put: () => undefined,
   place: () => Promise.reject(new Error('no files here')),

@@ -48,8 +48,8 @@
  * **Parts** with commands of their own (the control track, the stage, the film sounds, the
  * silences, the loudness of the moments, the program's visuals) are added to the room
  * ({@link Room.add}) and reach the piece through what it lends them (`part.ts`). One may change the
- * finished sound after its render ({@link Part.finishing}), and has its own last change taken back by
- * `undo` ahead of the program's ({@link Part.undo}).
+ * finished sound after its render ({@link Part.finishing}), and notes what it changes by itself in the
+ * piece's one history (`history.ts`), which `undo` and `redo` step through.
  *
  * **How loud the finished sound may get.** A piece begun here is held to {@link PEAK_MOST_DB}, which its
  * note says (`stamp.ts`). One saved without that sounds as it did when it was saved, and
@@ -63,6 +63,8 @@ import type { Choice, StudioMessage } from '../../lib/engineHost';
 import { arrayOf, isBoolean, isNumber, isRecord, isString, type Guard } from '../../lib/narrow';
 import { PAGE_COMMANDS, PAGE_GUIDE } from './commands';
 import type { ScoreRoomApp, ScoreRoomFile, ScoreRoomTool } from './contract';
+import { History } from './history';
+import { Keeps, type NotKept } from './keeps';
 import { late } from './late';
 import { allMoods, landings, readSteps, refitted, retimed, runSteps, StepError, timeMap, type Mood, type Step } from './moods';
 import type { Finished, Finishing, Hands, Part } from './part';
@@ -224,6 +226,8 @@ const AUDIO_MS = 4000;
 const PICK_MS = 30_000;
 const BRING_MS = 300_000;
 const DELIVER_MS = 300_000;
+/** How long a save waits for the library to say it has the piece's files before it answers without. */
+const KEEP_MS = 3000;
 
 const HELD_SOUND = 'The browser holds sound until someone presses a button on this page. Press Play once, then try again.';
 
@@ -453,6 +457,12 @@ export class Room {
   private readonly app: ScoreRoomApp;
   private readonly screening: Screening;
   private readonly outside: Outside;
+  /** What was done to the piece, in order. */
+  private readonly history: History;
+  /** The files the studio is to keep. */
+  private readonly keeps = new Keeps((name) => {
+    this.outside.post({ type: `${APP}:add`, name });
+  });
 
   /**
    * @param app The program.
@@ -463,6 +473,13 @@ export class Room {
     this.app = app;
     this.screening = screening;
     this.outside = outside;
+    this.history = new History(
+      () => app.edit(),
+      async (way) => {
+        const answer = await this.tool(way);
+        return isRecord(answer) ? answer : {};
+      },
+    );
     screening.setLevel(this.level);
     try {
       const kept: unknown = JSON.parse(outside.memory.read() ?? '[]');
@@ -490,6 +507,9 @@ export class Room {
     },
     revision: () => this.soundRevision(),
     edit: () => this.app.edit(),
+    note: (change, from) => {
+      this.history.note(change, from);
+    },
     read: (path) => this.readFile(path),
     put: (path, file) => {
       this.put(path, file);
@@ -512,12 +532,19 @@ export class Room {
       return `/files/${name}`;
     },
     offer: (name) => {
-      this.outside.post({ type: `${APP}:add`, name });
+      this.offerFile(name);
     },
     changed: () => {
       this.mark();
     },
   };
+
+  /** Has the studio keep a file, once a saved piece uses it; a page opened by itself has no library. */
+  private offerFile(name: string): void {
+    if (this.outside.hosted) {
+      this.keeps.want(name);
+    }
+  }
 
   /**
    * Adds a part.
@@ -555,13 +582,14 @@ export class Room {
   /** Empties the field and starts following the program. */
   async start(): Promise<void> {
     await this.app.newSession();
-    this.piece = this.app.piece();
+    this.onField();
     this.app.onFiles((files) => {
       for (const file of files) {
         this.takeFile(file);
       }
     });
     this.app.onChange(() => {
+      this.history.look();
       this.changed();
     });
     await this.refresh();
@@ -641,6 +669,7 @@ export class Room {
   private async tool(name: string, args: unknown = {}): Promise<unknown> {
     const reply = await this.app.call(name, args);
     this.follow();
+    this.history.look();
     if (!reply.ok) {
       throw new Error(reply.error);
     }
@@ -654,14 +683,21 @@ export class Room {
   private follow(): void {
     const piece = this.app.piece();
     if (piece !== this.piece) {
-      this.piece = piece;
+      this.onField();
       this.begin();
     }
+  }
+
+  /** Takes note of the piece now on the field, whose history is its own. */
+  private onField(): void {
+    this.piece = this.app.piece();
+    this.history.clear();
   }
 
   /** Forgets what belonged to the piece before, where an empty one takes its place. */
   private begin(): void {
     this.truePeak = PEAK_MOST_DB;
+    this.history.clear();
     for (const part of this.parts) {
       part.begin?.();
     }
@@ -676,7 +712,7 @@ export class Room {
   /** Opens the piece as it stood. */
   private async backTo({ bytes, truePeak, parts }: Before): Promise<void> {
     await this.app.openSession({ name: this.document.name, bytes });
-    this.piece = this.app.piece();
+    this.onField();
     this.truePeak = truePeak;
     for (const part of this.parts) {
       if (parts.has(part.name)) {
@@ -860,6 +896,7 @@ export class Room {
           throw new Error(`The library answered ${response.status}.`);
         }
         const taken = await this.take(name, await response.blob(), true);
+        this.keeps.has(baseName(taken.path));
         return { paths: [taken.path], items: [taken.item], errors: [] };
       } catch (failure) {
         this.say(`${name} could not be brought in: ${wordsOf(failure)}`);
@@ -883,7 +920,9 @@ export class Room {
         this.emit();
         const taken = await this.take(file.name, file, true);
         this.say(null);
-        this.outside.post({ type: `${APP}:add`, name: baseName(taken.path) });
+        const kept = baseName(taken.path);
+        this.offerFile(kept);
+        this.keeps.ask([kept]);
       } catch (failure) {
         this.say(`That file could not be opened as a film: ${wordsOf(failure)}`);
       } finally {
@@ -926,7 +965,7 @@ export class Room {
     this.opening += 1;
     try {
       await this.app.openSession({ name: file, bytes });
-      this.piece = this.app.piece();
+      this.onField();
       const stamp = stampOf(bytes);
       this.truePeak = stamp?.truePeak ?? null;
       this.strange = Object.fromEntries(Object.entries(stamp?.parts ?? {}).filter(([name]) => !this.parts.some((part) => part.name === name)));
@@ -1292,7 +1331,7 @@ export class Room {
         say('getting ready');
         if (over) {
           await this.app.newSession();
-          this.piece = this.app.piece();
+          this.onField();
         }
         if (over || replace) {
           this.begin();
@@ -1358,10 +1397,10 @@ export class Room {
     });
   }
 
-  /** Brings back the piece as it stood before the last mood, or before what a part did to it since. */
+  /** Brings back the piece as it stood before the last mood, or before what the page did to it since. */
   undo(): Promise<void> {
     return this.serial(async () => {
-      if (this.before === null || (await this.ofParts('undo')) !== null) {
+      if (this.before === null || (await this.history.undoOwn()) !== null) {
         return;
       }
       await this.backTo(this.before);
@@ -1372,20 +1411,9 @@ export class Room {
     });
   }
 
-  /** Has the part that made the last change take it back, or do it again; `null` where that is none of theirs. */
-  private async ofParts(way: 'undo' | 'redo'): Promise<Record<string, unknown> | null> {
-    for (const part of this.parts) {
-      const said = (await part[way]?.()) ?? null;
-      if (said !== null) {
-        return said;
-      }
-    }
-    return null;
-  }
-
   /**
-   * Takes back the last changes of the piece, or does them again, each by whose it was: the program
-   * keeps the history of its own edits, and a part that of what it does to the piece by itself.
+   * Takes back the last changes of the piece, or does them again, in the order they were made, the
+   * program's and the page's ({@link History}).
    *
    * @param way Which.
    * @param steps How many.
@@ -1397,19 +1425,13 @@ export class Room {
       let said: Record<string, unknown> = {};
       let count = 0;
       while (count < steps) {
-        const ofPart = await this.ofParts(way);
-        if (ofPart === null) {
-          try {
-            const answer = await this.tool(way, {});
-            said = { ...said, ...(isRecord(answer) ? answer : {}) };
-          } catch (failure) {
-            if (count === 0) {
-              throw failure;
-            }
-            break;
+        try {
+          said = { ...said, ...(await this.history[way]()) };
+        } catch (failure) {
+          if (count === 0) {
+            throw failure;
           }
-        } else {
-          said = { ...said, ...ofPart };
+          break;
         }
         count += 1;
       }
@@ -1539,10 +1561,22 @@ export class Room {
   /**
    * Saves the piece with the project.
    *
+   * The files it uses are asked for first, and their answers waited for a moment: what the library
+   * does not have by then is said, and asked for again at the next save where it was refused.
+   *
    * @param path The path to save as, or `null` to save where it was.
-   * @returns Where it was saved.
+   * @returns Where it was saved, and what of it the library does not have.
    */
-  save(path: string | null = null): Promise<{ path: string }> {
+  async save(path: string | null = null): Promise<{ path: string; notKept?: NotKept[]; next?: string }> {
+    const { saved, uses } = await this.saveNow(path);
+    await this.keeps.answered(uses, KEEP_MS);
+    const notKept = this.keeps.missing(uses);
+    return notKept.length === 0
+      ? { path: saved }
+      : { path: saved, notKept, next: 'The piece is saved, but opens without these files until the library has them. file.save again asks for each that failed.' };
+  }
+
+  private saveNow(path: string | null): Promise<{ saved: string; uses: string[] }> {
     return this.serial(async () => {
       const name = path === null ? this.document.name : baseName(path);
       await this.refresh();
@@ -1553,8 +1587,10 @@ export class Room {
       this.document = { name, path: `/projects/${name}` };
       this.put(this.document.path ?? name, new Blob([bytes]));
       if (this.outside.hosted) {
+        this.keeps.ask(uses);
         const sent = bytes.slice().buffer;
-        this.outside.post({ type: `${APP}:save`, name, saveAs: path !== null, bytes: sent, uses }, [sent]);
+        // A saved piece is the document from then on, whatever it was called before.
+        this.outside.post({ type: `${APP}:save`, name, saveAs: true, bytes: sent, uses }, [sent]);
       } else {
         this.outside.download(name, bytes);
       }
@@ -1562,7 +1598,7 @@ export class Room {
       this.dirty = false;
       this.outside.post({ type: `${APP}:dirty`, dirty: false });
       this.mark();
-      return { path: `/projects/${name}` };
+      return { saved: `/projects/${name}`, uses };
     });
   }
 
@@ -1771,11 +1807,14 @@ export class Room {
         this.choosing = null;
         break;
       case 'brought':
-        if (this.brought !== null) {
-          this.brought(message);
+        if (!message.added) {
+          this.brought?.(message);
           this.brought = null;
-        } else if (message.error !== null) {
-          this.say(`That file could not be kept in your library: ${message.error}`);
+        } else if (message.name !== null) {
+          this.keeps.heard(message.name, message.error);
+          if (message.error !== null) {
+            this.say(`${message.name} could not be kept in your library: ${message.error.replace(/\.$/, '')}. The next save tries again.`);
+          }
         }
         break;
       case 'delivered':
@@ -1785,10 +1824,19 @@ export class Room {
     }
   }
 
-  /** The commands there are: the program's and the page's. */
-  private async commands(): Promise<ScoreRoomTool[]> {
-    const later = await Promise.all(this.later.map(({ part }) => part()));
-    return [...PAGE_COMMANDS, ...[...this.parts, ...later].flatMap((part) => part.commands), ...this.app.tools()];
+  /**
+   * The commands there are, the program's and the page's, and the parts of the page that did not load
+   * just now, each by what its commands begin with: one that does not takes none of the others away.
+   */
+  private async commands(): Promise<{ all: ScoreRoomTool[]; missing: { begins: string; why: string }[] }> {
+    const later = await Promise.allSettled(this.later.map(({ part }) => part()));
+    const loaded = later.flatMap((one) => (one.status === 'fulfilled' ? [one.value] : []));
+    const missing = later.flatMap((one, index) =>
+      one.status === 'rejected'
+        ? (this.later[index]?.begins ?? []).map((begins) => ({ begins, why: `It could not be loaded: ${wordsOf(one.reason).replace(/\.$/, '')}. Ask again to try again.` }))
+        : [],
+    );
+    return { all: [...PAGE_COMMANDS, ...[...this.parts, ...loaded].flatMap((part) => part.commands), ...this.app.tools()], missing };
   }
 
   /**
@@ -1869,10 +1917,12 @@ export class Room {
       case 'engine.commands': {
         const query = isString(params.query) ? params.query.toLowerCase() : '';
         const area = isString(params.area) ? params.area : null;
+        const { all, missing } = await this.commands();
         return {
-          commands: (await this.commands())
+          commands: all
             .filter((one) => (area === null || one.area === area) && `${one.name} ${one.title}`.toLowerCase().includes(query))
             .map((one) => ({ id: one.name, title: one.title, area: one.area })),
+          ...(missing.length === 0 ? {} : { notLoaded: missing.map(({ begins, why }) => ({ id: `${begins}*`, why })) }),
         };
       }
       case 'engine.describe': {
@@ -1880,16 +1930,21 @@ export class Room {
         if (names.length === 0 || names.length > 12) {
           throw new Error('engine.describe takes names: from 1 to 12 command names.');
         }
-        const all = await this.commands();
-        return {
-          commands: names.map((name) => {
-            const found = all.find((one) => one.name === name);
-            if (found === undefined) {
-              throw new Error(`There is no command ${name}.`);
-            }
-            return { id: found.name, title: found.title, area: found.area, description: found.description, input: found.input };
-          }),
-        };
+        const { all, missing } = await this.commands();
+        const notLoaded: { id: string; why: string }[] = [];
+        const commands = names.flatMap((name) => {
+          const found = all.find((one) => one.name === name);
+          const why = missing.find(({ begins }) => name.startsWith(begins))?.why;
+          if (found === undefined && why === undefined) {
+            throw new Error(`There is no command ${name}.`);
+          }
+          if (found === undefined) {
+            notLoaded.push({ id: name, why: why ?? '' });
+            return [];
+          }
+          return [{ id: found.name, title: found.title, area: found.area, description: found.description, input: found.input }];
+        });
+        return { commands, ...(notLoaded.length === 0 ? {} : { notLoaded }) };
       }
       case 'engine.guide':
         return `${PAGE_GUIDE}\n${this.app.guide()}`;

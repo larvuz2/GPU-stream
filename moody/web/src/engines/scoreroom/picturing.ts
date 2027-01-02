@@ -15,5 +15,6 @@ export { Easel } from './easel';
 export { Ears } from './hearing';
 export { MappingPanel } from './mapping';
 export { loadScripts } from './scripts';
+export { OnStage } from './onStage';
 export { Stage } from './stage';
 export { TEMPLATES } from './stages';

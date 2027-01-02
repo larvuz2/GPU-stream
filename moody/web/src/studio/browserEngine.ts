@@ -49,7 +49,10 @@
  * holds ({@link Manifest}): each file of the library the project uses, and then the saved project
  * itself, in that order, because a project opened before its media is there marks it missing and
  * a second copy of it is imported beside the first. Every project the app saves is stored with the
- * project in the control plane's storage. A project's first save is named after the Moody project,
+ * project in the control plane's storage, whoever pressed Save: one the app says is its document
+ * now (`saveAs`), one under the name the project has, and, since not every app says so (CADCraft
+ * says it of none), a file with the app's project ending that its document turns out to be. A copy
+ * or an export is not. A project's first save is named after the Moody project,
  * with the ending the catalog gives the app's project files (`browser.project`); a project the
  * page handed the app has no file of the app's own, so where the app says so (its document has no
  * path) it is saved by Save As under the name it is stored by, and otherwise by Save. Unsaved
@@ -63,6 +66,11 @@
  * after a reload. An app with no Save (LightCraft) keeps its own work in the browser's storage for
  * the site, which a reload finds as it was; nothing of it is stored with the project but what it
  * hands over.
+ *
+ * **Nothing that is still on its way is let go of.** Files an app asks to have kept in the library
+ * and projects being stored are waited for, for a while, when the engine closes; one that could not
+ * be stored counts as unsaved until a later save stores it, so closing tries again and leaving the
+ * page asks first.
  *
  * **The agent reaches it through the project's log.** The agent runs on a server and the app
  * only here, so what it asks arrives as an event (`BrowserRequest`) and the answer goes back
@@ -229,6 +237,10 @@ const AUTOSAVE_MS = 5000;
 
 /** How long a save asked of the app may take to reach the page. */
 const SAVE_LIMIT_MS = 15_000;
+
+/** How long closing waits for files still on their way to the project, and how long the next opening does. */
+const STOP_WAIT_MS = 10_000;
+const REOPEN_WAIT_MS = 30_000;
 
 /** How many times a lock found held is asked for again, and how long apart, before the engine is said to be elsewhere. */
 const HOLD_TRIES = 3;
@@ -532,6 +544,15 @@ export class BrowserEngine {
   private writes: LibraryWrites | null = null;
   /** The entry to bring into the app once it runs, or `null`. */
   private wanted: string | null = null;
+  /** The saved projects being stored, each after the one before it, and the files being kept in the library. */
+  private storing: Promise<void> = Promise.resolve();
+  private stores = 0;
+  private readonly uploads = new Set<Promise<void>>();
+  /** The manifest's last writing, which the next one follows. */
+  private writing: Promise<void> = Promise.resolve();
+  /** Whether the last saved project could not be stored, and the files the library did not take. */
+  private unstored = false;
+  private readonly unkept = new Set<string>();
   /** The files of the app's own kept in the library. */
   private readonly keeping = new KeptFiles(
     async (name) => this.readOut(this.api(), `/files/${name}`),
@@ -688,6 +709,10 @@ export class BrowserEngine {
         // The save's own failure is on screen (`saveError`); closing goes on.
       });
     }
+    if (this.pending > 0) {
+      this.set({ busy: 'Saving to the project' });
+      await this.settled(STOP_WAIT_MS);
+    }
     this.close(null);
     await this.client.browserState(this.projectId, this.app.id, 'closed').catch(() => {
       // The agent finds out when it next asks: a request no page takes says the same.
@@ -824,8 +849,6 @@ export class BrowserEngine {
   private open(): void {
     remember(this.memory, true);
     this.keeping.clear();
-    this.manifest = { document: null, media: [] };
-    this.left = [];
     this.bridge = null;
     this.announced = false;
     this.reportsDirty = false;
@@ -974,7 +997,7 @@ export class BrowserEngine {
 
   /** Asks before the page is left with changes the project does not have yet. */
   private readonly onLeave = (event: BeforeUnloadEvent): void => {
-    if (this.state.phase === 'ready' && this.state.dirty) {
+    if (this.pending > 0 || (this.state.phase === 'ready' && (this.state.dirty || this.unstored || this.unkept.size > 0))) {
       event.preventDefault();
     }
   };
@@ -1000,7 +1023,7 @@ export class BrowserEngine {
         void this.restore();
         break;
       case 'save':
-        void this.keep(message.name, message.saveAs, message.bytes, message.uses);
+        this.keep(message.name, message.saveAs, message.bytes, message.uses);
         break;
       case 'dirty':
         this.reportsDirty = true;
@@ -1017,10 +1040,16 @@ export class BrowserEngine {
         break;
       case 'pick':
       case 'bring':
-      case 'add':
       case 'deliver':
         if (this.state.phase === 'ready') {
           void this.serve(message);
+        }
+        break;
+      case 'add':
+        if (this.state.phase === 'ready') {
+          const upload = this.serve(message);
+          this.uploads.add(upload);
+          void upload.finally(() => this.uploads.delete(upload));
         }
         break;
       case 'failed':
@@ -1148,11 +1177,14 @@ export class BrowserEngine {
    *
    * An app that reports its changes is believed. One that does not is asked whether its document
    * is unsaved, or has changed since it was stored (a save the person made in the app itself
-   * leaves it saved there but not with the project).
+   * leaves it saved there but not with the project). What the project could not take is unsaved whatever the app says.
    *
    * @returns Whether it does, or `null` where the app cannot say.
    */
   private async unsaved(): Promise<boolean | null> {
+    if (this.unstored || this.unkept.size > 0) {
+      return true;
+    }
     if (this.reportsDirty) {
       return this.state.dirty;
     }
@@ -1202,6 +1234,11 @@ export class BrowserEngine {
   /** Gives the app what the project holds, once the program runs: its media, then its project. */
   private async restore(): Promise<void> {
     const started = this.state.since;
+    // What an earlier opening still stores is part of what the project holds.
+    await this.settled(REOPEN_WAIT_MS);
+    this.left = [];
+    this.unstored = false;
+    this.unkept.clear();
     try {
       const kept = await this.read(MANIFEST);
       const manifest: unknown = kept === null ? null : JSON.parse(new TextDecoder().decode(kept));
@@ -1297,7 +1334,8 @@ export class BrowserEngine {
         case 'add': {
           const asset = await this.keeping.keep(message.name);
           await this.noteMedia(message.name, asset.id);
-          this.tell({ kind: 'brought', tag: asset.tag, name: message.name, error: null });
+          this.unkept.delete(message.name);
+          this.tell({ kind: 'brought', added: true, tag: asset.tag, name: message.name, error: null });
           break;
         }
         case 'deliver': {
@@ -1308,12 +1346,17 @@ export class BrowserEngine {
       }
     } catch (failure) {
       const error = wordsOf(failure).slice(0, 500);
+      if (message.kind === 'add') {
+        this.unkept.add(message.name);
+      }
       this.tell(
         message.kind === 'pick'
           ? { kind: 'choices', entries: [], error }
           : message.kind === 'deliver'
             ? { kind: 'delivered', name: message.name, tag: null, error }
-            : { kind: 'brought', tag: message.kind === 'bring' ? message.tag : null, name: null, error },
+            : message.kind === 'add'
+              ? { kind: 'brought', added: true, tag: null, name: message.name, error }
+              : { kind: 'brought', added: false, tag: message.tag, name: null, error },
       );
     }
   }
@@ -1339,7 +1382,7 @@ export class BrowserEngine {
     if (imported.length === 0) {
       throw new Error(errors.join(' '));
     }
-    this.tell({ kind: 'brought', tag: file.tag, name: file.name, error: null });
+    this.tell({ kind: 'brought', added: false, tag: file.tag, name: file.name, error: null });
   }
 
   /**
@@ -1391,28 +1434,89 @@ export class BrowserEngine {
   }
 
   /**
-   * Keeps a file the app handed over: a project is stored with the project; anything else is the
-   * agent's to read while it works, and the person's download otherwise.
+   * Keeps a file the app handed over: its document is stored with the project, after any stored
+   * before it; anything else is the agent's to read while it works, and the person's download
+   * otherwise.
    *
    * @param name The file's name.
-   * @param saveAs Whether the file becomes the project the app's next save writes.
+   * @param saveAs Whether the app says the file is its document from now on.
    * @param bytes The file.
+   * @param uses The names of the media the saved project still needs, or `null` for an app that does not say.
    */
-  private async keep(name: string, saveAs: boolean, bytes: ArrayBuffer, uses: readonly string[] | null): Promise<void> {
-    const project = saveAs || name === this.manifest.document || name === this.asked;
-    if (!project) {
-      const untilAgents = this.agentFiles.get(name) ?? 0;
-      this.agentFiles.delete(name);
-      // An app with no table of its own keeps nothing it hands over, so it is kept here for the agent to read.
-      if (this.frame !== null && apiOf(this.frame, this.app.id)?.readFile === null) {
-        this.hand(name, bytes);
-      }
-      if (!this.forAgent && Date.now() > untilAgents) {
-        download(name, bytes);
-      }
+  private keep(name: string, saveAs: boolean, bytes: ArrayBuffer, uses: readonly string[] | null): void {
+    const agents = this.forAgent || Date.now() <= (this.agentFiles.get(name) ?? 0);
+    const known = saveAs || name === this.asked;
+    const { project } = this.app.browser;
+    if (!known && name !== this.manifest.document && (project === undefined || !name.toLowerCase().endsWith(`.${project}`))) {
+      this.handOver(name, bytes, agents);
       return;
     }
-    await this.storeProject(name, bytes, uses);
+    this.track(async () => {
+      if (known || name === this.manifest.document || (await this.isDocument(name))) {
+        await this.storeProject(name, bytes, uses);
+      } else {
+        this.handOver(name, bytes, agents);
+      }
+    });
+  }
+
+  /**
+   * Does work on the saved project after the work on it before, and counts it as pending meanwhile.
+   *
+   * @param work The work, which sees to its own failures.
+   */
+  private track(work: () => Promise<void>): void {
+    this.stores += 1;
+    this.storing = this.storing.then(work, work).finally(() => {
+      this.stores -= 1;
+    });
+  }
+
+  /** How many files are still on their way to the project or the library. */
+  private get pending(): number {
+    return this.stores + this.uploads.size;
+  }
+
+  /**
+   * Waits for the files still on their way to the project and the library.
+   *
+   * @param milliseconds How long at most; they go on after it.
+   */
+  private async settled(milliseconds: number): Promise<void> {
+    await within(Promise.all([this.storing, ...this.uploads]), milliseconds, 'late').catch(() => {
+      // They go on by themselves, and the page asks before it is left.
+    });
+  }
+
+  /**
+   * Whether a file is the document the app has in front, as the app tells it: an app's Save gives
+   * its document the file's path, and a copy or an export does not.
+   *
+   * @param name The file's name.
+   * @returns Whether it is; `false` where the app cannot say.
+   */
+  private async isDocument(name: string): Promise<boolean> {
+    const api = this.frame === null ? null : apiOf(this.frame, this.app.id);
+    const document = api === null ? null : await this.inspect(api);
+    return document !== null && isString(document.path) && baseName(document.path) === name;
+  }
+
+  /**
+   * Gives a copy or an export to whoever asked for it.
+   *
+   * @param name The file's name.
+   * @param bytes The file.
+   * @param agents Whether the agent had the app write it.
+   */
+  private handOver(name: string, bytes: ArrayBuffer, agents: boolean): void {
+    this.agentFiles.delete(name);
+    // An app with no table of its own keeps nothing it hands over, so it is kept here for the agent to read.
+    if (this.frame !== null && apiOf(this.frame, this.app.id)?.readFile === null) {
+      this.hand(name, bytes);
+    }
+    if (!agents) {
+      download(name, bytes);
+    }
   }
 
   /**
@@ -1433,8 +1537,10 @@ export class BrowserEngine {
         this.manifest = { document: name, media };
         await this.writeManifest();
       }
+      this.unstored = false;
       this.set({ saveError: null });
     } catch (failure) {
+      this.unstored = true;
       this.set({ saveError: failure instanceof ApiError ? failure.message : wordsOf(failure) });
     }
     const waiting = this.saveWaiters;
@@ -1464,14 +1570,19 @@ export class BrowserEngine {
     }
   }
 
-  /** Stores the manifest with the project. */
+  /**
+   * Stores the manifest with the project, as it is once those stored before it are: two stored at
+   * once could land in the other order. An engine another tab took over stores none.
+   */
   private async writeManifest(): Promise<void> {
-    await this.client.browserPutFile(
-      this.projectId,
-      this.app.id,
-      MANIFEST,
-      new Blob([JSON.stringify(this.manifest)], { type: 'application/json' }),
-    );
+    const write = async (): Promise<void> => {
+      if (this.state.phase !== 'elsewhere') {
+        const manifest = new Blob([JSON.stringify(this.manifest)], { type: 'application/json' });
+        await this.client.browserPutFile(this.projectId, this.app.id, MANIFEST, manifest);
+      }
+    };
+    this.writing = this.writing.then(write, write);
+    await this.writing;
   }
 
   /**

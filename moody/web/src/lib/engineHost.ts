@@ -25,7 +25,8 @@
  * the same way, and any app may: `<id>:pick` for the library's files of some kinds, answered
  * `<id>:choices`; `<id>:bring` to have one of them imported as `engine_import` imports it, and
  * `<id>:add` for a file the person added to the app from their own computer to be kept in the
- * library, both answered `<id>:brought`; and `<id>:deliver` with a finished file to be kept in the
+ * library, both answered `<id>:brought`, which says which of the two it answers (`added`) and which file,
+ * also where it failed, since an app may have asked for several; and `<id>:deliver` with a finished file to be kept in the
  * library and laid under a film by the project's agent, answered `<id>:delivered`. The app's page
  * reads those answers with {@link studioMessage}. A `<id>:save` of such an app may also say which
  * of the files it was given the saved project still `uses`; the studio then stops keeping the
@@ -56,6 +57,7 @@ export interface EngineNotice {
 /** What the app, or its page, told the studio page. */
 export type HostMessage =
   | { kind: 'ready'; version: string }
+  /** `saveAs` says the file is the app's document from now on; what is handed over without it may be a copy or an export. */
   | { kind: 'save'; name: string; saveAs: boolean; bytes: ArrayBuffer; uses: string[] | null }
   | { kind: 'dirty'; dirty: boolean }
   | { kind: 'failed'; error: string }
@@ -83,7 +85,8 @@ export interface Choice {
 export type StudioMessage =
   | { kind: 'open'; name: string; bytes: ArrayBuffer }
   | { kind: 'choices'; entries: Choice[]; error: string | null }
-  | { kind: 'brought'; tag: string | null; name: string | null; error: string | null }
+  /** `added` answers `<id>:add`, and then `name` is the file's, kept or not; else it answers `<id>:bring`. */
+  | { kind: 'brought'; added: boolean; tag: string | null; name: string | null; error: string | null }
   | { kind: 'delivered'; name: string; tag: string | null; error: string | null };
 
 /**
@@ -179,7 +182,7 @@ export function studioMessage(app: string, data: unknown): StudioMessage | null 
     case `${app}:choices`:
       return arrayOf(isChoice)(data.entries) ? { kind: 'choices', entries: data.entries, error } : null;
     case `${app}:brought`:
-      return { kind: 'brought', tag, name: isString(data.name) ? data.name : null, error };
+      return { kind: 'brought', added: data.added === true, tag, name: isString(data.name) ? data.name : null, error };
     case `${app}:delivered`:
       return isString(data.name) ? { kind: 'delivered', name: data.name, tag, error } : null;
     default:

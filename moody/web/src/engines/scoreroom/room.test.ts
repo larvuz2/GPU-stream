@@ -310,6 +310,45 @@ soundNames = ['ping.wav', 'A made sound'];
 await using.save();
 check(JSON.stringify(last('scoreroom:save')?.uses) === '["new.mp4","ping.wav"]', 'a save names the film and the sounds painted');
 soundNames = [];
+check(last('scoreroom:save')?.saveAs === true, 'and that it is the project’s document from then on, also where it never had a name');
+
+// What a saved piece uses and the library does not have is said, and asked for until it has it.
+const keeper = new Room(app, screening, outside);
+let usesPage = true;
+const lent = keeper.add((hands) => ({ name: 'page', commands: [], answer: () => Promise.resolve(null), uses: () => (usesPage ? ['Creation.html'] : []), lend: () => hands })).lend();
+await keeper.start();
+lent.put('/files/Creation.html', new Blob(['<p>one</p>']));
+lent.offer('Creation.html');
+const adds = (): number => posted.filter((one) => one.type === 'scoreroom:add' && one.name === 'Creation.html').length;
+/** Has the studio answer what it was asked to keep. */
+const keepAnswer = (name: string, error: string | null): void => {
+  const said = studioMessage('scoreroom', { type: 'scoreroom:brought', added: true, tag: null, name, error });
+  if (said !== null) {
+    keeper.hear(said);
+  }
+};
+check(adds() === 0, 'a page is asked to be kept once a saved piece uses it');
+const first = keeper.save();
+while (adds() === 0) {
+  await new Promise((resolve) => setTimeout(resolve, 5));
+}
+keepAnswer('Creation.html', 'The library is full.');
+const lacking = await first;
+check(JSON.stringify(lacking.notKept) === '[{"file":"Creation.html","why":"The library is full."}]' && keeper.view().notice?.includes('Creation.html') === true, `a save says what the library did not take: ${JSON.stringify(lacking)}`);
+const slow = await keeper.request('file.save');
+check(adds() === 2 && JSON.stringify(slow).includes('on its way'), `the next save asks again, and waits no longer than a moment: ${JSON.stringify(slow)}`);
+await keeper.save();
+check(adds() === 2, 'what is on its way is not asked for twice');
+keepAnswer('Creation.html', null);
+check((await keeper.save()).notKept === undefined && adds() === 2, 'what the studio has is not asked for again');
+usesPage = false;
+lent.offer('Creation.html');
+check((await keeper.save()).notKept === undefined && adds() === 2, 'nor is a page the piece does not use');
+await keeper.addFromDevice(new File(['film'], 'mine.mp4', { type: 'video/mp4' }));
+keepAnswer('mine.mp4', 'The library is full.');
+await Promise.all([keeper.save(), new Promise((resolve) => setTimeout(resolve, 5))]);
+check(posted.filter((one) => one.type === 'scoreroom:add' && one.name === 'mine.mp4').length === 2, 'a film from the person’s computer is asked for again too');
+keeper.clearFilm().catch(() => undefined);
 
 // Moods.
 strokes = 0;
@@ -519,6 +558,20 @@ check(made === 0, 'nothing of it is loaded before');
 const said = await quiet.request('echo.say');
 const named = await quiet.request('engine.commands', { query: 'echo' });
 check(isRecord(said) && said.method === 'echo.say' && made === 1 && JSON.stringify(named).includes('echo.say'), 'then it answers, and is listed among the commands');
+
+// One that does not load takes none of the others with it.
+let reached = false;
+quiet.addLate(['far.'], () =>
+  reached
+    ? Promise.resolve({ name: 'far', commands: [{ name: 'far.go', title: 'Go', description: '', area: 'page', readOnly: true, input: {} }], answer: () => Promise.resolve(null) })
+    : Promise.reject(new Error('no connection')),
+);
+const some = JSON.stringify(await quiet.request('engine.commands'));
+check(some.includes('silence.add') && some.includes('echo.say') && some.includes('"notLoaded":[{"id":"far.*","why":"It could not be loaded: no connection.'), 'what loaded is listed, and what did not is named');
+const both = JSON.stringify(await quiet.request('engine.describe', { names: ['silence.add', 'film.info', 'far.go'] }));
+check(both.includes('Hold a silence') && both.includes('"notLoaded":[{"id":"far.go"'), 'the others are described all the same');
+reached = true;
+check(!JSON.stringify(await quiet.request('engine.describe', { names: ['far.go'] })).includes('notLoaded'), 'and the next asking tries it again');
 
 // An export of the piece holds them; a take, or a channel's settings, is another file.
 await quiet.request('silence.add', { fromSec: 0.2, toSec: 0.6, resume: true });

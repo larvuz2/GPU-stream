@@ -15,6 +15,7 @@
  * @module
  */
 import type { ScoreRoomFile, ScoreRoomPasses, ScoreRoomTool } from './contract';
+import type { Change } from './history';
 import type { LoadedFilm, Marker } from './room';
 
 /** What the room knows of the piece as it stands. */
@@ -59,6 +60,8 @@ export interface Hands {
   revision(): string;
   /** Names the edit the program's undo takes back next ({@link ScoreRoomApp.edit}). */
   edit(): number;
+  /** Notes a change of the part's own in the one history of the piece ({@link History.note}). */
+  note(change: Change, from?: number): void;
   /** A file of the table, by its path or its name. */
   read(path: string): Promise<Uint8Array<ArrayBuffer>>;
   put(path: string, file: Blob): void;
@@ -74,7 +77,7 @@ export interface Hands {
   scoreName(): string;
   /** Has the studio import an entry of the library by its tag, and gives its path. */
   bring(tag: string): Promise<string>;
-  /** Has the studio keep a file of the table in the library. */
+  /** Has the studio keep a file of the table in the library, once a saved piece uses it, until it has it. */
   offer(name: string): void;
   /** Says that something kept with the piece, or drawn on the page, changed. */
   changed(): void;
@@ -100,14 +103,6 @@ export interface Part {
   finishing?(): Finishing | null;
   /** Forgets what belongs to the piece that was there, where an empty one takes its place; what it leaves standing, as the film is, it keeps. */
   begin?(): void;
-  /**
-   * Takes back its own last change of the piece, where nothing was changed after it.
-   *
-   * @returns What the answer says of it, or `null` where the last change is not its own.
-   */
-  undo?(): Promise<Record<string, unknown> | null>;
-  /** Does again what {@link undo} took back last, where that comes next. */
-  redo?(): Promise<Record<string, unknown> | null>;
   /**
    * What is saved with the piece, or `undefined` for nothing. What was saved and could not be read or shown is
    * given as it was, until something takes its place: a save forgets nothing that only failed to open.

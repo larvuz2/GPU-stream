@@ -27,8 +27,7 @@
  * played, is left as it was recorded.
  *
  * A silence belongs to its piece: an empty one begins with none, and undo takes back one that was the
- * last change, the strokes it ended with it. The program keeps the history of its own edits alone, so
- * each silence notes which of them was the last when it was made ({@link Hands.edit}).
+ * last change, the strokes it ended with it: each is noted in the one history of the piece (`history.ts`).
  * @module
  */
 import { isNumber, isRecord } from '../../lib/narrow';
@@ -188,16 +187,6 @@ export class Gates {
   }
 }
 
-/** A change of the silences. */
-interface Change {
-  before: readonly Silence[];
-  after: readonly Silence[];
-  /** Whether it ended strokes, which was the program's last edit then. */
-  ended: boolean;
-  /** The program's last edit when it was made. */
-  edit: number;
-}
-
 /** The silences of the piece, as a part of the room. */
 export class Silences implements Part {
   readonly name = 'silence';
@@ -205,9 +194,6 @@ export class Silences implements Part {
   private silences: readonly Silence[] = [];
   /** What the piece was saved with, as it was written, until the silences are changed. */
   private written: unknown;
-  /** The changes made, and those taken back, the latest last. */
-  private done: Change[] = [];
-  private undone: Change[] = [];
   private readonly hands: Hands;
   private readonly gates: Pick<Gates, 'hold'>;
 
@@ -232,53 +218,23 @@ export class Silences implements Part {
     this.hands.changed();
   }
 
-  /** Holds other silences, as a step that can be taken back. */
-  private change(after: readonly Silence[], ended: boolean): void {
-    this.done.push({ before: this.silences, after, ended, edit: this.hands.edit() });
-    this.undone = [];
+  /**
+   * Holds other silences, as a step that can be taken back.
+   *
+   * @param after Them.
+   * @param from The edit that stood before, where strokes were ended with it.
+   */
+  private change(after: readonly Silence[], from?: number): void {
+    const before = this.silences;
+    const to = (silences: readonly Silence[]) => () => {
+      this.hold(silences);
+      return { silences };
+    };
+    this.hands.note({ back: to(before), again: to(after) }, from);
     this.hold(after);
   }
 
-  async undo(): Promise<Record<string, unknown> | null> {
-    const last = this.done.at(-1);
-    const edit = this.hands.edit();
-    // The program was edited after it, so that edit goes first.
-    if (last === undefined || edit > last.edit) {
-      return null;
-    }
-    if (last.ended && edit === last.edit) {
-      await this.hands.tool('undo', {});
-    }
-    this.done.pop();
-    this.undone.push(last);
-    this.hold(last.before);
-    return { silences: this.silences };
-  }
-
-  async redo(): Promise<Record<string, unknown> | null> {
-    const next = this.undone.at(-1);
-    if (next === undefined) {
-      return null;
-    }
-    if (next.ended) {
-      const answer = await this.hands.tool('redo', {}).catch(() => null);
-      if (this.hands.edit() !== next.edit) {
-        // Something else was done since, and what the program brought back is that.
-        this.undone = [];
-        return answer === null ? null : {};
-      }
-    } else if (this.hands.edit() !== next.edit) {
-      return null;
-    }
-    this.undone.pop();
-    this.done.push(next);
-    this.hold(next.after);
-    return { silences: this.silences };
-  }
-
   begin(): void {
-    this.done = [];
-    this.undone = [];
     if (this.silences.length > 0 || this.written !== undefined) {
       this.hold([]);
     }
@@ -295,7 +251,7 @@ export class Silences implements Part {
           throw new Error(`There is no silence at ${atSec} s.`);
         }
         if (kept.length < this.silences.length) {
-          this.change(kept, false);
+          this.change(kept);
         }
         break;
       }
@@ -319,8 +275,9 @@ export class Silences implements Part {
     if (all.length > MOST) {
       throw new Error(`There are ${MOST} silences already.`);
     }
+    const from = this.hands.edit();
     const ended = resume === true ? [] : await this.end(fromSec, toSec, pieceSec);
-    this.change(all, ended.length > 0);
+    this.change(all, from);
     return { silences: this.silences, ...(ended.length === 0 ? {} : { ended }) };
   }
 
@@ -372,8 +329,6 @@ export class Silences implements Part {
 
   restore(saved: unknown): Promise<void> {
     const entries: unknown[] = Array.isArray(saved) ? saved : [];
-    this.done = [];
-    this.undone = [];
     this.hold(
       entries.reduce<Silence[]>(
         (all, one) => (isRecord(one) && isNumber(one.fromSec) && isNumber(one.toSec) && one.toSec > one.fromSec ? joined(all, { fromSec: one.fromSec, toSec: one.toSec }) : all),

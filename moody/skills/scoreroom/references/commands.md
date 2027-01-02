@@ -267,9 +267,12 @@ with `cutroom edit trailer sound SCORE.wav --as music --volume 1` before the ren
 score.levels {"limit": 5}                the score's moments, the loudest first: lufs, underLoudest, rises
 score.render {"name": "Harbor score"}    answers {"path": "/exports/Harbor score.wav", "seconds", "loudnessLufs", "truePeakDb", "turnedDownDb"}
 score.render {"truePeakDb": -1.5}        a piece of an earlier version is not turned down by itself: this holds its peak
-file.save {}
+file.save {}                             notKept names each page or film the library does not have yet, with why
 file.saveAs {"path": "/projects/second.ambient"}
 ```
+
+A piece opens again with the files the library has. Where an answer has `notKept`, send `file.save {}`
+once more after a few seconds, and tell the person if a file is still refused.
 
 A render takes about as long as the piece. It is cut to the film's exact length with a short fade. A
 `score.render` that answers "A sound is still loading" is run again after a few seconds.

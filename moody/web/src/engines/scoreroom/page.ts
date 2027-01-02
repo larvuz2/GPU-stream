@@ -46,6 +46,7 @@ import { studioApi } from './bridge';
 import type { ScoreRoomApp, ScoreRoomStem } from './contract';
 import type { MappingPanel } from './mapping';
 import { allMoods, type Mood } from './moods';
+import { Offering } from './offering';
 import { APP, NOTHING_PAINTED, Room, wordsOf, type Marker, type Outside, type RoomView } from './room';
 import { ProgramView } from './programView';
 import { Projector } from './screen';
@@ -524,28 +525,39 @@ async function pickMood(room: Room, mood: Mood): Promise<void> {
   }
 }
 
-/** Whether the moods are in their row, or on their way there. */
-let moodsOffered = false;
+/** What puts the moods in their row, once there is a room to paint them in. */
+let moodOffering: Offering<readonly Mood[]> | null = null;
 
 /**
- * Puts the moods in their row, the first time it is shown.
+ * Puts the moods in their row, the first time it is shown, or a button there that tries again.
  *
  * @param room The room.
  */
 function offerMoods(room: Room): void {
-  if (moodsOffered) {
-    return;
-  }
-  moodsOffered = true;
-  allMoods().then(
+  let said: string | null = null;
+  moodOffering ??= new Offering(
+    allMoods,
     (all) => {
+      if (said !== null && room.view().notice === said) {
+        room.say(null);
+      }
       fillMoods(room, all);
     },
-    (failure: unknown) => {
-      moodsOffered = false;
-      room.say(`The moods could not be loaded: ${wordsOf(failure)}`);
+    (failure) => {
+      said = `The moods could not be loaded: ${wordsOf(failure)}`;
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Try again';
+      button.addEventListener('click', () => {
+        moodOffering?.again();
+      });
+      item.append(button);
+      moodRow.replaceChildren(item);
+      room.say(said);
     },
   );
+  moodOffering.offer();
 }
 
 /** Draws the moods, each a button that paints it. */
@@ -935,11 +947,21 @@ async function start(): Promise<void> {
   }, GATES_MS);
   const apart = async (soundIds: readonly number[]): Promise<ScoreRoomStem[]> => silences.within(await app.renderSounds(soundIds));
   const tracks = room.add((hands) => new picturing.Tracks(hands, apart, picturing.analyzeApart));
-  const stage = room.add((hands) => new picturing.Stage(hands, tracks, new picturing.Easel(byId('easel', HTMLElement)), new picturing.Ears(app, gates), picturing.TEMPLATES, picturing.loadScripts, kept('opening-picture')));
-  // Left while it runs, so the picture being opened did not stop it.
+  const onStage = new picturing.OnStage(() => localStorage, 'locks' in navigator ? navigator.locks : undefined);
+  const stage = room.add((hands) => new picturing.Stage(hands, tracks, new picturing.Easel(byId('easel', HTMLElement)), new picturing.Ears(app, gates), picturing.TEMPLATES, picturing.loadScripts, onStage));
+  // A tab that can say it is left, or put behind another, was not stopped by the picture on its stage.
   window.addEventListener('pagehide', () => {
-    stage.leave();
+    onStage.behind();
   });
+  const follow = (): void => {
+    if (document.visibilityState === 'hidden') {
+      onStage.behind();
+    } else {
+      onStage.returned();
+    }
+  };
+  document.addEventListener('visibilitychange', follow);
+  follow();
   room.addLate(['sound.', 'chain.'], async (hands) => new (await import('./shelf')).Shelf(hands));
   room.addLate(['score.levels'], async (hands) => new (await import('./levels')).Levels(hands, apart));
   room.addLate(['visuals.'], async (hands) => new (await import('./visuals')).Visuals(hands, app, () => program.contentDocument));
