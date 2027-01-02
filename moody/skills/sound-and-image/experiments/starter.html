@@ -19,14 +19,15 @@
 </style>
 <body>
 <canvas role="img" aria-label="A bar of light that opens with every note"></canvas>
-<footer><button disabled>Start the sound</button><label>Openness <input type="range" min="0" max="1" step="0.01" value="0.5"></label></footer>
+<footer><button id="play" disabled>Start the sound</button><label>Openness <input type="range" min="0" max="1" step="0.01" value="0.5"></label></footer>
 <script type="module">
 const SECONDS = 4;
 const RATE = 48000;
 const [canvas, button, knob] = ['canvas', 'button', 'input'].map((name) => document.querySelector(name));
 const g = canvas.getContext('2d');
 const light = { wide: 0 };
-let [scene, context] = [null, null];
+const context = new AudioContext();
+let scene = null;
 
 /** 1. The sound, made with the knob as it stands: eight notes whose filter the knob opens. */
 const sound = async (open) => {
@@ -50,18 +51,21 @@ const draw = () => {
   g.fillStyle = '#f2f0e8'; g.fillRect(0, H / 2 - light.wide * H / 2, W, Math.max(2, light.wide * H));
 };
 
-/** 3. What moves what. A turned knob makes the sound and its measurements anew, at the moment it stood at. */
+/**
+ * 3. What moves what. A turned knob makes the sound and its measurements anew, at the moment it stood at. All of it is
+ * ready before the press, and only the first scene asks for a host, since inside another page that takes 0.6 s.
+ */
 const make = async () => {
   const old = scene;
-  const next = await SoundMap.open({ audio: await sound(knob.valueAsNumber), ...(context && { context }), loop: true, live: 'parent', title: 'Starter', tempo: { bpm: 120 } });
+  const next = await SoundMap.open({ audio: await sound(knob.valueAsNumber), context, loop: true, live: old ? false : 'parent', title: 'Starter', tempo: { bpm: 120 } });
   next.bind(light, 'wide', { from: 'level', low: 0.2, high: 0.9, attack: 0.01, release: 0.2, to: [0, 0.2 + 0.7 * knob.valueAsNumber] });
   next.onFrame(draw);
-  next.seek(old ? old.time : 0.1);
+  if (old) next.seek(old.time);
   if (old?.playing) { old.pause(); await next.play(); }
-  scene = next; scene.update(); button.disabled = false;
+  scene = next; if (old) scene.update(); else scene.draw(0.1); button.disabled = false;
 };
 knob.onchange = make;
-button.onclick = async () => { if (!context) { context = new AudioContext(); await make(); } if (scene.playing) scene.pause(); else await scene.play(); button.textContent = scene.playing ? 'Pause' : 'Play'; };
+button.onclick = async () => { if (scene.playing) scene.pause(); else await scene.play(); button.textContent = scene.playing ? 'Pause' : 'Play'; };
 
 /** 4. For a film: one frame, with no sound playing. */
 window.seek = async (second, fps = 30) => { await ready; document.body.className = 'film'; scene.draw(second, fps); await scene.settled(); };

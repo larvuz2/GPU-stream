@@ -58,8 +58,33 @@ def test_a_page_has_a_name_words_for_its_picture_knobs_and_checks(page: Path):
     text = own(page)
     assert re.search(r"<title>[^<]+</title>", text)
     assert re.search(r'<canvas role="(?:img|application)"[^>]* aria-label="[^"]{20,}">', text)
-    assert 1 <= len(re.findall(r"\{ label: '", text)) <= 3
+    assert 1 <= len(re.findall(r"\{ label: '", text)) <= 4
     assert "checks(" in text
+
+
+def test_the_button_is_play_and_all_is_ready_before_it_is_pressed():
+    starter = (FOLDER / "starter.html").read_text()
+    assert "id: 'play'" in BENCH
+    assert '<button id="play"' in starter
+    for text in (BENCH, starter):
+        assert "const context = new AudioContext();" in text
+        pressed = re.search(r"(?:const start = |button\.onclick = )async \(\) => \{.*?\};", text, re.DOTALL)
+        assert pressed is not None
+        assert "open(" not in pressed.group()
+        assert "AudioContext" not in pressed.group()
+
+
+@pytest.mark.parametrize("page", PAGES, ids=lambda page: page.stem)
+def test_a_page_opens_no_speakers_of_its_own_which_seeing_only_would_not_mute(page: Path):
+    assert "new AudioContext" not in own(page)
+
+
+def test_the_readme_names_the_senses_and_the_command_that_saves_a_sound():
+    readme = (FOLDER / "README.md").read_text()
+    senses = re.search(r"\['(Hear and see)', '(Hear only)', '(See only)'\]", BENCH)
+    assert senses is not None
+    assert all(f"**{name}**" in readme for name in senses.groups())
+    assert "python wav.py page.html sound.wav" in readme
 
 
 def test_the_starter_is_short_and_stands_on_the_kit_alone():
@@ -71,4 +96,4 @@ def test_the_starter_is_short_and_stands_on_the_kit_alone():
 
 
 def test_the_folder_is_small_enough_to_travel_with_every_turn():
-    assert sum(path.stat().st_size for path in FOLDER.rglob("*") if path.is_file()) < 400_000
+    assert sum(path.stat().st_size for path in FOLDER.rglob("*") if path.is_file()) < 430_000

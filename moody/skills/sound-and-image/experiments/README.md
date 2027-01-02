@@ -15,7 +15,7 @@ its knobs, then change what the last column names. The numbers in the second col
 | `a-cancel.html` | A copy of a tone and of its stripes slides until both vanish | 7, 20, 21, 32 | `Copy late by`, then the tone |
 | `b-curve.html` | One drawn line distorts a chord and sets a cloth's contrast | 29, 30 | the line itself: draw on it |
 | `c-width.html` | Seven voices spread to the sides as their colors come out of gray | 36 | `Width`, then the seven places and colors |
-| `d-echo.html` | A phrase returns, softer by as much as its blocks are dimmer | 49, 50, 51 | `Comes back`, then `PHRASE` |
+| `d-echo.html` | A note returns, echo by echo, each as much dimmer as it is softer | 49, 50, 51 | `Comes back`, then `What goes in`: a phrase |
 | `e-duck.html` | Every drum pushes down a chord and the light on a wall | 39, 40, 61, 75 | `Gives back in`, then `duck` |
 | `terrain.html` | The spectrum as hills, the next eight seconds ahead of you (Three.js) | 19, 23, 66 | the notes in `CHORDS`, then the camera |
 | `grains.html` | A bell cut into grains, each of them a burst of dust | 12, 58 | `Each lasts`, then `bellAt` |
@@ -25,6 +25,15 @@ its knobs, then change what the last column names. The numbers in the second col
 | `type.html` | A sentence cut on beats, heavy on the kick, apart on the snare | 58, 59, 65 | `WORDS`, with the beat of each |
 | `grid.html` | A sequencer as a wall of lamps, pressed by hand or keys | 58, 59, 61 | the lamps, then `NOTES` |
 | `strings.html` | Plucked strings drawn from the overtones they sound with | 7, 31, 58 | `Plucked at`, then `NOTES` |
+
+## On every page
+
+`#play` starts and pauses, and so does the space bar; the sound is made before the press. Under it, **Hear and see**,
+**Hear only**, and **See only** take one sense away while the other goes on, which tells whether an idea holds in both.
+The checks say what they check in plain words, and then the number. A control is a slider, or a row of named choices.
+
+The address sets any of it: `d-echo.html?notes=1&back=0.5&sense=hear` opens on the phrase, at 50 %, unseen. A control goes
+by its name in `knobs`, a choice by its place among its options, from 0, and the sense by `both`, `hear`, or `see`.
 
 ## A page of your own
 
@@ -42,9 +51,12 @@ What stands between `<!-- bench` and `<!-- /bench -->` is the same in every one 
 ```bash
 moody-sound inline terrain.html --out page.html             # the kit inside; Three.js and Inter from jsDelivr
 node --experimental-strip-types pack.ts out/ terrain.html   # everything inside: no network at all
-moody-sound check out/terrain.html sound.wav                # does the picture move with the sound?
+python wav.py page.html sound.wav bright=0.3                # its sound as a file, with any knobs: a film's other half
+moody-sound check page.html sound.wav                       # does the picture move with the sound?
 ```
+
+`wav.py` needs Playwright and a Chrome, whose path `CHROME` gives: on the workspace, `/opt/studio/venv/bin/python` has both.
 
 `pack.ts` needs a checkout with `moody/web` installed, and the kit built there by `scripts/soundmap.ts`. After a change to
 `bench.html`, `node --experimental-strip-types pack.ts --bench` writes it into every page. In a page, `frame(n, fps)` draws
-one frame of a film with no sound playing, and `wav()` answers the sound beside it as a `data:` address.
+one frame of a film with no sound playing, and `wav()` answers the sound beside it as a `data:` address, for `wav.py`.

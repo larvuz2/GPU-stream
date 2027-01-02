@@ -18,34 +18,45 @@ header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46ch); g
 h1 { margin: 0; font-size: clamp(30px, 4vw, 56px); font-weight: 600; letter-spacing: -0.035em; line-height: 1; text-wrap: balance; }
 p { margin: 0; color: var(--dim); text-wrap: pretty; }
 canvas { display: block; width: 100%; height: 100%; min-height: 0; }
-footer { display: flex; flex-wrap: wrap; gap: 18px 36px; align-items: center; padding: 20px 32px 24px; }
+footer { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; padding: 20px 32px 24px; }
 button { min-width: 168px; height: 48px; padding: 0 22px; border: 0; border-radius: 0; background: var(--ink); color: var(--ground); font: 600 15px/1 Inter, system-ui, sans-serif; text-align: left; cursor: pointer; }
 button:disabled { background: var(--line); color: var(--dim); cursor: default; }
 :focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
-label { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; width: 176px; font-size: 14px; }
-label output { color: var(--dim); font-variant-numeric: tabular-nums; }
+label, legend { font-size: 14px; }
+.knob { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; min-width: 152px; white-space: nowrap; }
+.knob output { color: var(--dim); font-variant-numeric: tabular-nums; }
 input[type='range'] { grid-column: 1 / -1; appearance: none; width: 100%; height: 24px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat; cursor: pointer; }
 input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 22px; background: var(--ink); }
 input[type='range']::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 0; background: var(--ink); }
+fieldset { display: flex; gap: 0 16px; min-width: 0; margin: 0; padding: 0; border: 0; } legend { padding: 0; }
+fieldset label { position: relative; } fieldset input { position: absolute; margin: 0; opacity: 0; pointer-events: none; }
+fieldset span { display: block; cursor: pointer; line-height: 24px; color: var(--dim); box-shadow: inset 0 -2px var(--line); } fieldset :checked + span { color: var(--ink); box-shadow: inset 0 -2px var(--ink); } fieldset :focus-visible + span { outline: 2px solid var(--lime); outline-offset: 4px; }
+.start { display: grid; gap: 10px; } .start[hidden] { display: none; } .start button { width: 100%; }
+body.unseen:not(.film) canvas { opacity: 0; }
 table { margin-left: auto; border-spacing: 0; font-size: 13px; line-height: 1.5; color: var(--dim); font-variant-numeric: tabular-nums; }
-td { padding: 0 0 0 16px; text-align: right; } td:first-child { padding: 0; text-align: left; } td:last-child { color: var(--lime); } tr.off td:last-child { color: #ff8a5c; }
+td { padding: 0 0 0 16px; text-align: right; white-space: nowrap; } td:first-child { padding: 0; text-align: left; } td:first-child { color: var(--ink); } td:last-child { color: var(--lime); } tr.off td:last-child { color: #ff8a5c; }
 body.full canvas { position: fixed; inset: 0; }
-body.full header, body.full footer { position: relative; z-index: 1; transition: opacity 0.5s; } body.full.idle header, body.full.idle footer { opacity: 0; }
+body.full header, body.full footer { position: relative; z-index: 1; transition: opacity 0.5s; } body.full.idle:not(.unseen) header, body.full.idle:not(.unseen) footer { opacity: 0; }
 body.full footer { grid-row: 3; }
 body.film header, body.film footer { display: none; } body.film { cursor: none; } body.film canvas { position: fixed; inset: 0; }
 @media (max-width: 720px) {
   header { grid-template-columns: 1fr; gap: 10px; padding: 20px 20px 16px; } h1 { font-size: 32px; } p { font-size: 14px; }
-  footer { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; padding: 14px 20px 18px; } button, table { grid-column: 1 / -1; width: 100%; margin: 0; } label { width: auto; } table { font-size: 12px; } td { padding-left: 8px; }
+  footer { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; align-items: start; padding: 14px 20px 18px; } table { grid-column: 1 / -1; width: 100%; margin: 0; } .start { grid-column: 1 / -1; } .start fieldset { justify-content: space-between; } .knob { min-width: 0; } fieldset span { line-height: 32px; } table { font-size: 12px; } td { padding-left: 8px; }
 }
 </style>
 <script>
 /**
  * The bench an experiment stands on. `bench.open({...})` makes the page's sound in an offline context, measures it with
  * the kit, and gives the page one moment to draw from. A turned knob makes the sound anew and goes on from where it was.
- * A loop's tail is laid over its own start, so that it has no seam.
+ * A loop's tail is laid over its own start, so that it has no seam. All of it is ready before the press, the audio context
+ * too, so that the press (on `#play`) has only the speakers to wait for.
+ *
+ * Under the button, a person chooses to hear and see, to hear only, or to see only: the other sense goes on, unheard or
+ * unseen. A knob is a slider, or named choices where it has `options`, and its value is then the place of one among them.
  *
  * For a film, with no sound playing: `seek(second)` and `frame(n, fps)` draw the picture alone and answer when it is
- * there, and `wav()` answers the sound as a data address. `?knob=0.5` in the page's address sets a knob.
+ * there, and `wav()` answers the sound as a data address. `?knob=0.5` in the page's address sets a knob, and
+ * `?sense=hear` or `?sense=see` the sense. A film is drawn in full whatever the sense is.
  */
 const bench = (() => {
   const RATE = 48000;
@@ -82,18 +93,24 @@ const bench = (() => {
    *
    * @param page `seconds`, `bpm`, `still` (the second shown before the start), `tail` (what rings over the end), `peak` (what the
    *   sound is brought to; 0 leaves it), `stems` (buses, `mix` alone where left out), `hear` (`false`: nothing is measured), `knobs`
-   *   (`{name: {label, min, max, value, step, unit}}`), `sound(ctx, out, k)` (may answer `{events, cues}`, told to the
-   *   kit), `setup(sm)`, `draw({g, W, H, t, k, sm, beat, calm})`, and `checks(k, samples)`, rows of `{say, got, want, near}`.
+   *   (`{name: {label, min, max, value, step, unit}}`, `show(value)` writing it some other way, or `{label, options, value}`), `sound(ctx, out, k)` (may answer `{events, cues}`, told to the
+   *   kit), `setup(sm)`, `draw({g, W, H, t, k, sm, beat, calm})`, and `checks(k, samples)`, rows of `{say, got, want, near}`: `say` in plain
+   *   words, and `exact`, where given, what the number after it is.
+   * @returns `again()`, which makes the sound anew, `redraw()`, and `speakers`, the node to play a hand's own sound into.
    */
   const open = (page) => {
     const { seconds, bpm = null, still = 0, tail = 0, peak = 0.7, stems = ['mix'], hear = true, knobs = {}, dots = 2 } = page;
     const canvas = document.querySelector('canvas');
     const g = page.flat === false ? null : canvas.getContext('2d');
     const footer = document.body.appendChild(document.createElement('footer'));
-    const button = footer.appendChild(document.createElement('button'));
+    const first = footer.appendChild(Object.assign(document.createElement('div'), { className: 'start' }));
+    const button = first.appendChild(Object.assign(document.createElement('button'), { id: 'play' }));
     const asked = new URLSearchParams(location.search);
     const k = {};
-    let [scene, context, made, own, film, started, dirty, making, again] = [null, null, null, null, false, false, true, null, false];
+    const context = new AudioContext();
+    const speakers = new GainNode(context);
+    speakers.connect(context.destination);
+    let [scene, made, own, film, started, dirty, making, again, sense] = [null, null, null, false, false, true, null, false, 'both'];
     button.textContent = 'Making the sound'; button.disabled = true;
 
     /** Makes the sound and its control track with the knobs as they stand. */
@@ -126,25 +143,26 @@ const bench = (() => {
     /** Opens a scene on what was made, at the moment the last one stood at. */
     const stand = async () => {
       const was = scene;
-      const output = context && new GainNode(context, { gain: 0 });
-      output?.connect(context.destination);
-      const next = await SoundMap.open({ title: document.title, control: made.control, loop: true, live: 'parent', ...(context && { audio: made.buffer, context, output }) });
+      const output = new GainNode(context, { gain: was ? 0 : 1 });
+      output.connect(speakers);
+      // Only the first scene asks for a host: inside another page, asking takes 0.6 s
+      const next = await SoundMap.open({ title: document.title, control: made.control, audio: made.buffer, context, output, loop: true, live: was ? false : 'parent' });
       next.update(); next.output = output; own = made.control;
-      next.expose(Object.fromEntries(Object.entries(knobs).map(([name, { min, max }]) => [name, { min, max, value: k[name] }])));
+      next.expose(Object.fromEntries(Object.keys(knobs).map((name) => [name, { ...range(name), value: k[name] }])));
       page.setup?.(next);
       next.onFrame(paint);
-      if (was?.playing) { next.seek(was.time); was.output?.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.pause(), 60); await next.play(); }
+      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.pause(), 60); await next.play(); }
       else if (was && started) next.seek(was.time);
-      output?.gain.setTargetAtTime(1, context.currentTime, 0.01);
+      output.gain.setTargetAtTime(1, context.currentTime, 0.01);
       scene = next; dirty = true;
     };
 
     /** Writes the checks' rows, and leaves them on the window for whoever drives the page. */
     const check = async () => {
       if (!page.checks) return;
-      const rows = (await page.checks({ ...k }, made)).map(({ say, got, want, near = 0.001, digits = 3 }) => ({ say, got, want, digits, passes: Math.abs(got - want) <= near }));
+      const rows = (await page.checks({ ...k }, made)).map(({ say, exact = '', got, want, near = 0.001, digits = 3 }) => ({ say, exact, got, want, digits, passes: Math.abs(got - want) <= near }));
       const table = footer.querySelector('table') ?? footer.appendChild(document.createElement('table'));
-      table.replaceChildren(...rows.map(({ say, got, digits, passes }) => { const row = document.createElement('tr'); row.className = passes ? '' : 'off'; for (const text of [say, got.toFixed(digits), passes ? 'passes' : 'is off']) row.appendChild(document.createElement('td')).textContent = text; return row; }));
+      table.replaceChildren(...rows.map(({ say, exact, got, digits, passes }) => { const row = document.createElement('tr'); row.className = passes ? '' : 'off'; for (const text of [say, `${exact} ${got.toFixed(digits)}`.replace('-', '\u2212'), passes ? 'passes' : 'is off']) row.appendChild(document.createElement('td')).textContent = text; return row; }));
       window.checks = rows;
     };
 
@@ -163,26 +181,45 @@ const bench = (() => {
       const [width, height] = [Math.round(W * sharp), Math.round(H * sharp)];
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       g?.setTransform(sharp, 0, 0, sharp, 0, 0);
-      page.draw({ g, W, H, t, k: { ...k, ...values }, sm, beat: sm.beat, calm: less.matches, film });
+      const turned = { ...k, ...values };
+      for (const name of Object.keys(knobs)) if (knobs[name].options) turned[name] = Math.round(turned[name]);
+      page.draw({ g, W, H, t, k: turned, sm, beat: sm.beat, calm: less.matches, film });
     };
 
-    for (const [name, { label, min, max, value, step = 'any', unit = '', digits = 2 }] of Object.entries(knobs)) {
+    /** Named choices as a row of radio buttons, which the arrow keys go through. */
+    const choices = (place, name, named, options, at, pick) => {
+      const row = place.appendChild(document.createElement('fieldset'));
+      if (named) row.appendChild(document.createElement('legend')).textContent = named; else row.setAttribute('aria-label', 'Hear, see, or both');
+      options.forEach((option, index) => {
+        const one = row.appendChild(document.createElement('label'));
+        one.append(Object.assign(document.createElement('input'), { type: 'radio', name, value: index, checked: index === at, onchange: () => pick(index) }), Object.assign(document.createElement('span'), { textContent: option }));
+      });
+    };
+    /** What a knob goes between. */
+    const range = (name) => (knobs[name].options ? { min: 0, max: knobs[name].options.length - 1 } : { min: knobs[name].min, max: knobs[name].max });
+    const set = (name, value) => { k[name] = value; scene?.expose({ [name]: { ...range(name), value } }); dirty = true; void renew(); };
+    const SENSES = ['both', 'hear', 'see'];
+    const limit = (index) => { sense = SENSES[index]; document.body.classList.toggle('unseen', sense === 'hear'); const loud = sense === 'see' ? 0 : 1; if (context.state === 'running') speakers.gain.setTargetAtTime(loud, context.currentTime, 0.01); else speakers.gain.value = loud; };
+    const wished = Math.max(0, SENSES.indexOf(asked.get('sense')));
+    choices(first, 'sense', '', ['Hear and see', 'Hear only', 'See only'], wished, limit); limit(wished);
+    for (const [name, { label, options, min, max, value, step = 'any', unit = '', digits = 2, show = (x) => x.toFixed(digits) + unit }] of Object.entries(knobs)) {
       k[name] = Number(asked.get(name) ?? value);
-      const row = footer.appendChild(document.createElement('label'));
-      row.append(label, document.createElement('output'), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name }));
-      const [number, slider] = [row.querySelector('output'), row.querySelector('input')];
-      const say = () => { number.textContent = k[name].toFixed(digits) + unit; };
-      slider.oninput = () => { k[name] = slider.valueAsNumber; say(); scene?.expose({ [name]: { min, max, value: k[name] } }); dirty = true; void renew(); };
-      say();
+      if (options) { choices(footer, name, label, options, k[name], (index) => set(name, index)); continue; }
+      const row = footer.appendChild(Object.assign(document.createElement('label'), { className: 'knob' }));
+      const [number, slider] = [document.createElement('output'), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
+      row.append(label, number, slider);
+      number.textContent = show(k[name]);
+      slider.oninput = () => { number.textContent = show(slider.valueAsNumber); set(name, slider.valueAsNumber); };
     }
     const start = async () => {
       if (button.disabled) return;
       if (scene.playing) { scene.pause(); return; }
-      if (!context) { context = new AudioContext(); scene.seek(0); await stand(); }
       started = true;
       await scene.play();
     };
     button.onclick = start;
+    // The speakers take their time to wake: with the finger down, they are awake when the press counts
+    button.onpointerdown = () => { void context.resume(); };
     let [quiet, before, slow, ease] = [0, 0, 0, 1];
     for (const kind of ['pointermove', 'pointerdown', 'keydown', 'focusin']) addEventListener(kind, () => { quiet = performance.now(); });
     addEventListener('keydown', (event) => { if (event.key === ' ' && event.target === document.body) { event.preventDefault(); void start(); } });
@@ -193,8 +230,8 @@ const bench = (() => {
       requestAnimationFrame(turn);
       if (!scene) return;
       const hosted = scene.control !== own;
-      button.hidden = hosted;
-      const text = scene.playing ? 'Pause' : started ? 'Play on' : 'Start the sound';
+      first.hidden = hosted;
+      const text = scene.playing ? 'Pause' : started ? 'Play on' : sense === 'see' ? 'Start the picture' : 'Start the sound';
       if (!button.disabled && button.textContent !== text) button.textContent = text;
       document.body.classList.toggle('idle', scene.playing && performance.now() - quiet > 3000);
       if (scene.playing || hosted || (started && dirty)) scene.update(); else if (dirty) scene.draw(still);
@@ -215,7 +252,7 @@ const bench = (() => {
       [[20, 1], [22, 2], [32, 4], [34, 16]].forEach(([at, value]) => head.setUint16(at, value, true));
       return new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(new Blob([head, samples], { type: 'audio/wav' })); });
     };
-    return { again: renew, redraw: () => { dirty = true; }, length: seconds, ready };
+    return { again: renew, redraw: () => { dirty = true; }, length: seconds, ready, speakers };
   };
   return { RATE, open, dice, fill, noise, room, ring, play, drums, shader, calm: () => less.matches };
 })();
@@ -259,18 +296,19 @@ let bends = [];
 const bendsOf = (points) => { if (bends[0]?.length !== points + 1) bends = Array.from({ length: MODES }, (_, n) => Float32Array.from({ length: points + 1 }, (_, i) => Math.sin((n + 1) * Math.PI * i / points))); return bends; };
 
 /** The plucks a hand made, over those of the loop, and where the page stands for it. */
-const hand = { plucks: [], context: null, last: null, now: 0, lines: [], ring: 3.5 };
+const hand = { plucks: [], last: null, now: 0, lines: [], ring: 3.5 };
 /** Plucks a string by hand, in the sound and in the picture. */
 const pluckBy = (string, pluck, hard = 0.9) => {
-  hand.context ??= new AudioContext();
+  const { context } = stage.speakers;
+  void context.resume();
   const samples = note(string, pluck, hand.ring, 4);
-  const buffer = hand.context.createBuffer(1, samples.length, bench.RATE);
+  const buffer = context.createBuffer(1, samples.length, bench.RATE);
   buffer.copyToChannel(samples, 0);
-  const at = hand.context.currentTime;
-  const gain = new GainNode(hand.context, { gain: 0.22 * hard });
+  const at = context.currentTime;
+  const gain = new GainNode(context, { gain: 0.22 * hard });
   gain.gain.setTargetAtTime(0, at + 3.6, 0.1);
-  gain.connect(hand.context.destination);
-  const source = new AudioBufferSourceNode(hand.context, { buffer });
+  gain.connect(stage.speakers);
+  const source = new AudioBufferSourceNode(context, { buffer });
   source.connect(gain); source.start(at);
   hand.plucks = [...hand.plucks.filter((one) => one.string !== string), { string, at: hand.now, hard, pluck }];
 };
@@ -286,7 +324,7 @@ canvas.addEventListener('pointermove', (event) => {
 });
 addEventListener('keydown', ({ key, repeat }) => { const string = '1234567890-='.indexOf(key); if (string >= 0 && !repeat) pluckBy(string, 0.18); });
 
-bench.open({
+const stage = bench.open({
   seconds: SECONDS, still: 6.66, tail: 5, peak: 0.6, hear: false,
   knobs: {
     pluck: { label: 'Plucked at', min: 0.03, max: 0.5, value: 0.18, step: 0.01 },
