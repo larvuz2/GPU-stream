@@ -11,7 +11,24 @@ import subprocess
 import httpx
 import pytest
 
+import board
 import models
+
+
+@pytest.fixture(autouse=True)
+def uncut_films(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`board.trimmed` hands a film back as it came, since a test's downloads are not films ffmpeg can cut.
+
+    A test of the cut itself, or one whose downloads are real films, asks for
+    the real one with `@pytest.mark.real_trim`.
+    """
+    if request.node.get_closest_marker("real_trim") is None:
+        monkeypatch.setattr(board, "trimmed", lambda data, pictures: (data, 0.0))
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Name the mark that asks for the real `board.trimmed` (`uncut_films`)."""
+    config.addinivalue_line("markers", "real_trim: the test wants board.trimmed to really cut")
 
 
 @pytest.fixture(autouse=True)

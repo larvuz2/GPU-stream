@@ -31,12 +31,15 @@ import {
   askFastWords,
   BEAT_PARTS,
   canAddShot,
+  choiceOf,
   entryTagged,
   fastFirst,
   fastWords,
   fieldsOf,
   historyOf,
   isTakeFields,
+  lengthFor,
+  madeFrom,
   madeLine,
   MOST_BEATS,
   moveShot,
@@ -46,10 +49,13 @@ import {
   readShots,
   redone,
   removeShot,
+  sameLook,
   setCut,
   setDuration,
   setModel,
   setPart,
+  shotLines,
+  shownChoice,
   shotsText,
   timelineProblem,
   undone,
@@ -302,6 +308,24 @@ check(
   },
 );
 
+check(
+  "the pictures of what is made come in the takes' order, each tag once, leaving out what has none",
+  () => {
+    const other: TakeFields = {
+      ...TAKE,
+      references: [
+        { tag: "@Mara", role: "character" },
+        { tag: "@voice", role: "voice" },
+        { tag: "@stove", role: "prop" },
+      ],
+    };
+    same(
+      madeFrom([TAKE, other], (tag) => (tag === "@voice" ? null : tag)).map((each) => each.shows),
+      ["@mara", "@kitchen", "@stove"],
+    );
+  },
+);
+
 check("a broken timeline is named as the control plane names it", () => {
   same(
     timelineProblem([beat(0, 3, "a"), beat(4, 10, "b")], 10),
@@ -337,6 +361,20 @@ check(
     );
   },
 );
+
+check("a switch to a shorter model keeps every part of a take written in full", () => {
+  const full: TakeFields = {
+    ...TAKE,
+    beats: TAKE.beats.map((each) => ({ ...each, camera: "c", frame: "f", world: "w", sound: "s" })),
+    standing: { staging: "st", lighting: "li", music: "mu" },
+  };
+  const short = setModel(full, { id: "short", label: "Short", seconds: [4, 8], resolutions: ["480p"] });
+  same(short.duration_seconds, 8);
+  same(timelineProblem(short.beats, 8), null);
+  const words = (take: TakeFields) => take.beats.map(({ camera, frame, action, world, sound }) => [camera, frame, action, world, sound]);
+  same(words(short), words(full));
+  same([short.standing, short.references], [full.standing, full.references]);
+});
 
 check("undo and redo walk the states an edit pushed", () => {
   const longer = setDuration(TAKE, 12);
@@ -406,6 +444,40 @@ check("a typed tag finds its entry, a rejected one included", () => {
   same(entryTagged(library, "@"), null);
 });
 
+check(
+  "switching takes the model's own resolution and a frame it takes, and keeps a frame it takes",
+  () => {
+    const kling = {
+      id: "kling-draft",
+      label: "Kling 4.5 draft",
+      seconds: [3, 43],
+      resolutions: ["480p"],
+      resolution: "480p",
+      shapes: ["auto", "16:9"],
+    };
+    const wide = setModel(TAKE, kling);
+    same([wide.resolution, wide.aspect_ratio], ["480p", "auto"]);
+    same(setModel({ ...TAKE, aspect_ratio: "16:9" }, kling).aspect_ratio, "16:9");
+    const bare = setModel(TAKE, { ...kling, resolutions: [], resolution: "", shapes: [] });
+    same([bare.resolution, bare.aspect_ratio], ["", TAKE.aspect_ratio]);
+  },
+);
+
+check("a length moves to the next one a model makes, else its longest", () => {
+  const some = {
+    id: "veo",
+    label: "Veo",
+    seconds: [4, 8],
+    lengths: [4, 6, 8],
+    resolutions: ["720p"],
+  };
+  same(
+    [3, 6, 7, 10].map((seconds) => lengthFor(some, seconds)),
+    [4, 6, 8, 8],
+  );
+  same(lengthFor({ ...some, lengths: [] }, 7), 7);
+});
+
 check("a card says the longest wait of its takes, and that it may be more where one's is unknown", () => {
   same(waitLine([26]), "About 26 minutes to make.");
   same(waitLine([1]), "About 1 minute to make.");
@@ -416,7 +488,7 @@ check("a card says the longest wait of its takes, and that it may be more where 
 });
 
 check("a take's fast first version is offered once, as a switch only where every take it is of can be switched", () => {
-  const long = { ...TAKE, model: "cinematic", duration_seconds: 20 };
+  const long = { ...TAKE, model: "happy-wan", duration_seconds: 20 };
   const other = { ...long, take_id: "walk", title: "The walk" };
   const fast = { model: "long", takes: 1, expected_minutes: 2, switch: true };
   same(fastFirst([{ take: TAKE, fast: undefined }]), null);
@@ -429,7 +501,7 @@ check("a take's fast first version is offered once, as a switch only where every
 });
 
 check("the offer names the takes it is of where the card has others, and the takes it is made in where they are more", () => {
-  const long = { ...TAKE, model: "cinematic", duration_seconds: 45 };
+  const long = { ...TAKE, model: "happy-wan", duration_seconds: 45 };
   const offer = { model: "long", takes: 1, expected_minutes: 2, switch: true, of: [long] };
   same(
     fastWords(offer, "Muse Video 2 (long)", 1),
@@ -452,3 +524,53 @@ check("the offer names the takes it is of where the card has others, and the tak
 console.log(
   `${String(passed.length)} checks passed:\n${passed.map((name) => `  ${name}`).join("\n")}`,
 );
+
+{
+  // The folded card says at most three lines, however many shots, each with the seconds it covers.
+  const beat = (start: number, end: number, action: string): TakeBeat => ({
+    start, end, camera: "", action, sound: "",
+  });
+  const many: TakeFields = {
+    ...TAKE,
+    duration_seconds: 8,
+    references: [{ tag: "@mara", role: "character", name: "Mara" }],
+    beats: [beat(0, 2, "@mara knocks. She waits."), beat(2, 4, "The door opens."), beat(4, 6, "A cat slips out."), beat(6, 8, "Rain starts.")],
+  };
+  const { lines, more } = shotLines([many]);
+  same(more, 0);
+  same(lines.length, 3);
+  same(lines[0]?.seen, "Mara knocks.");
+  same(shotLines([{ ...many, references: [] }], [many]).lines[0]?.seen, "Mara knocks.");
+  same(lines.map((line) => line.when).join(" "), "0–2s 2–6s 6–8s");
+  // A card of several takes says one line a take, and how many more there are.
+  const several = shotLines([many, many, many, many, many]);
+  same(several.lines.length, 3);
+  same(several.more, 2);
+}
+{
+  // A look picked on the card is another look only where it names another style or line.
+  const look = { id: "mf-hyperreal", name: "Hyper-realistic", source: "recommended" };
+  const other = choiceOf({ style: { id: "mf-3d", name: "3D animated" } });
+  same(other !== null && sameLook(other, shownChoice(look)), false);
+  same(sameLook(shownChoice(look), shownChoice(look)), true);
+  same(JSON.stringify(choiceOf({ own: { line: "  " } })), JSON.stringify({ own: "Like the attached picture" }));
+  same(
+    answerWords("The knock", { action: "revise", note: "", look: other }),
+    "Change the look of The knock to 3D animated.",
+  );
+}
+
+{
+  // A long line stops at a clause or a word, never mid-word and never on a comma or "and".
+  const said = (action: string): string =>
+    shotLines([{ ...TAKE, references: [], beats: [{ start: 0, end: 5, camera: "", action, sound: "" }] }]).lines[0]?.seen ?? "";
+  same(
+    said("Mara stands at the door of the glasshouse at blue hour, coat buttoned to the chin, and lifts her hand."),
+    "Mara stands at the door of the glasshouse at blue hour",
+  );
+  same(said("She knocks three times and waits, breath fogging; her eyes go to the dark panes."), "She knocks three times and waits, breath fogging");
+  same(
+    said("The slow grey tide carries every one of the little painted wooden boats past the old harbor wall"),
+    "The slow grey tide carries every one of the little painted wooden boats…",
+  );
+}

@@ -13,34 +13,37 @@
  * a card. A call whose turn presents a result of its own (a card, a preview, a page, files to take
  * away: `process` in `transcript.ts`) draws its pictures and videos as small thumbnails, since they
  * are steps of the work and the result is what is drawn large; every picture and video opens in the
- * studio's media viewer (`viewer/`).
+ * studio's media viewer (`viewer/`). Its row is worded in plain words (`stepWords`), and where the
+ * turn's work is folded away, only its files stay in view (`bare`).
  *
  * A line is set as the agent's reasoning is (`ThinkingNote.tsx`), at the size, color, and height of
  * that line and in its column, with no border or ground of its own: the agent's words and what it
- * shows are what the person reads, and its work is how it got there. While the agent works, the
- * stretch under way is one line that the next step replaces, never a stack of rows; once it has
- * moved on, the line says what the stretch did and unfolds to every step in order. The mark at a
+ * shows are what the person reads, and its work is how it got there. A stretch is one line that says
+ * what it did and unfolds to every step in order; it is drawn inside what an answer folds away
+ * (`turnFold.ts`). The mark at a
  * line's start is small and muted: a spinner while a call runs, with a dim clock of how long it
  * has run, a check in a low tint once it is done, a warning in a muted amber where one failed,
  * with the word "failed" beside it so the color is not the only sign, and a stop square for one
  * the turn's end stopped. Where the control plane knows how long a call usually takes
- * (`expected_seconds`), its clock says that too ("17:16 of about 15 min"), on the live line and on
- * the call's own row while it runs, so a long job is never a bare clock; a call it cannot say that
- * of keeps the bare clock on the live line alone. A failed call is marked on its own row only: a stretch's folded line
- * says what the stretch did, with no warning or count of failures, and its row unfolded keeps it. A thought's mark is its lavender sparkle and its own words, with no
- * label. The tool's own name is left out of the row, where its monospace was the loudest thing on
- * the line, and kept in the unfolded detail of a single call, for whoever needs it.
+ * (`expected_seconds`), its clock says that too ("17:16 of about 15 min"), on the call's own row
+ * while it runs, so a long job is never a bare clock. A failed call is marked on its own row only: a
+ * stretch's folded line says what the stretch did, with no warning or count of failures, and its row
+ * unfolded keeps it. A thought's mark is its lavender sparkle and its own words, with no label. The
+ * tool's own name is left out of the row, where its monospace was the loudest thing on the line, and
+ * kept in the unfolded detail of a single call, for whoever needs it.
+ *
+ * Inside a subagent's card the stretch under way is one line that the next step replaces. So it never
+ * looks stopped, it says how long a thought or a call being written has gone on once that is
+ * {@link QUIET_AFTER_MS}, and the last line a running command put out under its title.
  * @module
  */
-import { useState } from 'react';
 import { Check, ChevronRight, CircleStop, LoaderCircle, Play, Sparkle, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { fileAddress, type Media } from '../lib/api';
 import { cx } from '../lib/cx';
 import { clock, spanText } from '../lib/format';
 import { callOutcome, stretchLabel, type Call, type Step, type Stretch } from './calls';
-import { SaveLink } from './FileLink';
 import { useNow } from './hooks';
-import { MadeWithButton } from './MadeWith';
+import { MediaBlock } from './MediaBlock';
 import { MediaView } from './MediaView';
 import { useVideoShape } from './videoShape';
 import { VideoStill } from './VideoPlayer';
@@ -48,8 +51,12 @@ import { viewerItems, type ViewerItem } from './viewer/items';
 import { ExpandButton, Viewable } from './viewer/Viewable';
 import { StepPictures } from './PreviewCard';
 import { noteHead, noteTail } from './present';
+import { stepWords } from './toolWords';
 import { ThinkingNote } from './ThinkingNote';
 import type { ToolState } from './transcript';
+
+/** How long a step runs before the live line says how long it has run. */
+export const QUIET_AFTER_MS = 8000;
 
 /** How each state of a tool call is drawn and said. */
 const TOOL_STATES: Readonly<Record<ToolState, { label: string; Icon: LucideIcon }>> = {
@@ -90,6 +97,8 @@ interface ToolCardProps {
   call: Call;
   /** Whether its media are shown small. */
   compact?: boolean;
+  /** Whether only its files are drawn, its row being part of the turn's folded work. */
+  bare?: boolean;
 }
 
 /**
@@ -99,17 +108,46 @@ interface ToolCardProps {
  * @param props The component's props.
  * @returns The row.
  */
-export function ToolCard({ call, compact = false }: ToolCardProps) {
+export function ToolCard({ call, compact = false, bare = false }: ToolCardProps) {
   const { title, tool, state, onCard } = call;
   const media = call.media.filter((file) => !onCard.includes(fileAddress(file.url)));
   const set = viewerItems(media);
   const outcome = callOutcome(call);
+  const words = stepWords(tool, title);
+  const shown = (
+    <div
+      className={cx(
+        call.process ? 'flex flex-wrap gap-2' : 'grid gap-2',
+        !call.process && media.length > 1 && 'grid-cols-2',
+      )}
+    >
+      {media.map((file, index) => (
+        // A call's files never reorder, and two of them may share an address.
+        <MediaTile key={`${index}:${file.url}`} media={file} single={media.length === 1} process={call.process} set={set} />
+      ))}
+    </div>
+  );
+  const block =
+    media.length === 0 ? null : call.process ? (
+      <div className={cx('mt-2', compact && 'max-w-64')}>{shown}</div>
+    ) : (
+      <MediaBlock
+        className={cx(bare ? undefined : 'mt-2', compact ? 'max-w-64' : 'max-w-md')}
+        caption={media.length === 1 ? (media[0]?.name ?? words) : words}
+        files={media}
+      >
+        {shown}
+      </MediaBlock>
+    );
+  if (bare) {
+    return block;
+  }
   return (
     <div>
       <details className="tool-row">
         <summary>
           <StateMark state={state} />
-          <span className="tool-title">{title}</span>
+          <span className="tool-title">{words}</span>
           {state === 'running' && call.expectedSeconds !== null ? (
             <Elapsed at={call.at} expected={call.expectedSeconds} />
           ) : null}
@@ -124,21 +162,7 @@ export function ToolCard({ call, compact = false }: ToolCardProps) {
           {outcome === null ? null : <p className="tool-outcome">{outcome}</p>}
         </div>
       </details>
-      {media.length === 0 ? null : (
-        <div
-          className={cx(
-            'mt-2',
-            call.process ? 'flex flex-wrap gap-2' : 'grid gap-2',
-            !call.process && media.length > 1 && 'grid-cols-2',
-            compact && 'max-w-64',
-          )}
-        >
-          {media.map((file, index) => (
-            // A call's files never reorder, and two of them may share an address.
-            <MediaTile key={`${index}:${file.url}`} media={file} single={media.length === 1} process={call.process} set={set} />
-          ))}
-        </div>
-      )}
+      {block}
     </div>
   );
 }
@@ -243,14 +267,18 @@ function LiveStep({ step }: StepProps) {
     <>
       <Sparkle className="thinking-mark" aria-hidden="true" />
       <span className="live-thought">
-        {step.streaming ? noteTail(step.text) : step.text}
+        {step.writing ? `Writing \u00b7 ${step.text}` : step.streaming ? noteTail(step.text) : step.text}
       </span>
+      <Waited since={step.at} />
     </>
   ) : (
     <>
       <StateMark state={step.state} />
       <span className="tool-title" aria-live="polite">
-        {step.title}
+        {stepWords(step.tool, step.title)}
+        {step.state === 'running' && step.progress !== undefined ? (
+          <span className="tool-progress">{step.progress}</span>
+        ) : null}
       </span>
       {step.state === 'running' ? <Elapsed at={step.at} expected={step.expectedSeconds} /> : null}
       {step.state === 'failed' ? <span className="tool-failed">· failed</span> : null}
@@ -287,6 +315,32 @@ function Elapsed({ at, expected }: ElapsedProps) {
   );
 }
 
+/** Props of {@link Waited}. */
+interface WaitedProps {
+  /** When what is under way began, as an ISO 8601 timestamp. */
+  since: string;
+  /** What to say it has gone on as, before the clock, where the line does not say it already. */
+  saying?: string;
+}
+
+/**
+ * Renders how long what is under way has gone on, once that is {@link QUIET_AFTER_MS}, so a page
+ * with nothing new on it still says the turn is at work.
+ *
+ * @param props The component's props.
+ * @returns Text such as `1:20`, or nothing before then and for a start that does not parse.
+ */
+export function Waited({ since, saying }: WaitedProps) {
+  const now = useNow(true);
+  const waited = now - Date.parse(since);
+  return waited >= QUIET_AFTER_MS ? (
+    <span className="tool-elapsed">
+      {saying === undefined ? '' : `\u00b7 ${saying} `}
+      {clock(waited)}
+    </span>
+  ) : null;
+}
+
 /** Props of {@link MediaTile}. */
 interface MediaTileProps {
   /** The file. */
@@ -308,38 +362,25 @@ interface MediaTileProps {
  * largest thing on screen; otherwise a picture is drawn large and a video plays inline, in a box of
  * the clip's own shape that the icon under it follows (`videoShape.ts`), with a corner button that
  * opens it larger. A PDF's row opens it in the viewer ({@link MediaView}).
- * While it shows, each can be kept by a faint icon ({@link SaveLink}): at the end of a sound's or
- * a document's row, and under the corner of a picture or a video.
+ * The files of a call whose result is shown stand in one block with one caption line and one menu
+ * that downloads them (`MediaBlock.tsx`).
  *
  * @param props The component's props.
  * @returns The tile.
  */
 function MediaTile({ media, single, process, set }: MediaTileProps) {
-  const [gone, setGone] = useState(false);
   const shape = useVideoShape(media.url);
   const name = media.name ?? media.kind;
   const index = Math.max(
     0,
     set.findIndex((item) => item.url === media.url),
   );
-  const fail = (): void => {
-    setGone(true);
-  };
   const frame = 'overflow-hidden rounded-xl border border-line';
   const width = single ? 'max-w-md' : undefined;
   if (media.kind === 'audio' || media.kind === 'file') {
     return (
       <div className={cx(frame, width)}>
-        <MediaView
-          media={media}
-          className="w-full"
-          aside={
-            <>
-              <MadeWithButton media={media} quiet />
-              <SaveLink media={media} />
-            </>
-          }
-        />
+        <MediaView media={media} className="w-full" />
       </div>
     );
   }
@@ -347,10 +388,10 @@ function MediaTile({ media, single, process, set }: MediaTileProps) {
     return (
       <Viewable items={set} index={index} className={cx('process-shot group', frame)} title={name}>
         {media.kind === 'image' ? (
-          <MediaView media={media} cover className="size-full" onFail={fail} />
+          <MediaView media={media} cover className="size-full" />
         ) : (
           <>
-            <VideoStill src={media.url} poster={media.thumb_url} className="size-full object-cover" onError={fail} />
+            <VideoStill src={media.url} poster={media.thumb_url} className="size-full object-cover" />
             <span className="process-play" aria-hidden="true">
               <Play className="size-3.5" />
             </span>
@@ -370,19 +411,13 @@ function MediaTile({ media, single, process, set }: MediaTileProps) {
             media={media}
             cover
             className="aspect-[3/2] w-full transition-transform duration-300 hover:scale-[1.02]"
-            onFail={fail}
+
           />
         </Viewable>
       ) : (
         <div className={cx('group relative', frame)}>
-          <MediaView media={media} className="video-shape" onFail={fail} onShape={shape.onShape} />
+          <MediaView media={media} className="video-shape" onShape={shape.onShape} />
           <ExpandButton items={set} index={index} className="top-1.5 left-1.5" />
-        </div>
-      )}
-      {gone ? null : (
-        <div className="mt-2 flex justify-end">
-          <MadeWithButton media={media} quiet />
-          <SaveLink media={media} />
         </div>
       )}
     </div>

@@ -9,9 +9,9 @@
  *
  * A setting is data (`Setting` in `lib/catalog.ts`): its label, a line of help, and its kind,
  * which picks the control from {@link CONTROLS}: a switch for a `toggle`, one of its options for a
- * `choice`, and a searchable list of models for a `model`. So a setting added to the catalog is
- * drawn with no code here, and a kind this page does not know yet is left out, since a control
- * that cannot hold its value would only mislead.
+ * `choice`, and a searchable list of models for a `model` or a `media_model`. So a setting added
+ * to the catalog is drawn with no code here, and a kind this page does not know yet is left out,
+ * since a control that cannot hold its value would only mislead.
  *
  * The agent's engine and model are settings too, but what they offer is the control plane's
  * rather than the catalog's: which loops the deployment allows and which providers it has a key
@@ -23,6 +23,8 @@
  * may also save other settings with its own in one change (`onChangeSettings`), as choosing a
  * model the engine does not run saves an engine that runs it.
  *
+ * The video and image models are the control plane's too (`MediaChoices`, `MediaModel.tsx`).
+ *
  * A change is saved at once, with no button: the control shows the new value while the control
  * plane takes it, and goes back to the value that applies where it refuses, with its refusal
  * shown under the setting in its own words. The value shown is always the control plane's
@@ -33,8 +35,9 @@ import { useId, useState, type ComponentType } from 'react';
 import type { SettingValue } from '../../lib/api';
 import { AGENT_LOOP_SETTING, type Setting } from '../../lib/catalog';
 import { ErrorNotice } from '../Notice';
-import type { AgentChoices } from '../useAccount';
+import type { AgentChoices, MediaChoices } from '../useAccount';
 import { EngineControl, ModelControl } from './AgentEngine';
+import { MediaModelControl } from './MediaModel';
 
 /** Props of a setting's control. */
 export interface ControlProps {
@@ -58,6 +61,8 @@ export interface ControlProps {
   shown: Readonly<Record<string, SettingValue>>;
   /** What the control plane offers the agent to run on, on the tab that chooses it; `null` elsewhere. */
   agent: AgentChoices | null;
+  /** The models videos and pictures can be made with, on the tab that chooses them; `null` elsewhere. */
+  media: MediaChoices | null;
 }
 
 /**
@@ -143,6 +148,7 @@ const CONTROLS: Readonly<Record<string, ComponentType<ControlProps>>> = {
   toggle: Toggle,
   choice: Choice,
   model: ModelControl,
+  media_model: MediaModelControl,
 };
 
 /** The settings drawn by a control of their own rather than their kind's, by id: the agent's engine. */
@@ -187,6 +193,8 @@ interface CatalogSettingsProps {
   onChange: (values: Readonly<Record<string, SettingValue>>) => Promise<void>;
   /** What the control plane offers the agent to run on, on the tab that chooses it. */
   agent?: AgentChoices | null;
+  /** The models videos and pictures can be made with, on the tab that chooses them. */
+  media?: MediaChoices | null;
 }
 
 /**
@@ -196,7 +204,7 @@ interface CatalogSettingsProps {
  * @returns The settings, each with the control plane's refusal under it where its last change was
  *   refused, or a placeholder of their size while the account loads.
  */
-export function CatalogSettings({ settings, values, onChange, agent = null }: CatalogSettingsProps) {
+export function CatalogSettings({ settings, values, onChange, agent = null, media = null }: CatalogSettingsProps) {
   // The values being saved, by setting, which the controls show until the control plane has answered.
   const [saving, setSaving] = useState<Readonly<Record<string, SettingValue>>>({});
   const [errors, setErrors] = useState<Readonly<Record<string, unknown>>>({});
@@ -246,6 +254,7 @@ export function CatalogSettings({ settings, values, onChange, agent = null }: Ca
               }}
               shown={shown}
               agent={agent}
+              media={media}
             />
             {error === null || error === undefined ? null : (
               <div className="mt-3">

@@ -94,7 +94,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from typing import Any, AsyncIterator
+from typing import Any, AsyncIterator, Collection
 
 import anthropic
 import httpx2
@@ -103,6 +103,7 @@ from providers import (
     Began,
     Called,
     Closed,
+    Drafting,
     Ended,
     Grew,
     Message,
@@ -281,12 +282,15 @@ def key_accepted(key: str, http_client: httpx2.Client | None = None) -> bool:
     return True
 
 
-def content_of(parts: list[Part], model_id: str) -> list[dict[str, Any]]:
+def content_of(parts: list[Part], model_id: str, deferred: Collection[str] = ()) -> list[dict[str, Any]]:
     """The content blocks of a message's parts for a model: everything of Anthropic's that model may be sent.
 
     Tool results come first, as the API requires of the message after a
     model's calls; words with no text in them are left out, since the API
-    rejects an empty text block.
+    rejects an empty text block. A search's result whose finds are all among
+    the request's `deferred` tools is sent as references to them, which the
+    API answers for with their definitions; else it is sent as its words, since
+    the API refuses a reference to a tool the request does not name.
     """
     blocks: list[dict[str, Any]] = []
     results: list[dict[str, Any]] = []
@@ -307,6 +311,9 @@ def content_of(parts: list[Part], model_id: str) -> list[dict[str, Any]]:
                 for piece in part["content"]
                 if piece["type"] != "text" or piece["text"]
             ]
+            references = part.get("references")
+            if references and all(name in deferred for name in references):
+                content = [{"type": "tool_reference", "tool_name": name} for name in references]
             if content:
                 result["content"] = content
             if part["is_error"]:
@@ -387,6 +394,8 @@ class Reply:
         if kind == "thinking" and data.get("thinking"):
             block.opened = True
             return [Opened(index, "thinking"), Grew(index, data["thinking"])]
+        if kind == "tool_use":
+            return [Drafting(index, "")]
         if kind in ("web_search_tool_result", "web_fetch_tool_result"):
             return [answered(data)]
         return []
@@ -413,6 +422,8 @@ class Reply:
             data["signature"] = delta.get("signature", "")
         elif kind == "input_json_delta":
             block.json += delta.get("partial_json", "")
+            if data.get("type") == "tool_use":
+                return [Drafting(index, delta.get("partial_json", ""))]
         elif kind == "compaction_delta":
             data["content"] = delta.get("content")
             if delta.get("encrypted_content") is not None:
@@ -587,6 +598,7 @@ class AnthropicProvider:
             max_retries=0,
         )
         self.first_party = self.client.base_url.host == FIRST_PARTY_HOST
+        self.defers = self.first_party
 
     def thinking(self, request: Request, effort: str | None) -> dict[str, Any] | None:
         """How the model thinks: adaptively, shown or not, or off where the person turned it off and the model can be."""
@@ -606,8 +618,9 @@ class AnthropicProvider:
         """The Messages request for a neutral one, and the betas it needs."""
         model = request.model
         messages = []
+        deferred = {tool.name for tool in request.tools if tool.deferred} if self.first_party else set()
         for message in request.messages:
-            content = content_of(message["parts"], model.id)
+            content = content_of(message["parts"], model.id, deferred)
             if content:
                 messages.append({"role": message["role"], "content": content})
         params: dict[str, Any] = {
@@ -620,7 +633,7 @@ class AnthropicProvider:
         if request.system:
             params["system"] = [{"type": "text", "text": request.system, "cache_control": CACHE_MARK}]
         tools: list[dict[str, Any]] = []
-        for tool in sorted(request.tools, key=lambda tool: tool.name):
+        for tool in sorted(request.tools, key=lambda tool: (tool.late, tool.name)):
             definition: dict[str, Any] = {
                 "name": tool.name,
                 "description": tool.description,
@@ -628,6 +641,8 @@ class AnthropicProvider:
             }
             if self.first_party:
                 definition["eager_input_streaming"] = True
+            if tool.name in deferred:
+                definition["defer_loading"] = True
             tools.append(definition)
         dynamic = model.filters if model.discovered else model.id.startswith(DYNAMIC_FILTERING)
         for name, (filtering, basic, capability) in WEB_TOOLS.items():

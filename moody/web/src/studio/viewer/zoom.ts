@@ -275,12 +275,23 @@ export function pinchTo(
 }
 
 /**
+ * A wheel event's delta as pixels, a delta in lines or pages taken as the pixels it stands for.
+ *
+ * @param delta The delta, on either axis.
+ * @param deltaMode The unit of the delta: `0` pixels, `1` lines, `2` pages.
+ * @returns The pixels.
+ */
+export function wheelPixels(delta: number, deltaMode: number): number {
+  return delta * (deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1);
+}
+
+/**
  * How much one wheel event scales the picture.
  *
  * A trackpad's pinch reaches the page as a wheel event with the Control key set and small deltas,
- * so it scales faster per pixel than a mouse wheel's notches do. A delta in lines or pages is
- * taken as the pixels it stands for, and one event never scales by more than a notch's worth of
- * two hundred pixels, so a flung wheel does not leap from fit to the most.
+ * so it scales faster per pixel than a mouse wheel's notches do. One event never scales by more
+ * than a notch's worth of two hundred pixels ({@link wheelPixels}), so a flung wheel does not leap
+ * from fit to the most.
  *
  * @param deltaY The event's vertical delta.
  * @param deltaMode The unit of the delta: `0` pixels, `1` lines, `2` pages.
@@ -288,8 +299,7 @@ export function pinchTo(
  * @returns The factor: above 1 to zoom in, below 1 to zoom out.
  */
 export function wheelFactor(deltaY: number, deltaMode: number, pinch: boolean): number {
-  const pixels = deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1);
-  return Math.exp(-clamp(pixels, -200, 200) * (pinch ? 0.01 : 0.002));
+  return Math.exp(-clamp(wheelPixels(deltaY, deltaMode), -200, 200) * (pinch ? 0.01 : 0.002));
 }
 
 /**

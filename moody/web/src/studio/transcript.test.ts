@@ -19,7 +19,8 @@
  * a card only where the person asked for it. A message left while the person was away stands where
  * it was written, belongs to no turn, offers its steps until the person writes and never after, and
  * answers nothing for them; a take card it names is drawn inside it once the log has it; a malformed
- * one is ignored. The package has no test runner, so the file runs as a bundle:
+ * one is ignored. Scheduled tasks made together in a turn are one card, which the agent's words and a
+ * new turn part. The package has no test runner, so the file runs as a bundle:
  *
  * ```sh
  * node_modules/.bin/rolldown src/studio/transcript.test.ts --file /tmp/transcript-test.mjs --platform node
@@ -511,6 +512,49 @@ check('a take card the message names is drawn inside it, once, as soon as the lo
   expect(awayOf(items).card?.current === true, 'and it can be answered');
   const later = logOf([{ kind: 'user_message', data: { text: 'Try sound' } }]).map((event) => ({ ...event, id: 102 }));
   expect(awayOf(buildTranscript([left, card, ...later])).card?.current === false, 'as any card, until something follows');
+});
+
+/** @returns The event of a scheduled task made. */
+function scheduled(id: string): Omit<StudioEvent, 'id' | 'created_at' | 'turn_id'> {
+  const task = { id, title: id, status: 'active', next_run_at: null, repeats_text: null, timezone: 'UTC' } as const;
+  return { kind: 'schedule', data: { action: 'created', task, run: null } };
+}
+
+/** @returns The tasks of each card of tasks made, in order. */
+function scheduleCards(items: readonly TranscriptItem[]): string[] {
+  return items.flatMap((item) => (item.type === 'scheduleCard' ? [item.tasks.map((task) => task.id).join(' ')] : []));
+}
+
+check('tasks made together are one card, though the calls’ steps stand between them', () => {
+  const ids = ['1', '2', '3', '4', '5', '6', '7', '8'];
+  const together = buildTranscript(logOf(ids.map(scheduled)));
+  expect(scheduleCards(together).join(' | ') === ids.join(' '), 'one card for eight');
+  const stepped = buildTranscript(
+    logOf(
+      ids.flatMap((id) => [
+        { kind: 'tool_start', data: { call_id: id, tool: 'schedule', title: 'Scheduling' } },
+        scheduled(id),
+        { kind: 'tool_end', data: { call_id: id, ok: true, summary: null } },
+      ]),
+    ),
+  );
+  expect(scheduleCards(stepped).join(' | ') === ids.join(' '), 'and for eight calls');
+});
+
+check('words the agent says between two tasks give each a card', () => {
+  const items = buildTranscript(
+    logOf([scheduled('1'), scheduled('2'), { kind: 'text', data: { text: 'And the last.' } }, scheduled('3')]),
+  );
+  expect(scheduleCards(items).join(' | ') === '1 2 | 3', 'the text parts them');
+});
+
+check('a task of a later turn, or of none, has a card of its own', () => {
+  const [first, second] = logOf([scheduled('1'), scheduled('2')]);
+  expect(first !== undefined && second !== undefined, 'two events');
+  const later = buildTranscript([first, { ...second, turn_id: 't2' }]);
+  expect(scheduleCards(later).join(' | ') === '1 | 2', 'turns keep their own');
+  const none = buildTranscript([first, second].map((event) => ({ ...event, turn_id: null })));
+  expect(scheduleCards(none).join(' | ') === '1 | 2', 'as do the person’s own');
 });
 
 console.log(`${String(passed.length)} checks passed:\n${passed.map((name) => `  ${name}`).join('\n')}`);

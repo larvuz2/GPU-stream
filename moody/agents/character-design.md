@@ -54,7 +54,7 @@ clothes), not in what the description says. As many as the brief asks, one witho
 Check the library first (`library_list`), then one call per candidate, all in one message:
 
 ```text
-generate_image(model="quick", prompt="Portrait of <description>. <what makes this candidate differ>. Neutral expression, looking at
+generate_image(resolution="1K", prompt="Portrait of <description>. <what makes this candidate differ>. Neutral expression, looking at
   the camera, plain mid-gray background, soft even light. <style line>", aspect_ratio="3:4",
   save_to={"section": "Archive", "name": "<Name>, look A", "tag": "<tag>-look-a"})
 ```
@@ -65,9 +65,8 @@ wind-browned skin, deeply lined, short gray hair cropped unevenly above the ears
 straight heavy brows, a white scar splitting her left eyebrow, a dark mole high on her right
 cheekbone, the high ribbed collar of a navy sweater. Chin level, mouth shut, dry and watchful."
 
-Use the section the brief names for candidates, and Archive without one. `quick` makes them in
-seconds, so the person sees them at once; the sheets are made from the picked one on the default
-model.
+Use the section the brief names for candidates, and Archive without one. At 1K a picture takes about
+ten seconds, so the person sees them at once; the sheets are made from the picked one at 2K.
 
 ## Stage: sheets
 

@@ -96,8 +96,8 @@ generate_image(prompt="...", references=["@mara", "@look"], aspect_ratio="16:9",
   entry replaces its reference. So keep `count` at 1 for anything saved: with more, all of them
   land in one entry and only the last can be referenced.
 - `aspect_ratio`, the `model` choices, and the most references a call takes are in the tool's
-  parameters. `model: "quick"` is for what the person has not locked yet, shown at once; the default,
-  `best`, is for the references made from what they locked.
+  parameters. Leave `model` out: the person's image model. `resolution: "1K"` is for what the person has
+  not locked yet, shown at once; left out (2K), for the references made from what they locked.
 
 What a refusal looks like, and what to do:
 
@@ -140,8 +140,8 @@ description in the message with the sheets.
 1. **The face** the person locked on the film card (the `cinematic` skill's
    [opening](../../cinematic/references/development.md)) is in the character's own entry, `@mara`, with
    its one-sentence description. A character the breakdown adds later gets theirs the same way: one
-   face on `quick`, made with `@look`, shown on a card whose `approves` names them.
-2. **The sheet.** With the face and `@look` as references, generate the turnaround sheet on `best`
+   face at `resolution="1K"`, made with `@look`, shown on a card whose `approves` names them.
+2. **The sheet.** With the face and `@look` as references, generate the turnaround sheet at 2K
    into the character's own entry, with `look: true` to see that every view is there and no
    garment carries a maker's mark (the `cinematic` skill's casting.md, "Clothes no maker is known
    by", says how to keep one off and how to take one off). It is now what `@mara` sends to every
@@ -167,9 +167,9 @@ The sheets of all the characters go out in one message with the environments and
 your own calls, and are shown as they land. More than about six entries at once go to the
 `character-design` and `production-design` subagents, one per entry, several at once: give each the
 entry's tag, name, and description, the style line, the aspect ratio, and the stage (sheets from
-the locked face, or faces on `quick`).
+the locked face, or faces at `resolution="1K"`).
 
-**Where the person asks for options**, three on `quick` that differ within the description (the
+**Where the person asks for options**, three at `resolution="1K"` that differ within the description (the
 face, the hair, the build, never the mood), each in its own entry in Archive (`@mara-a`, `-b`, `-c`), on
 a card with a `pick`. The one picked goes into `@mara` (`library_upsert(section="Characters",
 name="Mara", tag="@mara", media_from="@mara-b", status="approved")`) and its sheet is made from it.

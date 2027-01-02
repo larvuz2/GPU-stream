@@ -5,7 +5,7 @@
 
 A guide's motion reaches a video model in one of two ways (`MOTIONS`).
 `clip`, the default, sends the rendered gray video as a motion reference to
-Happy Wan, the `cinematic` preset: the model traces its composition and
+Happy Wan, the `happy-wan` preset: the model traces its composition and
 timing. `written` sends no gray video, which a model can simply hand back:
 the camera and blocking go into the prompt as numbers (`guide_spec.py`) to
 Muse Video 2, the `long` preset, up to 30 seconds with sound a call. A longer
@@ -43,7 +43,7 @@ from media_edit import TAG
 # The catalog preset holds the published motion-reference limits. Its duration
 # matches the output limits in the provider schema. Keep live validation on the
 # generation path, including file size and any later schema changes.
-VIDEO_LIMIT = VIDEO_PRESETS["cinematic"].limits["video"]
+VIDEO_LIMIT = VIDEO_PRESETS["happy-wan"].limits["video"]
 MIN_FRAMES = int(VIDEO_LIMIT.shortest * FPS)
 MAX_FRAMES = int(VIDEO_LIMIT.longest * FPS)
 MAX_PROMPT = 25000
@@ -289,7 +289,7 @@ def _written(
                    "and who stands on which side. Look at frames at the planned times beside the draft's. Listen to every "
                    "line against its time." + ("" if audio else " The model always makes sound: mute the take in the edit.")),
         "patch": ("Regenerate only the part that fails, with its own draft, and keep the good parts. For a single shot inside "
-                  "a part, cut its own draft from the plan's shot and replace it in the edit with shot_redo."),
+                  "a part, cut its own draft from the plan's shot and replace it in the edit with shot.redo."),
     }
 
 
@@ -335,7 +335,7 @@ def package(
     blocked = []
     if missing:
         blocked.append("Choose approved look stills for the missing roles before submitting a draft.")
-    pinned_elsewhere = model not in (None, "cinematic", HAPPY_WAN)
+    pinned_elsewhere = model not in (None, "cinematic", "happy-wan", HAPPY_WAN)
     endpoint = (VIDEO_MODELS[model][1] if model in VIDEO_MODELS else model) if pinned_elsewhere else HAPPY_WAN
     preflight = {"tool": "fal_model", "arguments": {"endpoint": endpoint}} if is_endpoint(endpoint) else {
         "tool": "fal_models", "arguments": {"query": model},
@@ -359,7 +359,7 @@ def package(
     draft = None
     if not blocked:
         draft = {"tool": "generate_video", "arguments": {
-            "model": "cinematic", "prompt": prompt, "references": [video_tag, *refs], "duration_seconds": chunks[0]["draft_seconds"],
+            "model": "happy-wan", "prompt": prompt, "references": [video_tag, *refs], "duration_seconds": chunks[0]["draft_seconds"],
             "aspect_ratio": plan["aspect_ratio"], "resolution": "480p", "audio": audio,
         }}
 
@@ -367,7 +367,7 @@ def package(
     if not pinned_elsewhere:
         guide["provider_label"] = reference_name(names_for(HAPPY_WAN), "video", 1)
     return {
-        "model": model or "cinematic", "guide": guide,
+        "model": model or "happy-wan", "guide": guide,
         "look": look, "missing_references": missing, "aspect_ratio": plan["aspect_ratio"],
         "fps": FPS, "frames": frames, "seconds": frames / FPS, "audio": audio, "shots": spans,
         "prompt": prompt, "preflight": preflight, "draft": draft, "blocked": blocked,
@@ -380,7 +380,7 @@ def package(
         "verify": ("Inspect the encoded draft with Cut Room. Compare the first, middle, and last frames of each shot and "
                    "both sides of each cut to the guide. Check identities and styling against the stills, establish that "
                    "each reveal lands on time, and verify aspect, runtime, frame count, and audio before approving the cut."),
-        "patch": ("Identify the failing shot and its frame range in the edit. Use shot_redo for a single timeline shot "
+        "patch": ("Identify the failing shot and its frame range in the edit. Use shot.redo for a single timeline shot "
                   "or generate only that range from the guide and its look stills. Reuse the approved first and last "
                   "frames as explicit anchors when a reveal depends on them. Match neighboring frames, trim the take to "
                   "the original slot, and replace it with Cut Room. Keep the approved dialogue and sound in the edit "

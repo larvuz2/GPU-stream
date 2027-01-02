@@ -399,6 +399,24 @@
    "note": "API: $0.005/MP; the page shows $0.02-$0.025/MP blocks for siblings."
   },
   {
+   "id": "fal-ai/z-image/turbo/image-to-image",
+   "name": "Z Image Turbo Image to Image",
+   "kind": "image-to-image",
+   "fal_category": "image-to-image",
+   "item": "images",
+   "released": "2025-11-26",
+   "unit": "megapixels",
+   "unit_price": 0.005,
+   "job": "one 1 MP image from a picture",
+   "job_units": 1,
+   "job_usd": 0.005,
+   "headline": false,
+   "verified": false,
+   "source": "https://fal.ai/models/fal-ai/z-image/turbo/image-to-image",
+   "checked": "2026-12-26",
+   "note": "API: $0.005/MP, as text to image."
+  },
+  {
    "id": "meta/muse-image/text-to-image",
    "name": "Meta Muse Image Text to Image",
    "kind": "text-to-image",

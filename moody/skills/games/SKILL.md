@@ -1,6 +1,6 @@
 ---
 name: games
-description: Start and steer a Games project by its kind (Three.js game, Unreal Engine game, World, or Game assets) once the work goes past the kind's opening card, which the first turn's state carries. Open it for every change to the Three.js game playing on the Screen, made in place, never as an artifact: the person's own character (game_character), its world and look (game_world), a ready-made model from the shelf (catalog_search, catalog_add), a model from a picture (game_prop), rules, a score, enemies, and sound (game_script), and how it plays (game_set). Unreal games and Worlds go on in the unreal skill.
+description: A Games project past its opening card, and every change to the Three.js game on the Screen: character, world, models, rules, sound, and playing it to check.
 disciplines: games
 ---
 
@@ -40,19 +40,38 @@ follows the `unreal` skill.
 
 ## The first turn
 
-1. **The kind is known.** Do not ask it again.
-2. **Open with the kind's card.** One line that says what you are about to make, then the opening
-   card as its reference writes it (the first turn's state carries it), fitted to anything they
-   already said. Each card is the
-   arguments of one `show_ui` call; the `cards` skill has the components.
-3. **Nothing else in that turn.** No plan, no generation, no engine.
-4. **Skip the card when it is already answered.** A first message that names the character or
-   brings a picture of it has opened the project: act on it.
+1. **Playable first, questions beside it.** A message that names a game gets a first playable
+   version on the Screen in that same reply: no card, plan, or long text before it. Ask (engine,
+   style, character) only beside that version, or first where they asked for what only one engine
+   does.
+2. **The kind is known.** Do not ask it again. Where the format is "not chosen yet", set it with
+   `project_kind` from their words (`Three.js game` unless they ask for another) and go on.
+3. **The kind's opening** says what that first reply holds; the first turn's state carries it. Each
+   card is the arguments of one `show_ui` call; the `cards` skill has the components.
+
+## First playable in about a minute, then grow
+
+The first version is the world, the camera and movement, what the player does, a goal, a way to
+lose, and sound, in one `game_world` call with its `scripts`, under about 7,000 characters (9,000
+with a map and an enemy; loops for what repeats; never bare: backdrop, lights), since the person waits. It takes any genre:
+decide the player's action, camera, movement, goal, danger, reward, and sound, then take the blocks
+([references/three-js-game.md](references/three-js-game.md)). Play it once with
+`game_play`. Then grow it one small step the person can see at
+a time: better targets and scenery, a score (`game_play.script`), models from pictures in place of the
+made shapes, under the same ids. Never hold the first version back for any of those.
+
+**"Full 3D", "like Unreal", "it looks flat".** Make the browser game look its best first, which is
+most of what is meant: first person or over the shoulder, scenery by the hundred, a grass or snow
+ground, warm low sun, fog, distant mountains. Where they ask for Unreal itself, call
+`project_kind` with `Unreal Engine game` and go on in the `unreal` skill in the same turn. Where
+that is refused, keep improving this game and say in one line that Unreal is a step on the page.
+Where Unreal opens but does not start after one more try, call `project_kind` with
+`Three.js game` first, since the `game_` tools work only there, then go on with this game.
 
 ## A big game
 
 A change or two is yours to make, at once. A whole game (a level with areas, enemies, a goal, a
-story) is planned by you and built by subagents, as "Delegating to subagents" in the `studio` skill
+story) is planned by you and built by subagents, as the `studio` skill's `references/delegating.md`
 says. For a game, the plan settles: what the player does from start to finish, a map in meters with
 each area's bounds, the ids and names each piece uses, the look, and how fast the player moves and
 how high they jump, since every gap and ledge depends on it. Then:
@@ -69,7 +88,7 @@ how high they jump, since every gap and ledge depends on it. Then:
 
 ## A Three.js game
 
-The game is already running in the person's page when the project opens: a stand-in figure in a
+The game is already running in the person's page when the project opens: a person made by code (the stand-in) in a
 small world, playable with keys, a pad, or touch. It needs no `engine_start`;
 to the tools it is `browser:threejs`. The turn's state says what character it shows, which knobs
 differ from their defaults, what of its world differs from the base world, and its scripts.
@@ -81,11 +100,15 @@ cannot change: its character, world, look, things, models, rules, and sound all 
 
 | They ask for | The tool |
 |---|---|
-| Their character | `game_character`, below |
+| Their character | `game_model.character`, below |
 | A look, a mood, a style, things in the world, moving or removing them | `game_world` |
-| A model of a thing: a tree, a house, a car, a crate | `catalog_search`, then `catalog_add`; `game_prop` only where the shelf lacks it |
-| A 3D model of something from a picture | `game_prop` |
-| Rules: collecting, a score, a goal, enemies, moving platforms, sound | `game_script` |
+| A model of a thing: a tree, a house, a car, a crate | `catalog.search`, then `catalog.add`; `game_model.prop` only where the shelf lacks it |
+| A 3D model of something from a picture | `game_model.prop` |
+| Shooting, throwing, photographing, a weapon in hand, first or third person, a goal | `game_world`'s `play` |
+| Animals, enemies, trees, rocks, buildings, a landscape | `game_world`: `animal` and `scenery` things |
+| Rules: collecting, a score, a goal, enemies, moving platforms, sound | `game_world`'s `scripts` for a new game, `game_play.script` after |
+| Does it work, is it fun to aim at | `game_play` |
+| Another kind of project (Unreal, a world) | `project_kind` |
 | How it plays: speed, jump, gravity, camera | `game_set` |
 | Sharing it | Nothing: the Share button at the top of the Screen is theirs |
 
@@ -97,7 +120,7 @@ Four calls, in one turn, in this order; nothing else comes between them:
    "tag": ...}`. That one call makes the entry and its section, so here no `library_upsert` comes
    before it, and never `set_library_sections`, which would replace the library's sections. Where they brought a
    picture, its entry is the reference, and `save_to` names that entry's tag instead.
-2. **The build.** `game_character` with that tag and the character's name, right after the
+2. **The build.** `game_model.character` with that tag and the character's name, right after the
    picture. This is the one result you build on without asking first: no `ask_user` comes
    between the picture and the build.
 3. **One look.** When it ends, one `engine_screenshot` with `engine_id` `browser:threejs`. Where no
@@ -145,17 +168,17 @@ change of size, facing, or camera may deserve one. No card. `null` puts a knob b
 
 `game_world` changes the world in one call: the look (sky, light, fog, floor, glow), and things
 added, changed (by one id, several, or `all`), or removed; `reset` goes back to the base world.
+Base blocks go with a `play` action or own ground.
 A restyle ("make it cyberpunk", "night time", "a beach") is one call that sets the look and
 recolors what it needs. The message after it is one or two plain sentences on what they will see
 and play, with no list and no colors named one by one, such as "It's a neon night now, with a
 disco ball spinning over the start. Want neon signs or a synth soundtrack next?" Its tool description lists
-every shape and field and the base world's things; the turn's state lists by id what was added,
-changed, or removed since.
+every shape and field; the turn's state lists what differs.
 
 - **Change only what was asked.** "Add a disco ball" adds one; it does not recolor the world. A
   world change never touches the character or the tuning.
 - **Shapes first.** A disco ball is a mirrored sphere that spins, a neon sign a glowing box, a
-  lamp a light; build what shapes can make out of them, at once. A thing given no
+  lamp a light, a road or river one `path`; build what shapes can make, at once. A thing given no
   place lands in front of the player. A thing's `at` is the middle of its bottom; near the player
   (within about 6 m) the camera shows about 3 m of height, so hang something overhead at about 2.5
   to 3.5 m, or put it 10 m or more away to go higher. The returned picture is the check.
@@ -163,18 +186,27 @@ changed, or removed since.
   so take no screenshot and no `game.state` of your own unless it reports a problem, and fix what
   it reports. Where the page saw it, the message says what they will find, not how you checked.
 
+### Animals and scenery, made by the game
+
+A thing with `shape` `animal` is a low-poly creature that walks, runs, and can be brought down:
+`species` deer, boar, wolf, fox, rabbit, bear, bird, cat, dog, or zombie; `behavior` wander, stand, flee, or
+chase. One with `shape` `scenery` is a tree, pine, rock, bush, grass, flowers, log, stump, fence,
+cabin, cactus, mountain, tent, crate, or barrel; `count` and `spread` make a forest of one thing.
+Both are instant, so use them before the shelf and before any model. A later model takes a
+creature's place under the same id.
+
 ### A ready-made model from the shelf
 
 The shelf holds ready-made models from open packs: buildings, trees, rocks, furniture, vehicles,
-props. Before building a model of a thing, look on the shelf with `catalog_search` and a word or
-two ("oak tree", "crate"), and where a piece fits, put it in with `catalog_add` and its id, giving
+props. Before building a model of a thing, look on the shelf with `catalog.search` and a word or
+two ("oak tree", "crate"), and where a piece fits, put it in with `catalog.add` and its id, giving
 it a place and a size where the person said one. It is in the game at once, with its picture in the
 library under Ready-made; the call answers with a picture of the game, which is the check.
 
 - **Say it is ready-made.** One line names it as a ready-made piece from its pack, never as
   something you made.
 - **Make only what the shelf lacks.** A particular thing (their cat, a car from their photo) or a
-  piece the search did not find is built with `game_prop`, below. Never build what the shelf had.
+  piece the search did not find is built with `game_model.prop`, below. Never build what the shelf had.
 - **Its size is its own.** A piece arrives at its model's size in meters, scaled evenly only when it
   would be far too large or too small; a `size` given in the call replaces it.
 
@@ -182,13 +214,13 @@ library under Ready-made; the call answers with a picture of the game, which is 
 
 Where shapes cannot make it and the shelf has nothing that fits (a statue of a cat, a particular car),
 make one picture of it (`generate_image` to the character picture's rules: one object, whole, from
-the front, plain light background) and call `game_prop` with its tag, giving it a place and a size
+the front, plain light background) and call `game_model.prop` with its tag, giving it a place and a size
 where the person said one ("next to the stairs" is beside the steps `game_world`'s description lists). The picture
-stands in the world while the model builds, as with `game_character`.
+stands in the world while the model builds, as with `game_model.character`.
 
 ### Rules, behavior, and sound
 
-`game_script` writes, replaces, or removes one script by name: plain JavaScript run in the game,
+`game_play.script` writes, replaces, or removes one script by name: plain JavaScript run in the game,
 with what it may call and worked examples in
 [references/game-scripts.md](references/game-scripts.md). Read it before the first script. Put
 what is simply there in the world with `game_world` first; a script is for what reacts or changes
@@ -199,23 +231,21 @@ page found in that script: fix the line and write it again.
 `generate_audio` (the `studio` skill's `references/sound.md`), keep each in the library, and hand them
 to the script in `files` ([game-scripts.md](references/game-scripts.md), "Music from a file"). A game
 that is a page of its own rather than this one plays them as the `studio` skill's
-`references/page-sound.md` says.
+`references/page-sound.md` says. Which sound suits a door, a hit, or a win, and how a world moves with its
+music, is the `sound-and-image` skill's.
 
 ### Sharing
 
-The person shares the game with the Share button at the top of the Screen, which makes a link
-anyone can play without signing in, and stops it there too. You do not share it; where they ask,
-point to the button in a line.
+The person shares the game with the Share button at the top of the Screen (a link anyone plays
+without signing in, stopped there too). You do not share it; where they ask, point to the button.
 
 ## Time
 
-Cards, words, tuning, the world, scripts, and pieces from the shelf take effect at once, and the game itself runs in the person's tab. A
-character usually takes under three minutes to build, and a model about a minute. An Unreal machine runs until it is
-stopped, as the `unreal` and `studio` skills say.
+Cards, words, tuning, the world, scripts, and pieces from the shelf take effect at once, and the game runs in the person's tab.
+A character usually builds in under three minutes, a model in about one. An Unreal machine runs until stopped (`unreal`, `studio`).
 
-## What is not possible yet
+## Where the blocks end
 
-- **You cannot change the project's kind.** When the work turns out to be another kind, work as
-  that kind and say so.
-- **A Three.js game has one player.** Other players online are not there yet: say so plainly. Levels,
-  enemies, and goals are made with `game_world` and `game_script`.
+A large scrolling 2D world, pages of menus, or players on other machines: write it as its own page
+or program, with the same look, sound, and touch rules, and play it; keep what was made. Two players
+share a keyboard here (`game.control`). Never a plain no.

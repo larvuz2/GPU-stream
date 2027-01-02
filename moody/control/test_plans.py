@@ -21,7 +21,8 @@ from scripted_fal import VIDEO
 from scripted_treg import PICTURE
 from datetime import timedelta
 
-from service import OUT_OF_CREDITS_CALL, PLAN_NEEDED, PLAN_NEEDED_CALL
+from service import OUT_OF_CREDITS_CALL, PLAN_NEEDED_CALL
+from service_payments import PLAN_NEEDED
 from test_api import (
     ALICE, CATALOG, STRIPE_KEY, WEBHOOK_SECRET, Tab, auth, ended, events, fal_catalog, message, moment, new_project, reply, say, studio, tool_results,
     treg_catalog, turn_state, use, week_spent, workspace_rows,
@@ -42,6 +43,11 @@ def without_plan(studio: SimpleNamespace) -> dict:
     return new_project(studio.client)
 
 
+def clip_made(studio: SimpleNamespace) -> None:
+    """Record the account's free video as made, so every video after it needs a plan."""
+    studio.store.insert("free_clips", {"user_id": ALICE.id, "slot": 1, "claimed_at": moment().isoformat(), "made_at": moment().isoformat()})
+
+
 def selling(studio: SimpleNamespace, sells: bool = True) -> None:
     """Have the studio's deployment sell plans, as one with Stripe's keys does, or sell none."""
     keys = (STRIPE_KEY, WEBHOOK_SECRET) if sells else ("", "")
@@ -57,19 +63,20 @@ def test_a_cloud_engine_and_a_video_refuse_without_a_plan_and_run_with_one(studi
     client, model, launcher, fal = studio.client, studio.model, studio.launcher, studio.fal
     film = without_plan(studio)
     assert client.get("/v1/me", headers=auth("alice-token")).json()["has_plan"] is False
+    clip_made(studio)
     for path, body in ((f"/v1/projects/{film['id']}/engines", {"app": "blender", "tier": "cpu"}), ("/v1/sessions", {"app": "blender", "tier": "cpu"})):
         refused = client.post(path, headers=auth("alice-token"), json=body)
         assert refused.status_code == 402 and refused.json()["detail"] == PLAN_NEEDED, "the status the page brings up its plans on"
 
     engine = use("engine_start", app="blender", tier="cpu")
-    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p")
+    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p", model="standard")
     model.script(reply(engine, video), reply(say("Both wait on you; here is the shot list meanwhile.")))
     assert message(client, film["id"], "Open Blender and make the coast shot").status_code == 202
     results = tool_results(model.requests[1])
     assert results[engine["id"]]["content"] == PLAN_NEEDED_CALL and results[video["id"]]["content"] == PLAN_NEEDED_CALL
     assert launcher.started == [] and fal.calls == [], "nothing reached a machine or a video model"
     assert limits_shown(studio, film["id"]) == ["plan"], "the page is shown the plan once a turn, and the turn goes on"
-    assert "Cloud machines and video: not open for this account yet" in turn_state(model.requests[0])
+    assert "their video is one glimpse of at most 5 seconds, and it is already made" in turn_state(model.requests[0])
     assert "Your workspace: open" in turn_state(model.requests[0])
 
     studio.store.profiles[ALICE.id].update(plan="lite", plan_status="active")
@@ -143,7 +150,7 @@ def test_the_no_plan_and_out_of_credits_results_carry_no_money_wording_for_the_a
         "a machine the balance cannot pay a minute of, whatever the page is told")
     for text in (PLAN_NEEDED_CALL, OUT_OF_CREDITS_CALL):
         assert not any(word in text.lower() for word in PAGE_MONEY_WORDS), text
-        assert "waiting on them" in text
+        assert "shows why" in text and "no confirmation or answer" in text and "waiting on them" not in text, "the agent never says it waits for one"
     # A plan's refusal is said once and plainly, with what is done instead
     for said in ("Say so once, in one plain sentence", "what you will do instead", "need a plan"):
         assert said in PLAN_NEEDED_CALL, said
@@ -193,11 +200,12 @@ def test_sign_up_credits_alone_open_the_workspace_but_not_a_cloud_engine_or_a_vi
     client, model, launcher, fal = studio.client, studio.model, studio.launcher, studio.fal
     film = without_plan(studio)
     signed_up(studio)
+    clip_made(studio)
     me = client.get("/v1/me", headers=auth("alice-token")).json()
     assert (me["has_plan"], me["engines_open"]) == (False, False)
     work = use("workspace", command="python3 make_pdf.py", description="Making the PDF")
     engine = use("engine_start", app="blender", tier="cpu")
-    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p")
+    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p", model="standard")
     model.script(reply(work, engine, video), reply(say("The PDF is ready; the engine and the video wait on you.")))
     assert message(client, film["id"], "Make the PDF, open Blender, and make the shot").status_code == 202
     results = tool_results(model.requests[1])
@@ -205,7 +213,7 @@ def test_sign_up_credits_alone_open_the_workspace_but_not_a_cloud_engine_or_a_vi
     assert results[engine["id"]]["content"] == PLAN_NEEDED_CALL and results[video["id"]]["content"] == PLAN_NEEDED_CALL
     assert [session["app"] for session, _, _ in launcher.started] == ["workspace"] and fal.calls == []
     (shown,) = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "error"]
-    assert shown == PLAN_STOPPED and "sign-up credits" in shown["message"] and "plan" in shown["message"]
+    assert shown == PLAN_STOPPED and "kept" in shown["message"] and "plan" in shown["message"]
     refused = client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
     assert refused.status_code == 402 and refused.json()["detail"] == PLAN_NEEDED
     assert "PDF" in PLAN_NEEDED_CALL and "workspace is open" in PLAN_NEEDED_CALL, "the agent is told its own files do not wait"
@@ -219,7 +227,7 @@ def test_credits_bought_or_granted_open_cloud_engines_and_video_without_a_plan(s
     assert client.get("/v1/me", headers=auth("alice-token")).json()["engines_open"] is True
     started = client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
     assert started.status_code == 200, started.text
-    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p")
+    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p", model="standard")
     model.script(reply(video), reply(say("The shot is made.")))
     assert message(client, film["id"], "Make the coast shot").status_code == 202
     assert not tool_results(model.requests[1])[video["id"]].get("is_error") and len(fal.calls) == 1
@@ -241,7 +249,7 @@ def test_an_account_with_a_plan_opens_engines_video_and_its_workspace_as_before(
     assert (me["has_plan"], me["engines_open"]) == (True, True)
     work = use("workspace", command="ls", description="Listing the files")
     engine = use("engine_start", app="blender", tier="cpu")
-    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p")
+    video = use("generate_video", prompt="A wide coast at dusk.", duration_seconds=6, resolution="720p", model="standard")
     model.script(reply(work, engine, video), reply(say("All three ran.")))
     assert message(client, film["id"], "Go").status_code == 202
     results = tool_results(model.requests[1])

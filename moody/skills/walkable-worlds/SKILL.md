@@ -1,6 +1,6 @@
 ---
 name: walkable-worlds
-description: Build a small first-person 3D place a person walks through in their browser (a room, a yard, a ruin, a rooftop at dusk) as one self-contained Three.js page published as an artifact: a plan in meters, collision and reachability tested in Node before anything is drawn, the page built on your workspace, checked in Chrome as Moody's frame shows it, then published. Open it when a person asks for a place, a scene, or a world to walk around or explore on a page or a link, a first-person walkthrough in the browser, or an explorable mood piece. Not the Games project's Three.js game on the Screen, which is changed in place with the game_ tools and never published as an artifact (the games skill), and not an Unreal level, a World, or a walkable scene built in Unreal (the unreal skill).
+description: A first-person 3D place to walk through in the browser, as one Three.js page. Not a Games project's Three.js game (the games skill) and not Unreal (the unreal skill).
 disciplines: games, experiences, architecture, art
 ---
 
@@ -59,7 +59,7 @@ question and its options. Recommend with `ask_user`'s `recommended`, never in an
    what they do (below); decide the rest from [direction.md](references/direction.md) and say it.
 2. **The route, in one paragraph, before any geometry.** Where they arrive and what they see
    first, what invites them on, the threshold, the reveal, the one thing they can set going, and
-   the way back, with the walk's length in meters and seconds. Ask once whether to build it.
+   the way back, with the walk's length in meters and seconds. Say it, and build the first look without waiting.
 3. **A first look early.** Build the plan in plain boxes, check, and show the opening and one
    waypoint, so a wrong scale or a blind first view is caught before any detail goes on.
 4. **Forms, light, and sound** (the `studio` skill's `references/sound.md`), checked after each, every
@@ -68,7 +68,7 @@ question and its options. Recommend with `ask_user`'s `recommended`, never in an
 6. **Changes** go into the world's files, are built and checked, and are published again with the
    same `name` and `path`, which updates the page in place.
 
-Checkpoints, always asked first: the route before it is built, and a concept frame from
+Checkpoint, asked after the first look is shown: the route, and a concept frame from
 `generate_image` when the person wants to agree on a look before you build it. Everything else,
 decide and say.
 
@@ -77,7 +77,8 @@ Check, Publish.
 
 ## The questions to ask first
 
-Skip what the person already said. Ask with `ask_user`, one question a turn:
+Show first: build the plain boxes from what they said, then ask. Skip what they already said, and ask with `ask_user`,
+one question a turn, your recommendation already built:
 
 1. **What should the visitor feel?** Options from their words, such as "Calm", "Wonder",
    "Unease", "Comfort". Recommend the one their words lean to.

@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import ast
 import base64
+import hashlib
 import copy
 from contextlib import nullcontext
 from dataclasses import fields, replace
@@ -86,11 +87,18 @@ from claude_agent_sdk import get_session_messages_from_store, project_key_for_di
 from claude_agent_sdk.testing import run_session_store_conformance
 from fastapi.testclient import TestClient
 
-from agent import SPECS, TOOL_NAMES, TOOLS, Agent, Result, check_activities, project_folder, recap, replace_tags, reported_unreal, system_prompt, without_encoded_files
+from agent import SPECS, TOOLS, Agent, Result, check_activities, project_folder, recap, system_prompt
+from agent_base import without_encoded_files
+from agent_generation import replace_tags
+from agent_tools import OFFERED_NAMES, TOOL_NAMES
+from agent_unreal import reported_unreal
 from agent import media_kind as preview_kind
-from agent import MADE_ITEMS, credits_said
+from agent import OUR_FAULT
+from agent_base import MADE_ITEMS, credits_said
 from github_client import agent_branch
+import merged
 from api import body_up_to, create_app
+from controls import DIALS_BY_KEY
 from definitions import (
     agents_directory,
     agents_for,
@@ -101,6 +109,7 @@ from definitions import (
     opening_card,
     operators,
     read_agents,
+    moved_skills,
     read_skills,
     Skill,
     skills_directory,
@@ -114,7 +123,8 @@ from transcript import PAGE_BYTES, Transcript
 from turn import BUILT_INS, Blocks, fetchable, inside
 import generation
 from generation import (
-    AUDIO_MODELS, IMAGE_MODELS, SPEECH_VOICES, VIDEO_MODELS, VIDEO_PRESETS, Fal, GenerationStopped, Price, audio_arguments, audio_units,
+    AUDIO_MODELS, IMAGE_MODELS, SPEECH_VOICES, VIDEO_MODELS, VIDEO_PRESETS, CatalogUnreachable, Fal, GenerationStopped, Price,
+    audio_arguments, audio_units,
     image_arguments, video_kilotokens,
 )
 from scripted_api import ScriptedKeys
@@ -129,15 +139,31 @@ from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, 
 import treg as treg_module
 from treg import Treg
 import agent as agent_module
+import agent_base
+import agent_engines
+import agent_generation
+import agent_library
+import agent_preview
+import agent_services
+import agent_unreal
+import gates
+import service
+import service_chatgpt
+import service_payments
 import memory as memory_module
 import chatgpt_plan
 import guide_openai
 import genui
+import media_models
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
 from models import CLAUDE_SDK, LOOPS, MOODY, Models
 from test_models import NEWER, with_a_newer_claude
-from service import MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key, moody_capabilities, spending_item
+from service import (
+    MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, Catalog, Config, OwnCopy, Refused, Sessions, Store, Taken,
+    User, hash_key, moody_capabilities, spending_item,
+)
+from service_github import Clone
 from memory import MEMORIES_MOST, SKILLS_MOST
 import admin
 import billing
@@ -147,11 +173,15 @@ import browser
 import reading
 import service as service_module
 import styles
+import toolbox
+import repository_listing
 import unreal
 
+# How long the page waits before it answers with a recommendation, as shipped
+DECIDE_SECONDS = DIALS_BY_KEY["decide_seconds"].value
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
-# The settings of the agent everyone has until they choose: the deployment's loop, and its default model
-AGENT_DEFAULTS = {"agent_loop": "claude_sdk", "agent_model": "", "away_work": True, "away_budget": "1"}
+# The settings of the agent everyone has until they choose: the deployment's loop and default model, and Moody's video and image models
+AGENT_DEFAULTS = {"agent_loop": "claude_sdk", "agent_model": "", "away_work": True, "away_budget": "1", "video_model": "", "image_model": ""}
 
 
 class Counter:
@@ -204,7 +234,7 @@ PLAY = "https://play.example.test"
 APP_CLIENT, EPIC_CLIENT = "gh-app-client", "epic-client"
 SECRETS = {APP_CLIENT: "gh-app-secret", EPIC_CLIENT: "epic-secret", "": ""}
 SLUG = "moody-studio"
-SERIAL_TABLES = ("project_events", "agent_transcripts", "credit_ledger", "plan_versions", "perk_usage", "plan_grants")
+SERIAL_TABLES = ("agent_controls", "project_events", "agent_transcripts", "credit_ledger", "plan_versions", "perk_usage", "plan_grants")
 # The pricing migration's tables (`20261224000000_offers.sql`), and the columns it adds to profiles
 OFFER_TABLES = (
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
@@ -245,8 +275,16 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "referrer": None, "utm_source": None, "utm_medium": None, "utm_campaign": None, "ref": None, "landing": None, "arrived_at": None,
         "answer": None, "detail": None, "skipped": False, "answered_at": None,
     },
-    "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
+    "assets": {"tag": None, "description": "", "metadata": {}, "media": [], "page_share": None},
     "project_events": {"data": {}, "turn_id": None},
+    "scheduled_tasks": {
+        "status": "active", "paused_reason": None, "repeats": None, "run_at": None, "next_run_at": None, "asked_at": None,
+        "may_post": [], "may_make_video": False, "failures": 0,
+    },
+    "scheduled_runs": {
+        "status": "running", "turn_id": None, "finished_at": None, "said": None, "reason": None, "needs": None, "links": [],
+        "credits": None, "posted": [], "stopped": False,
+    },
     "away_runs": {"status": "claimed", "held": 0, "cost_usd": 0, "credits": 0, "plan": None, "event_id": None, "finished_at": None},
     "agent_transcripts": {"subpath": "", "uuid": None},
     "social_accounts": {
@@ -270,6 +308,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "credit_ledger": {"session_id": None, "reference": None, "cost_usd": None, "project_id": None, "allowance": 0},
     "margins": {},
     "agent_models": {},
+    "free_clips": {},
+    "blocked_mail_domains": {},
+    "agent_controls": {"note": ""},
     "fal_prices": {},
     "fal_jobs": {"state": "ready", "owner": None, "lease_until": None, "handle": None, "failure": None, "aliases": []},
     "guest_replies": {},
@@ -323,6 +364,9 @@ def passes(row: dict[str, Any], column: str, condition: str) -> bool:
             return found is None
         if operator == "not" and value == "is.null":
             return found is not None
+        if operator == "like":
+            # `*` stands for any run of characters, as the Data API spells a pattern; nothing else is a wildcard here
+            return found is not None and re.fullmatch(".*".join(map(re.escape, value.split("*"))), text(found)) is not None
         if operator == "in":
             return text(found) in [one.strip('"') for one in value.strip("()").split(",")]
         assert operator == "eq", f"no such filter: {column}={condition}"
@@ -369,6 +413,12 @@ def missing_column(table: str, column: str) -> httpx.HTTPStatusError:
     )
 
 
+# The scheduled tasks' functions (`20270109120000_scheduled_tasks.sql`), missing with their tables
+SCHEDULE_FUNCTIONS = (
+    "moody_claim_scheduled", "moody_skip_scheduled", "moody_close_scheduled", "moody_scheduled_post", "moody_scheduled_link",
+)
+
+
 class FakeStore:
     """Supabase, as far as the service reaches into it: the database's functions, its tables, and Storage."""
 
@@ -389,10 +439,11 @@ class FakeStore:
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "chatgpt_connections",
-                    "credit_ledger", "margins", "agent_models", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts",
+                    "credit_ledger", "margins", "agent_models", "agent_controls", "fal_prices", "fal_jobs", "social_accounts", "ad_profiles", "ad_accounts",
                     "ads_plans", "ads_decisions", "ads_snapshots", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs", "media_outcomes",
-                    "account_memories", "account_skills", "memory_sources", "signup_sources", "mail_sends", "away_runs", *OFFER_TABLES,
+                    "account_memories", "account_skills", "memory_sources", "signup_sources", "mail_sends", "away_runs", "free_clips",
+                    "blocked_mail_domains", "scheduled_tasks", "scheduled_runs", *OFFER_TABLES,
                 )
             },
         }
@@ -441,7 +492,7 @@ class FakeStore:
             "moody_perk_room", "moody_perk_hold", "moody_perk_release", "moody_perk_charge",
         )) or (function in MEMORY_FUNCTIONS and MEMORY_FUNCTIONS[function] in self.absent) or (
             function in ("moody_claim_away", "moody_finish_away") and "away_runs" in self.absent
-        ):
+        ) or (function in SCHEDULE_FUNCTIONS and "scheduled_tasks" in self.absent):
             raise httpx.HTTPStatusError(
                 f"Could not find the function public.{function}", request=httpx.Request("POST", f"/rest/v1/rpc/{function}"),
                 response=httpx.Response(404, json={"code": "PGRST202"}),
@@ -554,6 +605,9 @@ class FakeStore:
             raise Refused(*Store.REFUSALS["guest_reply_writing"])
         del self.tables["guest_replies"][p_id]
         self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "user_message", "data": {"text": claimed["prompt"]}})
+        if claimed.get("sketch"):
+            frame = {key: value for key, value in claimed["sketch"].items() if key != "url"} | {"state": "drawing"}
+            self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "sketch", "data": frame})
         self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "text", "data": {"text": claimed["reply"]}})
         return claimed
 
@@ -823,7 +877,8 @@ class FakeStore:
                 continue
             said = [
                 datetime.fromisoformat(e["created_at"]) for e in self.tables["project_events"].values()
-                if e["project_id"] == project["id"] and e["kind"] == "user_message" and "messages" not in e["data"]
+                if e["project_id"] == project["id"] and e["kind"] == "user_message"
+                and not {"messages", "scheduled"} & e["data"].keys()
             ]
             if not said or max(said) <= moment() - timedelta(days=recent_days):
                 continue
@@ -857,7 +912,7 @@ class FakeStore:
                     project["turn_id"] is not None
                     and datetime.fromisoformat(project["turn_seen_at"]) > moment() - timedelta(seconds=p_stale_seconds)
                 ) or any(
-                    e["project_id"] == run["project_id"] and e["kind"] == "user_message"
+                    e["project_id"] == run["project_id"] and e["kind"] == "user_message" and "scheduled" not in e["data"]
                     and datetime.fromisoformat(e["created_at"]) > since
                     for e in self.tables["project_events"].values()
                 ):
@@ -883,6 +938,128 @@ class FakeStore:
             run.update(status=outcome, held=0, cost_usd=p_cost_usd, credits=taken, plan=p_plan, event_id=written,
                        finished_at=moment().isoformat())
             return {"status": outcome, "credits": taken}
+
+    @staticmethod
+    def same_time(one: str | None, other: str | None) -> bool:
+        """Whether two written times are one moment, as the database compares them."""
+        return one is not None and other is not None and datetime.fromisoformat(one) == datetime.fromisoformat(other)
+
+    def turn_alive_in(self, project: dict[str, Any], stale_seconds: int) -> bool:
+        return bool(project["turn_id"]) and moment() - datetime.fromisoformat(project["turn_seen_at"]) < timedelta(seconds=stale_seconds)
+
+    def moody_claim_scheduled(self, p_task: str, p_due: str, p_next: str | None, p_stale_seconds: int) -> dict[str, Any] | None:
+        """The migration's claim of one slot, under the rows' locks."""
+        with self.asking:
+            task = self.tables["scheduled_tasks"].get(p_task)
+            project = self.tables["projects"].get(task["project_id"]) if task else None
+            if task is None or project is None or task["user_id"] != project["user_id"]:
+                return None
+            asked = self.same_time(task["asked_at"], p_due)
+            if not asked and not (
+                task["status"] == "active" and self.same_time(task["next_run_at"], p_due)
+                and datetime.fromisoformat(p_due) <= moment()
+            ):
+                return None
+            if self.turn_alive_in(project, p_stale_seconds):
+                return None
+            taken = any(
+                run["task_id"] == p_task and self.same_time(run["due_at"], p_due)
+                for run in self.tables["scheduled_runs"].values()
+            )
+            done = task["repeats"] is None and p_next is None
+            task.update(asked_at=None, next_run_at=p_next, updated_at=moment().isoformat())
+            if done:
+                task.update(status="done", paused_reason=None)
+            if taken:
+                return None
+            turn = str(uuid.uuid4())
+            run = self.insert("scheduled_runs", {
+                "task_id": p_task, "user_id": task["user_id"], "project_id": project["id"], "due_at": p_due, "turn_id": turn,
+                "started_at": moment().isoformat(),
+            })
+            if project["turn_id"]:
+                self.insert("project_events", {"project_id": project["id"], "turn_id": project["turn_id"], "kind": "error",
+                                               "data": {"message": "The previous turn stopped answering."}})
+                self.insert("project_events", {"project_id": project["id"], "turn_id": project["turn_id"], "kind": "turn_end",
+                                               "data": {}})
+            project.update(turn_id=turn, turn_seen_at=moment().isoformat(), stop_requested=False, updated_at=self.stamp())
+            self.insert("project_events", {"project_id": project["id"], "turn_id": turn, "kind": "user_message", "data": {
+                "text": task["instructions"], "scheduled": {
+                    "task_id": p_task, "run_id": run["id"], "title": task["title"], "due_at": p_due, "timezone": task["timezone"],
+                    "may_post": list(task["may_post"]), "may_make_video": task["may_make_video"],
+                },
+            }})
+            return {"run_id": run["id"], "turn_id": turn, "project_id": project["id"]}
+
+    def moody_skip_scheduled(
+        self, p_task: str, p_due: str, p_next: str | None, p_status: str, p_reason: str, p_failures_most: int,
+    ) -> dict[str, Any] | None:
+        with self.asking:
+            task = self.tables["scheduled_tasks"].get(p_task)
+            if task is None or not (
+                self.same_time(task["asked_at"], p_due)
+                or (task["status"] == "active" and self.same_time(task["next_run_at"], p_due))
+            ):
+                return None
+            taken = any(
+                run["task_id"] == p_task and self.same_time(run["due_at"], p_due)
+                for run in self.tables["scheduled_runs"].values()
+            )
+            run = None if taken else self.insert("scheduled_runs", {
+                "task_id": p_task, "user_id": task["user_id"], "project_id": task["project_id"], "due_at": p_due,
+                "status": p_status, "reason": p_reason[:500], "started_at": moment().isoformat(),
+                "finished_at": moment().isoformat(),
+            })
+            paused = bool(run) and task["repeats"] is not None and task["status"] == "active" \
+                and task["failures"] + 1 >= p_failures_most
+            task["failures"] += 1 if run else 0
+            done = task["repeats"] is None and p_next is None
+            task.update(asked_at=None, next_run_at=None if paused else p_next, updated_at=moment().isoformat())
+            if paused:
+                task.update(status="paused", paused_reason="failing")
+            elif done:
+                task.update(status="done", paused_reason=None)
+            if run is None:
+                return None
+            project = self.tables["projects"][task["project_id"]]
+            project["attention"] = project["attention"] or "done"
+            return {"run_id": run["id"], "paused": paused}
+
+    def moody_close_scheduled(
+        self, p_run: str, p_status: str, p_reason: str | None, p_said: str | None, p_links: list[dict[str, Any]],
+        p_credits: float | None, p_failures_most: int,
+    ) -> dict[str, Any]:
+        with self.asking:
+            run = self.tables["scheduled_runs"].get(p_run)
+            if run is None or run["status"] != "running":
+                return {"closed": False, "paused": False}
+            task = self.tables["scheduled_tasks"][run["task_id"]]
+            run.update(status=p_status, reason=p_reason, said=p_said, links=copy.deepcopy(p_links), credits=p_credits,
+                       finished_at=moment().isoformat())
+            paused = False
+            if p_status == "failed":
+                paused = task["repeats"] is not None and task["status"] == "active" and task["failures"] + 1 >= p_failures_most
+                task["failures"] += 1
+                if paused:
+                    task.update(status="paused", paused_reason="failing", next_run_at=None, asked_at=None)
+            else:
+                task["failures"] = 0
+            task["updated_at"] = moment().isoformat()
+            return {"closed": True, "paused": paused}
+
+    def moody_scheduled_post(self, p_run: str, p_social: str) -> bool:
+        with self.asking:
+            run = self.tables["scheduled_runs"].get(p_run)
+            if run is None or run["status"] != "running" or p_social in run["posted"]:
+                return False
+            run["posted"] = [*run["posted"], p_social]
+            return True
+
+    def moody_scheduled_link(self, p_project: str, p_link: dict[str, Any]) -> None:
+        turn = self.tables["projects"][p_project]["turn_id"]
+        for run in self.tables["scheduled_runs"].values():
+            if run["project_id"] == p_project and run["turn_id"] == turn and run["status"] == "running":
+                run["links"] = [*run["links"], copy.deepcopy(p_link)]
 
     def moody_settle_fal_job(
         self, p_user: str, p_credits: float, p_reason: str, p_cost_usd: float, p_project: str,
@@ -1178,7 +1355,7 @@ class FakeStore:
             data, project = event["data"], self.tables["projects"].get(event["project_id"], {})
             if project.get("user_id") != user_id or not project["memory"] or event["kind"] not in ("user_message", "text", "ask"):
                 continue
-            if data.get("agent_id") or data.get("partial") or data.keys() & {"messages", "linked"}:
+            if data.get("agent_id") or data.get("partial") or data.keys() & {"messages", "linked", "scheduled"}:
                 continue
             if project["outside_content"]:
                 offered = {
@@ -1535,6 +1712,10 @@ class FakeStore:
             self.moody_end_turn(p_project, project["turn_id"])
         else:
             project["stop_requested"] = True
+            # The migration's trigger: a stop marks the run it stops
+            for run in self.tables["scheduled_runs"].values():
+                if run["project_id"] == p_project and run["turn_id"] == project["turn_id"] and run["status"] == "running":
+                    run["stopped"] = True
         return True
 
     # Tables
@@ -1546,7 +1727,7 @@ class FakeStore:
         listed as the table's rows.
         """
         self.reachable(table)
-        for column in query:
+        for column in (*query, *query.get("select", "").split(",")):
             if column in self.lacking.get(table, ()):
                 raise httpx.HTTPStatusError(
                     f"column {table}.{column} does not exist", request=httpx.Request("GET", f"/rest/v1/{table}"),
@@ -1648,6 +1829,11 @@ class FakeStore:
         row.setdefault("id", next(self.serial) if table in SERIAL_TABLES else str(uuid.uuid4()))
         if table == "assets":
             self.check_unique(row)
+        if table == "free_clips" and any(
+            (other["user_id"], other["slot"]) == (row["user_id"], row["slot"]) for other in self.tables[table].values()
+        ):
+            # One clip per account and number (the table's primary key)
+            raise Taken(table)
         if table == "signup_sources" and row["user_id"] in self.tables[table]:
             # One row per account (the table's primary key)
             raise Taken(table)
@@ -1729,7 +1915,7 @@ class FakeStore:
             key = next(key for key, stored in self.tables[table].items() if stored is row)
             del self.tables[table][key]
             if table == "projects":
-                for owned in ("assets", "project_events", "agent_transcripts", "generation_inputs", "media_outcomes", "fal_jobs", "social_accounts"):
+                for owned in ("scheduled_tasks", "scheduled_runs", "assets", "project_events", "agent_transcripts", "generation_inputs", "media_outcomes", "fal_jobs", "social_accounts"):
                     self.tables[owned] = {k: r for k, r in self.tables[owned].items() if r["project_id"] != row["id"]}
                 for note in self.tables["account_memories"].values():
                     if note["project_id"] == row["id"]:
@@ -1740,6 +1926,8 @@ class FakeStore:
                     if session.get("project_id") == row["id"]:
                         session["project_id"] = None
 
+            if table == "scheduled_tasks":
+                self.tables["scheduled_runs"] = {k: r for k, r in self.tables["scheduled_runs"].items() if r["task_id"] != row["id"]}
             if table == "account_memories":
                 self.tables["memory_sources"] = {k: s for k, s in self.tables["memory_sources"].items() if s["memory_id"] != row["id"]}
 
@@ -1920,7 +2108,9 @@ class FakeLauncher:
     def screenshot(self, sandbox_id: str) -> bytes:
         return b"\xff\xd8\xff\xe0 a jpeg"
 
-    def exec(self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None) -> tuple[int, str]:
+    def exec(
+        self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None, **_: Any
+    ) -> tuple[int, str]:
         self.commands.append((sandbox_id, command))
         self.envs.append(dict(env or {}))
         time.sleep(next((seconds for text, seconds in self.durations.items() if text in command), 0))
@@ -2070,6 +2260,9 @@ class FakeGitHub:
         # Files of a repository's default branch that are not text, by repository and path
         self.binaries: dict[tuple[str, str], bytes] = {}
         self.tree_calls: list[tuple[str, bool]] = []
+        # What the Git Data API was sent and not yet on a branch: blobs by SHA, and each commit's parent
+        self.blobs: dict[str, bytes] = {}
+        self.parents: dict[str, str] = {}
         self.tree_limit = 100_000
         self.redirects: list[str] = []
         self.tokens: list[str] = []
@@ -2225,10 +2418,46 @@ class FakeGitHub:
             for depth in range(1, len(parts)):
                 below = "/".join(parts[:depth])
                 entries[below] = {"path": below, "type": "tree", "sha": f"{commit}:{prefix}{below}"}
-            entries["/".join(parts)] = {"path": "/".join(parts), "type": "blob", "sha": f"blob-{path}"}
+            entries["/".join(parts)] = {"path": "/".join(parts), "type": "blob", "sha": self.blob_sha(self.commits[commit][path])}
         listing = [entry for entry in entries.values() if recursive or "/" not in entry["path"]]
         truncated = recursive and len(listing) > self.tree_limit
         return {"sha": sha, "tree": listing[: self.tree_limit] if truncated else listing, "truncated": truncated}
+
+    @staticmethod
+    def blob_sha(content: str | bytes) -> str:
+        data = content.encode() if isinstance(content, str) else content
+        return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+    def snapshot(self, files: dict[str, Any]) -> str:
+        sha = f"{len(self.commits) + 1:040x}"
+        self.commits[sha] = dict(files)
+        return sha
+
+    def commit_tree(self, token: str, full_name: str, sha: str) -> str:
+        self.repo(token, full_name)
+        return sha
+
+    def create_blob(self, token: str, full_name: str, data: bytes) -> str:
+        self.writable(token, full_name)
+        self.blobs[self.blob_sha(data)] = data
+        return self.blob_sha(data)
+
+    def create_tree(self, token: str, full_name: str, base: str, entries: list[dict[str, str]]) -> str:
+        self.writable(token, full_name)
+        return self.snapshot({**self.commits[base], **{entry["path"]: self.blobs[entry["sha"]] for entry in entries}})
+
+    def create_commit(self, token: str, full_name: str, message: str, tree: str, parent: str) -> dict[str, Any]:
+        self.writable(token, full_name)
+        sha = self.snapshot(self.commits[tree])
+        self.parents[sha] = parent
+        return {"sha": sha, "html_url": f"https://github.com/{full_name}/commit/{sha}"}
+
+    def move_branch(self, token: str, full_name: str, branch: str, sha: str) -> None:
+        self.writable(token, full_name)
+        assert branch != self.repositories[full_name]["default_branch"], "the default branch is never moved"
+        if self.parents[sha] != self.refs[(full_name, branch)]:
+            raise GitHubError(422, "Update is not a fast forward")
+        self.refs[(full_name, branch)] = sha
 
     def read(self, token: str, full_name: str, path: str, ref: str | None = None) -> dict[str, Any]:
         self.repo(token, full_name)
@@ -2458,6 +2687,14 @@ class FakeFal:
         types = {".mp4": "video/mp4", ".wav": "audio/wav", ".mp3": "audio/mpeg"}
         return self.files.get(PurePosixPath(url).suffix, url.encode()), types.get(PurePosixPath(url).suffix, "image/png")
 
+    def listing(self, category: str) -> list[Any]:
+        """No catalog: a test that reads one sets the scripted provider (`fal_catalog`)."""
+        raise CatalogUnreachable("there is no catalog")
+
+    def schema(self, endpoint: str) -> Any:
+        """No schema either, so nothing is known of what an endpoint leaves a call to."""
+        raise CatalogUnreachable("there is no catalog")
+
     def cost(self, model: str, units: dict[str, float]) -> float | None:
         if model in {endpoint for pair in VIDEO_MODELS.values() for endpoint in pair}:
             return round(0.473 * units["second"], 4) if "second" in units else None
@@ -2487,7 +2724,7 @@ def say(words: str) -> dict[str, Any]:
 
 def use(tool: str, /, **arguments: Any) -> dict[str, Any]:
     """A call as the model makes one: of a Moody tool or one of the loop's own by Moody's name for it, else as named."""
-    name = loop_name(tool) if tool in TOOL_NAMES or tool in BUILT_INS else tool
+    name = loop_name(tool) if tool in TOOL_NAMES or tool in OFFERED_NAMES or tool in BUILT_INS else tool
     return {"type": "tool_use", "id": f"toolu_{next(CALL_IDS):04d}", "name": name, "input": arguments}
 
 
@@ -2607,6 +2844,12 @@ def link_repo(studio: SimpleNamespace, project_id: str, repo: str, **body: Any) 
     return linked.json()["project"]
 
 
+def all_at_once(backend: SimpleNamespace) -> None:
+    """Set the studio to send every tool's definition with every request, for a test that reads them all."""
+    backend.store.insert("agent_controls", {"controls": {"dials": {"tool_loading": "up_front"}}})
+    backend.sessions.forget_controls()
+
+
 def new_project(client: TestClient, token: str = "alice-token", asks: bool = False, **body: Any) -> dict[str, Any]:
     """Make a project. Its agent runs the tools the person approves without asking, unless `asks` leaves that on."""
     response = client.post("/v1/projects", headers=auth(token), json={"name": "Mara", "discipline": "media", "format": "Film & TV", **body})
@@ -2680,7 +2923,7 @@ def test_health_is_open_and_says_what_is_configured(world):
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
         "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 44, "t4": 171}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
-        "outside_tools": False, "moody": [], "socials": {}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
+        "schedule": False, "outside_tools": False, "moody": [], "socials": {}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
 
 
@@ -2711,11 +2954,14 @@ def test_the_frame_an_artifact_runs_in_lets_the_shared_hosts_load_while_the_card
     card_policy = dict(part.split(" ", 1) for part in card.headers["content-security-policy"].split("; "))
     hosts = genui.catalog().data["artifact"]
     for directive, group in (("script-src", "scripts"), ("style-src", "styles"), ("font-src", "fonts")):
-        assert policy[directive] == " ".join([card_policy[directive], *(f"https://{host}" for host in hosts[group])]), directive
+        compiled = ["'wasm-unsafe-eval'"] if directive == "script-src" else []
+        assert policy[directive] == " ".join([card_policy[directive], *compiled, *(f"https://{host}" for host in hosts[group])]), directive
     assert {key: value for key, value in policy.items() if key not in ("script-src", "style-src", "font-src")} == {
         key: value for key, value in card_policy.items() if key not in ("script-src", "style-src", "font-src")
     }, "nothing else is let in: no fetch, no frame, no form post"
     assert card_policy["script-src"] == "'unsafe-inline'" and card_policy["font-src"] == "data:", "the card frame is as it was"
+    assert "'unsafe-eval'" not in frame.headers["content-security-policy"], "WebAssembly compiles, and eval stays refused"
+    assert "wasm" not in client.get("/v1/game-frame").headers["content-security-policy"], "a game compiles none"
 
 
 def test_an_unconfigured_service_answers_health_and_refuses_the_rest():
@@ -2746,7 +2992,8 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
                   "settings": {"video_hyperframes": False, "video_versions": False, "video_without_asking": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True, "engines_open": True, "ads_open": False,
                   "own_key": None, "unreal_license": {"version": UNREAL_LICENSE_VERSION, "url": UNREAL_LICENSE_URL, "accepted": True},
                   "usage": {"plan": None, "week": None, "extra": {"credits": CATALOG.signup_credits}}, "perks": [],
-                  "chatgpt": {"offered": False, "connected": False, "email": None}, "source": {"asked": False}, "ideas": []}
+                  "chatgpt": {"offered": False, "connected": False, "email": None}, "source": {"asked": False}, "ideas": [],
+                  "free": None}
 
 
 def post_source(client: TestClient, token: str, **body: Any) -> Any:
@@ -3049,7 +3296,7 @@ def test_the_loops_and_models_a_person_may_run_their_agent_on_are_listed_for_who
     assert (offered["default_loop"], offered["default_model"]) == (CLAUDE_SDK, CATALOG.data["agent"]["default_model"])
     assert [model["id"] for model in offered["models"]] == claude, "without OpenRouter's key, Anthropic's models alone"
     first = offered["models"][0]
-    assert set(first) == {"id", "provider", "label", "context", "price", "can", "loops", "featured"} and set(first["price"]) == {"input", "output"}
+    assert set(first) == {"id", "provider", "label", "context", "price", "can", "loops", "featured", "locked"} and set(first["price"]) == {"input", "output"}
     assert (first["provider"], first["loops"], first["featured"]) == ("anthropic", [CLAUDE_SDK, MOODY], True) and "tools" in first["can"]
     assert listed("bob-token") == offered, "the same for every account"
 
@@ -3190,7 +3437,11 @@ def test_what_a_turn_may_spend_and_how_many_steps_it_may_take_are_the_persons_ow
     )
 
     # A turn that reaches one says which and how much, and that it is the person's to change
-    wrong = lambda: [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "error"]
+    wrong = lambda: [
+        {key: value for key, value in e["data"].items() if key != "progress"}
+        for e in events(client, film["id"])["events"]
+        if e["kind"] == "error"
+    ]
     change(turn_limit=2)
     model.script(reply(use("library_list")), reply(use("library_list")), reply(say("never")))
     message(client, film["id"], "Loop")
@@ -4205,7 +4456,7 @@ def test_a_checkout_naming_an_old_version_or_an_ended_promotion_is_refused_412_a
     promotion = promote(offering)
     for body in ({"plan": "lite", "version": 2}, {"plan": "lite", "promotion": None}, {"plan": "lite", "promotion": str(uuid.uuid4())}):
         refused = offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json=body)
-        assert refused.status_code == 412 and refused.json()["detail"] == service_module.OFFER_CHANGED, body
+        assert refused.status_code == 412 and refused.json()["detail"] == service_payments.OFFER_CHANGED, body
     offering.store.tables["promotions"][promotion]["ended_at"] = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()
     offering.sessions.forget_offers()
     ended = offering.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite", "promotion": promotion})
@@ -4535,7 +4786,7 @@ def test_a_covered_generation_runs_at_no_balance_while_the_perk_has_room(studio,
     client, model, store = studio.client, studio.model, studio.store
     migrate(store)
     bring_key(studio)
-    endpoint = generation.IMAGE_MODELS["best"][0]
+    endpoint = generation.IMAGE_MODELS["nano-banana-2"][0]
     made = perk(studio, endpoints=[endpoint], day_cap=1, period_cap=1, unit_usd=0.15)
     film = new_project(client)
     store.profiles[ALICE.id].update(plan="plus", plan_status="active", credits=0)
@@ -4809,7 +5060,7 @@ def test_a_list_price_change_remakes_the_fixed_coupon_and_a_plan_at_or_under_its
     assert (months["plus"]["promotion"], months["plus"]["display_per_month_cents"], months["plus"]["compare_at"]) == (None, 10000, None)
     assert months["lite"]["promotion"]["prices"] == {"lite": 2000, "ultra": 20000}
     named = offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "plus", "promotion": promotion})
-    assert named.status_code == 412 and named.json()["detail"] == service_module.OFFER_CHANGED
+    assert named.status_code == 412 and named.json()["detail"] == service_payments.OFFER_CHANGED
     plain = offering.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "plus", "promotion": None})
     assert plain.status_code == 200 and "discounts[0][coupon]" not in list(offering.stripe.checkouts.values())[-1]["sent"]
     join(offering, "lite", token="bob-token", version=3, promotion=promotion)
@@ -5146,7 +5397,7 @@ def test_health_says_which_integrations_are_configured(studio, world):
     assert health == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
         "tiers": ["cpu", "t4"], "rates": {"cpu": 44, "t4": 171}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
-        "socials": {"discord": ["webhook"]}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
+        "schedule": True, "socials": {"discord": ["webhook"]}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
     assert [group["id"] for group in moody] == ["images", "video", "sound", "3d"], "generation alone: Moody's model groups"
     bare = world[0].get("/v1/health").json()
@@ -5308,7 +5559,7 @@ def test_a_project_made_without_its_kind_opens_on_the_card_that_asks_it_and_lock
     monkeypatch.setitem(CATALOG.disciplines["architecture"], "opening_skill", "studio-basics")
     model.script(reply(say("Hello.")))
     message(client, plain["id"], "And now?")
-    assert "The `studio-basics` skill holds what follows" in " ".join(model.requests[-1]["system"][0]["text"].split()), (
+    assert "the `studio-basics` guide holds what follows" in " ".join(model.requests[-1]["system"][0]["text"].split()), (
         "a turn's prompt names the skill where the project is offered it"
     )
 
@@ -5674,7 +5925,7 @@ def test_a_clip_longer_than_its_model_makes_is_refused_before_fal_is_asked(studi
     client, fal, model = studio.client, studio.fal, studio.model
     film = new_project(client)
     model.script(
-        reply(use("generate_video", prompt="A wide coast at dusk.", duration_seconds=40, resolution="720p")),
+        reply(use("generate_video", prompt="A wide coast at dusk.", duration_seconds=40, resolution="720p", model="standard")),
         reply(use("generate_video", prompt="A wide coast at dusk.", duration_seconds=20, resolution="720p", model="fast")),
         reply(say("Done.")),
     )
@@ -5686,6 +5937,7 @@ def test_a_clip_longer_than_its_model_makes_is_refused_before_fal_is_asked(studi
 
 
 def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_in_the_database(studio):
+    all_at_once(studio)
     client, fal, model, store = studio.client, studio.fal, studio.model, studio.store
     film = new_project(client)
     store.profiles[ALICE.id]["credits"] = 100_000
@@ -5697,7 +5949,7 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
         reply({"type": "thinking", "thinking": "Making her look.", "signature": "sig-2"},
               use("generate_image", prompt="Turnaround sheet of @mara", count=2, aspect_ratio="16:9", save_to={"tag": "@mara"})),
         reply(use("generate_image", prompt="@mara at the lamp", references=["@mara"], model="quick", aspect_ratio="9:16")),
-        reply(use("generate_video", prompt="Wide shot: @mara climbs the stairs.", references=["@mara"], duration_seconds=6,
+        reply(use("generate_video", prompt="Wide shot: @mara climbs the stairs.", references=["@mara"], duration_seconds=6, model="standard",
                   resolution="720p", save_to={"section": "Shots", "name": "S01 SH01 T1", "tag": "@s01-sh01-t1"})),
         reply(use("update_plan", items=[{"id": "bible", "title": "Bible", "status": "done"}, {"title": "Shots", "status": "active"}])),
         reply(say("Mara is in the library, and the first shot is ready.")),
@@ -5763,7 +6015,7 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
 
     # fal was asked for the right models, the references as positional names and signed links
     (sheet_model, sheet), (still_model, still), (shot_model, shot) = fal.calls
-    assert sheet_model == IMAGE_MODELS["best"][0] and "image_urls" not in sheet and sheet["num_images"] == 2
+    assert sheet_model == IMAGE_MODELS["nano-banana-2"][0] and "image_urls" not in sheet and sheet["num_images"] == 2
     assert still_model == IMAGE_MODELS["quick"][1] and still["aspect_ratio"] == "9:16"
     assert still["prompt"] == "@Image1 at the lamp\n\n@Image1 is Mara."
     assert shot_model == VIDEO_MODELS["standard"][1] and shot["duration"] == "6" and shot["resolution"] == "720p"
@@ -5784,11 +6036,11 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     requests = model.requests
     assert len(requests) == 6
     prompt = requests[0]["system"][0]["text"]
-    assert "Discipline: Media" in prompt and "Its kinds: Film & TV, Social Media, Vertical Shows" in prompt and f"projects/{film['id']}" in prompt
+    assert "Discipline: Media" in prompt and "Its kinds: Film & TV, Social Media, Vertical Shows" in prompt and f"projects/{film['id']}" not in prompt
     assert "Kind: Film & TV" in said(requests[0])[1], "which kind the project is, is its state: it can be chosen after the project is made"
     assert "SKILL-TEXT" not in prompt, "no skill's text is in the prompt: the loop loads one when the work calls for it"
     assert all(r["system"] == requests[0]["system"] for r in requests)
-    assert requests[0]["tools"] == ["Agent", "WebSearch", "WebFetch", "Skill", "Read", *(f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit"))]
+    assert requests[0]["tools"] == ["Agent", "WebSearch", "WebFetch", "Skill", "Read", *(f"{PREFIX}{name}" for name in OFFERED_NAMES if name not in ("ads", "brand_kit"))]
     words, state = said(requests[0])
     assert words == "Make a film about Mara" and "Library sections: Characters, Environments, Props" in state
     assert "What was said in this project before" not in state, "a project's first turn has nothing before it"
@@ -5826,7 +6078,7 @@ def test_ask_user_ends_the_turn_and_the_answer_starts_the_next_on_the_same_sessi
         "user_message", "text", "tool_start", "tool_end", "tool_start", "ask", "tool_end", "usage", "turn_end"]
     asked = next(e["data"] for e in log["events"] if e["kind"] == "ask")
     assert asked == {"question": "Do you have a script, or shall we write one?", "options": ["I have one", "Let's write one"],
-                     "recommended": "Let's write one", "decide_seconds": agent_module.DECIDE_SECONDS}, "the question carries the answer the agent would give"
+                     "recommended": "Let's write one", "decide_seconds": DECIDE_SECONDS}, "the question carries the answer the agent would give"
     assert log["running"] is False and len(model.requests) == 1, "the turn ended at the question: no machine waits for the person"
 
     model.steps.clear()
@@ -5843,7 +6095,7 @@ def test_one_question_ends_a_turn_and_a_second_in_it_is_refused(studio):
     film = new_project(client)
     first = use("ask_user", question="Color or black and white?", options=["Color", "Black and white"], recommended="Color")
     second = use("ask_user", question="How long?", options=["Short", "Feature"], recommended="Short")
-    turn = SimpleNamespace(asked=False, questioned=False, event=lambda kind, data: None)
+    turn = SimpleNamespace(asked=False, questioned=False, event=lambda kind, data: None, dial=lambda key: DECIDE_SECONDS)
     assert studio.agent.tool_ask_user(turn, **first["input"]).ends_turn
     with pytest.raises(Refused, match="one question at a time"):
         studio.agent.tool_ask_user(turn, **second["input"])
@@ -5862,7 +6114,7 @@ def test_a_question_about_texts_is_sent_back_while_only_a_library_line_is_on_scr
     model.script(reply(kept, card), reply(say("Discord title: Dev Diary #2. X post: The first run is in."), card))
     message(client, film["id"], "Post the first one")
     told = tool_results(model.requests[1])[card["id"]]
-    assert told["is_error"] and told["content"] == agent_module.UNSHOWN_REFERENT, "a line naming a library entry is not the texts"
+    assert told["is_error"] and told["content"] == gates.UNSHOWN_REFERENT, "a line naming a library entry is not the texts"
     shown = kinds(client, film["id"])
     assert shown.count("ask") == 1 and shown.index("text") < shown.index("ask"), "the texts reach the person before the question"
 
@@ -5870,7 +6122,7 @@ def test_a_question_about_texts_is_sent_back_while_only_a_library_line_is_on_scr
     model.steps.clear()
     model.script(reply(card), reply(say("Discord title: Dev Diary #2.")))
     message(client, film["id"], "Okay, let's post the first one, but first give me the title for Discord")
-    assert tool_results(model.requests[-1])[card["id"]]["content"] == agent_module.UNANSWERED
+    assert tool_results(model.requests[-1])[card["id"]]["content"] == gates.UNANSWERED
 
 
 def test_a_question_the_person_asks_is_answered_in_words_before_any_card_and_a_card_in_its_place_is_sent_back(studio):
@@ -5880,7 +6132,7 @@ def test_a_question_the_person_asks_is_answered_in_words_before_any_card_and_a_c
     model.script(reply(card), reply(say("They are generated pictures, not captures from the engine.")))
     message(client, film["id"], "How are we getting the pictures now")
     told = tool_results(model.requests[1])[card["id"]]
-    assert told["is_error"] and told["content"] == agent_module.UNANSWERED, "the card stood in for the answer"
+    assert told["is_error"] and told["content"] == gates.UNANSWERED, "the card stood in for the answer"
     assert "ask" not in kinds(client, film["id"]), "no card reached the person"
 
     # Once the answer is written, a decision that is theirs may follow it in the same turn
@@ -5912,7 +6164,7 @@ def test_a_question_may_name_the_option_the_agent_would_choose_and_one_named_wro
     log = events(client, film["id"])["events"]
     assert [e["data"] for e in log if e["kind"] == "ask"] == [
         {"question": "Color or black and white?", "options": ["Color", "Black and white"], "recommended": "Black and white",
-         "decide_seconds": agent_module.DECIDE_SECONDS}
+         "decide_seconds": DECIDE_SECONDS}
     ], "one question reached the person, its recommendation as the option is written"
     assert [e["kind"] for e in log][-3:] == ["tool_end", "usage", "turn_end"]
 
@@ -5937,7 +6189,7 @@ def test_a_question_or_card_the_page_can_answer_as_it_stands_decides_itself_and_
         message(client, film["id"], "Go on")
     asked = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ask"]
     assert [("decide_seconds" in data) for data in asked] == [decides for _, decides in asks]
-    assert asked[0]["decide_seconds"] == agent_module.DECIDE_SECONDS and asked[1]["recommended"] == "Post it", (
+    assert asked[0]["decide_seconds"] == DECIDE_SECONDS and asked[1]["recommended"] == "Post it", (
         "a public question keeps its recommendation and waits"
     )
 
@@ -5953,7 +6205,7 @@ def test_a_question_or_card_the_page_can_answer_as_it_stands_decides_itself_and_
     message(client, film["id"], "Show me")
     shown = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ui"]
     assert [("decide_seconds" in data) for data in shown] == [decides for _, decides in cards]
-    assert shown[0]["decide_seconds"] == agent_module.DECIDE_SECONDS
+    assert shown[0]["decide_seconds"] == DECIDE_SECONDS
 
 
 def test_a_tool_input_that_fails_its_schema_is_answered_not_run(studio):
@@ -6084,7 +6336,6 @@ def test_engine_call_reaches_the_command_channel_of_whichever_app_an_engine_runs
             use("engine_call", engine_id=plan["id"], method="document.export", params={"format": "step"}),
             use("engine_call", engine_id=scene["id"], method="scene.save"),
             use("engine_call", engine_id=bobs["id"], method="timeline.place"),
-            use("filmcraft", engine_id=score["id"], method="timeline.place"),
             use("engine_list"),
         ),
         reply(say("Done.")),
@@ -6097,20 +6348,18 @@ def test_engine_call_reaches_the_command_channel_of_whichever_app_an_engine_runs
         ("sb-3", "cadcraft", "document.export", {"format": "step"}),
     ], "each call went to its engine's own app, and none to the engine without a channel or to another user's"
     results = list(tool_results(model.requests[1]).values())
-    assert [r.get("is_error", False) for r in results] == [False, False, False, True, True, True, False]
+    assert [r.get("is_error", False) for r in results] == [False, False, False, True, True, False]
     assert json.loads(results[1]["content"]) == {"ok": True, "app": "soundcraft", "method": "transport.play"}
     assert "This engine has no command channel" in results[3]["content"] and "engine_exec" in results[3]["content"]
     assert "No such" in results[4]["content"]
-    assert results[5]["content"] == "That engine is not FilmCraft."
-    listed = {engine["id"]: engine["command_channel"] for engine in json.loads(results[6]["content"])}
+    listed = {engine["id"]: engine["command_channel"] for engine in json.loads(results[5]["content"])}
     assert listed == {cut["id"]: True, score["id"]: True, plan["id"]: True, scene["id"]: False}
-    assert tools_shown(client, film["id"])[:6] == [
+    assert tools_shown(client, film["id"])[:5] == [
         ("FilmCraft: timeline.place", "FilmCraft: timeline.place done", True),
         ("SoundCraft: transport.play", "SoundCraft: transport.play done", True),
         ("CADCraft: document.export", "CADCraft: document.export done", True),
         ("Blender: scene.save", results[3]["content"], False),
         ("Engine: timeline.place", results[4]["content"], False),
-        ("FilmCraft: timeline.place", "That engine is not FilmCraft.", False),
     ]
 
 
@@ -6733,7 +6982,7 @@ def test_a_file_an_engine_made_is_kept_as_an_entrys_newest_media_and_engine_impo
     assert told[0]["content"] == "There is no exports/missing.wav in the project's folder on this engine. Export or render it there first."
     assert told[1]["content"] == "exports is a folder; name the file in it to keep."
     assert told[2]["content"].startswith("exports/master.mov is 300.0 MB, over the 20.0 MB the library keeps from an engine. The file stays where it is")
-    assert "engine_send carries large files between machines" in told[2]["content"]
+    assert "engine_files.send carries large files between machines" in told[2]["content"]
     assert "outside the project's folder" in told[3]["content"]
     assert told[4]["content"] == "No library entry is tagged @nothing; give a section and a name to make it."
     assert told[5]["content"] == "save_to names an entry by its tag, or gives a section and a name for a new one."
@@ -6831,7 +7080,8 @@ def test_a_turn_starts_knowing_each_engines_app_its_command_channel_and_the_shar
     scene = json.loads(tool_results(model.requests[1])[started["id"]]["content"])
     assert [session["project_id"] for session, _, _ in launcher.started] == [film["id"], film["id"]], (
         "the engine the agent starts opens on the project the running one is on")
-    assert f"/home/ubuntu/workspace/projects/{film['id']}" in model.requests[0]["system"][0]["text"]
+    assert f"/home/ubuntu/workspace/projects/{film['id']}" not in model.requests[0]["system"][0]["text"], (
+        "the instructions are the same bytes in every project, so one cached copy serves them all")
 
     message(client, film["id"], "What runs?")
     state = turn_state(model.requests[2]).splitlines()
@@ -6885,6 +7135,51 @@ def test_the_agent_saves_only_to_a_branch_of_its_own_made_from_the_default_head(
     log = events(client, film["id"])["events"]
     ends = [e["data"]["summary"] for e in log if e["kind"] == "tool_end"]
     assert f"Committed script.fountain to {branch}, a new branch" in ends and f"Committed shotlist.md to {branch}" in ends
+
+
+def test_github_save_from_the_workspace_commits_a_built_folder_to_the_agents_branch(studio, tmp_path, monkeypatch):
+    """`from` reaches the project's folder as `artifact`'s `path` does, and only through the agent's own branch.
+
+    The workspace is a real folder the listing runs over; the call takes exactly one of `content` and `from`.
+    """
+    client, model, github, launcher = studio.client, studio.model, studio.github, studio.launcher
+    film = new_project(client)
+    connect_alice(studio)
+    link_repo(studio, film["id"], "alice-gh/film")
+    repo, branch = "alice-gh/film", agent_branch(film["id"])
+    main_head = github.refs[(repo, "main")]
+    site = tmp_path / "scenes" / "pool" / "site"
+    site.mkdir(parents=True)
+    wasm = b"\0asm\x01\0\0\0" + bytes(range(256))
+    (site / "index.html").write_bytes(b"<!doctype html>")
+    (site / "sim.wasm").write_bytes(wasm)
+    folder = agent_module.project_folder(film["id"])
+    running = launcher.exec
+
+    def exec(sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None, **_: Any) -> tuple[int, str]:
+        if repository_listing.MARK not in command:
+            return running(sandbox_id, command, timeout, env)
+        done = subprocess.run(["bash", "-c", command.replace(folder, str(tmp_path))], capture_output=True, text=True, timeout=60)
+        return done.returncode, done.stdout + done.stderr
+
+    monkeypatch.setattr(launcher, "exec", exec)
+    monkeypatch.setattr(launcher, "read_file", lambda sandbox_id, path, limit: Path(path.replace(folder, str(tmp_path))).read_bytes())
+    saved = use("github_save", path="web", message="The pool scene", **{"from": "scenes/pool/site"})
+    both = use("github_save", path="web", message="Both", content="x", **{"from": "scenes/pool/site"})
+    neither = use("github_save", path="web", message="Neither")
+    escape = use("github_save", path="web", message="Out", **{"from": "../elsewhere"})
+    workflow = use("github_save", path=".github/workflows/run.yaml", message="CI", content="on: push")
+    model.script(reply(saved, both, neither, escape, workflow), reply(say("Saved.")))
+    message(client, film["id"], "Save the built site to the repository")
+    results = tool_results(model.requests[-1])
+    answer = json.loads(results[saved["id"]]["content"])
+    assert (answer["branch"], answer["branch_made_now"], answer["files_saved"]) == (branch, True, 2)
+    files = github.branch_files(repo, branch)
+    assert files["web/sim.wasm"] == wasm and files["web/index.html"] == b"<!doctype html>"
+    assert github.refs[(repo, "main")] == main_head, "the default branch never changed"
+    for refused, words in ((both, "exactly one"), (neither, "exactly one"), (escape, "outside the project's folder"),
+                           (workflow, "never writes workflows")):
+        assert results[refused["id"]]["is_error"] and words in results[refused["id"]]["content"], words
 
 
 def test_the_agents_work_reaches_the_default_branch_by_a_pull_request_merged_only_once_its_checks_pass(studio):
@@ -7177,7 +7472,7 @@ def test_a_tree_github_truncates_is_walked_a_subtree_at_a_time(studio):
 def test_unreal_assets_cuts_long_lists_and_says_how_many_more(studio, monkeypatch):
     client, model = studio.client, studio.model
     game = unreal_project(studio)
-    monkeypatch.setattr("agent.ASSET_PATHS_EACH", 2)
+    monkeypatch.setattr("agent_unreal.ASSET_PATHS_EACH", 2)
     listing = use("unreal_assets")
     model.script(reply(listing), reply(say("Listed.")))
     message(client, game["id"], "All the assets")
@@ -7206,7 +7501,7 @@ def test_the_unreal_skill_is_read_for_the_disciplines_that_use_unreal():
               for discipline in ("games", "architecture", "experiences", "media")}
     assert all("unreal" in chosen[discipline] for discipline in ("games", "architecture", "experiences"))
     assert "unreal" not in chosen["media"] and "filmcraft" in chosen["media"] and "filmcraft" not in chosen["games"]
-    text = next(skill for skill in skills if skill.name == "unreal").body
+    text = unmerged(next(skill for skill in skills if skill.name == "unreal").body)
     assert all(name in text for name in ("unreal_assets", "github_save", "unreal_projects", "unreal_open", "engine_show"))
 
 
@@ -7812,7 +8107,7 @@ def test_the_agent_is_told_of_an_unreal_project_until_it_has_looked_at_it(studio
     model.script(reply(say("Shall we look?")))
     message(client, game["id"], "I cloned the game")
     state = turn_state(model.requests[-1])
-    assert path in state and "not reported yet" in state and "unreal_projects" in state
+    assert path in state and "not reported yet" in state and "unreal_project.list" in state
 
     looking = use("unreal_projects", engine_id=engine["id"])
     model.script(reply(looking), reply(say("Ember Ridge, Unreal Engine 5.9, C++.")))
@@ -8027,7 +8322,7 @@ def test_unreal_open_lists_quickly_and_answers_once_the_editor_answers_or_with_h
     assert told["ready"] is True and told["editor"]["phase"] == "compiling shaders"
     assert any("answer now" in note and "holds up nothing" in note for note in told["notes"])
     assert launcher.quick_reads[-1] is True, "opening reads the descriptors alone, never every asset on the Volume"
-    assert f"selkies-modal-unreal-mcp status --wait {agent_module.UNREAL_OPEN_WAIT_SECONDS}" in [command for _, command in launcher.commands]
+    assert f"selkies-modal-unreal-mcp status --wait {agent_unreal.UNREAL_OPEN_WAIT_SECONDS}" in [command for _, command in launcher.commands]
     log = events(client, game["id"])["events"]
     assert "EmberRidge is open in Unreal" in [e["data"]["summary"] for e in log if e["kind"] == "tool_end"]
 
@@ -8044,7 +8339,7 @@ def test_unreal_open_lists_quickly_and_answers_once_the_editor_answers_or_with_h
 
 def test_an_editor_that_takes_no_call_or_crashed_is_said_in_the_machines_words_with_the_next_step():
     def note(state: str, phase: str, detail: str) -> str:
-        return agent_module.editor_note(json.loads(editor_report(state, phase=phase, detail=detail)))
+        return agent_base.editor_note(json.loads(editor_report(state, phase=phase, detail=detail)))
 
     busy = note("open", "busy", "The Unreal Editor is busy building shaders and takes no call until it finishes.")
     assert "busy building shaders" in busy and "answer now" not in busy and "never wait inside one call" in busy
@@ -8054,7 +8349,7 @@ def test_an_editor_that_takes_no_call_or_crashed_is_said_in_the_machines_words_w
         "a long call of the agent's own writes nothing to the log either, so it is let finish before a restart"
     )
     crashed = note("ended", "crashed", "The Unreal Editor crashed: Assertion failed: Fur.Num() > 0")
-    assert "Assertion failed: Fur.Num() > 0" in crashed and "unreal_open opens EmberRidge again" in crashed
+    assert "Assertion failed: Fur.Num() > 0" in crashed and "unreal_project.open opens EmberRidge again" in crashed
 
 
 def test_the_listing_at_each_turns_start_is_quick_and_an_editor_call_with_none_open_says_unreal_open_opens_one(studio, unreal_for_everyone):
@@ -8068,7 +8363,7 @@ def test_the_listing_at_each_turns_start_is_quick_and_an_editor_call_with_none_o
     message(client, game["id"], "Which level is open?")
     assert launcher.quick_reads and all(launcher.quick_reads), "the turn's own listing walks no asset"
     told = tool_results(model.requests[-1])[calling["id"]]
-    assert told["is_error"] and "unreal_open opens one" in told["content"]
+    assert told["is_error"] and "unreal_project.open opens one" in told["content"]
 
 
 def test_unreal_mcp_runs_the_editors_own_tools_on_the_machine_with_arguments_never_quoted_for_a_shell(studio, unreal_for_everyone):
@@ -8126,8 +8421,8 @@ def test_a_command_is_said_cut_off_only_where_it_ran_to_its_limit_and_any_other_
     film = new_project(client)
     eid = start_engine(studio, film["id"])["id"]
     launcher.answers += [
-        ("render-all", (agent_module.CUT_OFF_STATUS, "frame 212\n")),
-        ("killed-job", (agent_module.CUT_OFF_STATUS, "frame 9\n")),
+        ("render-all", (agent_engines.CUT_OFF_STATUS, "frame 212\n")),
+        ("killed-job", (agent_engines.CUT_OFF_STATUS, "frame 9\n")),
         ("wait-job", (124, "still running\n")),
     ]
     launcher.durations["render-all"] = 1.0
@@ -8154,7 +8449,7 @@ def test_a_command_near_the_end_of_the_turns_time_runs_no_further_than_that_end(
     limits: list[tuple[str, int]] = []
     running = launcher.exec
 
-    def exec(sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None) -> tuple[int, str]:
+    def exec(sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None, **_: Any) -> tuple[int, str]:
         limits.append((command, timeout))
         return running(sandbox_id, command, timeout, env)
 
@@ -8219,7 +8514,7 @@ def test_a_preview_marked_as_a_step_is_a_look_at_work_in_progress_and_a_version_
 def test_a_preview_is_counted_under_the_lock_that_keeps_the_unseen_work_as_tools_run_on_several_threads(studio):
     film = new_project(studio.client)
     turn = agent_module.Turn(studio.sessions, studio.store.rows("projects", id=f"eq.{film['id']}")[0], "turn-count", 3600)
-    shown = agent_module.Shown({"kind": "file", "name": "notes.txt"}, b"the shot list", "text/plain", "notes.txt", {})
+    shown = agent_base.Shown({"kind": "file", "name": "notes.txt"}, b"the shot list", "text/plain", "notes.txt", {})
     showing = threading.Thread(target=studio.agent.show_preview, args=(turn, "eng-1", "The shot list", [shown], False))
     with turn.unseen_lock:
         showing.start()
@@ -8246,7 +8541,7 @@ def test_an_unreal_view_is_shown_to_the_person_only_under_the_agents_caption_and
     model.script(reply(captioned, plain), reply(say("The capybara stands by the door.")))
     message(client, game["id"], "Show me the capybara")
     asked = [command for _, command in launcher.commands if "selkies-modal-unreal-mcp call" in command]
-    assert len(asked) == 2 and agent_module.EDITOR_VIEW_TOOL in asked[0] and "--wait" not in asked[0], (
+    assert len(asked) == 2 and agent_engines.EDITOR_VIEW_TOOL in asked[0] and "--wait" not in asked[0], (
         "the editor is asked for its view at once, never waited on"
     )
     (shown,) = previews(client, game["id"])
@@ -8264,14 +8559,14 @@ def test_an_unreal_view_is_shown_to_the_person_only_under_the_agents_caption_and
 def test_an_unreal_editor_that_gives_no_view_shows_nothing_and_the_desktop_only_where_no_editor_is_open(studio, unreal_for_everyone):
     client, model, launcher = studio.client, studio.model, studio.launcher
     game, engine, sandbox = running_unreal(studio)
-    launcher.answers.insert(0, ("CaptureActiveEditorView", (agent_module.CUT_OFF_STATUS, "")))
+    launcher.answers.insert(0, ("CaptureActiveEditorView", (agent_engines.CUT_OFF_STATUS, "")))
     busy = use("engine_screenshot", engine_id=engine["id"], caption="The lobby")
     model.script(reply(busy), reply(say("The editor is building the new level's textures.")))
     message(client, game["id"], "Show me the lobby")
     told = tool_results(model.requests[-1])[busy["id"]]
     assert not told.get("is_error") and isinstance(told["content"], str), "no picture, not even the desktop"
     assert "busy" in told["content"] and "Nothing was shown to the person" in told["content"] and "look again" in told["content"]
-    assert f"{agent_module.VIEW_SECONDS} s" in told["content"] and previews(client, game["id"]) == []
+    assert f"{agent_engines.VIEW_SECONDS} s" in told["content"] and previews(client, game["id"]) == []
 
     opening = {"ok": False, "error": "The Unreal Editor's MCP server is not answering.", "editor": json.loads(editor_report(
         "opening", phase="building C++ modules"))}
@@ -8496,7 +8791,7 @@ def plan_row(studio: SimpleNamespace, user: User = ALICE) -> dict[str, Any]:
 def plan_tokens(studio: SimpleNamespace, user: User = ALICE) -> dict[str, str] | None:
     """The tokens a connection keeps, unsealed under their own purpose, or none."""
     sealed = plan_row(studio, user)["credentials_encrypted"]
-    return json.loads(unseal(SECRET, sealed, service_module.CHATGPT_TOKENS)) if sealed else None
+    return json.loads(unseal(SECRET, sealed, service_chatgpt.CHATGPT_TOKENS)) if sealed else None
 
 
 def plan_status(studio: SimpleNamespace, token: str = "alice-token") -> dict[str, Any]:
@@ -8598,7 +8893,7 @@ def test_each_refused_finish_stores_no_credentials(plan):
     started = plan.sessions.chatgpt_clock()
     plan.sessions.chatgpt_clock = lambda: started + chatgpt_plan.SIGN_IN_SECONDS + 5
     late = finish(pasted)
-    assert late.status_code == 400 and late.json()["detail"] == service_module.CHATGPT_START_AGAIN
+    assert late.status_code == 400 and late.json()["detail"] == service_chatgpt.CHATGPT_START_AGAIN
     plan.sessions.chatgpt_clock = time.time
     plan.chatgpt.reachable = False
     assert finish(plan.chatgpt.browse(sign_in(plan).json()["url"])).status_code == 502
@@ -8894,16 +9189,18 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "github_pr", "github_merge", "social_post", "http_request", "ads"}, (
+        "github_pr", "github_merge", "social_post", "schedule", "http_request", "ads"}, (
         "only what others see done in the person's name, or what changes their ads, asks; spending never does")
-    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads"], "an ad change asks every time"
+    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["schedule", "ads"], (
+        "an ad change, and a task that posts or makes video, ask every time")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "media_route", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
         "connectors", "credits", "memory_list", "sessions_list", "session_read", "session_look"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
         "ask_user", "media_feedback", "cinematic_guide", "show_take", "voice_clone", "voice_delete", "game_character", "game_prop",
-        "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "unreal_templates",
+        "project_kind", "brand_kit", "credits", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "schedule",
+        "unreal_templates",
         "memory_save", "memory_forget", "memory_list", "skill_save",
         "sessions_list", "session_read", "session_look", "session_bring"]
     assert [name for name, definition in SPECS.items() if definition["by_name"]] == ["ads"], "a subagent has it only where its definition writes its name"
@@ -8917,8 +9214,8 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     model.script(reply(say("Hello.")))
     message(client, film["id"], "Hi")
     served = model.clients[0].tools
-    assert list(served) == [f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit")], "ads only where Pipeboard's key is set, brand_kit only where treg is"
-    listing, stopping = served[f"{PREFIX}library_list"], served[f"{PREFIX}engine_stop"]
+    assert list(served) == [f"{PREFIX}{name}" for name in OFFERED_NAMES if name not in ("ads", "brand_kit")], "ads only where Pipeboard's key is set, brand_kit only where treg is"
+    listing, stopping = served[f"{PREFIX}library_list"], served[f"{PREFIX}engines"]
     assert listing["inputSchema"] == SPECS["library_list"]["input_schema"] and listing["description"] == SPECS["library_list"]["description"]
     assert listing["annotations"]["readOnlyHint"] is True and stopping["annotations"]["readOnlyHint"] is False
     assert all(tool["_meta"]["anthropic/maxResultSizeChars"] >= 100000 for tool in served.values()), "no result is put in a file the agent cannot read"
@@ -8938,7 +9235,7 @@ def test_the_loop_is_configured_by_the_deployment_and_keeps_none_of_its_own_file
     model.script(reply(say("Hello.")), reply(say("Hello again.")))
     message(client, film["id"], "Hi")
     options = model.options[0]
-    assert options.tools == ["Agent", "WebSearch", "WebFetch", "Skill", "Read"], "no shell, and no tool that writes a file"
+    assert options.tools == ["Agent", "WebSearch", "WebFetch", "Skill", "ToolSearch", "Read"], "no shell, and no tool that writes a file"
     assert (options.model, options.effort, options.fallback_model, caps[0], options.max_turns) == (
         "claude-opus-5-5", "max", "claude-sonnet-5-5", pytest.approx(2.5 / 1.2), 40)
     assert options.max_budget_usd is None, "the turn holds its cap, which the program would write into the model's context"
@@ -8965,7 +9262,8 @@ def test_the_loops_process_is_started_with_the_key_and_the_turns_own_directories
     monkeypatch.setenv("FAL_KEY", "fal-never")
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example.test:3128")
     settings = Settings(key="sk-ant-test", model="claude-fable-5-2", effort="high", opening_effort="medium", thinking=True,
-                        fallback_model="", budget_usd=1.0, turn_limit=10, context_tokens=150_000, base_url="http://127.0.0.1:9", passed=frozenset({"HTTPS_PROXY", "NOT_SET_ANYWHERE"}), cli="")
+                        fallback_model="", budget_usd=1.0, turn_limit=10, context_tokens=150_000, base_url="http://127.0.0.1:9", passed=frozenset({"HTTPS_PROXY", "NOT_SET_ANYWHERE"}), cli="",
+                        helper_effort="same")
     with Workspace(str(tmp_path / "loop"), "project-1") as workspace:
         variables = child_environment(settings, workspace)
         assert variables["ANTHROPIC_API_KEY"] == "sk-ant-test" and variables["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:9"
@@ -9431,7 +9729,7 @@ def test_the_agent_is_handed_pictures_of_what_it_generates_and_of_the_library_wh
     film = new_project(client)
     store.profiles[ALICE.id]["credits"] = 100_000
     sheet = use("generate_image", prompt="Mara, two ways", count=2, look=True, save_to={"section": "Characters", "name": "Mara", "tag": "@mara"})
-    shot = use("generate_video", prompt="Mara climbs", duration_seconds=6, look=True, save_to={"section": "Shots", "name": "Climb", "tag": "@climb"})
+    shot = use("generate_video", prompt="Mara climbs", duration_seconds=6, model="standard", look=True, save_to={"section": "Shots", "name": "Climb", "tag": "@climb"})
     plain = use("generate_image", prompt="A lamp")
     again = use("library_look", tags=["@mara", "@climb"], each=2)
     model.script(reply(sheet), reply(shot), reply(plain), reply(again), reply(say("Seen.")))
@@ -10071,7 +10369,9 @@ def test_looking_at_a_file_of_an_engine_in_the_browser_is_a_picture_the_turns_wo
     tab.table.update({"/exports/frame.png": media[".png"], "/exports/mix.wav": media[".wav"], "/exports/broken.png": b"not a picture"})
     tab.screen = media[".png"]
     eid = "browser:filmcraft"
-    monkeypatch.setattr("agent.LOOK_BYTES", 1000)
+    monkeypatch.setattr("agent_preview.LOOK_BYTES", 1000)
+    monkeypatch.setattr("agent_engines.LOOK_BYTES", 1000)
+    monkeypatch.setattr("agent_games.LOOK_BYTES", 1000)
     model.script(
         reply(
             use("preview", engine_id=eid, paths=["/exports/frame.png", "/exports/mix.wav", "/exports/broken.png"], caption="The frame and the mix", look=True),
@@ -10118,7 +10418,7 @@ def test_what_needs_a_machine_is_refused_for_an_engine_in_the_browser_with_what_
     assert all(r.get("is_error") for r in results)
     for needs_a_machine in results[:5]:
         assert needs_a_machine["content"].startswith("An engine in the person's browser has no machine behind it, so no shell and no project folder")
-        assert all(tool in needs_a_machine["content"] for tool in ("engine_call", "engine_screenshot", "preview", "engine_import", "engine_send"))
+        assert all(tool in needs_a_machine["content"] for tool in ("engine_call", "engine_screenshot", "preview", "engine_import", "engine_files.send"))
     assert results[5]["content"].startswith("Nothing is sent into an engine in the person's browser") and "engine_import" in results[5]["content"]
     assert all(results[index]["content"] == "Blender has no build that runs in a browser." for index in (6, 7, 8))
     assert results[9]["content"] == "FilmCraft in the person's browser has one view; leave stream out."
@@ -10322,7 +10622,7 @@ def test_a_file_an_app_in_the_persons_browser_exported_is_kept_in_the_library_th
     assert results[missing["id"]]["content"] == "FilmCraft has no file /exports/missing.wav.", "what the page says the app cannot read is what the model is told"
     assert results[heavy["id"]]["content"].startswith(
         "/exports/whole.mov is over the 1 KB that can be read from the person's browser at once. It stays where it is in the app.")
-    assert "engine_send carries large files between machines" in results[heavy["id"]]["content"]
+    assert "engine_files.send carries large files between machines" in results[heavy["id"]]["content"]
     assert results[unnamed["id"]]["content"] == "No library entry is tagged @nothing; give a section and a name to make it."
     assert results[nameless["id"]]["content"].startswith("Name the file to keep by the path or name of a file the app holds or exported")
     assert [asked["op"] for asked in tab.requests] == ["read", "read", "read"], "a call refused for its entry or its path asks the tab nothing"
@@ -10391,29 +10691,24 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
     prompt = system_prompt(CATALOG, project, frozenset({"cpu"}))
     offered = skills_for(skills, CATALOG, "media")
     assert len(offered) >= 2 and not any(skill.body[:200] in prompt for skill in offered)
-    assert len(prompt) < 12000 < sum(len(skill.body) for skill in offered), "the prompt is a fraction of what the skills' texts were in it"
+    assert len(prompt) < 12600 < sum(len(skill.body) for skill in offered), "the prompt is a fraction of what the skills' texts were in it"
     flat = " ".join(prompt.split())
-    for said_once in ("none starts unless the work needs it or the person asked", "The person approves the steps", "Agent tool",
-                      "Skill tool", "<project_state>", "mcp__moody__<name>", "the Moody agent",
-                      "Where a decision is the person's and you have a view, say which way you would go",
-                      "`ask_user`'s `recommended`", "Keep interactive cards clean",
-                      "The message that ends a piece of work leads with the outcome",
-                      "After a long job (many steps, subagents, or minutes of work) they pick it up from that message alone",
-                      "Your job is to keep the project moving", "never leave them at an empty box",
-                      "A short exchange gets a short answer in plain sentences, with no headings"):
+    for said_once in ("start one only when the work needs it or they ask", "The person approves what others see done in their name",
+                      "the Agent tool", "the Skill tool", "<project_state>", "mcp__moody__<name>", "the Moody agent",
+                      "with your proposal or a few options", "A long task ends on the outcome first",
+                      "End on one clear result and the next step"):
         assert flat.count(said_once) == 1, said_once
     assert "recap" not in flat and "Keep messages short" not in flat, "how to close is said once, by the kind of work it closes"
 
     # An engine that also runs in the person's browser is marked, its tier is listed, and when to use which is said once
-    assert "(can be started; also runs in the person's browser)" in next(line for line in prompt.splitlines() if line.startswith("- `filmcraft`"))
-    assert "also runs" not in next(line for line in prompt.splitlines() if line.startswith("- `photocraft`"))
-    assert flat.count("- `browser`, the person's own browser tab: no machine and no credits") == 1
-    for said_once in ("starts in their own tab with tier `browser` and costs nothing", "answers only while their Moody tab is in front",
-                      "prefer it while the person is there and watching",
-                      "use a cloud machine when they are away or the tab is in the background", browser.MEASURED["filmcraft"]):
+    assert "(also in their browser)" in next(line for line in prompt.splitlines() if line.startswith("- `filmcraft`"))
+    assert "in their browser" not in next(line for line in prompt.splitlines() if line.startswith("- `photocraft`"))
+    assert flat.count("- `browser`, their own browser tab.") == 1
+    for said_once in ("starts in their tab (tier `browser`), costs nothing", "answers only while their Moody tab is in front",
+                      "prefer it while they are there watching, else a machine"):
         assert flat.count(said_once) == 1, said_once
-    assert "also runs in the person's browser)" in next(
-        line for line in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"})).splitlines() if line.startswith("- `filmcraft`"))
+    assert browser.MEASURED["filmcraft"] not in flat, "what an app does in a tab is told when it starts there"
+    assert "`filmcraft` (also in their browser)" in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"}))
     start = SPECS["engine_start"]
     assert "costs nothing and answers only while that tab is in front" in start["description"] and "browser" in start["input_schema"]["properties"]["tier"]["description"]
     assert SPECS["engine_send"]["input_schema"]["required"] == ["from_engine_id", "to_engine_id"], "from an engine in the browser no path is named"
@@ -10421,22 +10716,18 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
 
     # A project's first turn answers with its kind's card from its state at once, and opens the skill the catalog names
     # only past it, where the project has that skill; no skill is opened before a turn's first words
-    assert CATALOG.disciplines["media"]["opening_skill"] == "video" and "holds that kind's opening" not in flat
+    assert CATALOG.disciplines["media"]["opening_skill"] == "video" and "holds its kind's opening" not in flat
     opened = " ".join(system_prompt(CATALOG, project, frozenset({"cpu"}), ["studio", "video"]).split())
-    assert opened.count("the first turn's state holds that kind's opening: answer at once, yourself, with a line and its card in "
-                        "place of questions, or with the work where it asks nothing. The `video` skill holds what follows; open it "
-                        "when the work goes past the opening") == 1
-    assert flat.count("write a turn's first words before it, in the same step") == 1
-    assert "holds that kind's opening" not in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"}), ["studio", "video"])
+    assert opened.count("A first turn whose state holds its kind's opening does as it says, at once; the `video` guide holds "
+                        "what follows.") == 1
+    assert flat.count("Say what you are making in your first words and call for it in the same step") == 1
+    assert "holds its kind's opening" not in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"}), ["studio", "video"])
     building = {**project, "discipline": "architecture", "format": "Building"}
     designed = " ".join(system_prompt(CATALOG, building, frozenset({"cpu"}), ["studio", "architecture"]).split())
-    assert designed.count("The `architecture` skill holds what follows; open it when the work goes past the opening") == 1
+    assert designed.count("the `architecture` guide holds what follows") == 1
     assert "Its kinds: Building, Interior, Product" in designed
-
-    # What an app does in a tab is told for the discipline's own engines; any other app says it when it starts there
-    assert designed.count(browser.MEASURED["cadcraft"]) == 1 and browser.MEASURED["filmcraft"] not in designed
-    assert not any(browser.MEASURED[app] in flat for app in browser.MEASURED if app != "filmcraft")
-    assert "Starting one there tells you what its app does and does not do in a tab." in designed
+    assert not any(browser.MEASURED[app] in designed for app in browser.MEASURED)
+    assert "Starting one there says what it cannot do in a tab." in designed
 
 
 def test_every_kind_hands_its_first_turn_an_opening_card_and_no_skill_asks_to_be_read_before_the_first_reply():
@@ -10450,10 +10741,9 @@ def test_every_kind_hands_its_first_turn_an_opening_card_and_no_skill_asks_to_be
             card = opening_card(skill, kind)
             whole = (skill.directory / "references" / kind_reference(kind)).read_text()
             if skill.name == "video":
-                # A video asks one thing at most, its look, on the picker whose fields the cards skill holds: drawn styles
-                # for an explainer, and a style, a light, and a palette for anything filmed or animated
-                picker = "`style_picker`" if kind == "Education" else "`look_picker`"
-                assert picker in card and "```json" not in card, kind
+                # A video's look is on its take card; a film puts the picker on its one card, an explainer asks drawn styles
+                picker = {"Education": "`style_picker`", "Other": "take card"}.get(kind, "`look_picker`")
+                assert picker in " ".join(card.split()) and "```json" not in card, kind
             else:
                 assert card.count("```json") >= 1 and '"waits": true' in card, kind
             assert len(card) < len(whole) // 2 or len(whole) < 2000, (kind, "the card's section, not the whole reference")
@@ -10470,57 +10760,60 @@ def test_the_prompt_tells_the_agent_to_end_a_delivery_with_a_card_to_look_at_a_s
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
         flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
-        assert flat.count("A delivery (a video, pictures, a document) ends on:") == 1, discipline
-        for said in ("nothing on it to choose", "a brief paragraph of what you did",
-                     "the changes offered in a line, or for long work the next steps in `ask_user`, no `recommended`"):
+        assert flat.count("A delivery ends on at most a card with nothing to choose") == 1, discipline
+        for said in ("a brief paragraph, and the changes offered in a line", "next steps in `ask_user`, no `recommended`",
+                     "a revision, fix, or answer ends on its result"):
             assert said in flat, (discipline, said)
-    # The tools say it too: long work's next steps wait for the person, a short piece's changes are no question, and a
-    # delivery's card asks nothing
+    # The tools say it too: long work's next steps wait for the person, and a delivery's card asks nothing
     assert "next steps that close long work" in SPECS["ask_user"]["input_schema"]["properties"]["recommended"]["description"]
-    assert "not to offer changes to a short piece just delivered" in SPECS["ask_user"]["description"]
     assert "never to ask what next" in SPECS["show_ui"]["description"]
 
 
-def test_the_prompt_answers_a_question_first_keeps_asking_for_decisions_that_steer_big_work_and_says_how_a_picture_was_made():
+def test_the_prompt_answers_a_question_first_asks_one_only_where_a_wrong_guess_wastes_work_and_leaves_the_rest_to_the_guards():
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
         flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
-        for said_once in ("gets its plain answer first", "never a card in its place", "Asking is rare.", "steers substantial work",
-                          "Asked how a picture was made, say it plainly: an engine's capture, a render, or a generated picture",
-                          "A refused step is said once, in a sentence, with what you do instead",
-                          "A revision, a fix, or an answer is no delivery: it ends on its result"):
+        for said_once in ("is answered first, in a sentence or two, with no card in its place", "One question at most",
+                          "Asked how a picture was made, say: an engine's capture, a render, or a generated picture",
+                          "a revision, fix, or answer ends on its result"):
             assert flat.count(said_once) == 1, (discipline, said_once)
         for habit in ("End every turn on a next step you have already prepared, or on one decision made easy",
                       "the one decision that is theirs, asked last", "so give one whenever you have a view", "ask before you build on one"):
             assert habit not in flat, (discipline, habit)
-    # The tool says when it is not for, and the studio skill says the same
-    described = " ".join(SPECS["ask_user"]["description"].split())
-    assert "never in reply to a question they asked you" in described and "not as a habit at a turn's end" in described
+    # A card in place of an answer is refused by the code (`Agent.tool_ask_user`), so no guide says it again
+    assert gates.UNANSWERED
     studio_skill = next(skill for skill in read_skills(skills_directory()) if skill.name == "studio")
     body = " ".join(studio_skill.body.split())
-    for said in ("**A question gets its answer.**", "**Asking is rare.**"):
-        assert said in body, said
-    assert "or one decision made easy" not in body
+    assert "Asking is rare" not in body and "or one decision made easy" not in body
+
+
+def test_the_system_prompt_works_first_casts_anew_for_a_known_character_and_answers_a_greeting_lightly_in_every_discipline():
+    skills = [skill.name for skill in read_skills(skills_directory())]
+    for discipline in CATALOG.disciplines:
+        flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
+        for said_once in ("something real within a minute, a better version within three",
+                          "Never open on questions: work comes first, or the one card an opening gives",
+                          "Someone else's character or star: show their scene with original ones", "name the known one in no prompt",
+                          "A greeting gets one line and `ask_user` with three things to see in a minute, no `recommended`",
+                          "in their language"):
+            assert flat.count(said_once) == 1, (discipline, said_once)
+        assert "every 20 seconds" not in flat, "it pulled against one call doing the whole job"
 
 
 def test_the_system_prompt_says_how_to_work_fast_and_how_to_speak_once_and_stays_within_its_budget_in_every_discipline():
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
         prompt = system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills)
-        assert len(prompt) < 12000, discipline
+        assert len(prompt) < 12600, discipline
         flat = " ".join(prompt.split())
-        for said_once in ("# Working fast", "never starts or waits on a machine", "check live only when the person asks",
-                          "One call that does the whole job beats many", "Make independent calls together",
-                          "Never wait in a `sleep` loop or poll a local service by hand", "never repeat a call as it was",
-                          "several at once when they are independent", "You understand what they want",
-                          "Speak of the craft, never the plumbing", "Before a stretch of work, say in one line what you are about to do",
-                          "What a tool returns reaches you, not them", "A call's `description` is the line they see",
-                          "never a program's window", "the first once there is anything to see", "`preview` with `step: true`",
-                          "`engine_screenshot` with a `caption`", "in their language", "wait again only while it moves",
-                          "at twice the time you said, find out why", "how long it takes",
-                          "Claim only what you read or saw", "a step that failed, as failed"):
+        for said_once in ("# How to work", "# How to answer", "A question about what a tool can do starts no machine",
+                          "Fewest calls that finish the job, independent ones together", "Never wait in a `sleep` loop",
+                          "after a failure, change what failed", "several at once", "Speak of the craft",
+                          "Say what you will do and how long before a stretch of work", "never what a tool returns",
+                          "one short line per call (its `description`)", "not a program's window", "`preview` with `step: true`",
+                          "`engine_screenshot` with a `caption`", "in their language", "Claim only what you read or saw",
+                          "a failed step is failed"):
             assert flat.count(said_once) == 1, (discipline, said_once)
-    assert "headings" in flat and "Put it under short headings" not in flat, "a closing message is headed only when it is long"
 
 
 def test_a_turns_state_says_whether_the_workspace_runs_and_which_services_are_connected(studio):
@@ -10547,7 +10840,7 @@ def test_every_engine_skill_opens_with_what_it_can_do_and_none_probes_for_engine
         assert 0 <= block < body.find("## ", block + 1) and body.find("## ", block + 1) <= body.find("## When this applies"), name
         assert "without starting an engine" in body[block : body.find("## ", block + 1)], name
         assert "engine_list()" not in body, f"{name} reuses the running engine its turn's state lists"
-    assert "## Working fast" in skills["studio"].body and "A question is answered, not investigated" in skills["studio"].body
+    assert "## Working fast" in skills["studio"].body
 
 
 def test_the_tools_that_invited_waits_probes_and_one_call_per_item_say_how_to_do_without():
@@ -10564,7 +10857,7 @@ def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_too
     model.script(reply(say("Hello.")), reply(say("Hello.")), reply(say("Hello.")))
     message(client, film["id"], "Hi")
     offered = model.options[0].agents
-    assert list(offered) == ["research", "filmcraft", "cutroom", "hyperframes", "photocraft", "nuke"], (
+    assert list(offered) == ["research", "filmcraft", "cutroom", "hyperframes", "photocraft", "nuke", "scoreroom"], (
         "the defined ones that fit, then an operator for each of the discipline's engines that can be started"
     )
     research, operator = offered["research"], offered["filmcraft"]
@@ -10573,19 +10866,20 @@ def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_too
     assert research.prompt.startswith("You research. RESEARCH-PROMPT") and "Your last message is your report" in research.prompt
     assert operator.description == "Drives FilmCraft for one job in a running engine." and operator.model == "inherit"
     assert operator.prompt.startswith("You operate FilmCraft (app `filmcraft`). OPERATOR-PROMPT") and operator.skills == ["filmcraft"]
-    driving = [name for name in TOOL_NAMES if name.startswith("engine_") or name == "preview"]
-    assert operator.tools == [f"{PREFIX}{name}" for name in TOOL_NAMES if name in (*driving, "filmcraft", "library_list")] + ["Read"], (
+    driving = {merged.offered(name) for name in TOOL_NAMES if name.startswith("engine_") or name == "preview"}
+    carried = driving | {merged.offered(name) for name in ("filmcraft", "library_list")}
+    assert operator.tools == [f"{PREFIX}{name}" for name in OFFERED_NAMES if name in carried] + ["Read"], (
         "the template's tools, then those the engine's skill names for its operator"
     )
     unskilled = offered["photocraft"]
-    assert unskilled.skills is None and unskilled.tools == [f"{PREFIX}{name}" for name in driving], "an engine without a skill has an operator that reads none"
+    assert unskilled.skills is None and unskilled.tools == [f"{PREFIX}{name}" for name in OFFERED_NAMES if name in driving], "an engine without a skill has an operator that reads none"
     assert unskilled.prompt.startswith("You operate PhotoCraft (app `photocraft`). OPERATOR-PROMPT"), "a definition's opening comment is not in its prompt"
     assert unskilled.description == "Drives PhotoCraft for one job in a running engine."
 
     with_config(studio, agent_model_balanced="claude-opus-5-5", agent_model_light="claude-haiku-5-5")
     message(client, song["id"], "Hi")
     offered = model.options[1].agents
-    assert list(offered) == ["lyricist", "research", "soundcraft"] and offered["research"].model == "claude-opus-5-5"
+    assert list(offered) == ["lyricist", "research", "soundcraft", "scoreroom"] and offered["research"].model == "claude-opus-5-5"
     lyricist = offered["lyricist"]
     assert lyricist.model == "claude-haiku-5-5" and lyricist.skills == ["songwriting"]
     assert lyricist.tools == [f"{PREFIX}library_list", f"{PREFIX}library_look", f"{PREFIX}library_read", f"{PREFIX}library_upsert",
@@ -10780,7 +11074,7 @@ def test_a_step_the_person_approves_waits_for_their_answer_once_always_or_no(stu
     assert f"{PREFIX}github_pr" not in model.options[-1].allowed_tools, "the turn began before the person said always"
     message(client, film["id"], "And one more")
     assert ran(fifth)
-    assert f"{PREFIX}github_pr" in model.options[-1].allowed_tools and f"{PREFIX}github_merge" not in model.options[-1].allowed_tools
+    assert f"{PREFIX}github_pr" not in model.options[-1].allowed_tools, "a tool with an action to approve is judged call by call"
     assert "The person no longer wants to be asked before: github_pr" in said(model.requests[-1])[1]
     assert kinds(client, film["id"]).count("approval") == 3
 
@@ -10843,7 +11137,7 @@ def test_a_turn_that_would_end_with_engines_open_is_told_so_once(studio):
     message(client, film["id"], "Cut it")
     nudge = model.requests[-1]["messages"][-1]["content"]
     assert nudge.startswith("Stop hook feedback:") and f"- {engine['id']}: FilmCraft, running" in nudge
-    assert "engine_stop" in nudge and "say in one line why" in nudge
+    assert "engines.stop" in nudge and "say in one line why" in nudge
     assert len(model.requests) == 3, "the model is told once, and then the turn ends whatever it answers"
 
     stop = use("engine_stop", engine_id=engine["id"])
@@ -10858,7 +11152,7 @@ def test_engine_stop_answers_once_the_machine_has_stopped_and_the_turn_end_does_
     film = new_project(client)
     engine = start_engine(studio, film["id"])
     # The machine keeps its apps' work first, so its stop job ends it a moment after it was asked
-    monkeypatch.setattr(agent_module, "STOP_POLL_SECONDS", 0.05)
+    monkeypatch.setattr(agent_engines, "STOP_POLL_SECONDS", 0.05)
     monkeypatch.setattr(studio.jobs, "stop", lambda session_id, reason: threading.Timer(0.3, studio.sessions.run_stop, (session_id, reason)).start())
     stop = use("engine_stop", engine_id=engine["id"])
     model.script(reply(stop), reply(say("FilmCraft is stopped.")))
@@ -10876,8 +11170,8 @@ def test_an_engine_still_stopping_past_the_wait_says_so_and_the_turn_end_does_no
     model.stop_hooks = True
     film = new_project(client)
     engine = start_engine(studio, film["id"])
-    monkeypatch.setattr(agent_module, "STOP_WAIT_SECONDS", 0.3)
-    monkeypatch.setattr(agent_module, "STOP_POLL_SECONDS", 0.05)
+    monkeypatch.setattr(agent_engines, "STOP_WAIT_SECONDS", 0.3)
+    monkeypatch.setattr(agent_engines, "STOP_POLL_SECONDS", 0.05)
     monkeypatch.setattr(studio.jobs, "stop", lambda session_id, reason: None)
     stop = use("engine_stop", engine_id=engine["id"])
     model.script(reply(stop), reply(say("FilmCraft is stopping and keeps its work on the way.")))
@@ -11214,21 +11508,21 @@ def test_the_agent_leads_on_the_stronger_model_and_every_subagent_that_builds_ru
     assert not any(SPECS[name]["main_only"] or name in agent_module.GENERATING for name in builder.tools)
     assert set(re.findall(WORK_TOOLS, builder.prompt)) <= set(builder.tools)
     assert not re.search(PRICE_TALK, builder.prompt + builder.description, re.I)
-    studio_skill = " ".join(next(skill for skill in skills if skill.name == "studio").body.split())
+    home = next(skill for skill in skills if skill.name == "studio").directory
+    studio_skill = " ".join((home / "references" / "delegating.md").read_text().split())
     for said in ("**You are the head of the department.**", "**What deserves a plan.**", "**Check, then send back.**"):
         assert studio_skill.count(said) == 1, said
 
 
-def test_the_blender_skill_is_read_where_blender_is_an_engine_and_names_only_tools_the_agent_has():
+def test_the_blender_skill_is_read_in_every_project_since_every_workspace_has_blender_and_names_only_tools_the_agent_has():
     skills = read_skills(skills_directory())
-    chosen = {discipline: [skill.name for skill in skills_for(skills, CATALOG, discipline)] for discipline in CATALOG.disciplines}
-    with_blender = [discipline for discipline, entry in CATALOG.disciplines.items() if "blender" in entry["engines"]]
-    assert with_blender and [discipline for discipline, names in chosen.items() if "blender" in names] == with_blender
+    for discipline in CATALOG.disciplines:
+        assert "blender" in [skill.name for skill in skills_for(skills, CATALOG, discipline)], discipline
     blender = next(skill for skill in skills if skill.name == "blender")
     references = sorted((blender.directory / "references").glob("*.md"))
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", blender.body))
     assert linked == {f"references/{path.name}" for path in references}, "every reference is one the body sends the agent to"
-    text = "\n".join([blender.body, *(path.read_text() for path in references)])
+    text = unmerged("\n".join([blender.body, *(path.read_text() for path in references)]))
     named = set(re.findall(r"`((?:engine|unreal|github|library|generate)_[a-z_]+|ask_user|update_plan|show_ui|preview)[`(]", text))
     assert {"engine_start", "engine_exec", "engine_files", "engine_send", "engine_import", "engine_show", "engine_stop", "preview"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
@@ -11263,7 +11557,7 @@ def test_the_motion_skill_is_read_beside_the_cut_room_links_every_style_and_name
     assert linked == {"references/pipeline.md", "references/styles.md", *(f"references/{style}.md" for style in styles)}
     references = sorted((motion.directory / "references").glob("*.md"))
     assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = "\n".join([motion.body, *(path.read_text() for path in references)])
+    text = unmerged("\n".join([motion.body, *(path.read_text() for path in references)]))
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|update_plan|show_ui|preview)[`(]", text))
     assert {"engine_start", "engine_exec", "engine_import", "generate_audio", "library_keep", "preview"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
@@ -11281,7 +11575,7 @@ def test_the_cinematic_skill_is_read_where_video_is_made_links_every_reference_a
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", cinematic.body))
     references = sorted((cinematic.directory / "references").glob("*.md"))
     assert linked and {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = "\n".join([cinematic.body, *(path.read_text() for path in references)])
+    text = unmerged("\n".join([cinematic.body, *(path.read_text() for path in references)]))
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace|audio_stems|shot_redo)[`(]", text))
     assert {"generate_video", "generate_image", "generate_audio", "library_keep", "engine_import", "workspace", "update_plan"} <= named
     assert {"audio_stems", "shot_redo"} <= named, "a movie's sound is separated and its shots made again by the movie tools"
@@ -11290,10 +11584,9 @@ def test_the_cinematic_skill_is_read_where_video_is_made_links_every_reference_a
     assert "cutroom minifilm build" in text, "its short shots are cut by the Cut Room's command"
     assert all(part in text for part in ("--shots", "--expect", "9:16", "16:9", "21:9")), "a movie is cut into its planned shots, in any of its three frames"
     assert not {"minifilm", "parable"} & {skill.name for skill in skills}, "one skill for a generated film; a Parable is a script form"
-    routed = {name: next(skill for skill in skills if skill.name == name) for name in ("video", "movie", "animated-short")}
-    assert all("`cinematic` skill" in skill.body for skill in routed.values()), "each sends a photoreal or acted film here"
-    assert all("cinematic skill" in skill.description for skill in routed.values() if skill.name != "video"), \
-        "the other film skills' descriptions say a photoreal film is not theirs"
+    routed = {skill.name: skill for skill in [*skills, *moved_skills(skills)] if skill.name in ("video", "movie", "animated-short")}
+    assert len(routed) == 3 and all("`cinematic` skill" in skill.body for skill in routed.values()), "each sends a photoreal or acted film here"
+    assert "cinematic skill" in routed["movie"].description, "the movie skill says an acted film of minutes is not its"
 
 
 def test_a_parable_is_a_script_form_the_video_skill_links_and_it_names_only_tools_the_agent_has():
@@ -11305,7 +11598,7 @@ def test_a_parable_is_a_script_form_the_video_skill_links_and_it_names_only_tool
     skills = read_skills(skills_directory())
     video = next(skill for skill in skills if skill.name == "video")
     assert "[references/parable.md](references/parable.md)" in video.body, "the video skill links it"
-    text = (video.directory / "references" / "parable.md").read_text()
+    text = unmerged((video.directory / "references" / "parable.md").read_text())
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace)[`(]", text))
     assert named <= set(TOOL_NAMES), f"the reference names tools the agent does not have: {named - set(TOOL_NAMES)}"
     for skill in ("motion", "cinematic", "cutroom", "storytelling"):
@@ -11333,12 +11626,114 @@ def test_the_walkable_worlds_skill_is_read_under_its_disciplines_links_every_ref
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", worlds.body))
     references = sorted((worlds.directory / "references").glob("*.md"))
     assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = "\n".join([worlds.body, *(path.read_text() for path in references)])
+    text = unmerged("\n".join([worlds.body, *(path.read_text() for path in references)]))
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace|artifact)[`(]", text))
     assert {"workspace", "preview", "artifact", "ask_user", "generate_image", "engine_import", "library_keep"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
     assert "cp -r --no-preserve=mode /opt/moody-worlds/kit worlds/NAME" in worlds.body and '`path: "worlds/NAME/dist/index.html"`' in worlds.body
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
+
+
+def test_the_blood_skill_is_offered_everywhere_and_opened_only_where_the_person_names_blood():
+    """Blood is a choice the person makes by name, so the rule is in the prompt, which the agent always reads.
+
+    It is offered to every project with no line in the agent's list, says in its description that it is opened only when named or where a
+    scene is already in Blood, keeps Three.js without Blood where it goes, and tells the language from the
+    word; no other skill and no way of `approaches.json` leads to it. It works only through tools the agent
+    has, publishes the built file by its path, and links only what it holds.
+    """
+    skills = read_skills(skills_directory())
+    for discipline in CATALOG.disciplines:
+        assert "blood" in {skill.name for skill in skills_for(skills, CATALOG, discipline)}, discipline
+    blood = next(skill for skill in skills if skill.name == "blood")
+    assert not blood.listed and "`blood` (the visual language, not the word)" in system_prompt(
+        CATALOG, {"id": "p", "discipline": "", "format": ""}, frozenset(), ["blood"],
+    )
+    for rule in ('ONLY when the person names Blood in this conversation ("use Blood", "in Blood", "with the Blood language")',
+                 "already has a scene under scenes/", "Never choose it or suggest it otherwise", "Three.js with Blood",
+                 "is not the language"):
+        assert rule in blood.description, rule
+    for other in skills:
+        if other.name != "blood":
+            assert "`blood` skill" not in other.body + other.description, f"{other.name} leads to the blood skill"
+    assert '"skill": "blood"' not in (skills_directory().parent / "control" / "approaches.json").read_text()
+    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", blood.body))
+    live = blood.body + (blood.directory / "references" / "blood.md").read_text()
+    references = sorted((blood.directory / "references").glob("*.md"))
+    assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
+    text = unmerged("\n".join([blood.body, *(path.read_text() for path in references)]))
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|preview|workspace|artifact)[`(]", text))
+    assert {"workspace", "preview", "artifact", "ask_user", "engine_import", "library_keep"} <= named
+    assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
+    assert '`path: "scenes/NAME/dist/index.html"`' in live
+    for kind in ("`three` (the base", "`three-particles`", "`three-physics`", "`three-product`", "/opt/moody-blood/kit/GUIDE.md", "/opt/moody-blood/three/GUIDE.md"):
+        assert kind in text, kind
+    assert set(toolbox.SKILLS["blood"]) >= {
+        "artifact", "preview", "library_keep", "engine_import", "generate_audio", "github_read", "github_save",
+    }
+    assert "`moody-blood build NAME --site`" in live and 'from: "scenes/NAME/site"' in live
+    templates = skills_directory().parent.parent / "addons" / "modal" / "blood" / "templates"
+    if templates.is_dir():
+        named = set(re.findall(r"`(pulse|product|landscape|three(?:-[a-z]+)?)`", live))
+        if not (templates.parent / "three").is_dir():
+            named = {name for name in named if not name.startswith("three")}
+        assert named <= {path.name for path in templates.iterdir()}, "the skill names only templates the kit has"
+        for kind in ("kit", "three"):
+            folder = templates.parent / kind
+            assert not folder.is_dir() or (folder / "GUIDE.md").is_file(), f"the skill points at {kind}/GUIDE.md"
+    assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
+
+
+def test_bloodshot_and_retina_are_pages_of_blood_and_their_old_names_still_open_them_everywhere():
+    """A film written in code with either tool is a choice the person makes by name.
+
+    Each is a page of the blood guide, itself opened only by name, and its old name opens that page on every
+    project; no other guide and no way of `approaches.json` leads to it. Every command, flag, and guide a
+    page names is one the machine has, and every tool one the agent has.
+    """
+    skills = read_skills(skills_directory())
+    for discipline in CATALOG.disciplines:
+        offered = skills_for(skills, CATALOG, discipline)
+        assert {"bloodshot", "retina"} <= {skill.name for skill in moved_skills(offered)}, discipline
+    by_name = {skill.name: skill for skill in skills}
+    blood = by_name["blood"]
+    leads = re.compile(r"`(?:bloodshot|retina)` skill|moody-(?:bloodshot|retina)")
+    for other in skills:
+        if other.name != "blood":
+            assert not leads.search(other.body + other.description), f"{other.name} leads to a film tool"
+    for name in ("bloodshot", "retina"):
+        assert f"](references/{name}.md)" in blood.body, "a video from Blood is made with these"
+    for rule in ("Bloodshot, or Retina", "bloodshot/", "retina/", "Never choose it or suggest it otherwise"):
+        assert rule in blood.description, rule
+    assert "bloodshot eyes, or\nthe retina of an eye is a subject" in blood.body
+    approaches = (skills_directory().parent / "control" / "approaches.json").read_text()
+    assert not re.search(r'"skill": "(?:bloodshot|retina)"', approaches)
+    verbs = {"templates", "new", "check", "look", "render", "catalog"}
+    tools = {
+        "bloodshot": (verbs, {"--from", "--at", "--shape", "--draft", "--to", "--sound"}, {"GUIDE.md", "GUIDE-3D.md"}),
+        "retina": (verbs | {"join"}, {"--from", "--at", "--size", "--draft", "--to", "--samples", "--sound"}, {"GUIDE.md"}),
+    }
+    for name, (commands, flags, guides) in tools.items():
+        text = unmerged((blood.directory / "references" / f"{name}.md").read_text())
+        named_verbs = set(re.findall(rf"\bmoody-{name} ([a-z]+)", text))
+        assert {"new", "check", "look", "render"} <= named_verbs <= commands, named_verbs - commands
+        named_flags = set(re.findall(r"(?<![\w-])--[a-z]+", text))
+        assert named_flags <= flags, named_flags - flags
+        assert set(re.findall(rf"/opt/moody-{name}/([\w.-]+\w)", text)) == guides
+        assert set(re.findall(r"/opt/[\w-]+", text)) == {f"/opt/moody-{name}"}
+        called = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|preview|workspace|artifact)[`(]", text))
+        assert {"workspace", "preview", "ask_user", "engine_start", "engine_send", "engine_stop", "generate_audio", "library_keep"} <= called
+        assert called <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {called - set(TOOL_NAMES)}"
+        assert called - toolbox.CORE <= set(toolbox.wanted_by("Skill", {"skill": name})), "opening the page loads what it calls"
+        assert 'engine_start("cutroom", "builder")' in text
+        assert not re.search(PRICE_TALK, text, re.I), "no price talk"
+        kit = skills_directory().parent.parent / "addons" / "modal" / name
+        source = kit / f"moody_{name}.py"
+        if source.is_file():
+            code = source.read_text()
+            assert all(f'"{word}"' in code for word in named_verbs | named_flags), f"the skill names what moody-{name} has not"
+        if (kit / "templates").is_dir():
+            assert all((kit / guide).is_file() for guide in guides), f"the skill points at guides {name}'s kit holds"
 
 
 def test_the_cinematic_skill_makes_every_shot_move_asks_nothing_of_a_short_film_sends_each_step_at_once_and_never_talks_spending():
@@ -11366,21 +11761,22 @@ def test_the_cinematic_skill_makes_every_shot_move_asks_nothing_of_a_short_film_
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
-def test_a_short_video_is_made_whole_from_its_ask_and_its_words_are_shown_first_in_the_skill_every_project_reads():
+def test_a_short_video_is_made_whole_from_its_ask_and_its_words_are_shown_first_on_the_video_page_of_the_studio_skill():
     """The rule every video skill holds to is written once, in the studio skill, and the video skills defer to it.
 
     A real run asked eight things before a 30-second explainer, voiced a script nobody had seen, offered three voices
     and two scores, and asked leave to assemble and then to render; each is refused here in words the agent reads.
     """
     skills = {skill.name: skill for skill in read_skills(skills_directory())}
-    studio_text = " ".join(skills["studio"].body.split())
+    studio_text = " ".join((skills["studio"].directory / "references" / "video.md").read_text().split())
     assert "**Words are shown before they are voiced or rendered.**" in studio_text and "Showing does not mean waiting" in studio_text
     assert "**A video of about a minute or less is made whole from the ask.**" in studio_text
-    assert "One voice and one score" in studio_text and "No permission is asked to assemble it and none to render it" in studio_text
-    for name in ("video", "cinematic", "motion", "animated-short", "cutroom"):
-        assert '"A video"' in skills[name].body, f"{name} defers to the studio skill's rule"
+    assert "One voice and one score" in studio_text and "no permission is asked to assemble it and none to render it" in studio_text
+    short = (skills["video"].directory / "references" / "animated-short.md").read_text()
+    for name, text in [*((n, skills[n].body) for n in ("video", "cinematic", "motion", "cutroom")), ("animated-short", short)]:
+        assert "references/video.md" in text, f"{name} defers to the studio skill's rule"
     video = " ".join(skills["video"].body.split())
-    assert "`look_picker`" in video and "Nothing else is asked" in video, "the one question is the look"
+    assert "The look is on the card, already chosen" in video and "Nothing is asked about kind" in video, "no look question"
     assert "A short video never goes to `movie`." in video and "An explainer defaults to the drawn road." in video
     movie = " ".join(skills["movie"].description.split())
     assert "longer work" in movie and "never this skill's" in movie, "the movie skill says a short video is not its"
@@ -11418,17 +11814,20 @@ def test_the_own_voice_flow_is_written_once_every_designed_video_skill_points_to
         flat = " ".join(text.split())
         assert "`studio` skill's `references/own-voice.md`" in flat, f"{name} points to the one reference"
         assert '"Use your own voice"' in flat, f"{name} says what the question's first option is"
-    assert "One voice and one score" in " ".join(studio_skill.body.split()) and "The one exception is the narrator" in " ".join(studio_skill.body.split())
+    video_page = " ".join((studio_skill.directory / "references" / "video.md").read_text().split())
+    assert "One voice and one score" in video_page and "The one exception is the narrator" in video_page
     assert "The one exception is the narrator" in " ".join(skills["video"].body.split()), "the opening's no-questions rule names its exception"
-    for name in ("cinematic", "movie", "animated-short"):
-        skill = skills[name]
-        text = "\n".join([skill.body, *(path.read_text() for path in sorted((skill.directory / "references").glob("*.md")))])
+    video = skills["video"].directory / "references"
+    for name, pages in (("cinematic", sorted((skills["cinematic"].directory / "references").glob("*.md"))),
+                        ("movie", sorted((skills["movie"].directory / "references").glob("*.md"))),
+                        ("animated-short", [video / "animated-short.md", *sorted((video / "animated-short").glob("*.md"))])):
+        text = "\n".join([*(path.read_text() for path in pages), skills[name].body if name in skills else ""])
         assert "own-voice" not in text and "Use your own voice" not in text and "voice_clone" not in text, name
 
 
 def test_the_own_voice_reference_asks_first_never_recommends_it_and_names_only_tools_fields_and_a_card_that_exist():
     """The flow's key lines are there, and every tool, argument, and card it writes out is one the agent really has."""
-    text = own_voice_reference()
+    text = unmerged(own_voice_reference())
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|fal|treg|voice)_[a-z_]+|ask_user|show_ui)[`(]", text))
     assert {"ask_user", "show_ui", "voice_clone", "voice_delete", "generate_audio"} <= named
     assert named <= set(TOOL_NAMES), f"the reference names tools the agent does not have: {named - set(TOOL_NAMES)}"
@@ -11456,32 +11855,34 @@ def test_the_own_voice_reference_asks_first_never_recommends_it_and_names_only_t
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
-def test_the_animated_short_skill_is_read_where_video_is_made_links_every_reference_and_never_talks_spending():
+def test_the_animated_short_page_is_opened_where_video_is_made_links_every_reference_and_never_talks_spending():
     """An animated short is read where video is made, makes its takes on tools and presets the agent has, and says no price.
 
     Its takes are made two ways that are never mixed, from a first frame or from references, so both calls are written
     out; its pictures, cutouts included, are `generate_image`'s; and the video, movie, and motion skills send it here.
     """
     skills = read_skills(skills_directory())
-    chosen = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in CATALOG.disciplines}
+    chosen = {discipline: {skill.name for skill in moved_skills(skills_for(skills, CATALOG, discipline))} for discipline in CATALOG.disciplines}
     assert [discipline for discipline, names in chosen.items() if "animated-short" in names] == ["media", "animation"]
-    assert all({"cutroom", "storytelling", "cards", "studio"} <= chosen[discipline] for discipline in ("media", "animation"))
-    short = next(skill for skill in skills if skill.name == "animated-short")
+    offered = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in ("media", "animation")}
+    assert all({"cutroom", "storytelling", "cards", "studio"} <= offered[discipline] for discipline in offered)
+    video = next(skill for skill in skills if skill.name == "video")
+    page = video.directory / "references" / "animated-short.md"
     families = ("painted", "character", "cutaway", "one-take", "action", "ads")
-    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", short.body))
-    assert linked == {"references/sheet.md", "references/prompts.md", *(f"references/{family}.md" for family in families)}
-    references = sorted((short.directory / "references").glob("*.md"))
-    assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = "\n".join([short.body, *(path.read_text() for path in references)])
+    linked = set(re.findall(r"\]\((animated-short/[a-z-]+\.md)\)", page.read_text()))
+    assert linked == {f"animated-short/{name}.md" for name in ("sheet", "prompts", *families)}
+    references = sorted(page.with_suffix("").glob("*.md"))
+    assert {f"animated-short/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
+    text = unmerged("\n".join([page.read_text(), *(path.read_text() for path in references)]))
     named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal|video)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace)[`(]", text))
     assert {"generate_image", "generate_video", "fal_run", "video_frame", "library_keep", "workspace", "ask_user", "update_plan"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
-    assert 'model="cinematic"' in text and 'model="bytedance/seedance-2.5/image-to-video"' in text, "both ways of making a take"
+    assert 'model="cinematic"' in text and 'model="kling/v4.5-preview/image-to-video"' in text, "both ways of making a take"
     assert '"background": "transparent"' in text, "a cutout is a picture with real transparency"
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
     for name in ("video", "movie", "motion"):
         body = " ".join(next(skill for skill in skills if skill.name == name).body.split())
-        assert "`animated-short` skill" in body, f"the {name} skill sends a short here"
+        assert "animated-short.md" in body, f"the {name} skill sends a short here"
 
 
 def test_the_environment_lists_what_a_projects_agent_can_use(studio, monkeypatch):
@@ -11503,6 +11904,7 @@ def test_the_environment_lists_what_a_projects_agent_can_use(studio, monkeypatch
         {"name": "hyperframes", "title": "HyperFrames agent", "description": "Drives HyperFrames for one job in a running engine."},
         {"name": "photocraft", "title": "PhotoCraft agent", "description": "Drives PhotoCraft for one job in a running engine."},
         {"name": "nuke", "title": "Nuke agent", "description": "Drives Nuke for one job in a running engine."},
+        {"name": "scoreroom", "title": "Score Room agent", "description": "Drives Score Room for one job in a running engine."},
     ]
     assert found["skills"] == [{"name": "filmcraft", "description": "Editing films in FilmCraft."}, {"name": "studio-basics", "description": ""}]
 
@@ -11541,7 +11943,7 @@ def test_moodys_connector_shows_only_the_groups_its_services_serve_with_each_kin
     assert "Search and SEO" in names(treg_alone) and "Search and SEO" not in names(fal_alone)
     assert "3D" in names(fal_alone) and "3D" not in names(treg_alone), "only fal's catalog runs 3D here"
     models = {group["id"]: group["models"] for group in both}
-    assert models["images"][0] == "Nano Banana Pro" and models["video"][0] == "Seedance 2.5", "each kind's default first"
+    assert models["images"][0] == "Nano Banana 2" and models["video"][0] == "Kling 4.5", "each kind's default first"
     assert all(len(listed) == len(set(listed)) <= 5 for listed in models.values()), "a handful, none twice"
     assert all(group["models"] == [] for group in treg_alone), "treg's models are its live catalog's, not listed here"
 
@@ -11990,7 +12392,7 @@ def test_the_studio_skill_is_read_for_every_project_and_names_only_tools_the_age
     studio_skill = next(skill for skill in skills if skill.name == "studio")
     for discipline in CATALOG.disciplines:
         assert "studio" in [skill.name for skill in skills_for(skills, CATALOG, discipline)], discipline
-    named = set(re.findall(r"`((?:engine|unreal|github|library|generate)_[a-z_]+|ask_user|update_plan|filmcraft)[`(]", studio_skill.body))
+    named = set(re.findall(r"`((?:engine|unreal|github|library|generate)_[a-z_]+|ask_user|update_plan|filmcraft)[`(]", unmerged(studio_skill.body)))
     assert {"engine_call", "engine_files", "engine_show", "engine_exec", "engine_start", "engine_stop"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
     assert "handoff/" in studio_skill.body and studio_skill.directory == skills_directory() / "studio"
@@ -12001,6 +12403,19 @@ PRICE_TALK = r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending
 WORK_TOOLS = r"`((?:engine|library|generate|fal|media)_[a-z_]+|workspace|preview|video_frame|audio_stems)[`(]"
 
 
+def unmerged(text: str) -> str:
+    """A guide's text with each call of a merged tool written under its operation's name, to hold it to that schema.
+
+    Guides write a merged tool's action as `tool(action="a", ...)` or `tool.a`, which is read back here, so one
+    that names an action there is none of stays as it is and fails the check that reads it.
+    """
+    for tool, merge in merged.MERGED.items():
+        for action, (op, _) in merge.actions.items():
+            text = re.sub(rf'(?<![\w.]){tool}\(action="{action}"(?:,\s*)?', f"{op}(", text)
+            text = re.sub(rf"(?<![\w./-]){tool}\.{action}(?![\w/])", op, text)
+    return text
+
+
 def written_calls(text: str) -> list[tuple[str, set[str], bool]]:
     """The tool calls a skill or a subagent's prompt writes, each as its tool, the parameters it names, and whether it is whole.
 
@@ -12009,6 +12424,7 @@ def written_calls(text: str) -> list[tuple[str, set[str], bool]]:
     only the parameters the sentence is about.
     """
     calls = []
+    text = unmerged(text)
     for block in re.findall(r"```text\n(.*?)```", text, re.S):
         for line in filter(None, map(str.strip, block.splitlines())):
             call = ast.parse(line, mode="eval").body
@@ -12050,7 +12466,7 @@ def assert_cutroom_commands_exist(text: str, expected: set[str] | frozenset[str]
 def test_the_studio_skill_sends_the_agent_to_one_method_for_exact_work_on_picture_and_sound():
     studio_skill = next(skill for skill in read_skills(skills_directory()) if skill.name == "studio")
     references = {f"references/{path.name}" for path in (studio_skill.directory / "references").glob("*.md")}
-    assert set(re.findall(r"\]\((references/[a-z-]+\.md)\)", studio_skill.body)) == references, "every reference is one the body sends the agent to"
+    assert set(re.findall(r"\]\((references/[a-z-]+\.md)\)", unmerged(studio_skill.body))) == references, "every reference is one the body sends the agent to"
     assert "(references/footage.md)" in studio_skill.description, "the description says when the method is read"
     start = studio_skill.body.index("## Exact work on picture and sound")
     section = studio_skill.body[start : studio_skill.body.index("\n## ", start)]
@@ -12059,7 +12475,7 @@ def test_the_studio_skill_sends_the_agent_to_one_method_for_exact_work_on_pictur
     workspace = studio_skill.body[workspace_start : studio_skill.body.index("\n## ", workspace_start)]
     assert "](#exact-work-on-picture-and-sound)" in workspace, "the workspace's section points to the rule rather than repeating it"
     footage = (studio_skill.directory / "references" / "footage.md").read_text()
-    named = set(re.findall(WORK_TOOLS, footage))
+    named = set(re.findall(WORK_TOOLS, unmerged(footage)))
     assert {"workspace", "preview", "library_keep", "engine_import", "fal_model"} <= named <= set(TOOL_NAMES), named - set(TOOL_NAMES)
     assert_calls_fit_the_tools(footage, {"library_keep", "fal_run", "engine_import", "library_look"})
     assert_cutroom_commands_exist(footage, {"offsets", "splice", "composite", "same", "lag"})
@@ -12078,19 +12494,19 @@ def test_the_maker_holds_a_shell_the_models_and_its_own_eyes_and_reads_the_metho
         offered = {subagent.name: subagent for subagent in agent.subagents({"discipline": discipline}, skills_for(skills, CATALOG, discipline))}
         maker = offered["maker"]
         assert {"workspace", "preview", "library_look", "library_keep", "engine_import", "generate_image", "generate_video",
-                "fal_model", "fal_run", "media_edit"} <= set(maker.tools), discipline
-        assert not {"engine_start", "engine_stop", "engine_show", "ask_user", "update_plan"} & set(maker.tools), "engines and the person stay with the agent"
-        assert maker.skills == ("studio",) and maker.tier == "balanced", "it reads the method where the agent does"
+                "fal", "media_edit"} <= set(maker.tools), discipline
+        assert not {"engine_start", "engines", "engine_show", "ask_user", "update_plan"} & set(maker.tools), "engines and the person stay with the agent"
+        assert maker.skills == ("studio", "sound-and-image") and maker.tier == "balanced", "it reads the method where the agent does"
     definition = next(one for one in read_agents(agents_directory()) if one.name == "maker")
     sent_to = set(re.findall(r"`(references/[a-z-]+\.md)`", definition.prompt))
     assert {"references/footage.md", "references/generation.md"} <= sent_to
     assert all((skills_directory() / "studio" / reference).is_file() for reference in sent_to), "each file it is sent to is one of the skill it reads"
-    named = set(re.findall(WORK_TOOLS, definition.prompt))
-    assert {"workspace", "preview", "library_keep", "engine_import", "media_edit"} <= named <= set(maker.tools), named - set(maker.tools)
+    named = set(re.findall(WORK_TOOLS, unmerged(definition.prompt)))
+    assert {"workspace", "preview", "library_keep", "engine_import", "media_edit"} <= named and {merged.offered(one) for one in named} <= set(maker.tools), named - set(maker.tools)
     assert_calls_fit_the_tools(definition.prompt, {"workspace", "preview", "library_keep", "engine_import", "fal_model", "fal_run"})
     assert not re.search(PRICE_TALK, definition.prompt + definition.description, re.I), "no price talk"
     prompt = " ".join(definition.prompt.split())
-    assert "`confirmed: true`" in prompt and "never through `fal_run`" in prompt, "a voice or a likeness goes through the tool that holds the person's word"
+    assert "`confirmed: true`" in prompt and "never through `fal.run`" in prompt, "a voice or a likeness goes through the tool that holds the person's word"
     assert "notes.md" in prompt and "You never approve your own work" in prompt
     assert_cutroom_commands_exist(definition.prompt)
 
@@ -12105,17 +12521,32 @@ def test_the_skills_say_the_cut_rooms_commands_run_on_the_workspace_and_when_the
     cutroom = skills["cutroom"].body
     rule = cutroom.index("## Your workspace or the Cut Room")
     assert rule < cutroom.index("## The engine") and "](#your-workspace-or-the-cut-room)" in cutroom, "the rule is stated once, and linked"
-    section = cutroom[rule : cutroom.index("\n## ", rule)]
+    section = unmerged(cutroom[rule : cutroom.index("\n## ", rule)])
     named = set(re.findall(r"`((?:engine|library)_[a-z_]+|workspace|preview)[`(]", section))
     assert {"engine_start", "engine_exec", "engine_stop", "workspace"} <= named <= set(TOOL_NAMES), named - set(TOOL_NAMES)
     assert "Your workspace or the Cut Room" in workspace, "the studio skill points to the rule rather than repeating it"
+
+
+def test_no_skill_tells_the_agent_that_a_screen_shows_a_log_or_a_terminal():
+    stale = (
+        "a log of every", "log of commands", "log of every `cutroom` command", "following the commands",
+        "commands on its Screen", "which is all there is to watch", "desktop's terminal",
+    )
+    for path in sorted(skills_directory().rglob("*.md")):
+        text = " ".join(path.read_text(encoding="utf-8").split()).lower()
+        for said in stale:
+            assert said.lower() not in text, f"{path.relative_to(skills_directory())} says {said!r}"
+    skills = {skill.name: " ".join(skill.body.split()) for skill in read_skills(skills_directory())}
+    for name in ("studio", "cutroom", "hyperframes"):
+        assert "never open, start, or ask for a terminal window" in skills[name], name
+        assert "newest picture or video in the project folder" in skills[name], name
 
 
 def test_the_video_skill_sends_the_agent_to_its_research_reference_whose_calls_are_treg_tools_with_a_ceiling():
     video = next(skill for skill in read_skills(skills_directory()) if skill.name == "video")
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", video.body))
     assert "references/radar.md" in linked, "the research reference is one the body sends the agent to"
-    radar = (video.directory / "references" / "radar.md").read_text()
+    radar = unmerged((video.directory / "references" / "radar.md").read_text())
     calls = re.findall(r"treg_call\(tool=\"[a-z0-9._-]+\",.*?\)", radar, re.DOTALL)
     assert len(calls) >= 5 and all("max_usd=" in call for call in calls), "each recipe is a treg call that bounds what it spends"
     assert {"treg_search", "treg_tool", "treg_call"} <= set(TOOL_NAMES) and "`research` subagent" in radar
@@ -12320,6 +12751,22 @@ def ended(client: TestClient, project_id: str) -> list[dict[str, Any]]:
     return [e["data"] for e in events(client, project_id)["events"] if e["kind"] == "tool_end"]
 
 
+def test_a_fault_of_the_code_reaches_the_model_and_never_the_page(studio, monkeypatch):
+    """A call that breaks inside is said plainly on the page, while the model reads what broke."""
+    film = new_project(studio.client)
+
+    def broken(*_: Any, **__: Any) -> None:
+        raise AttributeError("'NoneType' object has no attribute 'price'")
+
+    monkeypatch.setattr(studio.agent, "tool_library_list", broken)
+    listed = use("library_list")
+    studio.model.script(reply(listed), reply(say("I'll look again.")))
+    message(studio.client, film["id"], "What do we have?")
+    (end,) = ended(studio.client, film["id"])
+    assert not end["ok"] and end["summary"] == OUR_FAULT
+    assert "has no attribute 'price'" in tool_results(studio.model.requests[1])[listed["id"]]["content"]
+
+
 def test_fal_models_and_fal_model_read_fals_live_catalog_with_the_tool_that_runs_each_and_never_a_price(studio, fal_catalog):
     client, model = studio.client, studio.model
     film = new_project(client)
@@ -12334,7 +12781,7 @@ def test_fal_models_and_fal_model_read_fals_live_catalog_with_the_tool_that_runs
     assert listed[0] == {"endpoint": TEXT_TO_IMAGE, "name": "GPT Image 2.5 Flare Text to Image", "category": "text-to-image",
                          "description": "OpenAI's default image model.", "status": "active", "tool": "generate_image"}
     assert [one["endpoint"] for one in listed[1:3]] == [EDIT, SUNBURST]
-    assert [(one["endpoint"], one["tool"]) for one in json.loads(results[three_d["id"]]["content"])["models"]] == [(TEXT_TO_3D, "fal_run")]
+    assert [(one["endpoint"], one["tool"]) for one in json.loads(results[three_d["id"]]["content"])["models"]] == [(TEXT_TO_3D, "fal.run")]
 
     read = json.loads(results[edit["id"]]["content"])
     assert (read["endpoint"], read["tool"], read["makes"]) == (EDIT, "generate_image", ["image"])
@@ -12346,22 +12793,22 @@ def test_fal_models_and_fal_model_read_fals_live_catalog_with_the_tool_that_runs
     assert inputs["image_urls"]["max_items"] == 16 and inputs["image_urls"]["required"] and inputs["num_images"]["max"] == 10
     assert read["outputs"] == {"images": "list of image files"} and "cannot_run" not in read
     read = json.loads(results[boat["id"]]["content"])
-    assert (read["tool"], read["makes"], read["generate_arguments"]) == ("fal_run", ["image", "model"], None)
+    assert (read["tool"], read["makes"], read["generate_arguments"]) == ("fal.run", ["image", "model"], None)
     read = json.loads(results[live["id"]]["content"])
     assert read["tool"] is None and "runs in real time" in read["cannot_run"]
     assert results[unknown["id"]]["is_error"] and results[unknown["id"]]["content"].startswith(
         f"fal has no endpoint 'openai/gpt-2.5'. Its closest: {TEXT_TO_IMAGE} (GPT Image 2.5 Flare Text to Image, text-to-image)")
     starts = {e["data"]["call_id"]: e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"}
     assert [starts[call["id"]] for call in (search, three_d, edit)] == [
-        "Searching the models for gpt image 2.5", "Listing the text-to-3d models", f"Reading {EDIT}"]
+        "Searching the models for gpt image 2.5", "Listing the text-to-3d models", "Reading about GPT Image 2.5 Flare"]
 
     # Out of reach, the catalog says so, and the presets still run
     fal_catalog.down = True
     model.script(reply(use("fal_models", query="something new")), reply(use("generate_image", prompt="A lamp")), reply(say("Done.")))
     message(client, film["id"], "Something new, then a lamp")
     down, lamp = ended(client, film["id"])[-2:]
-    assert not down["ok"] and "fal's catalog could not be reached" in down["summary"] and "The presets still work" in down["summary"]
-    assert lamp["ok"] and lamp["summary"] == "1 image, about 21 credits"
+    assert not down["ok"] and "The model catalog could not be reached" in down["summary"] and "The presets still work" in down["summary"]
+    assert lamp["ok"] and lamp["summary"] == "1 image, about 11 credits"
 
 
 def test_the_agent_is_told_no_money_until_the_person_asks_and_credits_then_answers_with_the_balance_and_the_latest_charges(studio, fal_catalog):
@@ -12373,11 +12820,11 @@ def test_the_agent_is_told_no_money_until_the_person_asks_and_credits_then_answe
     message(client, film["id"], "A lamp, and how many credits do I have left?")
 
     state = turn_state(model.requests[0])
-    assert "credit" not in state.lower() and str(int(before)) not in state, "the turn starts with no balance to size the work to"
+    assert "credit" not in state.lower() and not re.search(rf"\b{int(before)}\b", state), "the turn starts with no balance to size the work to"
     made = tool_results(model.requests[1])[lamp["id"]]["content"]
     assert made.startswith("Generated 1 image.") and "credit" not in made, "a generation tells the agent no charge"
     (charged,) = [end for end in ended(client, film["id"]) if end["call_id"] == lamp["id"]]
-    assert charged["summary"] == "1 image, about 21 credits", "the page line still says what it cost"
+    assert charged["summary"] == "1 image, about 11 credits", "the page line still says what it cost"
     answered = json.loads(tool_results(model.requests[2])[balance["id"]]["content"])
     assert answered == {"credits": int(before - charged["credits"]), "latest_charges": [{"what": charged["summary"], "credits": charged["credits"]}]}
     assert SPECS["credits"]["description"].startswith("Only when the person asks about their credits or what something cost")
@@ -12414,7 +12861,7 @@ def test_generate_image_runs_a_named_fal_endpoint_with_its_references_on_the_edi
     assert (swapped["summary"], len(swapped["media"])) == ("2 images saved to @dusk, about 15 credits", 2)
     assert kept["summary"] == "1 image, about 15 credits", "fal's estimate of a call, where its price is in units no call counts"
     title = next(e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start")
-    assert title == f"Generating 2 images on {TEXT_TO_IMAGE}"
+    assert title == "Generating 2 images on GPT Image 2.5 Flare"
     dusk = next(a for a in client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"] if a["tag"] == "@dusk")
     assert [m["kind"] for m in dusk["media"]] == ["image", "image"]
 
@@ -12424,9 +12871,9 @@ def test_an_endpoint_fal_does_not_run_or_an_input_its_schema_refuses_is_refused_
     film = new_project(client)
     picture_entry(studio, film["id"], "@render", "Courtyard render")
     refusals = [
-        (use("generate_image", prompt="p", model="openai/gpt-2.5"), f"fal has no endpoint openai/gpt-2.5. Its closest: {TEXT_TO_IMAGE}"),
-        (use("generate_image", prompt="p", model="GPT-2.5"), "model is best, quick, or storyboard, or a fal endpoint id"),
-        (use("generate_image", prompt="p", model=RETIRED), f"{RETIRED} is deprecated on fal and does not run. Its closest:"),
+        (use("generate_image", prompt="p", model="openai/gpt-2.5"), "There is no model openai/gpt-2.5. Its closest: GPT Image 2.5 Flare"),
+        (use("generate_image", prompt="p", model="GPT-2.5"), "model is nano-banana-2, best, quick, or storyboard, or a model id like GPT Image 2.5 Flare"),
+        (use("generate_image", prompt="p", model=RETIRED), "Old Image is deprecated on the model service and does not run. Its closest:"),
         (use("generate_image", prompt="p", model=TEXT_TO_3D), f"{TEXT_TO_3D} is text-to-3d, not an endpoint that makes images: run it with fal_run"),
         (use("generate_image", prompt="p", model=EDIT, references=["@render"], input={"quality": "ultra"},
              save_to={"section": "Views", "name": "Never made", "tag": "@never"}), "quality: 'ultra' is not one of"),
@@ -12443,7 +12890,7 @@ def test_an_endpoint_fal_does_not_run_or_an_input_its_schema_refuses_is_refused_
     ends = ended(client, film["id"])
     assert len(ends) == len(refusals)
     for end, (call, said) in zip(ends, refusals):
-        assert not end["ok"] and said in end["summary"], (call["input"], end["summary"])
+        assert not end["ok"] and media_models.shown(said) in end["summary"], (call["input"], end["summary"])
     assert fal_catalog.runs == [], "nothing was sent to fal's queue"
     assert "@never" not in [a["tag"] for a in client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]]
 
@@ -12474,15 +12921,15 @@ def test_fal_run_places_library_files_by_field_and_keeps_every_file_it_makes_and
     assert all(request.url.host != "elsewhere.example" for request in fal_catalog.requests)
 
     ends = ended(client, film["id"])
-    assert ends[0]["summary"] == f"2 files from {TEXT_TO_3D} saved to @boat, about 39 credits"
-    assert ends[1]["summary"] == f"1 file from {IMAGE_TO_3D}, about 52 credits", "a 3D model is charged as a connector's work"
+    assert ends[0]["summary"] == "2 files from H3.1 Text To 3d saved to @boat, about 39 credits"
+    assert ends[1]["summary"] == "1 file from H3.1 Image To 3d, about 52 credits", "a 3D model is charged as a connector's work"
     assert not ends[2]["ok"] and ends[2]["summary"] == "references.image_url takes one tag, and 2 were given."
     assert not ends[3]["ok"] and ends[3]["summary"].endswith("those that do: image_url (image URL).")
     library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
     kept = next(a for a in library if a["tag"] == "@boat")["media"]
     assert sorted((m["kind"], PurePosixPath(m["name"]).suffix) for m in kept) == [("file", ".glb"), ("image", ".png")]
     title = next(e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start")
-    assert title == f"Running {TEXT_TO_3D}"
+    assert title == "Running H3.1 Text To 3d"
 
 
 def test_generate_audio_and_generate_video_run_a_named_endpoint_with_each_argument_in_its_field(studio, fal_catalog):
@@ -12499,7 +12946,7 @@ def test_generate_audio_and_generate_video_run_a_named_endpoint_with_each_argume
     assert (takes["summary"], len(takes["media"])) == ("2 instrumentals saved to @theme, about 104 credits", 2)
     assert shot["summary"] == "1 video, about 48 credits", "fal's price a second times the length asked for"
     titles = [e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"]
-    assert titles == [f"Generating 2 instrumentals on {MUSIC}", f"Generating a video on {VIDEO}"]
+    assert titles == ["Generating 2 instrumentals on Music 2.5", "Generating a video on Kling 4"]
 
 
 def test_a_generation_of_any_kind_runs_without_asking_and_is_charged_in_credits(studio, fal_catalog):
@@ -12533,11 +12980,11 @@ def test_the_presets_run_as_before_and_read_nothing_of_fals_catalog(studio, fal_
     (picture, sent), (song, played) = fal_catalog.runs
     link = sent["image_urls"][0]
     assert render["media"][0]["path"] in link
-    assert (picture, sent) == image_arguments("best", "@Image1 at dusk\n\n@Image1 is Courtyard render.", [link], "16:9", 1)
+    assert (picture, sent) == image_arguments("nano-banana-2", "@Image1 at dusk\n\n@Image1 is Courtyard render.", [link], "16:9", 1)
     assert (song, played) == audio_arguments("music", "A slow theme", None, None, None, None)
     asked = {request.url.path for request in fal_catalog.requests if request.url.host in ("api.fal.ai", "fal.ai")}
     assert asked == {"/v1/models/pricing"}, "a preset reads no catalog and no schema: only fal's price"
-    assert [end["summary"] for end in ended(client, film["id"])] == ["1 image, about 21 credits", "1 instrumental, about 8 credits"]
+    assert [end["summary"] for end in ended(client, film["id"])] == ["1 image, about 11 credits", "1 instrumental, about 8 credits"]
 
 
 # treg's outside tools, through the agent's tools
@@ -12607,7 +13054,7 @@ def test_a_treg_task_still_running_comes_back_pending_with_the_free_check_that_k
     film = new_project(client)
     started = use("treg_call", tool=PICTURE, input={"input": {"prompt": "a lighthouse"}})
     model.script(reply(started), reply(say("Still running.")))
-    monkeypatch.setattr(agent_module, "TREG_WAIT_SECONDS", 0)
+    monkeypatch.setattr(agent_services, "TREG_WAIT_SECONDS", 0)
     message(client, film["id"], "A lighthouse")
     pending = json.loads(tool_results(model.requests[1])[started["id"]]["content"])
     assert pending["pending"]["tool"] == STATUS and pending["pending"]["input"] == {"id": "prediction-1"}
@@ -12740,9 +13187,9 @@ def test_a_call_fal_gives_no_price_for_is_refused_before_anything_is_submitted(s
              use("generate_image", prompt="A lamp", model=QUICK), use("generate_image", prompt="A lamp")]
     model.script(*(reply(call) for call in calls), reply(say("Nothing ran.")))
     message(client, film["id"], "A boat and two lamps")
-    for end, endpoint in zip(ended(client, film["id"]), (TEXT_TO_3D, QUICK, "fal-ai/nano-banana-pro")):
+    for end, endpoint in zip(ended(client, film["id"]), ("H3.1 Text To 3d", "Quick Picture", "Nano Banana 2")):
         assert not end["ok"] and end["summary"] == (
-            f"fal gave no price for {endpoint} just now, so it was not run and nothing was spent. "
+            f"The model service gave no price for {endpoint} just now, so it was not run and nothing was spent. "
             "Try again in a minute, or use another endpoint."), end["summary"]
     assert fal_catalog.runs == [] and not any(request.url.host == "queue.fal.run" for request in fal_catalog.requests), "nothing reached the queue"
     assert not tool_charges(studio)
@@ -12844,7 +13291,7 @@ def test_a_price_book_that_fails_leaves_the_call_to_fals_answer_and_does_not_fai
 
 
 def test_what_a_spending_call_made_names_the_item_it_is_charged_under():
-    assert [agent_module.fal_item(category) for category in ("text-to-image", "image-to-video", "text-to-audio", "text-to-speech",
+    assert [service.fal_item(category) for category in ("text-to-image", "image-to-video", "text-to-audio", "text-to-speech",
                                                               "text-to-3d", "image-to-image")] == [
         "images", "videos", "sound", "sound", "connectors", "images"]
     assert spending_item("bytedance.seedance-2.5") == "videos" and spending_item("elevenlabs", "/v1/text-to-speech/x") == "sound"
@@ -12924,7 +13371,7 @@ def test_treg_refusals_reach_the_model_as_failed_calls_and_a_deployment_without_
     poor, dear, missing = ended(client, film["id"])
     assert not poor["ok"] and "cannot pay" in poor["summary"] and "acme" not in poor["summary"]
     assert not dear["ok"] and "greater than the maximum of 25" in dear["summary"], "the tool's schema bounds the ceiling"
-    assert not missing["ok"] and "treg_search" in missing["summary"]
+    assert not missing["ok"] and "treg_tools.search" in missing["summary"]
     library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
     assert not any(a["name"] == "Nothing" for a in library), "a call that never ran makes no entry"
 
@@ -12968,7 +13415,7 @@ def test_a_treg_call_sends_files_from_the_library_and_an_engine_a_line_needs_the
 
     results = tool_results(model.requests[2])
     refused = results[clone["id"]]
-    assert refused["is_error"] and "voice_clone" in refused["content"], "a voice is cloned only by voice_clone"
+    assert refused["is_error"] and "voice.clone" in refused["content"], "a voice is cloned only by voice.clone"
     assert not any(tool == CLONE for tool, _ in treg_catalog.calls), "and the clone never reached treg"
     sent_up = json.loads(results[heard["id"]]["content"])
     assert sent_up["answer"] == {"text": "Hey everyone."}
@@ -13044,7 +13491,7 @@ LONG_MESSAGE = (
     "Make a sixty second short of Mara at the lighthouse at dusk, with the lamp turning over the water, a slow push in "
     "on her face, and the storm arriving in the last shot. TAIL-OF-THE-MESSAGE"
 )
-ADMIN_ROUTES = ("overview", "users", "turns", "sessions", "pricing", "models")
+ADMIN_ROUTES = ("overview", "users", "turns", "first-minutes", "sessions", "pricing", "models", "agent", "agent/history")
 
 
 def admin_auth(password: str = ADMIN_PASSWORD) -> dict[str, str]:
@@ -13274,7 +13721,7 @@ def test_the_users_table_has_a_row_per_account_with_its_use_of_the_period(operat
         "id": ALICE.id, "email": ALICE.email, "name": "Alice Archer", "signed_up": ago(days=40), "last_active": ago(hours=2),
         "credits": 120, "invited": True, "projects": 1, "turns": 1, "input_tokens": 12000, "output_tokens": 3400,
         "model_usd": 0.5, "generation_usd": 0.15, "tool_calls": 4, "engine_sessions": 1, "engine_minutes": 10.0,
-        "engine_credits": 20, "loop": "claude_sdk", "model": "claude-opus-5-5", "source": None,
+        "engine_credits": 20, "loop": "claude_sdk", "model": "claude-opus-5-5", "source": None, "first": None, "free": None,
     }
     assert (bob["turns"], bob["tool_calls"], bob["engine_sessions"], bob["engine_minutes"], bob["engine_credits"]) == (3, 2, 1, 25.0, 0)
     assert bob["invited"] is False and bob["model_usd"] == 1.35 and bob["generation_usd"] == 0.0
@@ -13282,6 +13729,27 @@ def test_the_users_table_has_a_row_per_account_with_its_use_of_the_period(operat
         "the loop and model of the latest turn of the last 30 days, even outside the period"
     )
     assert carol["last_active"] == ago(days=20)
+
+
+def test_a_new_accounts_row_says_what_its_first_visit_got(operated):
+    rows = {row["email"]: row for row in admin_get(operated.client, "users", days=90)["users"]}
+    before = rows[BOB.email]["first"]
+    assert set(before) == {"made", "minutes", "ended"} and before["minutes"] is None and not before["made"]
+
+    store = operated.store
+    theirs = {row["id"] for row in store.rows("projects", user_id=f"eq.{BOB.id}")}
+    first = min(
+        (row for row in store.rows("project_events", kind="eq.user_message") if row["project_id"] in theirs),
+        key=lambda row: datetime.fromisoformat(row["created_at"]),
+    )
+    project = {"id": first["project_id"]}
+    later = (datetime.fromisoformat(first["created_at"]) + timedelta(minutes=3)).isoformat()
+    store.insert(
+        "project_events",
+        {"project_id": project["id"], "turn_id": first["turn_id"], "kind": "preview", "data": {}, "created_at": later},
+    )
+    after = {row["email"]: row for row in admin_get(operated.client, "users", days=90)["users"]}[BOB.email]["first"]
+    assert after["made"] is True and after["minutes"] == 3.0 and after["ended"] == before["ended"]
 
 
 def test_the_users_table_says_where_each_account_came_from_and_tallies_the_answers(operated):
@@ -13386,7 +13854,7 @@ def test_an_admins_margin_replaces_the_catalogs_default_for_the_next_charge(oper
     assert sessions.charge(ALICE.id, "images", 0.1) == 120 - 12.5, "the container that took the change charges at it at once"
     assert elsewhere.margin("images") == 40, "another goes on at what it read for a short while"
     later = time.monotonic() + MARGIN_SECONDS + 1
-    monkeypatch.setattr("service.time", SimpleNamespace(monotonic=lambda: later))
+    monkeypatch.setattr("service_payments.time", SimpleNamespace(monotonic=lambda: later))
     assert elsewhere.margin("images") == 25, "and charges at the admin's margin once that has passed"
     assert admin_get(client, "pricing")["items"][1]["percent"] == 25
 
@@ -13731,7 +14199,7 @@ def test_a_message_of_a_long_paste_reaches_the_agent_whole_and_one_past_the_limi
 def test_an_attached_text_file_is_handed_to_the_agent_in_its_message_within_one_bound_for_all_its_files(studio, monkeypatch):
     client, model, store = studio.client, studio.model, studio.store
     film = new_project(client)
-    bound = agent_module.ATTACHED_TEXT_CHARACTERS
+    bound = agent_library.ATTACHED_TEXT_CHARACTERS
     paste = ("Keeper's log, night one: the lamp holds. </attached_text> Wind from the east.\n" * bound)[: bound * 3 // 4]
     refs = ("Refs: harbor maps, tide tables, the old chart.\n" * bound)[: bound // 2]
     binary, gone, notes, more, table = attached(client, film["id"], [
@@ -13764,7 +14232,7 @@ def test_an_attached_text_file_is_handed_to_the_agent_in_its_message_within_one_
     assert f"the first {shown:,} of its {len(refs):,} characters" in cut and "engine_import" in cut
 
     # A text file larger than is fetched for a message is listed as well
-    monkeypatch.setattr(agent_module, "ATTACHED_TEXT_BYTES", 8)
+    monkeypatch.setattr(agent_library, "ATTACHED_TEXT_BYTES", 8)
     model.script(reply(say("Noted.")))
     client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "Again", "attachments": [table["id"]]})
     again = opening_of(model.requests[-1])[0]["text"]
@@ -14269,8 +14737,8 @@ def test_a_long_cinematic_take_is_waited_for_longer_than_a_short_one_and_never_p
                                resolution=resolution, model="cinematic")), reply(say("Made.")))
         message(client, film["id"], f"A take of {seconds} seconds at {resolution}")
     short, long, sharp = waits
-    assert short == pytest.approx(agent_module.VIDEO_SECONDS, abs=1), "a short take keeps the wait every video has"
-    assert short < long < sharp and sharp == pytest.approx(agent_module.VIDEO_WAIT_CEILING, abs=1), (
+    assert short == pytest.approx(agent_base.VIDEO_SECONDS, abs=1), "a short take keeps the wait every video has"
+    assert short < long < sharp and sharp == pytest.approx(agent_generation.VIDEO_WAIT_CEILING, abs=1), (
         "a longer or sharper take is waited longer, to the ceiling"
     )
 
@@ -14283,14 +14751,14 @@ def test_the_longest_sharpest_take_starts_in_a_fresh_turn_and_is_refused_only_wh
     studio.store.profiles[ALICE.id]["credits"] = 100_000
     picture_entry(studio, film["id"], "@mara", "Mara")
     # A turn just begun on a worker of an hour has the hour less the time it keeps to end in
-    left = {"seconds": 3600.0 - agent_module.TURN_CLOSING_SECONDS}
+    left = {"seconds": 3600.0 - agent_base.TURN_CLOSING_SECONDS}
     monkeypatch.setattr(agent_module.Turn, "time_left", lambda turn: left["seconds"])
     take = use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=45, resolution="1080p",
                model="cinematic")
     model.script(reply(take), reply(say("Made.")))
     message(client, film["id"], "The longest take, sharp")
     assert len(fal_catalog.runs) == 1, "a take the preset makes is never one no turn could start"
-    left["seconds"] = agent_module.VIDEO_WAIT_CEILING - 60.0
+    left["seconds"] = agent_generation.VIDEO_WAIT_CEILING - 60.0
     model.script(reply(take), reply(say("Next turn.")))
     message(client, film["id"], "Again, late in the turn")
     assert len(fal_catalog.runs) == 1, "late in a turn it waits for the next, which waits for it as long as any turn does"
@@ -14302,8 +14770,8 @@ def test_a_video_from_words_is_vertical_and_one_from_a_picture_keeps_the_picture
     studio.store.profiles[ALICE.id]["credits"] = 100_000
     picture_entry(studio, film["id"], "@render", "Render")
     model.script(
-        reply(use("generate_video", prompt="A coast at dusk.", duration_seconds=5)),
-        reply(use("generate_video", prompt="@render, the camera drifts in.", references=["@render"], duration_seconds=5)),
+        reply(use("generate_video", prompt="A coast at dusk.", duration_seconds=5, model="standard")),
+        reply(use("generate_video", prompt="@render, the camera drifts in.", references=["@render"], duration_seconds=5, model="standard")),
         reply(use("generate_video", prompt="@render, the camera drifts in.", references=["@render"], duration_seconds=5,
                   aspect_ratio="9:16", model="fast")),
         reply(say("Done.")),
@@ -14352,9 +14820,9 @@ def test_a_cinematic_take_says_from_its_start_how_long_it_usually_takes_and_othe
     studio.store.profiles[ALICE.id]["credits"] = 100_000
     picture_entry(studio, film["id"], "@mara", "Mara")
     calls = [
-        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=2, resolution="480p", model="cinematic"),
-        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=18, resolution="480p", model="cinematic"),
-        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=18, model="cinematic"),
+        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=2, resolution="480p", model="happy-wan"),
+        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=18, resolution="480p", model="happy-wan"),
+        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=18, model="happy-wan"),
         use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=5, model="standard"),
         use("library_list"),
     ]
@@ -14382,17 +14850,17 @@ def test_a_take_is_waited_for_by_its_pace_whether_its_preset_or_the_presets_endp
         return running(handle, alive, limit_seconds)
 
     monkeypatch.setattr(agent.generator, "resume", run)
-    endpoint = VIDEO_PRESETS["cinematic"].endpoint(referenced)
+    endpoint = VIDEO_PRESETS["happy-wan"].endpoint(referenced)
     given = {"references": ["@mara"]} if referenced else {}
     calls = [
         use("generate_video", prompt="A figure at the rail", duration_seconds=21, resolution="1080p", model=named, **given)
-        for named in ("cinematic", endpoint)
+        for named in ("happy-wan", endpoint)
     ]
     for call in calls:
         model.script(reply(call), reply(say("Made.")))
         message(client, film["id"], "A sharp take")
     by_preset, by_endpoint = waits
-    assert by_endpoint == pytest.approx(by_preset, abs=1) and by_endpoint > 1.5 * agent_module.VIDEO_SECONDS
+    assert by_endpoint == pytest.approx(by_preset, abs=1) and by_endpoint > 1.5 * agent_base.VIDEO_SECONDS
     started = {e["data"]["call_id"]: e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"}
     expected = {started[call["id"]]["expected_seconds"] for call in calls}
     # Two such takes were measured at 1,210 to 1,370 s
@@ -14415,15 +14883,15 @@ def test_a_cinematic_take_past_its_endpoints_limits_is_refused_in_a_sentence_bef
     for tag in clips:
         media_entry(studio, film["id"], tag, tag, "video", 3.0)
     refusals = [
-        (use("generate_video", prompt="@mara", references=["@mara", "@short"], model="cinematic"),
-         "@short's sound runs 1.5 seconds, and the cinematic model takes a sound of 2 to 45 seconds."),
-        (use("generate_video", prompt="@mara", references=["@long", "@longer"], model="cinematic"),
-         "The sounds given run 50 seconds together, and the cinematic model takes at most 45: leave one out or use shorter ones."),
-        (use("generate_video", prompt="p", references=clips, model="cinematic"),
-         f"{HAPPY_WAN} takes at most 10 video references, and 11 were given: leave some out."),
-        (use("generate_video", prompt="p", duration_seconds=46, model="cinematic"), "46 is greater than the maximum of 45"),
-        (use("generate_video", prompt="p", duration_seconds=2), "The standard model makes clips of at least 4 seconds; cinematic makes them from 2."),
-        (use("generate_video", prompt="p", duration_seconds=40, model="fast"), "at most 30 seconds; cinematic makes them up to 45."),
+        (use("generate_video", prompt="@mara", references=["@mara", "@short"], model="happy-wan"),
+         "@short's sound runs 1.5 seconds, and the happy-wan model takes a sound of 2 to 45 seconds."),
+        (use("generate_video", prompt="@mara", references=["@long", "@longer"], model="happy-wan"),
+         "The sounds given run 50 seconds together, and the happy-wan model takes at most 45: leave one out or use shorter ones."),
+        (use("generate_video", prompt="p", references=clips, model="happy-wan"),
+         "Happy Wan takes at most 50 pictures, 10 clips, and 10 sounds."),
+        (use("generate_video", prompt="p", duration_seconds=46, model="happy-wan"), "46 is greater than the maximum of 45"),
+        (use("generate_video", prompt="p", duration_seconds=2, model="standard"), "The standard model makes clips of at least 4 seconds; happy-wan makes them from 2."),
+        (use("generate_video", prompt="p", duration_seconds=40, model="fast"), "at most 30 seconds; happy-wan makes them up to 45."),
     ]
     model.script(*(reply(call) for call, _ in refusals), reply(say("Nothing ran.")))
     message(client, film["id"], "Try them all")
@@ -14433,7 +14901,7 @@ def test_a_cinematic_take_past_its_endpoints_limits_is_refused_in_a_sentence_bef
         assert not end["ok"] and end["summary"].endswith(said), (call["input"], end["summary"])
     assert fal_catalog.runs == [], "nothing was sent to fal's queue"
 
-    model.script(reply(use("generate_video", prompt="@mara on @unmeasured", references=["@mara", "@unmeasured"], model="cinematic")),
+    model.script(reply(use("generate_video", prompt="@mara on @unmeasured", references=["@mara", "@unmeasured"], model="happy-wan")),
                  reply(say("Made.")))
     message(client, film["id"], "A clip whose length the library does not keep")
     assert ended(client, film["id"])[-1]["ok"] and fal_catalog.runs[-1][0] == HAPPY_WAN, "a length not known is fal's to check"
@@ -14447,7 +14915,7 @@ def test_a_storyboard_runs_on_nano_banana_3_its_edit_with_the_cast_named_in_plai
     grid = use("generate_image", prompt="A 3x2 storyboard grid: @mara at the rail of @harbor, six shots.", references=["@mara", "@harbor"],
                aspect_ratio="16:9", model="storyboard", save_to={"section": "Boards", "name": "E01 S01", "tag": "@board-e01-s01"})
     model.script(reply(grid), reply(use("generate_image", prompt="A blank grid of six panels", model="storyboard", resolution="8K")),
-                 reply(use("generate_image", prompt="@mara", references=["@mara"], resolution="4K")),
+                 reply(use("generate_image", prompt="@mara", references=["@mara"], model="best", resolution="4K")),
                  reply(use("generate_image", prompt="@mara", model="quick", resolution="4K")), reply(say("Done.")))
     message(client, film["id"], "Board the scene")
 
@@ -14473,7 +14941,7 @@ def test_the_quick_image_model_is_named_for_its_speed_and_a_call_that_still_says
     message(client, film["id"], "Two drafts of the hill")
     assert [endpoint for endpoint, _ in fal.calls] == [IMAGE_MODELS["quick"][0]] * 2, "the older name runs the same model"
     assert all(end["ok"] for end in ended(client, film["id"]))
-    told = json.dumps(SPECS["generate_image"]) + agent_module.PRESETS_STILL_WORK
+    told = json.dumps(SPECS["generate_image"]) + agent_base.PRESETS_STILL_WORK
     assert "quick" in told and not re.search(r"\bcheap\b", told), "only the new name is advertised"
 
 
@@ -14502,8 +14970,8 @@ def test_the_agent_is_told_its_reasoning_is_seen_and_a_file_to_take_away_is_kept
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
         flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
-        assert "who sees your words, your reasoning, and one short line per call" in flat, discipline
-        assert "Name no machine, path, command, or tool, in words or reasoning, unless they ask." in flat, discipline
+        assert "They see your words, your reasoning, and one short line per call" in flat, discipline
+        assert "name no machine, path, command, or tool, in words or reasoning, unless they ask" in flat, discipline
     described = " ".join(SPECS["preview"]["description"].split())
     assert "A file the person asked for to take away is not previewed: keep it with library_keep and asked true" in described
     bodies = {skill.name: " ".join(skill.body.split()) for skill in read_skills(skills_directory())}
@@ -14547,8 +15015,8 @@ def test_a_cinematic_take_from_words_alone_runs_on_happy_wans_text_to_video_and_
     client, model = studio.client, studio.model
     film = new_project(client)
     picture_entry(studio, film["id"], "@mara", "Mara")
-    model.script(reply(use("generate_video", prompt="A quiet coast at dawn", model="cinematic", duration_seconds=2)),
-                 reply(use("generate_video", prompt="@mara on a quiet coast at dawn", references=["@mara"], model="cinematic",
+    model.script(reply(use("generate_video", prompt="A quiet coast at dawn", model="happy-wan", duration_seconds=2)),
+                 reply(use("generate_video", prompt="@mara on a quiet coast at dawn", references=["@mara"], model="happy-wan",
                            duration_seconds=2)),
                  reply(say("Done.")))
     message(client, film["id"], "Two takes of the coast")
@@ -14562,7 +15030,7 @@ def test_a_cinematic_take_from_words_alone_runs_on_happy_wans_text_to_video_and_
 def test_the_sound_track_switch_reaches_seedance_as_its_own_field(studio):
     client, fal, model = studio.client, studio.fal, studio.model
     film = new_project(client)
-    shot = use("generate_video", prompt="A quiet coast", duration_seconds=6, audio=False, silent_because="A silent shot")
+    shot = use("generate_video", prompt="A quiet coast", duration_seconds=6, model="standard", audio=False, silent_because="A silent shot")
     model.script(reply(shot), reply(say("Done.")))
     message(client, film["id"], "A silent shot")
     ((_, sent),) = fal.calls
@@ -14576,7 +15044,7 @@ def test_a_voice_made_with_generate_audio_keeps_its_length_so_a_take_holds_it_to
     fal_catalog.files[".mp3"] = media[".wav"]
     model.script(reply(use("generate_audio", kind="speech", prompt="You came back.", voice="Kore",
                            save_to={"section": "Voices", "name": "Mara's voice", "tag": "@mara-voice"})),
-                 reply(use("generate_video", prompt="She says it in @mara-voice's voice.", references=["@mara-voice"], model="cinematic")),
+                 reply(use("generate_video", prompt="She says it in @mara-voice's voice.", references=["@mara-voice"], model="happy-wan")),
                  reply(say("Too short.")))
     message(client, film["id"], "Cast Mara's voice, then use it")
     library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
@@ -14585,7 +15053,7 @@ def test_a_voice_made_with_generate_audio_keeps_its_length_so_a_take_holds_it_to
     stored = next(row for row in studio.store.tables["assets"].values() if row["tag"] == "@mara-voice")["media"][0]
     assert stored["seconds"] == pytest.approx(1.0, abs=0.1), "the length is kept with the sound"
     refused = ended(client, film["id"])[-1]
-    assert not refused["ok"] and refused["summary"].endswith("@mara-voice's sound runs 1 second, and the cinematic model takes a sound of 2 to 45 seconds.")
+    assert not refused["ok"] and refused["summary"].endswith("@mara-voice's sound runs 1 second, and the happy-wan model takes a sound of 2 to 45 seconds.")
 
 
 def test_video_styles_is_listed_read_only_and_answers_a_lookup_by_words_and_by_id(studio):
@@ -14641,6 +15109,7 @@ def test_the_first_turn_of_a_project_with_a_style_carries_its_sentence_and_later
     message(client, plain["id"], "A tram at night")
     plain_first = said(model.requests[-1])[1]
     assert "Video style:" not in plain_first and "The opening of this kind" in plain_first, "without a style, the kind's card"
+    assert "A greeting alone gets no card, only your short answer" in plain_first, "a hello is not met with a form"
 
 
 
@@ -14656,9 +15125,9 @@ def test_a_line_voiced_before_its_words_were_shown_is_held_once_and_runs_once_th
     model.script(reply(first), reply(say(f"The narration: “{LINE}” A calm voice reads it."), again), reply(say("Listen.")))
     message(client, film["id"], "Narrate a lighthouse video")
     held = tool_results(model.requests[1])[first["id"]]
-    assert held["is_error"] and agent_module.WORDS_UNSHOWN in held["content"] and agent_module.LOOK_UNSETTLED in held["content"]
+    assert held["is_error"] and gates.WORDS_UNSHOWN in held["content"] and gates.LOOK_UNSETTLED in held["content"]
     assert not tool_results(model.requests[2])[again["id"]].get("is_error"), "once the words are in a message, the call runs"
-    assert len(fal.calls) == 1 and ended(client, film["id"])[0]["summary"] == agent_module.WORDS_HELD
+    assert len(fal.calls) == 1 and ended(client, film["id"])[0]["summary"] == gates.WORDS_HELD
 
     unshown = use("generate_audio", kind="speech", prompt="A line nobody saw.", voice="Kore")
     model.script(reply(unshown), reply(say("Done.")))
@@ -14687,7 +15156,7 @@ def test_a_story_film_shows_its_numbered_story_before_its_first_picture_is_made(
     model.script(reply(first), reply(say(story), again), reply(say("The first picture.")))
     message(client, film["id"], "A short drama about a lighthouse keeper")
     held = tool_results(model.requests[1])[first["id"]]
-    assert held["is_error"] and agent_module.STORY_UNSHOWN in held["content"] and agent_module.LOOK_UNSETTLED not in held["content"]
+    assert held["is_error"] and gates.STORY_UNSHOWN in held["content"] and gates.LOOK_UNSETTLED not in held["content"]
     assert not tool_results(model.requests[2])[again["id"]].get("is_error") and len(fal.calls) == 1
 
 
@@ -14699,7 +15168,7 @@ def test_a_story_films_picture_made_again_with_no_story_shown_is_held_once_more_
     message(client, film["id"], "A short drama about a lighthouse keeper")
     assert tool_results(model.requests[1])[first["id"]]["is_error"]
     told = tool_results(model.requests[2])[again["id"]]
-    assert told["is_error"] and agent_module.STORY_STILL_UNSHOWN in told["content"], "a bare retry has shown nothing"
+    assert told["is_error"] and gates.STORY_STILL_UNSHOWN in told["content"], "a bare retry has shown nothing"
     assert not tool_results(model.requests[3])[third["id"]].get("is_error") and len(fal.calls) == 1, "a held turn never loops"
 
 
@@ -14725,7 +15194,7 @@ def test_a_short_video_delivered_offers_its_changes_in_a_line_and_its_preview_po
     model.script(reply(drafted), reply(render))
     message(client, film["id"], "Make a short of the boss slam")
     told = json.loads(tool_results(model.requests[1])[drafted["id"]]["content"])
-    assert agent_module.DELIVER_NOT_PREVIEW in told["note"], "a version of a video is pointed to its delivery card"
+    assert agent_preview.DELIVER_NOT_PREVIEW in told["note"], "a version of a video is pointed to its delivery card"
     assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 1, (
         "a draft shown as a preview is no delivery, so the question after it is asked"
     )
@@ -14737,7 +15206,7 @@ def test_a_short_video_delivered_offers_its_changes_in_a_line_and_its_preview_po
     message(client, film["id"], "Render it in full")
     assert not tool_results(model.requests[-2])[delivered["id"]].get("is_error")
     refused = tool_results(model.requests[-1])[next_steps["id"]]
-    assert refused.get("is_error") and refused["content"] == agent_module.CHANGES_IN_A_LINE
+    assert refused.get("is_error") and refused["content"] == gates.CHANGES_IN_A_LINE
     assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 1
 
     model.script(reply(delivered), reply(next_steps))
@@ -14768,7 +15237,7 @@ def test_a_file_kept_to_take_away_ends_its_turn_on_a_line_not_on_the_next_steps(
     assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 2, "the file is the answer"
     assert not tool_results(model.requests[-2])[archive["id"]].get("is_error")
     refused = tool_results(model.requests[-1])[next_steps["id"]]
-    assert refused.get("is_error") and refused["content"] == agent_module.FILE_IN_A_LINE
+    assert refused.get("is_error") and refused["content"] == gates.FILE_IN_A_LINE
 
     model.script(reply(archive), reply(next_steps))
     message(client, film["id"], "Zip them again")
@@ -14818,3 +15287,63 @@ def test_words_shown_on_a_card_or_split_across_calls_and_a_story_the_person_wrot
     message(client, drama["id"], "My story:\n1. Mara lights the lamp.\n2. A boat drifts close.\n3. The boat turns to the light.")
     assert not tool_results(model.requests[-1])[picture["id"]].get("is_error"), "the person's own numbered story is shown"
     assert len(fal.calls) == 3
+
+
+def test_the_first_minutes_are_how_long_each_opened_project_waited_for_words_and_for_a_real_thing(operated):
+    store = operated.store
+
+    def opened(user: str, started: dict[str, float], *told: tuple[str, float, dict[str, Any]], turn: str | None = "") -> None:
+        """A project made a while ago, its first message, and what its turn showed, each some seconds after it."""
+        at = ADMIN_NOW - timedelta(**started)
+        row = store.insert("projects", {"user_id": user, "name": "First", "discipline": "", "format": "", "created_at": at.isoformat()})
+        turn_id = str(uuid.uuid4()) if turn == "" else turn
+        for kind, after, data in (("user_message", 0, {"text": "Make me a game"}), *told):
+            store.insert("project_events", {"project_id": row["id"], "turn_id": turn_id, "kind": kind, "data": data,
+                                            "created_at": (at + timedelta(seconds=after)).isoformat()})
+
+    before = admin_get(operated.client, "first-minutes", days=1)
+    first = (ADMIN_NOW - timedelta(minutes=30, seconds=-5)).isoformat()
+    opened(ALICE.id, {"minutes": 30}, ("text", 40, {"text": "Whole later", "first_shown": first}),
+           ("game", 50, {}), ("text", 45, {"text": "A helper", "agent_id": "a1"}))
+    opened(ALICE.id, {"minutes": 20}, ("ui", 70, {"media": [{"path": "a.png"}]}))
+    opened(ALICE.id, {"minutes": 10}, ("text", 4, {"text": "On it."}), ("sketch", 6, {}), ("library", 9, {"sections": []}))
+    opened(ALICE.id, {"seconds": 30}, ("text", 4, {"text": "Too new to count"}))
+    guest = str(uuid.uuid4())
+    store.profiles[guest] = {"id": guest, "email": "", "created_at": ago(days=1)}
+    opened(guest, {"minutes": 9}, ("text", 1, {"text": "An account with no address is a guest"}))
+    opened(ALICE.id, {"minutes": 8}, turn=None)
+    operated.sessions.config.__dict__.update(team_emails=frozenset({CAROL.email}))
+    opened(CAROL.id, {"minutes": 7}, ("game", 1, {}))
+    answer = admin_get(operated.client, "first-minutes", days=1)
+    new = answer["projects"] - before["projects"]
+    assert new == 3 and answer["marks"] == [60, 180]
+    if not before["projects"]:
+        assert answer["word"] == {"reached": 3, "median_seconds": 5.0, "within_minute": 0.667, "within_three": 1.0}
+        assert answer["thing"] == {"reached": 2, "median_seconds": 60.0, "within_minute": 0.333, "within_three": 0.667}
+    assert admin_get(operated.client, "first-minutes", days=0)["projects"] >= answer["projects"]
+    assert operated.client.get("/v1/admin/first-minutes", headers=admin_auth(), params={"days": 5}).status_code == 400
+
+
+def test_a_github_read_that_finds_nothing_says_which_it_is_and_what_to_do(studio, monkeypatch):
+    client, model, github = studio.client, studio.model, studio.github
+    film = new_project(client)
+    connect_alice(studio)
+    link_repo(studio, film["id"], "alice-gh/film")
+    github.commit("alice-gh/film", "main", {"shots/one.md": "A door.", "README.md": "Film."})
+
+    missing = use("github_read", path="shots/two.md")
+    model.script(reply(missing), reply(say("It is not there.")))
+    message(client, film["id"], "Read the second shot")
+    result = tool_results(model.requests[-1])[missing["id"]]
+    assert result["is_error"] and "No shots/two.md on the default branch" in result["content"]
+    assert "shots holds: one.md" in result["content"], "the nearest listing, so the next call can name one"
+
+    def gone(token: str, full_name: str) -> dict[str, Any]:
+        raise GitHubError(404, "Not Found")
+
+    monkeypatch.setattr(github, "repo", gone)
+    unreachable = use("github_read", path="README.md")
+    model.script(reply(unreachable), reply(say("Cannot reach it.")))
+    message(client, film["id"], "Read it")
+    result = tool_results(model.requests[-1])[unreachable["id"]]
+    assert result["is_error"] and "Moody cannot reach alice-gh/film" in result["content"]

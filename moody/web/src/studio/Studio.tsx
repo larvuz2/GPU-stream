@@ -68,6 +68,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import type { ControlPlane, GuestReplyKey, Project } from '../lib/api';
 import type { GuestService } from '../lib/guest';
 import { brand, catalog, findDiscipline, shortcutDiscipline, type Discipline, type Shortcut } from '../lib/catalog';
+import { unfinished } from '../lib/starts';
 import { engineInAddress } from '../lib/engineHost';
 import { isBoolean, isNumber } from '../lib/narrow';
 import { planChoiceIn, withoutPlanChoice } from '../lib/offers';
@@ -75,10 +76,11 @@ import type { EpicReturn, GitHubReturn } from './EnvironmentPanel';
 import type { SocialReturn } from './SocialsPanel';
 import { Celebration } from './billing/Celebration';
 import { CreditsDialog } from './billing/CreditsDialog';
-import { CreditsWayContext, wayFor, type CreditsOffer, type CreditsWay } from './billing/credits';
-import { useCheckoutReturn } from './billing/useCheckoutReturn';
+import { CreditsWayContext, projectBeforeCheckout, wayFor, type CreditsOffer, type CreditsWay } from './billing/credits';
+import { BILLING_PARAMETER, useCheckoutReturn } from './billing/useCheckoutReturn';
 import { useMediaQuery, usePreference } from './hooks';
 import { useKeepLastKnown, type Keeping } from './lastKnown';
+import type { ScheduleView } from './schedule/SchedulePanel';
 import { SEND_FIRST, type ProjectDraft } from './deeplink';
 import { GuestHandover } from './GuestStudio';
 import { NewChat } from './NewChat';
@@ -89,7 +91,7 @@ import { SourceQuestion } from './SourceQuestion';
 import { AGENT, BILLING, CONNECTIONS, MEMORY, PROFILE, targetInAddress, writeTabToAddress, type SettingsTarget } from './settings/tabs';
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
-import { PROJECT_PARAMETER, connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects } from './useAccount';
+import { PROJECT_PARAMETER, connected, useAccount, useAgentChoices, useEpic, useGitHub, useMediaModels, useProjects } from './useAccount';
 import { UnrealAgreement } from './UnrealAgreement';
 import { AGENT_OFF, SidebarButton, Workspace, type FirstMessage } from './Workspace';
 
@@ -108,6 +110,9 @@ const NARROW = '(max-width: 1023.98px)';
 
 /** The preference that folds the sidebar away. */
 const SIDE_COLLAPSED = 'side-collapsed';
+
+/** What pressing "Continue" sends to the session left unfinished. */
+const CONTINUE = 'Continue this session from where we left off.';
 
 /** Props of {@link Studio}. */
 interface StudioProps {
@@ -131,6 +136,8 @@ interface StudioProps {
   epicReturned: EpicReturn;
   /** The outcome of a return from Discord's page or a hosted sign-in page, shown once by the Socials panel of the project open then. */
   socialReturned: SocialReturn;
+  /** What the scheduled tasks' dialog opens on with the first project, which only the demo asks for. */
+  scheduleStart?: ScheduleView | null;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;
   /** Whose screen is kept between visits and what the last one left, or absent where none is, as in the demo. */
@@ -169,12 +176,14 @@ function styleOf(project: Project, made: { project: string; style: string } | nu
 }
 
 /**
- * Reads the project the address names.
+ * Reads the project the address names; a return from a payment page names none and opens the project
+ * the person left it from.
  *
  * @returns The project's identifier, or `null`.
  */
 function projectInAddress(): string | null {
-  return new URLSearchParams(window.location.search).get(PROJECT_PARAMETER);
+  const parameters = new URLSearchParams(window.location.search);
+  return parameters.get(PROJECT_PARAMETER) ?? (parameters.has(BILLING_PARAMETER) ? projectBeforeCheckout() : null);
 }
 
 /**
@@ -194,6 +203,7 @@ export function Studio({
   githubReturned,
   epicReturned,
   socialReturned,
+  scheduleStart,
   standIn,
   keeping,
 }: StudioProps) {
@@ -205,6 +215,7 @@ export function Studio({
   // Held here rather than in a project, so that switching projects does not show the return again.
   const [socialReturn, setSocialReturn] = useState(socialReturned);
   const agent = useAgentChoices(client, restored?.offer ?? null);
+  const media = useMediaModels(client);
   const narrow = useMediaQuery(NARROW);
 
   const [selectedId, setSelectedId] = useState<string | null>(projectInAddress);
@@ -318,13 +329,30 @@ export function Studio({
     window.history.replaceState(null, '', address);
   }, [selected]);
 
+  // A scheduled run asked to be shown in a project, until another project is chosen.
+  const [askedRun, setAskedRun] = useState<{ project: string; run: string } | null>(null);
+  const [startView, setStartView] = useState(scheduleStart ?? null);
+
+  /**
+   * Forgets a message that waits to go on with a session other than the one now shown: sent on a
+   * later visit, it would no longer be what was asked.
+   *
+   * @param id The project shown, or `null` for none.
+   */
+  const dropContinue = useCallback((id: string | null): void => {
+    setFirstMessage((waiting) => (waiting?.idleOnly === true && waiting.project !== id ? null : waiting));
+  }, []);
+
   const select = useCallback((id: string): void => {
+    dropContinue(id);
+    setAskedRun(null);
+    setStartView(null);
     setSelectedId(id);
     setNewChat(null);
     setFocusWanted(false);
     setPanelsShown(false);
     setDrawerOpen(false);
-  }, []);
+  }, [dropContinue]);
 
   /**
    * Opens a new conversation in the center, with nothing made yet.
@@ -332,11 +360,12 @@ export function Studio({
    * @param text What its message box starts with.
    */
   const startNewChat = useCallback((text = ''): void => {
+    dropContinue(null);
     setNewChat((previous) => ({ key: (previous?.key ?? 0) + 1, text }));
     setFocusWanted(false);
     setPanelsShown(false);
     setDrawerOpen(false);
-  }, []);
+  }, [dropContinue]);
 
   /**
    * Keeps what was sent from the open project while a start of a kind ran, for the new project.
@@ -555,6 +584,20 @@ export function Studio({
     }
   });
 
+  /**
+   * Opens the session left unfinished and goes on with it: its plan's next step is asked for once
+   * the session is read and no turn of it runs, while one still working, or one waiting on an answer,
+   * is only opened.
+   *
+   * @param project The session.
+   */
+  const continueWork = (project: Project): void => {
+    select(project.id);
+    if (project.attention !== 'input') {
+      setFirstMessage({ text: CONTINUE, send: true, files: [], idleOnly: true, project: project.id });
+    }
+  };
+
   const takeFirstMessage = useCallback(() => {
     setFirstMessage(null);
   }, []);
@@ -638,6 +681,8 @@ export function Studio({
                 onAttach={(files, text) => startUnnamed({ text, send: false, files })}
                 ideas={account.me?.ideas ?? []}
                 sessions={projects.list}
+                left={unfinished(projects.list, null, catalog.untitled)}
+                onContinue={continueWork}
               />
             ) : open === null ? (
               <EmptyCenter
@@ -658,6 +703,12 @@ export function Studio({
                 githubReturned={githubReturned}
                 epic={epic}
                 epicReturned={epicReturned}
+                openRun={askedRun?.project === open.id ? askedRun.run : null}
+                onOpenRun={(projectId, runId) => {
+                  select(projectId);
+                  setAskedRun(runId === null ? null : { project: projectId, run: runId });
+                }}
+                scheduleStart={startView}
                 socialReturned={socialReturn}
                 onSocialReturnTaken={takeSocialReturn}
                 focus={focus}
@@ -677,6 +728,7 @@ export function Studio({
                 arrived={arrived === open.id}
                 styleId={styleOf(open, styled)}
                 onFirstMessageTaken={takeFirstMessage}
+                onContinue={continueWork}
                 onConnections={() => {
                   setSettings({ tab: CONNECTIONS.id });
                 }}
@@ -717,6 +769,7 @@ export function Studio({
             client={client}
             account={account}
             agent={agent}
+            media={media}
             email={email}
             github={github}
             epic={epic}

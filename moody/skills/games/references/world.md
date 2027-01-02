@@ -11,7 +11,8 @@ the opening asks what it is, and pictures of it come before any machine.
 
 ## The opening card
 
-One line ("A world to explore. What kind of place?"), then:
+A message that names the place gets the three pictures below in this reply, with no card. Where it
+names none, one line ("A world to explore. What kind of place?"), then:
 
 ```json
 {

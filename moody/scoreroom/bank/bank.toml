@@ -1,0 +1,25 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# The sounds of `moody-sound cinema` that the Score Room gets as recordings: those whose players, pianos, choirs, metal,
+# and stone its own instruments cannot stand for. Each list is the family it is shown in there. A sound that
+# is counted in bars and has a pitch follows the piece's key and not its tempo, since a recording that is turned faster
+# changes both.
+
+version = "1"
+
+[families]
+braam = ["braam-monolith", "braam-two-steps", "braam-sunken", "braam-tearing", "braam-cathedral", "braam-horizon"]
+impact = ["hit-colossus", "hit-gates", "hit-tutti", "hit-hush", "hit-shatter", "hit-inhale", "hit-valley", "metal-stairwell", "door-airlock", "door-vault", "door-portcullis"]
+riser = ["riser-ascent", "riser-vertigo", "riser-foundry", "riser-revelation", "riser-undertow"]
+whoosh = ["whoosh-freight"]
+reverse = ["reverse-bronze", "reverse-letter", "reverse-evensong", "reverse-gasp"]
+drone = ["drone-abyss", "drone-vigil"]
+pad = ["pad-first-light", "pad-amber"]
+tension = ["orchestra-splinter", "orchestra-shiver"]
+emotional = ["orchestra-wave", "orchestra-elegy", "orchestra-hearth", "orchestra-throne", "choir-halo", "choir-ascension", "choir-verdict", "piano-anchor", "piano-underwater", "piano-vertebrae"]
+bell = ["metal-toll"]
+horror = ["choir-catacomb", "metal-leviathan", "metal-tongue", "horror-behind", "horror-nursery", "horror-throat", "horror-communion"]
+percussion = ["drums-vanguard", "drums-siege", "drums-ember", "drums-avalanche"]
+logo = ["logo-daybreak", "logo-obelisk", "logo-still-water", "logo-heartwood"]

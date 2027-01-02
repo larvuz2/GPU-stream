@@ -16,10 +16,10 @@ OpenAI's sign-in server and on a lock; a failure there is already a
 nowhere else, so no error this module raises can carry it.
 
 A request (`ChatGPTProvider.body`) is the neutral conversation as input
-items: the system prompt as `instructions` (the route rejects a `system`
-message), the person's words and pictures as a `user` message of
-`input_text` and `input_image` parts (a picture as a `data:` URL), each tool
-result as a `function_call_output` naming its call (a string, or a list of
+items: the system prompt as a `developer` message, the first item (the route
+rejects a `system` message, and no `instructions` is sent), the person's words
+and pictures as a `user` message of `input_text` and `input_image` parts (a
+picture as a `data:` URL), each tool result as a `function_call_output` naming its call (a string, or a list of
 parts where the result holds pictures; an error is said in its words, since
 the item has no flag for one), and each model message as the items it came
 as. Moody's tools are `function` tools declared inside one `namespace` tool
@@ -30,6 +30,20 @@ the declared tool's bare name (`resolved`). Web search is OpenAI's own
 declared. The reasoning effort is the request's, moved to the nearest one the
 model lists, and a summary of the reasoning is asked for where the person
 wants to see thinking.
+
+Every request is stateless, so what OpenAI's prompt cache can spare is the
+request's beginning, which stays the same from one request of a conversation
+to the next. Two things let the route find it, neither documented by OpenAI
+and both measured on a plan with a conversation of 107,000 tokens: a
+`session-id` header naming the conversation
+(`ChatGPTProvider.cache_headers`, from `Request.cache_key`, the same at every
+step and turn of one and another for each helper), and the system prompt as a
+`developer` item rather than `instructions`. With both, 99% of the input was
+reused at each step and the first words came in 2.1 s against 3.9 s; without
+the header nothing of Moody's was reused. With the header left out a request
+is answered all the same. A change of effort keeps what is reused; a request
+whose tools grew reads all of its input again once, so the loop loads tools
+in as few steps as it can and keeps their order.
 
 What only OpenAI understands is kept so that it goes back as it came, and in
 its place. A reasoning item (its `id`, `summary`, and `encrypted_content`,
@@ -81,11 +95,13 @@ from typing import Any, AsyncIterator, Callable
 import anyio
 import httpx
 
+from citations import Marks, cleaned, cleaned_values
 from provider_openrouter import decoded, events, too_long
 from providers import (
     Began,
     Called,
     Closed,
+    Drafting,
     Ended,
     Grew,
     ImagePart,
@@ -256,7 +272,7 @@ def call_part(item: dict[str, Any], written: str, declared: list[str]) -> ToolCa
     stripped = written.strip()
     parsed = decoded(stripped) if stripped else {}
     if isinstance(parsed, dict):
-        call["arguments"] = parsed
+        call["arguments"] = cleaned_values(parsed)
     else:
         call["raw"] = written
     return call
@@ -284,18 +300,21 @@ def searched(item: dict[str, Any]) -> list[Step]:
 
 
 def said(item: dict[str, Any]) -> str:
-    """The words of a `message` item: its `output_text` parts, and a refusal's explanation."""
+    """The words of a `message` item: its `output_text` parts, their source marks resolved, and a refusal's explanation."""
     words = []
     for piece in item.get("content") or []:
         if isinstance(piece, dict):
-            words.append(str(piece.get("text") or "") if piece.get("type") == "output_text" else str(piece.get("refusal") or ""))
+            if piece.get("type") == "output_text":
+                words.append(cleaned(str(piece.get("text") or ""), piece.get("annotations")))
+            else:
+                words.append(str(piece.get("refusal") or ""))
     return "".join(words)
 
 
 def summary_of(item: dict[str, Any]) -> str:
     """The words of a reasoning item's summary, its parts a paragraph each."""
     parts = item.get("summary") if isinstance(item.get("summary"), list) else []
-    return "\n\n".join(str(part.get("text") or "") for part in parts if isinstance(part, dict) and part.get("text"))
+    return "\n\n".join(cleaned(str(part.get("text") or "")) for part in parts if isinstance(part, dict) and part.get("text"))
 
 
 @dataclass
@@ -322,6 +341,7 @@ class Reply:
     refused: bool = False
     block: int = -1
     writing: tuple[str, str] | None = None
+    marks: dict[tuple[str, str, int], Marks] = field(default_factory=dict)
 
     def began(self, event: dict[str, Any]) -> list[Step]:
         """The reply's start, on its first event; nothing on the others."""
@@ -335,19 +355,34 @@ class Reply:
         """The steps of some words of one item: a block opens where another item or kind was being written."""
         steps: list[Step] = []
         if self.writing != (kind, item):
-            steps.extend(self.close())
+            if self.writing is not None:
+                steps.append(Closed(self.block))
             self.block += 1
             self.writing = (kind, item)
             steps.append(Opened(self.block, "thinking" if kind == "thinking" else "text"))
         steps.append(Grew(self.block, words))
         return steps
 
+    def marked(self, kind: str, item: str, index: int = 0) -> Marks:
+        """The source marks of one text of an item (`citations`), its annotations counted from that text's start."""
+        return self.marks.setdefault((kind, item, index), Marks())
+
+    def say(self, kind: str, item: str, words: str, index: int = 0) -> list[Step]:
+        """The steps of some words as the model wrote them, its source marks taken out; none while all are held."""
+        shown = self.marked(kind, item, index).feed(words)
+        return self.write(kind, item, shown) if shown else []
+
     def close(self, item: str | None = None) -> list[Step]:
-        """Close the block being written, or only where it is of the given item."""
+        """Close the block being written, or only where it is of the given item, giving out what its marks held."""
+        steps: list[Step] = []
+        for key in [key for key in self.marks if item is None or key[1] == item]:
+            rest = self.marks.pop(key).flush()
+            if rest:
+                steps.extend(self.write(key[0], key[1], rest))
         if self.writing is None or (item is not None and self.writing[1] != item):
-            return []
+            return steps
         self.writing = None
-        return [Closed(self.block)]
+        return [*steps, Closed(self.block)]
 
     def reason(self, event: dict[str, Any]) -> list[Step]:
         """Some words of a reasoning summary, shown where the person wants to see thinking, a new summary part a new paragraph."""
@@ -360,7 +395,7 @@ class Reply:
         self.summaries[item] = index
         if last is not None and index != last and self.writing == ("thinking", item):
             words = f"\n\n{words}"
-        return self.write("thinking", item, words)
+        return self.say("thinking", item, words)
 
     def whole(self, event: dict[str, Any]) -> list[Step]:
         """An output item is whole: its block closed, a call reported, a search reported."""
@@ -395,7 +430,9 @@ class Reply:
         steps = self.began(event)
         item = str(event.get("item_id") or "")
         if kind == "response.output_text.delta" and event.get("delta"):
-            steps.extend(self.write("text", item, str(event["delta"])))
+            steps.extend(self.say("text", item, str(event["delta"]), int(event.get("content_index") or 0)))
+        elif kind == "response.output_text.annotation.added":
+            self.marked("text", item, int(event.get("content_index") or 0)).source(event.get("annotation"))
         elif kind == "response.refusal.delta" and event.get("delta"):
             self.refused = True
             steps.extend(self.write("text", item, str(event["delta"])))
@@ -403,6 +440,7 @@ class Reply:
             steps.extend(self.reason(event))
         elif kind == "response.function_call_arguments.delta":
             self.arguments[item] = self.arguments.get(item, "") + str(event.get("delta") or "")
+            steps.append(Drafting(int(event.get("output_index") or 0), str(event.get("delta") or "")))
         elif kind == "response.function_call_arguments.done" and isinstance(event.get("arguments"), str):
             self.arguments[item] = event["arguments"]
         elif kind == "response.output_item.done":
@@ -624,7 +662,7 @@ class ChatGPTProvider:
                 "parameters": tool.input_schema,
                 "strict": False,
             }
-            for tool in sorted(request.tools, key=lambda tool: tool.name)
+            for tool in sorted(request.tools, key=lambda tool: (tool.late, tool.name))
         ]
         tools: list[dict[str, Any]] = []
         if functions and self.grouped:
@@ -634,6 +672,13 @@ class ChatGPTProvider:
         if "web_search" in request.server_tools and self.search:
             tools.append({"type": "web_search"})
         return tools
+
+    def cache_headers(self, request: Request) -> dict[str, str]:
+        """The headers that only help the prompt cache find a conversation, none of which changes what is asked for.
+
+        `session-id` is measured, not documented by OpenAI (the module's docblock).
+        """
+        return {"session-id": request.cache_key} if request.cache_key else {}
 
     def body(self, request: Request) -> dict[str, Any]:
         """The Responses request for a neutral one."""
@@ -657,7 +702,8 @@ class ChatGPTProvider:
             "include": ["reasoning.encrypted_content"],
         }
         if request.system:
-            body["instructions"] = request.system
+            said = {"type": "input_text", "text": request.system}
+            items.insert(0, {"type": "message", "role": "developer", "content": [said]})
         tools = self.tools(request)
         if tools:
             body["tools"] = tools
@@ -691,7 +737,10 @@ class ChatGPTProvider:
         while True:
             body = self.body(request)
             token = await anyio.to_thread.run_sync(self.token)
-            headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json", "Accept": "text/event-stream"}
+            headers = {
+                "Authorization": f"Bearer {token}", "Content-Type": "application/json", "Accept": "text/event-stream",
+                **self.cache_headers(request),
+            }
             narrowed = False
             try:
                 async with self.client.stream("POST", self.url, json=body, headers=headers) as response:

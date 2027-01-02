@@ -1,0 +1,5 @@
+#!/bin/sh
+# Scenes written in Blood: new, check, build, and look. The commands are cli/moody-blood.ts, run by Node with its
+# types stripped, from wherever this kit is installed.
+here=$(dirname "$(readlink -f "$0")")
+exec node --experimental-strip-types --disable-warning=ExperimentalWarning "$here/cli/moody-blood.ts" "$@"

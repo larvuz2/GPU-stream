@@ -1,6 +1,6 @@
 ---
 name: cards
-description: Answer with an interactive card in the conversation (show_ui) when the person should see, try, and decide rather than read and reply: a look tuned by sliders over the frame, a lead picked from portraits, a style chosen from boards, a video's look picked from the style library, takes compared by ear, a piece of music to hear and take away, a storyboard put in order, a poster taken apart into layers, a 3D model turned to its angle, a file to upload, or a delivery to look at. Open it before the first card you write yourself, for the components, custom HTML cards, and what comes back at lock-in. A page or an app to open beside the chat is an artifact, not a card.
+description: Interactive cards (show_ui) for seeing, hearing, choosing, uploading, and delivery. Open it before the first card you write yourself.
 disciplines: all
 ---
 
@@ -13,7 +13,7 @@ disciplines: all
 # Answering with a card
 
 Some answers are easier to make than to describe. "A bit warmer, less grain" takes three round
-trips in words and one drag of a slider over the frame. `show_ui` puts a small interface in the
+trips in words and one press over the frame. `show_ui` puts a small interface in the
 conversation: the person sees the real material, tries things, and presses one button to lock in
 what they chose, which comes back to you as their answer.
 
@@ -28,21 +28,20 @@ Use the lightest thing that settles the matter:
 | A decision of theirs that steers substantial work, among a few answers that need no picture | `ask_user` |
 | Work in progress to look at, nothing to decide | `preview` |
 | One choice that sets where the work goes next: a kind, a way in, a platform | `show_ui` with `instant` |
-| How a video looks, while no look is chosen yet: the first thing you ask, before any take or picture | `show_ui` with a `look_picker`; a `style_picker` for a video drawn in code |
+| How a video looks, while no look is chosen yet: asked before any take, with one picture of their moment beside it | `show_ui` with a `look_picker`; a `style_picker` for a video drawn in code |
 | Light, color, or cinematography is talked about | `show_ui` with a `look_picker` of that tab alone |
-| Options judged by eye: pictures or clips, of any shape, or the camera moves | `show_ui` with a `showcase` |
-| A decision made by looking, hearing, comparing, ordering, or tuning | `show_ui` with `submit` |
+| Options judged by eye: pictures, or clips beside their names | `show_ui` with a `pick` of picture tiles, or a `video` for each clip and one `pick` |
+| A decision made by looking, hearing, comparing, or tuning | `show_ui` with `submit` |
 | Something the person has and you need: a track, a script, a logo, footage | `show_ui` with an `upload` |
-| Something to explore that sends nothing back: a model to turn, a chart to read | `show_ui` without `submit` |
+| Something to explore that sends nothing back: a model to turn | `show_ui` without `submit` |
 | Music you made: the mix, its parts, the files to take away | `show_ui` with a `track`, without `submit` |
 | A delivery: the finished work and the voices and pictures made for it | `show_ui` without `submit` or any input, then a short paragraph, then the changes in a line (the next steps with `ask_user` only after long work) |
 
-A card earns its place when the choice is a value on a scale (how warm, how loud, how long), a
-pick among things that have to be seen (faces, frames, palettes), an order, an angle, or several
+A card earns its place when the choice is a
+pick among things that have to be seen (faces, frames, palettes), an angle, or several
 settings that only make sense together. It does not when the answer is a word: do not put a yes
 or no in a card. Do not use a card as an intake form either. Questions about the project go one at
-a time, in the conversation. And a card never offers again an option the person turned down (the
-`studio` skill, "Doing what the person asks").
+a time, in the conversation. And a card never offers again an option the person turned down.
 
 ## The loop
 
@@ -50,7 +49,7 @@ a time, in the conversation. And a card never offers again an option the person 
    A card over a placeholder asks about nothing. Pictures the card shows by their tags can be made in
    the same message, before it: it waits for them.
 2. **Say in a line what locking in will do**: "Lock in the look and I grade the whole scene to
-   match." The person should know the consequence before they touch a slider.
+   match." The person should know the consequence before they press.
 3. **Show the card.** `waits: true` when you cannot go on without the answer: your turn ends, and
    the person's locked-in values start the next one. Leave `waits` out when you can keep working;
    the card stays answerable, and its values arrive in a later message of theirs. Where the card
@@ -77,17 +76,13 @@ others see (publishing, posting, sending): it waits for them.
 The person's next message carries the card's answer.
 
 - A `components` card answers with an object of your input ids: `{"warmth": 30, "grain": 82}`.
-  The tool's result lists what each id answers with. In short: a slider or number, a number; a
-  select, segmented, or pick, the option's `value` (a list with `many`); checkboxes, a list of
-  values; a toggle, true or false; a field, the words; a color, `#rrggbb`; a reorder, the values
-  in the person's order; tabs with an id, the open tab's `value`; a table with an id, the first
-  cell of each picked row; a model with an id, `{"azimuth", "elevation", "zoom"}`; layers with an
-  id, `{"selected", "layers": {name: {"visible", "opacity"}}}`; an upload, `{"tag", "name",
-  "kind"}` for the file the person gave, or null where they gave none; a style picker,
-  `{"id", "name"}` for a style of the library, or `{"own": true, "line"}` for one of their own; a
-  look picker, `{"style", "light", "color"}` with the `id` and `name` of each part it asked, or `own`
-  with their `line` in place of `style`; a showcase with an id, `{"id", "name"}`, the picked item's
-  `value` and its title.
+  The tool's result lists what each id answers with. In short: a pick, the option's `value` (a
+  list with `many`); a field, the words; a color, `#rrggbb`; tabs with an id, the open tab's
+  `value`; a table with an id, the first cell of each picked row; a model with an id,
+  `{"azimuth", "elevation", "zoom"}`; an upload, `{"tag", "name", "kind"}` for the file the person
+  gave, or null where they gave none; a style picker, `{"id", "name"}` for a style of the library,
+  or `{"own": true, "line"}` for one of their own; a look picker, `{"style", "light", "color"}` with
+  the `id` and `name` of each part it asked, or `own` with their `line` in place of `style`.
 - A file from an `upload` is in the project's library by the time the answer arrives: name it by
   its `tag` wherever a tool takes one, as you would any other entry.
 - An `html` card answers with whatever its document last passed to `moody.setState`, or to
@@ -98,6 +93,9 @@ person may also answer in words instead of locking in; then their words are the 
 nothing they left on the card counts. Never act on a value they did not send.
 
 ## Recipes
+
+What every component and list item does, in full: [the components](references/components.md). Read it
+before a card built from ones the recipes below do not show.
 
 The tool's own definition lists every component and property, so this section is how to combine
 them. A card is one component, usually a `stack`, with the rest in `children`. Inputs have an
@@ -110,20 +108,18 @@ input opens on the `value` you give it, and once the person changes anything the
 
 The frame is an engine's file here; a library entry would be `{"tag": "@market"}`. `compare` puts
 the untouched frame left of a divider and the adjusted one right of it, and each adjustment
-follows a slider. Give each slider the value the card should open on.
+follows a `pick` of a few strengths. Open each on the value you would choose.
 
 ```json
 {
   "title": "The look of the night market",
   "components": {"type": "stack", "children": [
-    {"type": "compare", "before": "shot", "after": "shot",
-     "adjust": {"warmth": "$warmth", "contrast": "$contrast", "grain": "$grain", "vignette": "$vignette"}},
+    {"type": "compare", "before": "shot", "after": "shot", "adjust": {"warmth": "$warmth", "contrast": "$contrast"}},
     {"type": "row", "children": [
-      {"type": "slider", "id": "warmth", "label": "Warmth", "min": -100, "max": 100, "value": 18},
-      {"type": "slider", "id": "contrast", "label": "Contrast", "min": -100, "max": 100, "value": 12}]},
-    {"type": "row", "children": [
-      {"type": "slider", "id": "grain", "label": "Grain", "value": 20},
-      {"type": "slider", "id": "vignette", "label": "Vignette", "value": 25}]}]},
+      {"type": "pick", "id": "warmth", "label": "Warmth", "options": [
+        {"value": -40, "label": "Cooler"}, {"value": 0, "label": "As is"}, {"value": 40, "label": "Warmer"}], "value": 40},
+      {"type": "pick", "id": "contrast", "label": "Contrast", "options": [
+        {"value": -30, "label": "Softer"}, {"value": 0, "label": "As is"}, {"value": 30, "label": "Harder"}], "value": 0}]}]},
   "submit": "Lock in this look",
   "waits": true,
   "media": [{"name": "shot", "engine_id": "ENGINE", "path": "previews/shot03.png"}]
@@ -166,7 +162,7 @@ references, its palette, a line on what it means. Give each tab a `value` you wi
       {"type": "tab", "label": "Storybook", "value": "storybook", "children": [
         {"type": "gallery", "columns": 2, "items": ["book_island", "book_robot"]},
         {"type": "swatches", "label": "Palette", "colors": ["#1c1410", "#8a4b2a", "#e9a03b"]}]}]},
-    {"type": "segmented", "id": "push", "label": "How far to push it", "options": ["Subtle", "Balanced", "Bold"], "value": "Balanced"}]},
+    {"type": "pick", "id": "push", "label": "How far to push it", "options": ["Subtle", "Balanced", "Bold"], "value": "Balanced"}]},
   "submit": "Go with this style",
   "waits": true,
   "media": [{"name": "noir_street", "tag": "@market-street"}, {"name": "noir_towers", "tag": "@spire-city"},
@@ -181,7 +177,7 @@ option of a `pick` may carry an `icon`: a pixel drawing as rows of `0` and `1`, 
 16 cells. Tiles with icons are squares, two or three to a row, with the label and the note under
 the icon. Draw one plain idea per icon; eight cells are enough for a shape, twelve for an object.
 With `instant: true` there is no lock-in button and no `submit`, and the card may hold nothing
-else to set: one `pick` without `many`, or one `segmented`. The kind of a new project is asked
+else to set: one `pick` without `many`. The kind of a new project is asked
 this way by the conversation itself before your first turn; use the same shape for the forks
 that follow it.
 
@@ -204,7 +200,7 @@ that follow it.
 
 Whenever a video's look is still open, let the person see it rather than read names, on the look
 card, whose picker is the card's only component. What the video is made of decides which picker; the
-`video` skill's "Which looks the card offers" says how to tell and has the art styles' ids. An id a
+`video` skill's "Which looks a picker offers" says how to tell and has the art styles' ids. An id a
 library does not have is refused, by name.
 
 **Filmed or animated scenes** take a `look_picker`: large pictures under the tabs Style, Lighting, and
@@ -262,37 +258,12 @@ look at it before you decide how the video is made. Where the card asked for a l
 are the ones picked and the picture is the style alone; where it asked for the style only, its light and
 colors are the film's as well: `scene_look(action="fix", like=...)` with the picture's tag.
 
-### Options judged by eye, in a showcase
+### Options judged by eye
 
-When what separates the options is how they look (two cuts, five takes of a shot, key art in
-every shape), show them in a `showcase`: large cards, one shape to a row, clips playing muted by
-themselves, in tabs you name. A `pick` is for options told apart by a word and a small picture, and
-a `gallery` for a few references beside something else. Give each item a `value`, a `title`, its
-`media`, and a `line` of what differs; give `shape` where you know it. With an `id` the person picks
-one, so the card is `instant`; without one it only shows, which suits what you made along the way.
-
-```json
-{
-  "title": "Which opening?",
-  "components": {"type": "showcase", "id": "opening", "tabs": [
-    {"label": "Cuts", "items": [
-      {"value": "slow", "title": "Slow dawn", "line": "One long push in", "media": "slow", "shape": "vertical"},
-      {"value": "quick", "title": "Quick cuts", "line": "Six shots in 8 s", "media": "quick", "shape": "vertical"}]},
-    {"label": "Key art", "items": [
-      {"value": "pier", "title": "The pier", "line": "Fog, one lamp", "media": "pier", "shape": "ultrawide"}]}]},
-  "instant": true,
-  "waits": true,
-  "media": [{"name": "slow", "engine_id": "ENGINE", "path": "out/opening-slow.mp4"},
-            {"name": "quick", "engine_id": "ENGINE", "path": "out/opening-quick.mp4"},
-            {"name": "pier", "engine_id": "ENGINE", "path": "out/pier.png"}]
-}
-```
-
-Moody has examples of its own for the camera moves: give `"library": "camera"` in place of `tabs`. A
-move picked comes back as its id and name, and one of the films behind its tab as both (`"push-in/cf-567"`,
-whose second half is a style of `video_styles`). Use it when the move is the open question, never to ask
-what you can decide from the brief. `"library": "light"` shows the kinds of light in films drawn in code;
-the light of anything filmed or animated is chosen on a `look_picker`, which fixes it.
+When what separates the options is how they look (key art, five takes of a shot), show them as
+the tiles of a `pick`, each with its `image`, a short `label`, and what differs in the `note`.
+For clips, put each in a `video` with its name and one `pick` under them. A `gallery` is for a few
+references beside something else.
 
 ### Sounds, compared by ear
 
@@ -393,7 +364,7 @@ ends on one line saying what is in it.
 {
   "title": "Episode three",
   "components": {"type": "stack", "children": [
-    {"type": "video", "src": "episode", "caption": "Episode three, 0:42, at 480p"},
+    {"type": "video", "src": "episode", "caption": "Episode three, 0:42, at 1080p"},
     {"type": "gallery", "columns": 3, "items": ["mara", "jonas", "kitchen"]},
     {"type": "row", "children": [
       {"type": "audio", "src": "mara_voice", "label": "Mara's voice"},
@@ -406,10 +377,8 @@ ends on one line saying what is in it.
 
 ### The other shapes, in a line each
 
-- **An order**: `{"type": "reorder", "id": "order", "options": [{"value": "s1", "label": "The market wakes", "image": "s1", "note": "Wide, 6s"}, ...]}`.
-- **Layers**: `{"type": "layers", "id": "poster", "layers": [{"name": "Sky", "src": "sky"}, {"name": "Lanterns", "src": "lanterns", "blend": "screen"}]}`, the first at the bottom. Each layer is a picture of the full canvas with transparency.
-- **A 3D model**: `{"type": "model", "id": "angle", "src": "pip", "finish": "$finish", "spin": true}` beside a `segmented` whose id is `finish` and whose options are finishes. The file is a `.glb`: export one from Blender into the project's folder and name it in `media`.
-- **A table to pick from, and a chart that follows it**: a `table` with `id` and `pick: "many"`, and a `chart` whose `highlight` is `"$<the table's id>"` and whose labels are the rows' first cells. `kind` is `bar` to compare, `line` or `area` over an ordered axis, `share` for the parts of one whole (six at most).
+- **A 3D model**: `{"type": "model", "id": "angle", "src": "pip", "finish": "$finish", "spin": true}` beside a `pick` whose id is `finish` and whose options are finishes. The file is a `.glb`: export one from Blender into the project's folder and name it in `media`.
+- **A table to pick from**: a `table` with `id` and `pick: "many"`; the answer is each picked row's first cell.
 - **Sound to listen to**: `{"type": "audio", "src": "cue", "label": "A · Slow harbor pad"}` plays a file with its waveform and hands it over. To choose between sounds, use tiles that play (above); for a piece of music with parts or files to take away, a `track` (above).
 - **A file from the person**: `{"type": "upload", "id": "track", "label": "The track", "accept": "audio", "section": "Music"}` takes a file they drop or pick (`accept` is `audio`, `image`, `video`, or `any`) into the library's `section`, and shows it once it is in. Ask for a file only when they may have one, and give the other way out beside it: a `pick` of "I have it" and "Make one with me", with the `upload` shown `when` the first is chosen and a `field` for the second.
 - **A follow-up only where it applies**: `{"type": "field", "id": "instead", "required": true, "when": {"cue": "neither"}}`.
@@ -449,8 +418,7 @@ Everything is inline, and files come through `media`.
   a still frame and offer a Play button instead of animating.
 - **Use real controls with labels**, so the card works by keyboard.
 - **Sound starts on a click**: create the `AudioContext` in the handler of a button.
-- **A MIDI keyboard can play it** (Web MIDI): follow the `studio` skill, "Playing a page from a
-  MIDI keyboard".
+- **A MIDI keyboard can play it** (Web MIDI): follow the `studio` skill's `references/artifacts.md`.
 - **Never navigate**: setting `location`, a link to follow, or a form to submit stops the card.
 
 A whole card, small enough to read:
@@ -472,8 +440,6 @@ A whole card, small enough to read:
 - **Real media, never a stand-in.** The frame they are grading is the frame.
 - **The card carries no opinion.** If you have a view, say it in a sentence of your message
   before the card.
-- **Ranges where every position is plausible.** A warmth slider that only looks right between 10
-  and 30 should not run from -100 to 100.
 - **Their words, with units**: "Hold" with `unit: "s"`, not `duration_frames`.
 - **The button says what happens**: "Lock in this look", "Cast this lead", never "Submit".
 - **One press where one press is the answer.** A card that only asks which way to go is
@@ -482,7 +448,6 @@ A whole card, small enough to read:
 - **Hide what does not apply** with `when` rather than showing a control that does nothing.
 - **Do not ask what you can decide, or what they decided.** File formats, bitrates, and layer
   names are yours; a model, a value, or a step they named is already answered.
-- **A chart is one series doing one job.** Two numbers are a sentence, not a chart.
 
 ## Time
 

@@ -55,6 +55,9 @@
   --color-warn: #eac46b;
   --color-bad: #f07878;
   --color-info: #83b9f4;
+  /* Links, on the page's ground (9.6:1) and on the person's message bubble (7.4:1) */
+  --color-link: #7cb7ff;
+  --color-link-hover: #a9d0ff;
 
   --animate-rise: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -286,16 +289,21 @@
     border-color: rgb(255 120 120 / 0.55);
   }
 
+  /* A link, or a button that reads as one: blue, never underlined; hover only changes the shade. */
   .link {
-    color: var(--color-fg);
-    text-decoration: underline;
-    text-decoration-color: rgb(255 255 255 / 0.4);
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s ease;
+    color: var(--color-link);
+    border-radius: 0.2rem;
+    text-decoration: none;
+    transition: color 0.15s ease;
   }
 
   .link:hover {
-    text-decoration-color: currentColor;
+    color: var(--color-link-hover);
+  }
+
+  .link:focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
   }
 
   /*
@@ -478,6 +486,11 @@
   /* Something is in progress: the LED is lavender while the agent or an engine is still working. */
   .dot-busy {
     --dot: var(--color-lavender);
+  }
+
+  /* Something is on and does its work by itself, such as a scheduled task. */
+  .dot-on {
+    --dot: var(--color-ok);
   }
 
   .dot-warn {

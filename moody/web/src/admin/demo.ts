@@ -42,6 +42,7 @@ import {
   AdminError,
   NO_ACCOUNT,
   type AdminClient,
+  type FirstMinutes,
   type AgentModel,
   type AgentModels,
   type ConnectorUse,
@@ -67,6 +68,7 @@ import {
   type UsersPage,
 } from './api';
 import { DEMO_APPROACHES } from './demoApproaches';
+import { askDemoAgent, demoAgent, demoVersions, previewDemoAgent, saveDemoAgent } from './demoWorkings';
 import { createOffersDemo, type OffersDemo } from './demoOffers';
 
 /** The demo's password. */
@@ -538,6 +540,7 @@ function overviewOf(days: Period): Overview {
     days,
     since: new Date(since).toISOString(),
     generated_at: new Date(NOW).toISOString(),
+    outages: [],
     users: {
       total: PEOPLE.length,
       new: PEOPLE.filter((person) => NOW - person.joined * DAY_MS >= since).length,
@@ -649,6 +652,10 @@ function usersOf(days: Period): UserRow[] {
       email: person.email,
       name: person.name,
       signed_up: new Date(NOW - person.joined * DAY_MS).toISOString(),
+      first:
+        person.joined < days
+          ? { made: theirs.length > 0, minutes: theirs.length > 0 ? 3 : null, ended: theirs[0]?.outcome ?? 'answered' }
+          : null,
       last_active: theirs[0]?.started_at ?? null,
       credits: person.credits,
       invited: person.invited,
@@ -866,7 +873,12 @@ function demoModels(): AgentModels {
     chosen: modelChoices.get(name) ?? '',
     automatic,
   });
-  return { models: DEMO_MODELS, default: role('default', 'claude-opus-5-6'), balanced: role('balanced', 'claude-sonnet-5-6') };
+  return {
+    models: DEMO_MODELS,
+    default: role('default', 'claude-opus-5-6'),
+    balanced: role('balanced', 'claude-sonnet-5-6'),
+    free: role('free', 'claude-sonnet-5-6'),
+  };
 }
 
 /**
@@ -885,6 +897,23 @@ function later<T>(answer: () => T): Promise<T> {
       }
     }, LATENCY_MS);
   });
+}
+
+/**
+ * Made-up waits for the first words and the first real thing.
+ *
+ * @param days The period, or `0` for all time.
+ * @returns The figures.
+ */
+function firstMinutesOf(days: Period | 0): FirstMinutes {
+  const projects = days === 0 ? 640 : days * 6;
+  return {
+    days,
+    projects,
+    marks: [60, 180],
+    word: { reached: projects, median_seconds: 6, within_minute: 0.97, within_three: 1 },
+    thing: { reached: Math.round(projects * 0.9), median_seconds: 74, within_minute: 0.41, within_three: 0.78 },
+  };
 }
 
 /**
@@ -940,7 +969,7 @@ export function createDemoClient(password: string): AdminClient {
       later((): UsersPage => {
         check();
         const users = usersOf(days);
-        return { users, sources: sourcesOf(users) };
+        return { users, sources: sourcesOf(users), testers: null };
       }),
     turns: (days, user) =>
       later(() => {
@@ -948,6 +977,11 @@ export function createDemoClient(password: string): AdminClient {
         const since = periodStart(days);
         const turns = TURNS.filter((turn) => Date.parse(turn.started_at) >= since && (user === null || turn.user.id === user));
         return { total: turns.length, turns };
+      }),
+    firstMinutes: (days) =>
+      later(() => {
+        check();
+        return firstMinutesOf(days);
       }),
     sessions: (days) =>
       later(() => {
@@ -985,6 +1019,11 @@ export function createDemoClient(password: string): AdminClient {
         return grantOf(user, credits, reference);
       }),
     approaches: () => answered(() => DEMO_APPROACHES),
+    agent: () => answered(demoAgent),
+    saveAgent: (controls, note, after) => answered(() => saveDemoAgent(controls, note, after)),
+    agentHistory: () => answered(demoVersions),
+    previewAgent: (tried) => answered(() => previewDemoAgent(tried)),
+    askAgent: (tried) => answered(() => askDemoAgent(tried)),
     grants: (user) =>
       later(() => {
         check();

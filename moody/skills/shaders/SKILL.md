@@ -1,6 +1,6 @@
 ---
 name: shaders
-description: Make shader art and shader videos - pictures and clips drawn by GLSL fragment shaders that run live in the person's browser beside the chat and render to a still or an MP4 kept in the library. Open it whenever a person asks for a shader, Shadertoy or GLSL code, generative or procedural art, a raymarched scene, a landscape, sea, sky, or material drawn in code, a seamless loop, a music visualizer that moves to a sound, feedback, trails, or a simulation that grows (reaction-diffusion, fluids, particles), an effect over a picture or video from the library, an animated backdrop for a product, a title, or a vertical post, a shader transition, or a piece of several shader scenes over a soundtrack. A p5.js sketch, a flow field, or a particle system with seed controls is algorithmic-art's.
+description: GLSL shader art and shader videos: scenes, loops, visualizers, simulations, and effects over pictures or video. p5.js sketches are algorithmic-art's.
 disciplines: all
 ---
 
@@ -31,7 +31,7 @@ A shader here is a fragment shader in GLSL ES 3.00, written the Shadertoy way:
 (feedback, simulations, bakes), read a picture or a video from the library, and move to a sound. It
 runs live in the person's browser beside the chat, and renders to a PNG or an MP4 kept in the
 library; several shaders join into one clip with a soundtrack. You write against this folder's
-library of tested GLSL functions, calling them by name; `shader_check` inlines what you call.
+library of tested GLSL functions, calling them by name; `shader.check` inlines what you call.
 
 Everything you need is in this folder. The links inside the references cite where an idea came
 from; do not open them.
@@ -67,38 +67,38 @@ skill's. A shader can still be a part of their work: render it, and hand on the 
 4. **Write it.** Keep the start's structure (art constants at the top, `DEBUG_MODE`, the scene's
    `map`, the camera, the light, the color pipeline) and change the scene. Call library functions
    by name; find them in the [library index](references/library-index.md). Never paste a library
-   function's body or write your own under its name: `shader_check` brings the tested one in. A
+   function's body or write your own under its name: `shader.check` brings the tested one in. A
    study's own functions stay as they are; it compiles with them.
-5. **Check it**: `shader_check(source)`, with its `passes`, `channels`, and `sound` where it has
+5. **Check it**: `shader(action="check", source)`, with its `passes`, `channels`, and `sound` where it has
    them. A problem comes back with the pass and line of your source it is on, or the library
    function it surfaced in (a name of yours that is also a library function's, or a call with the
    wrong types). Fix those lines and check again. Two rounds on the same error: simplify that part.
-6. **Show it**: `shader_check(source, show: true, title)` publishes it as a page the person
+6. **Show it**: `shader(action="check", source, show: true, title)` publishes it as a page the person
    watches run beside the chat, and hands you its first frame. Look at that frame before you say
    anything: black, empty, or not the subject is fixed first. Then say in a line what it is and what
    to watch for. To change it, check it again with `show`, the same `name`, and the new source:
    the page updates in place.
 7. **Offer a render**, with `ask_user`: a still, a clip, or both, at the size the work is for.
    Recommend a clip for anything that moves.
-8. **Render it**: `shader_render(name, kind, ..., save_to)` with the shown shader's name. Look at
+8. **Render it**: `shader(action="render", name, kind, ..., save_to)` with the shown shader's name. Look at
    the picture it hands you, then show the file in a card (`show_ui` with an `image` or a `video`
    and its tag in `media`; the `cards` skill has the shape).
 
-Checkpoints, always asked first: a look the person has not chosen between, and the size and length
+Checkpoints, asked once a first version is running: a look the person has not chosen between, and the size and length
 of a clip for a place it plays (a post, a stage, a site). Everything else, decide and say.
 
 ## The calls
 
-- `shader_check(source)`: checks, and answers the library functions used, warnings, and the line
+- `shader(action="check", source)`: checks, and answers the library functions used, warnings, and the line
   count. `bundled: true` also hands you the paste-ready file, for a person who asks for the code.
-- `shader_check(source, show: true, title, name?)`: the live page, kept in the library under
+- `shader(action="check", source, show: true, title, name?)`: the live page, kept in the library under
   Artifacts by its name, with its first frame for you.
-- `shader_render(name | source, kind: "still", at, width, height, save_to)`: a PNG of the frame at
+- `shader(action="render", name | source, kind: "still", at, width, height, save_to)`: a PNG of the frame at
   `at` seconds, 1280 by 720 unless given.
-- `shader_render(name | source, kind: "clip", at, seconds, fps, width, height, loop, track, save_to)`:
+- `shader(action="render", name | source, kind: "clip", at, seconds, fps, width, height, loop, track, save_to)`:
   an MP4 from `at`, 4 seconds at 30 fps unless given, up to 60 seconds and 60 fps, up to 1920 pixels
   a side and 1920 by 1080 pixels in all (1080 by 1920 fits).
-- `shader_render(scenes, transition_seconds, track, fps, width, height, save_to)`: one clip of up to
+- `shader(action="render", scenes, transition_seconds, track, fps, width, height, save_to)`: one clip of up to
   12 shaders in order (below).
 
 What a shader is besides its source, the same on both tools and on each scene:
@@ -142,7 +142,8 @@ takes `loop: true`, which crossfades the clip's last second into its opening.
 `generate_audio`.
 Move large things with `iBass`, flash on `iBeat`, color with `iMid` and `iTreble`, and draw the
 spectrum or the waveform from the sound channel. The clip carries the sound, trimmed or looped to its
-length, and its levels move the picture as they do live.
+length, and its levels move the picture as they do live. Where a drum, a section, or a cue has to move one named thing,
+or the picture looks ahead in the song, the `sound-and-image` skill measures the song first and has the kit for GLSL.
 
 ```json
 {"source": "...", "sound": "@beat", "channels": {"iChannel0": {"sound": true}}, "kind": "clip",
@@ -268,7 +269,7 @@ come out as wrong pixels.
 | [water](references/water-quality.md), [terrain](references/terrain-production.md), [buildings](references/procedural-buildings.md), [vegetation](references/vegetation-habitats.md), [material sampling](references/material-sampling.md) | A sea or coast, a mountain range, a city, woods, or a worn surface |
 
 The references also name the skill's command-line tools, an offline viewer, and a browser timing
-harness: you run none of them, and the viewer is not here. `shader_check` bundles and checks, the
+harness: you run none of them, and the viewer is not here. `shader.check` bundles and checks, the
 library index is the search, a render's answer is the timing, and the live page is the viewer.
 
 ## Time
@@ -308,7 +309,7 @@ frames a second, a smaller size, or a cheaper shader (fewer steps or samples, AA
 
 ## Show your work
 
-- The live page, from `shader_check` with `show`, as soon as the first version compiles and its
+- The live page, from `shader.check` with `show`, as soon as the first version compiles and its
   first frame looks right; each change updates the same page.
 - Every render: look at its picture yourself, then show the file in a card. A clip that opens
   black is answered with a warning: start it later (`at`) or light its opening, since its tile in

@@ -318,8 +318,8 @@ export const designPages: readonly ContentPage[] = [
       {
         heading: 'Architecture concepts from a brief',
         paragraphs: [
-          'A project starts on one card: whether you have a site, an existing building, a plan, or just an idea. Then the size: floor area, number of floors, a flat or pitched roof, and a budget for pictures. For a real place, a research agent looks up its climate, the sun’s path, and what is typically built there while you go on.',
-          'Then three directions, each a different idea about the building rather than three colors of one house: its form, its main material, how it meets the ground, how light enters. All three are generated from the same eye-level view of the approach, so you compare designs, not camera angles, and each is kept in the project’s library under a tag later prompts can name. Each picture is priced before it runs and takes seconds, so the work billed by the minute starts only once you know what you want.',
+          'A project starts on one card: whether you have a site, an existing building, a plan, or just an idea. Then the size: floor area, number of floors, and a flat or pitched roof. For a real place, a research agent looks up its climate, the sun’s path, and what is typically built there while you go on.',
+          'Then three directions, each a different idea about the building rather than three colors of one house: its form, its main material, how it meets the ground, how light enters. All three are generated from the same eye-level view of the approach, so you compare designs, not camera angles, and each is kept in the project’s library under a tag later prompts can name. Each picture takes seconds and says what it cost, so the work billed by the minute starts only once you know what you want.',
           'The agent never puts a living architect’s name or someone else’s building in a prompt. It describes the qualities instead: board-marked concrete, deep window reveals, a long low roof.',
         ],
       },
@@ -385,7 +385,7 @@ export const designPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI architecture generator?',
-        answer: `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Concept images are priced before they run, CADCraft drafts in your browser tab at no cost, and Blender runs on a cloud machine charged by the minute, so the free credits cover the first steps rather than a whole project.`,
+        answer: `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Concept images say what they cost, CADCraft drafts in your browser tab at no cost, and Blender runs on a cloud machine charged by the minute, so the free credits cover the first steps rather than a whole project.`,
       },
       {
         question: 'Can it render my own drawings or model?',
@@ -410,7 +410,7 @@ export const designPages: readonly ContentPage[] = [
       'ai-image-generator',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-interior-design',
@@ -438,7 +438,7 @@ export const designPages: readonly ContentPage[] = [
         heading: 'AI interior design from a photo of your room',
         paragraphs: [
           'Add a photo and the agent looks at it with you: where the windows are, how the light falls, what you want kept. The photo becomes a reference for every picture after it, so the three looks show your room from the doorway, with the window wall where it really is, rather than a showroom somewhere else.',
-          'To restyle the photo itself, the agent passes it as the first reference to an edit model and names in the prompt what must stay (the camera, the walls, each window and door by its place and size) before what should change: the floor, the wall color, the furniture, the lamps. It then shows the before and after side by side and says if anything drifted; the [AI image editor](/ai-image-editor/) page covers edits like this in general. Images run on Google’s Nano Banana Pro, which takes up to 14 reference images, or Meta’s Muse Image 2, which takes up to 10, so your own mood pictures can guide a look too.',
+          'To restyle the photo itself, the agent passes it as the first reference to an edit model and names in the prompt what must stay (the camera, the walls, each window and door by its place and size) before what should change: the floor, the wall color, the furniture, the lamps. It then shows the before and after side by side and says if anything drifted; the [AI image editor](/ai-image-editor/) page covers edits like this in general. Images run on Google’s Nano Banana 2, which takes up to 14 reference images, unless you choose another image model, so your own mood pictures can guide a look too.',
         ],
       },
       {
@@ -493,7 +493,7 @@ export const designPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI interior design app?',
-        answer: `${brand} starts every account with ${FREE_CREDITS}, no card needed. Each image is priced before it runs, CADCraft drafts in your browser tab at no cost, and Blender runs on a cloud machine charged by the minute; the balance in your sidebar shows what is left.`,
+        answer: `${brand} starts every account with ${FREE_CREDITS}, no card needed. Each image says what it cost, CADCraft drafts in your browser tab at no cost, and Blender runs on a cloud machine charged by the minute; the balance in your sidebar shows what is left.`,
       },
       {
         question: 'Can it tell me where to buy the furniture?',
@@ -518,7 +518,7 @@ export const designPages: readonly ContentPage[] = [
       'ai-image-generator',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-floor-plan-generator',
@@ -670,7 +670,7 @@ export const designPages: readonly ContentPage[] = [
       {
         heading: 'Product photos from a reference image',
         paragraphs: [
-          `Start a Photography project in [${brand}’s creative studio](/creative-ai/) with the Product shot format and add a photo of the product: on a plain background, evenly lit, with the whole object in frame, is best. The photo goes into the project’s library under a tag, and every generation names it as the first reference. Images run on Google’s Nano Banana Pro, which takes up to 14 reference images, or Meta’s Muse Image 2, which takes up to 10, so several angles of the product and a mood picture can guide one shot. More on the models is on the [AI image generator](/ai-image-generator/) page.`,
+          `Start a Photography project in [${brand}’s creative studio](/creative-ai/) with the Product shot format and add a photo of the product: on a plain background, evenly lit, with the whole object in frame, is best. The photo goes into the project’s library under a tag, and every generation names it as the first reference. Images run on Google’s Nano Banana 2, which takes up to 14 reference images, unless you choose another image model, so several angles of the product and a mood picture can guide one shot. More on the models is on the [AI image generator](/ai-image-generator/) page.`,
           'The prompt states what must not change before what should: the product’s shape and proportions, its colors, its label and every word on it, the cap, the stitching. Then the scene: a marble counter in morning light, a white sweep with a soft shadow, a hand holding it on a busy street. A picture where the product drifted, a lid that changed shape or a label that misspells your brand, is never shown as your product: the agent says what drifted and runs it again with that part named first.',
         ],
       },
@@ -701,7 +701,7 @@ export const designPages: readonly ContentPage[] = [
       {
         heading: 'Product renders and video',
         paragraphs: [
-          'A product that exists as a 3D model, or one designed from a drawing in CADCraft, can be shot in Blender instead: three views and a turntable on a studio backdrop, with nothing invented. That is a project of its own: a 3D object, or a Product in Architecture when it starts from a drawing. A finished still can also become a short clip on ByteDance’s Seedance 2.5, guided by up to 30 reference images; see [image to video](/image-to-video/).',
+          'A product that exists as a 3D model, or one designed from a drawing in CADCraft, can be shot in Blender instead: three views and a turntable on a studio backdrop, with nothing invented. That is a project of its own: a 3D object, or a Product in Architecture when it starts from a drawing. A finished still can also become a short clip on Kling 4.5, guided by up to 9 reference pictures; see [image to video](/image-to-video/).',
         ],
       },
     ],
@@ -730,7 +730,7 @@ export const designPages: readonly ContentPage[] = [
       },
       {
         question: 'Is AI product photography free?',
-        answer: `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Each image is priced before it runs and the cost shows with the result; PhotoCraft runs on a cloud machine charged by the minute, and LightCraft runs in your tab at no cost.`,
+        answer: `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Each image’s cost shows with its result; PhotoCraft runs on a cloud machine charged by the minute, and LightCraft runs in your tab at no cost.`,
       },
       {
         question: 'Will the AI change my product or its label?',
@@ -755,7 +755,7 @@ export const designPages: readonly ContentPage[] = [
       'image-to-video',
       'ai-commercial-maker',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-logo-generator',
@@ -899,7 +899,7 @@ export const designPages: readonly ContentPage[] = [
       {
         heading: 'AI clothing design: a collection from references',
         paragraphs: [
-          'A collection starts with what it is about: the season, the customer, the fabrics, the silhouettes, and the pictures that set its mood. Those references go into the project’s library under tags, and every look is generated with them, on Google’s Nano Banana Pro with up to 14 reference images or Meta’s Muse Image 2 with up to 10, so color, fabric, and attitude carry from one look to the next. The agent proposes directions that differ in idea, you choose, and it develops the chosen one into looks. The models are covered on the [AI image generator](/ai-image-generator/) page.',
+          'A collection starts with what it is about: the season, the customer, the fabrics, the silhouettes, and the pictures that set its mood. Those references go into the project’s library under tags, and every look is generated with them, on Google’s Nano Banana 2 with up to 14 reference images, or the image model you choose, so color, fabric, and attitude carry from one look to the next. The agent proposes directions that differ in idea, you choose, and it develops the chosen one into looks. The models are covered on the [AI image generator](/ai-image-generator/) page.',
           'Generated garments are pictures of an idea. A model does not know how a seam is built or how a fabric drapes, so a look can show construction no pattern cutter could make. Treat the images as a design sketch and a mood, and settle construction with a pattern cutter and a sample.',
         ],
       },
@@ -927,7 +927,7 @@ export const designPages: readonly ContentPage[] = [
       {
         heading: 'Is AI fashion design free? What it costs',
         paragraphs: [
-          `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Each generated image is priced before it runs and its cost shows with the result. VectorCraft runs in your browser tab at no cost while you work together, and a cloud machine, charged by the minute, is only needed for delivery that wants folders or for work while you are away. After the free credits, plans start at ${PLANS_FROM} a month.`,
+          `Every ${brand} account starts with ${FREE_CREDITS}, no card needed. Each generated image’s cost shows with its result. VectorCraft runs in your browser tab at no cost while you work together, and a cloud machine, charged by the minute, is only needed for delivery that wants folders or for work while you are away. After the free credits, plans start at ${PLANS_FROM} a month.`,
         ],
       },
     ],
@@ -980,6 +980,6 @@ export const designPages: readonly ContentPage[] = [
       'ai-image-editor',
       'creative-ai',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
 ];

@@ -1,0 +1,78 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# Sets that belong together: what each sound does in the film, in the order it comes. A set is a beginning. Put all of
+# them in one key, leave at least one out, and let one moment have no sound at all.
+
+[epic-trailer]
+words = ["epic", "trailer", "blockbuster", "battle", "fantasy", "war", "hero"]
+line = "The full arc of a trailer: a quiet first act, a turn, a march, and the last hit."
+tip = "Two braams are enough. Half a second of silence before the last one (\"silence\": 0.5 in its row for lay) is worth more than a third."
+sounds = { drone-abyss = "act one, under the voice", piano-anchor = "the first picture", braam-monolith = "the turn", drums-vanguard = "act two", riser-revelation = "into the climax", drums-siege = "the montage", hit-colossus = "the last cut", braam-horizon = "the title" }
+
+[scifi-trailer]
+words = ["scifi", "space", "future", "cyberpunk", "robot", "alien", "ship"]
+line = "Machines, distance, and something that wakes."
+tip = "Let scifi-dormant run until scifi-ignition takes its place; the ear hears the room die."
+sounds = { scifi-dormant = "the empty bridge", drone-nebula = "the long shot", scifi-searchlight = "it looks for us", riser-voltage = "power builds", scifi-ignition = "it stands up", braam-tearing = "the reveal", pulse-turbine = "the run", sub-gravity = "the black before the title", logo-signal = "the title" }
+
+[horror-trailer]
+words = ["horror", "scary", "haunted", "thriller", "dread", "monster"]
+line = "Rooms that breathe, a toy, a breath, and one shriek."
+tip = "One horror-behind in the whole film, one frame before its cut, after at least three quiet seconds."
+sounds = { horror-below = "the house", horror-nursery = "the thing that should be harmless", pulse-arterial = "the corridor", metal-tongue = "the door", horror-throat = "the breath before", horror-behind = "the face", choir-catacomb = "what it was all for", hit-hush = "the title" }
+
+[drama]
+words = ["drama", "sad", "grief", "love", "family", "documentary", "emotional", "human", "film"]
+line = "People, played by people: cello, piano, strings that wait."
+tip = "Take two of them, not five. orchestra-elegy carries a scene without any other sound."
+sounds = { pad-amber = "before anyone speaks", piano-underwater = "what is remembered", orchestra-elegy = "the loss", reverse-letter = "into the past", orchestra-hearth = "afterwards", orchestra-wave = "the one moment it may win", logo-heartwood = "the card" }
+
+[thriller]
+words = ["thriller", "crime", "investigation", "heist", "spy", "suspense", "tension", "chase"]
+line = "Motion that leaves room for words, and a clock."
+tip = "Change the pulse at the turn of the plot, not at the cut."
+sounds = { pulse-vein = "the plan", pulse-needle = "the clock", drone-hangar = "the place", whoosh-blink = "cuts", riser-vertigo = "it goes wrong", orchestra-splinter = "the discovery", pulse-turbine = "the run", sub-knock = "the door" }
+
+[brand-film]
+words = ["brand", "commercial", "advert", "product", "company", "corporate", "startup", "launch"]
+line = "Warmth, confidence, and a mark that is finished in four seconds."
+tip = "Cut on piano-clockwork's notes and let the logo's landing be the only hit of the film."
+sounds = { piano-clockwork = "the work", pad-first-light = "the promise", whoosh-wraith = "between the chapters", orchestra-wave = "the product in the light", logo-daybreak = "the mark" }
+
+[tech-product]
+words = ["tech", "software", "app", "device", "ai", "data", "interface", "ui", "product"]
+line = "Glass, machined metal, and numbers that are on our side."
+tip = "Small sounds need true silence round them: nothing under them but scifi-archive, 12 dB down."
+sounds = { scifi-archive = "the numbers", pulse-lattice = "the demo", whoosh-edge = "screens that change", riser-voltage = "before the reveal", hit-fist = "the reveal", logo-axiom = "the mark" }
+
+[luxury]
+words = ["luxury", "fashion", "perfume", "jewelry", "watch", "design", "architecture", "elegant", "minimal"]
+line = "Very little, very near, in a large room."
+tip = "Leave two seconds between any two of them."
+sounds = { pad-glasshouse = "light on a surface", texture-first-snow = "the macro shot", reverse-evensong = "into the next room", metal-toll = "the object", sub-tide = "slow motion", logo-still-water = "the name" }
+
+[nature]
+words = ["nature", "documentary", "ocean", "mountain", "ice", "animals", "earth", "travel", "landscape"]
+line = "Size without threat: bowed metal, ice, hands on skins."
+tip = "Real sound of the place goes on top, 6 dB louder than any of these."
+sounds = { pad-hinterland = "the aerial", drone-permafrost = "the cold", texture-glacier = "under the ice", drums-ember = "people arrive", texture-hive = "the flock", orchestra-throne = "the summit", pad-vapor = "evening" }
+
+[sport]
+words = ["sport", "fitness", "game", "esports", "energy", "race", "cars", "action", "gym"]
+line = "Drums, a torn bass, and hits that are over at once."
+tip = "Everything on one tempo: give `make` the same --tempo for each of the loops."
+sounds = { drums-vanguard = "the walk in", pulse-turbine = "the work", whoosh-freight = "what passes", hit-fist = "contact", drums-avalanche = "the last bar before it", hit-shatter = "it breaks", logo-signal = "the mark" }
+
+[memory]
+words = ["memory", "past", "childhood", "nostalgia", "vintage", "archive", "dream", "flashback"]
+line = "Tape, film, and pianos that are heard through a wall."
+tip = "Run texture-silver-halide under all of it at a quarter of its level, so the cuts disappear."
+sounds = { texture-silver-halide = "the film itself", piano-underwater = "the first picture", reverse-letter = "each step back", pad-amber = "the summer", scifi-broadcast = "what was on the radio", piano-vertebrae = "what was left out" }
+
+[sacred]
+words = ["sacred", "church", "religion", "ritual", "myth", "ancient", "awe", "god", "cosmos"]
+line = "Voices in stone, from a murmur to a verdict."
+tip = "One cathedral for all of it: raise `space` on the ones that stand nearer."
+sounds = { choir-catacomb = "the descent", choir-halo = "the light", metal-toll = "the hour", choir-ascension = "it opens", braam-cathedral = "it is larger than thought", choir-verdict = "the word", horror-communion = "where it goes wrong" }

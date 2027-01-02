@@ -18,7 +18,8 @@
  * its cost and project, never below zero and once per reference, that a
  * machine's minutes at a rate of a fraction of a credit are charged exactly,
  * that an item's margin is a percent between 0 and 100, that a chosen model is the
- * default's or the builder's, one each, and only the service writes it, that an engine starts
+ * default's or the builder's, one each, and only the service writes it, that the operator's settings for the
+ * agent are kept as versions the service may only add to, that an engine starts
  * only in its user's project and a seat-capped app stops at its seats, that a
  * project's agent has one workspace however often it asks, counted in a pool of
  * its own, charged its minutes under `compute` at the rate it was asked for, and
@@ -72,7 +73,8 @@
  * its project and both going with the account, that an account keeps one sign-up source, held to its bounds and going with
  * it, and that the keys a browser holds reach no row and no function, that work for a person who is away is claimed once
  * it is due, one at a time within their daily limit and the deployment's brake, and charged once, never past what it
- * held, with its message, or not at all. Two writes of one account
+ * held, with its message, or not at all, that a scheduled slot is claimed once into a turn whose message is not the
+ * person's, its social posted to once, and a repeating task paused after three failures. Two writes of one account
  * at once are not run here (PGlite has one connection); the profile's row lock the functions take is what holds the caps
  * there. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
@@ -317,6 +319,17 @@ check("a chosen model is the default's or the builder's, one each, and names a m
   && /check/.test(await refused("insert into agent_models (role, model) values ('default', '')") ?? "")
   && (await refused("insert into agent_models (role, model) values ('default', 'claude-opus-5-6'), ('balanced', 'claude-sonnet-5-6')")) === null
   && /duplicate/.test(await refused("insert into agent_models (role, model) values ('default', 'claude-opus-5-5')") ?? ""));
+check("the operator's settings for the agent are an object, each save a version of its own",
+  /check/.test(await refused("insert into agent_controls (controls) values ('[]')") ?? "")
+  && /check/.test(await refused("insert into agent_controls (controls, note) values ('{}', repeat('x', 201))") ?? "")
+  && (await refused(`insert into agent_controls (controls, note) values ('{"dials": {"effort": "max"}}', 'Think harder'), ('{}', '')`)) === null
+  && (await one("select count(distinct id)::int n from agent_controls")).n === 2);
+await db.exec("set role service_role");
+check("and even the service cannot change or delete a saved version",
+  /permission denied/.test(await refused("update agent_controls set note = 'x'") ?? "")
+  && /permission denied/.test(await refused("delete from agent_controls") ?? "")
+  && (await refused("insert into agent_controls (controls) values ('{}')")) === null);
+await db.exec("reset role");
 
 // An app licensed per seat: no more open at once than its seats, across users.
 const n1 = await one("select * from moody_request_session($1,'nuke','cpu','auto',1,5,null,1)", [A]);
@@ -740,6 +753,22 @@ check("a link is shared", (await refused("update projects set game_share=$1 wher
 check("no two projects share one link", /duplicate key/.test(await refused("update projects set game_share=$1 where id=$2", [link, pb.id]) ?? ""));
 check("stopping it leaves no link, as every unshared project has none", (await refused("update projects set game_share=null where id=$1", [pa.id])) === null
   && (await one("select count(*)::int n from projects where game_share is not null")).n === 0);
+// A public page's link, kept on the library entry that holds the page: none until made public, one shape, never two
+// entries', and gone with its entry.
+const paged = async () => (await one("insert into assets (project_id,section,name) values ($1,'Artifacts','Launch') returning id", [pa.id])).id;
+const [launchPage, otherPage] = [await paged(), await paged()];
+check("a page starts private", (await one("select page_share from assets where id=$1", [launchPage])).page_share === null);
+check("a page's link is 22 characters of URL-safe base64, and nothing shorter or stranger",
+  /check/.test(await refused("update assets set page_share='short' where id=$1", [launchPage]) ?? "")
+  && /check/.test(await refused("update assets set page_share='Ab3_-x9QzRt7LmN2pK8wY/' where id=$1", [launchPage]) ?? ""));
+check("a page is made public", (await refused("update assets set page_share=$1 where id=$2", [link, launchPage])) === null
+  && (await one("select id from assets where page_share=$1", [link])).id === launchPage);
+check("no two entries share one page link", /duplicate key/.test(await refused("update assets set page_share=$1 where id=$2", [link, otherPage]) ?? ""));
+check("making it private leaves no link, as every private page has none", (await refused("update assets set page_share=null where id=$1", [launchPage])) === null
+  && (await one("select count(*)::int n from assets where page_share is not null")).n === 0);
+await db.query("update assets set page_share=$1 where id=$2", [link, launchPage]);
+await db.query("delete from assets where id=any($1)", [[launchPage, otherPage]]);
+check("a deleted entry takes its page's link with it", (await one("select count(*)::int n from assets where page_share=$1", [link])).n === 0);
 // An Unreal project's web build: none until published, a record of its states, and a build id that names no other folder.
 const live = { state: "live", id: "20261206-181500", at: "2026-12-06T18:18:32Z", started: "2026-12-06T18:15:00Z", seconds: 212.4, bytes: 310123456 };
 check("a project starts with nothing published", (await one("select web_build from projects where id=$1", [pa.id])).web_build === null);
@@ -1063,12 +1092,37 @@ check("a claim writes the words and the reply as the project's first events, wit
   took.prompt === "a lighthouse" && JSON.stringify(firsts) === JSON.stringify([
     { kind: "user_message", data: { text: "a lighthouse" }, turn_id: null }, { kind: "text", data: { text: "A keeper and a radio." }, turn_id: null }]), firsts);
 check("and is made once", /guest_reply_gone/.test(await refused(claim, [g1.id, "h-secret", B, pg.id]) ?? ""));
+const drawn = await one(admit, ["net-7", "a boat", 9, 9, 99, 0]);
+await db.query("update guest_replies set reply = 'A boat, then.', status = 'done', sketch = $2 where id = $1",
+  [drawn.id, { id: "s1", state: "ready", caption: "A boat", url: "data:image/jpeg;base64,xx" }]);
+const pd = await one("insert into projects (user_id,name,discipline) values ($1,'Untitled','') returning *", [B]);
+await one(claim, [drawn.id, "h-secret", B, pd.id]);
+const framed = (await db.query<Row>("select kind, data from project_events where project_id = $1 order by id", [pd.id])).rows;
+check("a claimed reply's sketch opens its frame between the words and the reply, without its picture",
+  framed.map((row) => row.kind).join() === "user_message,sketch,text"
+  && JSON.stringify(framed[1].data) === JSON.stringify({ id: "s1", state: "drawing", caption: "A boat" }), framed);
+
+// The sketches of a message: capped by project and by account a day, one admission at a time.
+const sketched = async (user: string, project: unknown, byProject: number, byAccount: number): Promise<boolean> =>
+  (await one("select moody_sketch_admit($1,$2,$3,$4) r", [user, project, byProject, byAccount])).r !== null;
+check("a project's sketches stop at its day's cap",
+  await sketched(B, pg.id, 1, 9) && !(await sketched(B, pg.id, 1, 9)) && await sketched(B, pd.id, 1, 9));
+check("and an account's at its own, whatever the project", !(await sketched(B, pd.id, 9, 2)) && await sketched(A, pd.id, 9, 2));
+await db.exec("update sketches set drawn = false");
+check("a message with nothing to draw takes no room", await sketched(B, pg.id, 1, 1));
 await db.exec("update guest_replies set expires_at = now() - interval '1 second', status = 'done'");
 check("a reply past its hour is gone", /guest_reply_gone/.test(await refused(claim, [g1.id, "h-secret", B, pg.id]) ?? ""));
 await db.exec("update guest_admissions set admitted_at = now() - interval '3 days' where network = 'net-2'");
 check("the upkeep deletes replies past their hour and admissions past their day",
   Number((await one("select moody_guest_purge() n")).n) >= 3 && (await one("select count(*)::int n from guest_replies")).n === 0
   && (await one("select count(*)::int n from guest_admissions where network = 'net-2'")).n === 0);
+
+// The kinds of event a project's log takes, a list a migration that adds one writes anew.
+const kinds = [...new Set(migrations.flatMap((sql) => [...sql.matchAll(/project_events_kind_check check \(kind in \(([^)]*)\)/g)])
+  .flatMap((found) => found[1].match(/[a-z_]+/g) ?? []))];
+const allowed = String((await one("select pg_get_constraintdef(oid) d from pg_constraint where conname = 'project_events_kind_check'")).d);
+check("a kind of event one migration adds is kept by those after it",
+  kinds.length > 20 && kinds.every((kind) => allowed.includes(`'${kind}'`)), kinds.filter((kind) => !allowed.includes(`'${kind}'`)));
 
 // A video style chosen on the landing page: kept with a guest reply and by a project, in the catalog's id shape alone.
 const styled = await one("select * from moody_guest_admit($1,'h-styled','a storm','animation','Short',9,9,99,0,$2)", ["net-4", "cf-503"]);
@@ -1620,6 +1674,107 @@ check("an account has one connection", /duplicate key/.test(await refused(`inser
   await db.exec("reset role");
 }
 
+// Scheduled tasks: a slot claimed once into a turn whose message is not the person's, and closed once.
+{
+  const S = "00000000-0000-0000-0000-0000000000b9", T = "00000000-0000-0000-0000-0000000000ba";
+  await db.exec(`insert into auth.users values ('${S}','s@x.test'),('${T}','t@x.test')`);
+  await one("select * from moody_ensure_profile($1,$2,$3)", [S, "s@x.test", 1000]);
+  await one("select * from moody_ensure_profile($1,$2,$3)", [T, "t@x.test", 1000]);
+  const ps = await one("insert into projects (user_id,name,discipline) values ($1,'Poster','media') returning *", [S]);
+  const project = async (): Promise<Row> => one("select * from projects where id=$1", [ps.id]);
+  const task = async (repeats: string | null, due = "now() - interval '1 minute'"): Promise<Row> => one(
+    `insert into scheduled_tasks (user_id,project_id,title,instructions,repeats,timezone,run_at,next_run_at,made_by,may_post)
+     values ($1,$2,'Post','Post the teaser.',$3::jsonb,'UTC',${due},${due},'person','["x"]') returning *`, [S, ps.id, repeats]);
+  const claim = async (id: unknown, due: unknown, next: string | null = null): Promise<Row | null> =>
+    (await one("select moody_claim_scheduled($1,$2,$3,120) r", [id, due, next])).r as Row | null;
+  const close = async (run: unknown, status: string): Promise<Row> =>
+    (await one("select moody_close_scheduled($1,$2,'why','said','[]'::jsonb,1.5,3) r", [run, status])).r as Row;
+  const skip = async (id: unknown, due: unknown, next: string | null, status = "missed"): Promise<Row | null> =>
+    (await one("select moody_skip_scheduled($1,$2,$3,$4,'why',3) r", [id, due, next, status])).r as Row | null;
+  const end = async (turn: unknown): Promise<void> => { await db.query("select moody_end_turn($1,$2)", [ps.id, turn]); };
+
+  await db.exec(`insert into project_events (project_id,kind,data) values ('${ps.id}','ask','{"question":"which?"}')`);
+  const once = await task(null);
+  const busy = await one("select moody_begin_turn($1,$2,'hi',120) turn", [ps.id, S]);
+  check("a busy project waits", await claim(once.id, once.next_run_at) === null
+    && (await one("select count(*)::int n from scheduled_runs where task_id=$1", [once.id])).n === 0);
+  await end(busy.turn);
+  await db.query("update projects set attention = 'input' where id=$1", [ps.id]);
+  check("a slot read at another time is not claimed", await claim(once.id, new Date(0).toISOString()) === null);
+  const first = await claim(once.id, once.next_run_at);
+  check("a due slot is claimed into a turn", first !== null && (await project()).turn_id === first.turn_id, first);
+  const opened = await one("select data from project_events where turn_id=$1 and kind='user_message'", [first?.turn_id]);
+  const scheduled = (opened.data as Row).scheduled as Row;
+  check("whose message says it was scheduled, with what it may do", (opened.data as Row).text === "Post the teaser."
+    && scheduled.run_id === first?.run_id && JSON.stringify(scheduled.may_post) === '["x"]', opened);
+  check("a scheduled message leaves the question asked", (await project()).attention === "input", (await project()).attention);
+  check("a one-off is done once claimed, and never claimed again", (await one("select status from scheduled_tasks where id=$1", [once.id])).status === "done"
+    && await claim(once.id, once.next_run_at) === null);
+  const social = "00000000-0000-0000-0000-000000000051";
+  const post = async (run: unknown): Promise<unknown> => (await one("select moody_scheduled_post($1,$2) r", [run, social])).r;
+  check("a run posts once to a social", await post(first?.run_id) === true && await post(first?.run_id) === false);
+  await db.query("select moody_scheduled_link($1,$2::jsonb)", [ps.id, '{"kind":"post","url":"u"}']);
+  await end(first?.turn_id);
+  check("and its turn's end leaves the question asked", (await project()).attention === "input", (await project()).attention);
+  check("a running run keeps the links of its turn",
+    ((await one("select links from scheduled_runs where id=$1", [first?.run_id])).links as unknown[]).length === 1);
+  check("a run closes once", (await close(first?.run_id, "done")).closed === true && (await close(first?.run_id, "failed")).closed === false
+    && (await one("select status from scheduled_runs where id=$1", [first?.run_id])).status === "done");
+  check("a closed run posts nowhere", await post(first?.run_id) === false);
+
+  const daily = await task('{"every":"day","at":"09:00"}');
+  const run = await claim(daily.id, daily.next_run_at, new Date(Date.now() + 86_400_000).toISOString());
+  await db.query("select moody_scheduled_link($1,$2::jsonb)", [ps.id, '{"kind":"post","url":"u"}']);
+  await db.query("select moody_stop_turn($1,$2,120)", [ps.id, S]);
+  const stopped = await one("select stopped, links from scheduled_runs where id=$1", [run?.run_id]);
+  check("a stop marks the run, and a link is kept while it runs", stopped.stopped === true && (stopped.links as unknown[]).length === 1, stopped);
+  await end(run?.turn_id);
+  check("a failure counts", (await close(run?.run_id, "failed")).paused === false
+    && (await one("select failures from scheduled_tasks where id=$1", [daily.id])).failures === 1);
+  for (const [n, days] of [[2, 1], [3, 2]]) {
+    const at = new Date(Date.now() - days * 3_600_000).toISOString();
+    await db.query("update scheduled_tasks set next_run_at=$2 where id=$1", [daily.id, at]);
+    const skipped = await skip(daily.id, at, new Date(Date.now() + 86_400_000).toISOString());
+    check(`a missed slot is recorded (${n})`, skipped !== null && skipped.paused === (n === 3), skipped);
+    check("once", await skip(daily.id, at, null) === null);
+  }
+  const paused = await one("select * from scheduled_tasks where id=$1", [daily.id]);
+  check("three failures in a row pause a repeating task", paused.status === "paused" && paused.paused_reason === "failing" && paused.next_run_at === null, paused);
+  await db.query("update scheduled_tasks set asked_at = now() where id=$1", [daily.id]);
+  const asked = await one("select asked_at from scheduled_tasks where id=$1", [daily.id]);
+  const now = await claim(daily.id, asked.asked_at);
+  check("a run asked for now claims even a paused task, which stays paused", now !== null
+    && (await one("select status from scheduled_tasks where id=$1", [daily.id])).status === "paused", now);
+  await end(now?.turn_id);
+  await close(now?.run_id, "needs_you");
+  check("a run that did its work resets the count", (await one("select failures from scheduled_tasks where id=$1", [daily.id])).failures === 0);
+
+  const due = await task(null);
+  await db.query("update profiles set last_seen_at = now() - interval '2 hours', away_next_at = now(), settings = '{}' where id=$1", [S]);
+  check("scheduled messages are no visit's sign that the person wrote", (await db.query(
+    `select * from moody_claim_away(3, 60, 7, 2, 0.1, 0.01, '{"1":50}'::jsonb, 30, 0.007, 500, 1800, 120, true, '1')`)).rows
+    .every((row) => (row as Row).user_id !== S));
+  check("and nothing learns from or searches them", (await one(
+    "select count(*)::int n from moody_shared_words where user_id=$1 and data ? 'scheduled'", [S])).n === 0
+    && (await one("select count(*)::int n from project_events where project_id=$1 and data ? 'scheduled'", [ps.id])).n as number > 0);
+  check("a task reaches no other account's project", await (async (): Promise<boolean> => {
+    await db.query("update scheduled_tasks set user_id=$2 where id=$1", [due.id, T]);
+    return await claim(due.id, due.next_run_at) === null;
+  })());
+  await db.exec("set role anon");
+  check("a browser's keys reach no scheduled task", /permission denied/.test(await refused("select count(*) from scheduled_tasks") ?? "")
+    && /permission denied/.test(await refused("select count(*) from scheduled_runs") ?? "")
+    && /permission denied/.test(await refused(`select moody_claim_scheduled('${S}', now(), null, 1)`) ?? "")
+    && /permission denied/.test(await refused(`select moody_scheduled_post('${S}', '${S}')`) ?? "")
+    && /permission denied/.test(await refused(`select moody_close_scheduled('${S}','done',null,null,null,0,3)`) ?? "")
+    && /permission denied/.test(await refused(`select moody_skip_scheduled('${S}',now(),null,'missed','',3)`) ?? "")
+    && /permission denied/.test(await refused(`select moody_scheduled_link('${S}','{}')`) ?? ""));
+  await db.exec("reset role");
+  await db.query("delete from projects where id=$1", [ps.id]);
+  check("a project's tasks and runs go with it", (await one("select count(*)::int n from scheduled_tasks where project_id=$1", [ps.id])).n === 0
+    && (await one("select count(*)::int n from scheduled_runs where project_id=$1", [ps.id])).n === 0);
+}
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -1638,7 +1793,7 @@ for (const role of ["anon", "authenticated"]) {
     "ad_profiles", "ad_accounts", "ads_plans", "ads_decisions", "ads_snapshots", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances",
     "plans", "plan_versions", "promotions", "promotion_coupons", "promotion_redemptions", "perks", "perk_claims", "perk_usage",
     "plan_grants", "offer_settings", "perk_holds", "payment_reversals", "chatgpt_connections", "account_memories", "account_skills",
-    "signup_sources", "agent_models"]) {
+    "signup_sources", "agent_models", "agent_controls", "scheduled_tasks", "scheduled_runs"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
@@ -1667,10 +1822,13 @@ for (const role of ["anon", "authenticated"]) {
     && /row-level security/.test(await refused("insert into margins (item, percent) values ('agent', 0)") ?? ""));
   check(`${role} cannot choose a model`,
     /row-level security/.test(await refused("insert into agent_models (role, model) values ('default', 'claude-opus-5-6')") ?? ""));
-  check(`${role} cannot admit, read, or claim a guest reply, or grant sign-up credits`,
+  check(`${role} cannot set the agent`,
+    /permission denied|row-level security/.test(await refused("insert into agent_controls (controls) values ('{}')") ?? ""));
+  check(`${role} cannot admit, read, or claim a guest reply, admit a sketch, or grant sign-up credits`,
     /permission denied/.test(await refused("select * from moody_guest_admit('n','h','p','','',9,9,9,0)") ?? "")
     && /permission denied/.test(await refused("select * from moody_claim_guest_reply($1,'h',$2,$3)", [pa.id, A, pa.id]) ?? "")
     && /permission denied/.test(await refused("select moody_guest_purge()") ?? "")
+    && /permission denied/.test(await refused("select moody_sketch_admit($1,$2,9,9)", [A, pa.id]) ?? "")
     && /permission denied/.test(await refused("select * from moody_signup_grant($1,'i','n',300,3)", [A]) ?? ""));
   check(`${role} sees no catalog row and cannot search it`,
     (await one("select count(*)::int n from catalog_assets")).n === 0

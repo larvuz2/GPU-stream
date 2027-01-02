@@ -42,6 +42,9 @@
  * it, and is answered through the control plane. The game answers `open` (it is always open),
  * `screenshot` (the frame's picture, stored with the project as a tab app's is), and `call` with
  * `game.state` (what the game reports, with the scripts held out here among its problems) or
+ * `game.play` (the game plays itself through `{ steps }`, whether or not it is paused or its tab
+ * is in front, and starts over; the answer is what it found, with a picture stored like a
+ * screenshot's), or
  * `game.settled` (once the game has applied the revision asked for, or after
  * {@link SETTLE_LIMIT_MS} with what it has: `{ rev, tier, problems, position, facing }`, `facing`
  * the level unit vector the player faces along, read with `position` and `null` where it is);
@@ -62,7 +65,7 @@ import {
   type StudioEvent,
 } from '../lib/api';
 import type { CatalogApp } from '../lib/catalog';
-import type { GameProblem, GameState } from '../games/bridge';
+import { isPlayStep, type GameProblem, type GameState } from '../games/bridge';
 import { GameHost, type HostSnapshot } from '../games/host';
 import { isNumber, isString } from '../lib/narrow';
 import { OP_LIMIT_MS, reply, within, wordsOf } from './browserEngine';
@@ -109,6 +112,12 @@ const STATE_METHOD = 'game.state';
 
 /** The game's method the agent's `call` waits for a revision to be applied with. */
 const SETTLED_METHOD = 'game.settled';
+
+/** The game's method the agent's `call` has the game play itself with. */
+const PLAY_METHOD = 'game.play';
+
+/** How long a playtest may take, within the call's own bound. */
+const PLAY_LIMIT_MS = 90_000;
 
 /** How long the game may take to answer a screenshot or a state, once asked. */
 const ANSWER_LIMIT_MS = 20_000;
@@ -556,11 +565,38 @@ export class GameEngine {
   }
 
   /**
-   * Does what a request asks.
+   * Has the game play itself and stores its picture.
+   *
+   * @param request The `game.play` call, whose `params.steps` are the steps.
+   * @returns What the game found, and the picture's file.
+   * @throws Error Where the steps are not steps or the game cannot play.
+   */
+  private async playtest(request: BrowserRequest): Promise<BrowserResult> {
+    const name = this.app.name;
+    await this.host.whenReady(`${name} could not start.`);
+    const given: unknown = request.params?.steps;
+    if (!Array.isArray(given) || !given.every(isPlayStep)) {
+      throw new Error(`${PLAY_METHOD} takes the steps to play, as { "steps": [{ "seconds": 10, "aim": "nearest", "fire": true }] }.`);
+    }
+    const played = await inTime(this.host.play(given), PLAY_LIMIT_MS, `${name} did not finish playing in time.`);
+    if (!played?.facts) {
+      throw new Error(`${name} could not play the game here.`);
+    }
+    const files: string[] = [];
+    if (played.png !== null) {
+      const file = `result-${request.request}-play.png`;
+      await this.client.browserPutFile(this.projectId, this.app.id, file, new Blob([played.png], { type: 'image/png' }));
+      files.push(file);
+    }
+    return { ok: true, result: { result: played.facts }, files };
+  }
+
+  /**
+   * Does what one request asks.
    *
    * @param request The request.
    * @returns The answer.
-   * @throws Error with why not, in words for the agent.
+   * @throws Error Where it cannot be done, in words for the agent.
    */
   private async carryOut(request: BrowserRequest): Promise<BrowserResult> {
     const name = this.app.name;
@@ -585,6 +621,9 @@ export class GameEngine {
           await this.host.whenReady(failed);
           return { ok: true, result: { result: await this.gameState() } };
         }
+        if (request.method === PLAY_METHOD) {
+          return this.playtest(request);
+        }
         if (request.method === SETTLED_METHOD) {
           const rev = request.params?.rev;
           if (!isNumber(rev)) {
@@ -593,7 +632,7 @@ export class GameEngine {
           return { ok: true, result: { result: await this.settled(rev) } };
         }
         throw new Error(
-          `${name} answers only the methods ${STATE_METHOD} and ${SETTLED_METHOD}. Change the world with game_world, ` +
+          `${name} answers only the methods ${STATE_METHOD}, ${SETTLED_METHOD}, and ${PLAY_METHOD}. Change the world with game_world, ` +
             'the rules with game_script, the character with game_character, and the tuning with game_set.',
         );
       }

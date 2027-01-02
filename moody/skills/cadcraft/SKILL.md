@@ -1,6 +1,6 @@
 ---
 name: cadcraft
-description: Draft buildings, interiors, parts, and products to real size in CADCraft, a 2D CAD application driven through its command channel, and deliver PDF, DXF, DWG, SVG, or PNG. Open it for the drawing stage of every Architecture project, and whenever someone wants a floor plan (furnished, with doors and their swings, windows, and fixtures), an elevation or a detail, a part drawing with tolerances, a drawing set on sheets with a title block, a drawing checked, a laser-cut or 3D-print outline, or a DXF or DWG opened, checked, or changed. A 3D model, a render, or an STL is Blender's, from the drawing.
+description: 2D CAD to real size: floor plans, elevations, part drawings, and sheets, out as PDF, DXF, DWG, SVG, or PNG. A 3D model or render is blender's.
 ---
 
 <!--
@@ -84,6 +84,8 @@ because the drawing is the source and the model follows it.
 
 ## The loop: propose, decide, draw, check
 
+In the first turn, draw a rough version of your recommendation before you ask anything.
+
 1. **Propose.** Two to four options, your recommendation first, each
    with one line of why: a layout, a wall thickness, a hole pattern, a sheet scale.
 2. **Ask.** `ask_user(question, options, recommended)` ends your turn. `recommended` is the
@@ -128,7 +130,8 @@ the drawing is for, because the deliverable decides everything else:
 > What are we making, and what do you need at the end: a drawing set to build or price from, a
 > 3D model or render to show, or a file to cut or print?
 
-Then, one question at a time, only what you cannot infer ([starting.md](references/starting.md)
+Show first: draw a rough plan or outline at the likeliest sizes and show it, saying they are assumed. Then, one
+question at a time with your recommendation, only what you cannot infer ([starting.md](references/starting.md)
 has the full intake and the defaults to propose):
 
 1. **Units and standard.** Millimeters with ISO drafting (the default the engine opens with), or
@@ -292,7 +295,7 @@ away:
 
 1. Let the page save the drawing in front (it does 5 seconds after the last change).
 2. Start CADCraft on a machine (`engine_start("cadcraft", "cpu")`).
-3. `engine_send(from_engine_id="browser:cadcraft", to_engine_id=<the machine's engine>)`, with
+3. `engine_files(action="send", from_engine_id="browser:cadcraft", to_engine_id=<the machine's engine>)`, with
    no path. It puts the kept drawing at `<project folder>/browser/cadcraft/<name>.dxf` and says
    so. Other drawings open in the tab were never kept and do not travel.
 4. `engine.execute` `open {"path": "browser/cadcraft/<name>.dxf"}` there, `saveas` it as the
@@ -309,7 +312,7 @@ library: `export` it as DXF, `library_keep` it, and `engine_import` it into the 
   took 129 calls and 38 s. In the person's browser no machine runs.
 - Blender for the hand-off is another engine: start it when you have the export, stop it when
   the model or render is saved.
-- Stop engines you no longer need with `engine_stop(engine_id)`. Stopping saves the drawings
+- Stop engines you no longer need with `engines(action="stop", engine_id)`. Stopping saves the drawings
   with unsaved changes; still `app.save` yourself first, so you know what was saved.
 
 ## Saving the work

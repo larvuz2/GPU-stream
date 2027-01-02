@@ -1,0 +1,44 @@
+/// The still shapes moving things cannot enter: spheres, boxes, and planes.
+///
+/// A collider is [`WIDE`] numbers: a kind (0 sphere, 1 box, 2 plane), a center (for a plane, a point of it), and
+/// three more (a radius; half sizes; the unit normal), and one unused.
+namespace sim
+
+pub const WIDE: u64 = 8
+
+/// What it takes to put a ball of radius `r` at `p` outside the collider starting at `cs[at]`: the direction out and
+/// the depth, which is 0 or less where they do not touch.
+@derive(Copy)
+pub struct Hit {
+    pub n: moody.Vec3
+    pub depth: f32
+}
+
+pub fn hit(cs: [f32], at: u64, p: moody.Vec3, r: f32) -> Hit {
+    let kind = cs[at]
+    let c = moody.v3(cs[at + 1], cs[at + 2], cs[at + 3])
+    let s = moody.v3(cs[at + 4], cs[at + 5], cs[at + 6])
+    let d = p.sub(c)
+    if kind < 0.5 {
+        let l = d.length()
+        Hit { n: d.norm(), depth: s.x + r - l }
+    } else if kind < 1.5 {
+        let q = moody.v3(d.x.abs() - s.x, d.y.abs() - s.y, d.z.abs() - s.z)
+        let out = moody.v3(q.x.max(0.0), q.y.max(0.0), q.z.max(0.0))
+        let l = out.length()
+        if l > 0.0 {
+            let n = moody.v3(out.x * sign(d.x), out.y * sign(d.y), out.z * sign(d.z)).scale(1.0 / l)
+            Hit { n, depth: r - l }
+        } else if q.x > q.y && q.x > q.z {
+            Hit { n: moody.v3(sign(d.x), 0.0, 0.0), depth: r - q.x }
+        } else if q.y > q.z {
+            Hit { n: moody.v3(0.0, sign(d.y), 0.0), depth: r - q.y }
+        } else {
+            Hit { n: moody.v3(0.0, 0.0, sign(d.z)), depth: r - q.z }
+        }
+    } else {
+        Hit { n: s, depth: r - d.dot(s) }
+    }
+}
+
+pub fn sign(x: f32) -> f32 { if x < 0.0 { -1.0 } else { 1.0 } }

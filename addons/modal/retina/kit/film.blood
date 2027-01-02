@@ -1,0 +1,352 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+// The part every `moody-retina` film shares: the render loop, its arguments, and the helpers a set, its lights, its
+// camera, and a character's eyes are built with. A film is `monta` (build the scene once, return what will move) and
+// `pose` (place it at a time), and its `main` hands both to `film.run`. The engine's own names are Spanish
+// (`motor.Escena` is the scene, `motor.Malla` a mesh, `motor.Camara` the camera); GUIDE.md translates them.
+//
+// A film's binary takes
+// `[first] [last] [every] [width] [instants] [samples] [folder] [neighbors] [crystal] [height] [finished]`, writes `1NNNN.png` into the folder, and prints one line per frame as it lands, which `moody-retina` reads. `info` in
+// place of the first prints the film's length, shape, rate, and finishing settings as JSON and needs no graphics
+// device.
+namespace kit.film
+
+pub const PI: f32 = 3.14159265
+const FPS: f32 = 24.0
+
+/// What a film decides about itself: its length in seconds and the shape it is composed for (width over height).
+pub struct Film {
+    pub seconds: f32
+    pub aspect: f32 = 1.7777778
+    /// PNG files under `assets/`, loaded before `monta` in this order; `picture(0)` is the first.
+    pub images: Vec<str> = []
+    /// The next three apply to finished renders only, never to a draft or a look.
+    /// The brightest a bounced ray of light may be: lower takes out stray bright dots, and some real light with them.
+    pub ceiling: f32 = 100.0
+    /// Frames on each side joined with each one against flicker, 0 to 4.
+    pub neighbors: u32 = 1
+    /// How many times the samples solid glass gets, 1 to 4.
+    pub crystal: u32 = 2
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vectors, colors, and placement
+
+pub fn v3(x: f32, y: f32, z: f32) -> math.Vec3 { math.Vec3.new(x, y, z) }
+
+fn linear(c: u32) -> f32 {
+    let s = c.to_f32() / 255.0
+    if s <= 0.04045 { s / 12.92 } else { std.f32.pow((s + 0.055) / 1.055, 2.4) }
+}
+
+/// A color written as on the web, `0xRRGGBB`, as the linear light the renderer works in.
+pub fn rgb(hex: u32) -> math.Vec3 { v3(linear((hex >> 16) & 255), linear((hex >> 8) & 255), linear(hex & 255)) }
+
+pub fn at(x: f32, y: f32, z: f32) -> math.Transform { math.Transform.from_translation(v3(x, y, z)) }
+pub fn sized(x: f32, y: f32, z: f32) -> math.Transform { math.Transform.from_scale(v3(x, y, z)) }
+pub fn yaw(radians: f32) -> math.Transform { math.Transform.from_rotation_y(radians) }
+pub fn pitch(radians: f32) -> math.Transform { math.Transform.from_rotation_x(radians) }
+pub fn roll(radians: f32) -> math.Transform { math.Transform.from_rotation_z(radians) }
+/// `at` for a point already held as a vector.
+pub fn at_point(p: math.Vec3) -> math.Transform { math.Transform.from_translation(p) }
+
+// ---------------------------------------------------------------------------------------------
+// Acting and variation
+
+/// An animation key, `v` at `t` seconds, eased the usual way: `anim.pista([key(0.0, 0.0), key(1.0, 1.0)], t)`.
+pub fn key(t: f32, v: f32) -> anim.Clave { anim.Clave { t, v } }
+
+/// A key that arrives by its own easing.
+pub fn key_step(t: f32, v: f32, step: anim.Paso) -> anim.Clave { anim.Clave { t, v, paso: step } }
+
+/// A number from 0 to 1 that looks random and is the same for the same `k` in every run, so every machine that renders
+/// a part of the film places things alike.
+pub fn hash(k: f32) -> f32 {
+    let x = std.f32.sin(0.117 + k * 1.7361) * 4375.315
+    x - std.f32.floor(x)
+}
+
+/// A bell around 0: 1 at `x` 0, falling off over the width `w`.
+pub fn bump(x: f32, w: f32) -> f32 { std.f32.exp(-(x * x) / (w * w)) }
+
+/// The texture of the film's image `i` (`Film.images`), for a material's `mapa_base`, `mapa_emision`, or `mapa_normal`.
+pub fn picture(i: u32) -> motor.Textura { motor.Textura { imagen: i + 1 } }
+
+/// The mesh `mesh` in the scene as one object with a material of its own. Returns the object's index in `e.objetos`.
+pub fn add(mut e: motor.Escena, move mesh: motor.Malla, material: motor.Material, t: math.Transform) -> u64 {
+    let m = e.malla(move mesh)
+    let k = e.material(material)
+    e.objeto(m, k, t)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Meshes
+
+/// A linear color as the number a vertex holds it in, which the `.Vertices` pattern reads.
+pub fn pack(c: math.Vec3) -> f32 {
+    let r = (std.f32.sqrt(std.f32.clamp(c.x, 0.0, 1.0)) * 255.0 + 0.5).to_u32()
+    let g = (std.f32.sqrt(std.f32.clamp(c.y, 0.0, 1.0)) * 255.0 + 0.5).to_u32()
+    let b = (std.f32.sqrt(std.f32.clamp(c.z, 0.0, 1.0)) * 255.0 + 0.5).to_u32()
+    (r | (g << 8) | (b << 16)).to_f32()
+}
+
+/// Colors vertex `i` of a mesh drawn with a `.Vertices` material, and gives it its own roughness unless negative.
+pub fn paint(mut m: motor.Malla, i: u64, color: math.Vec3, roughness: f32 = -1.0) {
+    m.vertices[i * 8 + 3] = pack(color)
+    m.vertices[i * 8 + 7] = roughness
+}
+
+/// Smooths a lathe (`motor.formas.torno` with `around` sides) after its vertices were moved, without a visible seam:
+/// the first and last vertex of each ring share one normal.
+pub fn stitch(mut m: motor.Malla, around: u32) {
+    motor.formas.suaviza(mut m)
+    let ring = around.to_u64() + 1
+    for j in 0..m.n_vertices() / ring {
+        let a = j * ring * 8 + 4
+        let b = (j * ring + ring - 1) * 8 + 4
+        let n = v3(m.vertices[a] + m.vertices[b], m.vertices[a + 1] + m.vertices[b + 1], m.vertices[a + 2] + m.vertices[b + 2]).normalize_or_zero()
+        for q in [a, b] {
+            m.vertices[q] = n.x
+            m.vertices[q + 1] = n.y
+            m.vertices[q + 2] = n.z
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sets and lights
+
+/// A soft box: a `width` by `height` rectangle at `from`, facing `to`, that gives `light` per unit of area. The camera
+/// does not see it unless `seen`; reflections and glass always do, which is what draws the highlights on a product.
+pub fn softbox(mut e: motor.Escena, from: math.Vec3, to: math.Vec3, width: f32, height: f32, light: math.Vec3, seen: bool = false) -> u64 {
+    let facing = to.sub(from).normalize_or_zero()
+    let turn = math.Quat.from_rotation_arc(math.Vec3.Y, facing)
+    // keep the rectangle's width level with the ground
+    let side = v3(-facing.z, 0.0, facing.x).try_normalize() ?? math.Vec3.X
+    let now = turn.mul_vec3(math.Vec3.X)
+    let angle = std.f32.atan2(now.cross(side).dot(facing), now.dot(side))
+    let level = math.Quat.from_axis_angle(facing, angle).mul(turn)
+    let o = add(mut e, motor.formas.suelo(width, height), motor.Material { base: math.Vec3.ZERO, emision: light }, math.Transform.from_rotation_translation(level, from))
+    e.objetos[o].en_camara = seen
+    // the box lights the set without shadowing it from the other lights
+    e.objetos[o].da_sombra = false
+    o
+}
+
+/// A round light `diameter` across at `from`, facing `to`, that gives `light` per unit of area. Round is what a
+/// catchlight in an eye should be. Unlike a soft box it casts a shadow and the camera sees it unless not `seen`.
+pub fn disc_light(mut e: motor.Escena, from: math.Vec3, to: math.Vec3, diameter: f32, light: math.Vec3, seen: bool = true) -> u64 {
+    let disc = motor.formas.torno([xy(diameter * 0.5, 0.0), xy(diameter * 0.25, 0.0), xy(0.0, 0.0)], 48)
+    let turn = math.Quat.from_rotation_arc(math.Vec3.Y, to.sub(from).normalize_or_zero())
+    let o = add(mut e, disc, motor.Material { base: math.Vec3.ZERO, emision: light }, math.Transform.from_rotation_translation(turn, from))
+    e.objetos[o].en_camara = seen
+    o
+}
+
+/// A studio sweep: a floor `depth` in front of the origin and `back` behind it that curves up, with radius `bend`, into a
+/// wall `height` tall. No edge or horizon shows.
+pub fn sweep(width: f32, depth: f32, back: f32, bend: f32, height: f32) -> motor.Malla {
+    let m = motor.Malla.vacia()
+    let profile: Vec<(f32, f32, f32, f32)> = [(depth, 0.0, 0.0, 1.0)]
+    for i in 0..=32 {
+        let a = PI * 0.5 * i.to_f32() / 32.0
+        profile.push((-back + bend - bend * std.f32.sin(a), bend - bend * std.f32.cos(a), std.f32.sin(a), std.f32.cos(a)))
+    }
+    profile.push((-back, height, 1.0, 0.0))
+    for j in 0..profile.len() {
+        let (z, y, nz, ny) = profile[j]
+        for i in 0..2 {
+            let x = if i == 0 { -width * 0.5 } else { width * 0.5 }
+            motor.formas.vertice(mut m, v3(x, y, z), v3(0.0, ny, nz), i.to_f32(), j.to_f32() / (profile.len() - 1).to_f32())
+        }
+    }
+    for j in 0..profile.len().to_u32() - 1 {
+        let a = 2 * j
+        for q in [a, a + 1, a + 2, a + 1, a + 3, a + 2] { m.indices.push(q) }
+    }
+    m
+}
+
+/// A solid of revolution around Y through the profile's (radius, height) points, smoothed. The points go from the
+/// bottom up on the outside, and back down on the inside for a vessel with a wall.
+pub fn lathe(points: Vec<math.Vec2>, around: u32 = 160, smooth: u32 = 10) -> motor.Malla {
+    motor.formas.torno(motor.formas.curva(points, smooth), around)
+}
+
+pub fn xy(x: f32, y: f32) -> math.Vec2 { math.Vec2.new(x, y) }
+
+// ---------------------------------------------------------------------------------------------
+// Camera
+
+/// A camera at `eye` looking at `target`, focused on it. `fov` is the vertical angle in degrees; `aperture` is the lens
+/// radius in scene units, 0 for everything sharp. `shot` must change at every cut, so the frames are not blended over it.
+pub fn camera(eye: math.Vec3, target: math.Vec3, fov: f32, aperture: f32 = 0.0, shot: u32 = 0) -> motor.Camara {
+    motor.Camara { ojo: eye, mira: target, fov, lente: aperture, foco: eye.distance(target), toma: shot }
+}
+
+/// The point `distance` from `center` on a circle around it, `degrees` from +Z toward +X, raised `height` above it.
+pub fn orbit(center: math.Vec3, distance: f32, degrees: f32, height: f32) -> math.Vec3 {
+    let a = degrees * PI / 180.0
+    center.add(v3(distance * std.f32.sin(a), height, distance * std.f32.cos(a)))
+}
+
+/// 0 to 1 as `t` goes from `from` to `to`, starting and stopping softly.
+pub fn ease(t: f32, from: f32, to: f32) -> f32 { std.f32.smoothstep(from, to, t) }
+
+/// Keeps the film's composition in a picture of another shape: a narrower one sees more above and below, never less of
+/// the sides.
+fn contain(mut e: motor.Escena, composed: f32, shown: f32) {
+    if shown >= composed * 0.999 { return }
+    let half = std.f32.tan(e.camara.fov * PI / 360.0) * composed / shown
+    e.camara.fov = std.f32.atan(half) * 360.0 / PI
+}
+
+// ---------------------------------------------------------------------------------------------
+// Eyes
+
+/// A pair of eyes with upper and lower lids, made by `eyes` and moved each frame by `gaze`.
+@derive(Copy)
+pub struct Eyes {
+    pub ball_l: u64
+    pub ball_r: u64
+    pub lid_l: u64
+    pub lid_r: u64
+    pub low_l: u64
+    pub low_r: u64
+}
+
+/// A lid: a hemispherical shell a little larger than an eye of radius 1, closed on the inside so light crosses it.
+fn lid() -> motor.Malla {
+    let profile: Vec<math.Vec2> = []
+    for i in 0..=24 {
+        let a = PI * 0.5 * i.to_f32() / 24.0
+        profile.push(xy(std.f32.sin(a), std.f32.cos(a)))
+    }
+    for i in 1..8 {
+        let a = PI * i.to_f32() / 8.0
+        profile.push(xy(1.06 - 0.06 * std.f32.cos(a), -0.06 * std.f32.sin(a)))
+    }
+    for i in 0..=24 {
+        let a = PI * 0.5 * (1.0 - i.to_f32() / 24.0)
+        profile.push(xy(1.12 * std.f32.sin(a), 1.12 * std.f32.cos(a)))
+    }
+    motor.formas.torno(profile, 48)
+}
+
+/// Adds two eyes with `iris` colored pupils and lids of the material `skin` (an `e.material` index).
+pub fn eyes(mut e: motor.Escena, skin: u32, iris: math.Vec3) -> Eyes {
+    let ball = e.malla(motor.formas.esfera(48, 24))
+    let shell = e.malla(lid())
+    let white = e.material(motor.Material { base: v3(0.86, 0.84, 0.80), base2: iris, patron: .Ojo, rugosidad: 0.3, barniz: 1.0, barniz_rugosidad: 0.02 })
+    let id = math.Transform.IDENTITY
+    Eyes {
+        ball_l: e.objeto(ball, white, id)
+        ball_r: e.objeto(ball, white, id)
+        lid_l: e.objeto(shell, skin, id)
+        lid_r: e.objeto(shell, skin, id)
+        low_l: e.objeto(shell, skin, id)
+        low_r: e.objeto(shell, skin, id)
+    }
+}
+
+/// Places the eyes on a face. `face` is the point between them, +Z out of the face and +Y up; `apart` the distance
+/// between their centers, `radius` an eye's, `target` the world point they look at, `blink` 0 open to 1 closed, and
+/// `smile` 0 to 1 how far the lower lids rise.
+pub fn gaze(mut e: motor.Escena, pair: Eyes, face: math.Transform, apart: f32, radius: f32, target: math.Vec3, blink: f32 = 0.0, smile: f32 = 0.0) {
+    let shut = std.f32.clamp(blink, 0.0, 1.0)
+    let balls: [u64; 2] = [pair.ball_l, pair.ball_r]
+    let lids: [u64; 2] = [pair.lid_l, pair.lid_r]
+    let lows: [u64; 2] = [pair.low_l, pair.low_r]
+    for i in 0..2 {
+        let side: f32 = if i == 0 { -1.0 } else { 1.0 }
+        let socket = face.mul(at(side * apart * 0.5, 0.0, 0.0))
+        let to = socket.inverse().transform_point3(target).normalize_or_zero()
+        let gx = std.f32.clamp(std.f32.atan2(to.x, std.f32.max(to.z, 0.05)), -0.5, 0.5)
+        let gy = std.f32.clamp(std.f32.atan2(to.y, std.f32.max(to.z, 0.05)), -0.45, 0.45)
+        e.objetos[balls[i]].t = socket.mul(yaw(gx)).mul(pitch(-gy)).mul(sized(radius, radius, radius))
+        // 0 is shut level with the gaze; a negative angle raises the upper lid
+        let up = -(0.62 + 0.3 * gy) * (1.0 - shut) + 0.10 * shut
+        let low = (0.80 - 0.45 * smile) * (1.0 - 0.8 * shut)
+        let wide = radius * 1.015
+        e.objetos[lids[i]].t = socket.mul(pitch(up)).mul(sized(wide, wide, wide))
+        e.objetos[lows[i]].t = socket.mul(pitch(low)).mul(sized(radius, -radius, radius))
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The render loop
+
+fn number(args: [str], i: u64, or: u64) -> u64 {
+    if args.len() > i { std.num.parse_u64(args[i]) ?? or } else { or }
+}
+
+/// Whether any material lets light travel under its surface.
+fn translucent(e: motor.Escena) -> bool {
+    for m in e.materiales {
+        if m.translucido > 0.0 { return true }
+    }
+    false
+}
+
+/// Runs the film's binary: `build` once, then `pose` at every instant of every frame asked for. Returns the exit code.
+pub fn run<T>(film: Film, build: (mut motor.Escena) -> T, pose: (f32, T, mut motor.Escena) -> ()) -> u8
+needs { std.Unsafe, motor.nativo.Win, motor.nativo.Llama, std.tasks.Tasks, std.sys.Stdio, std.sys.Fs, std.sys.Env } fails { std.sys.IoError, image.Error, motor.ErrorTextura } {
+    let args = std.os.args()
+    let frames = std.num.max((film.seconds * FPS + 0.5).to_u64(), 1)
+    let neighbors = std.num.min(film.neighbors, 4)
+    let crystal = std.num.max(std.num.min(film.crystal, 4), 1)
+    if args.len() > 0 && args[0] == "info" {
+        std.sys.Stdio.write_out("{\"seconds\": ${film.seconds}, \"aspect\": ${film.aspect}, \"fps\": ${FPS}, \"frames\": $frames, ")?
+        std.sys.Stdio.write_out("\"neighbors\": $neighbors, \"crystal\": $crystal}\n")?
+        return 0
+    }
+    let first = number(args, 0, 0)
+    let last = std.num.min(number(args, 1, frames - 1), frames - 1)
+    let every = std.num.max(number(args, 2, 1), 1)
+    let width = number(args, 3, 640).to_u32()
+    let folder = if args.len() > 6 { args[6].clone() } else { "frames" }
+    let height = number(args, 9, (width.to_f32() / film.aspect / 2.0 + 0.5).to_u64() * 2).to_u32()
+    let finished = number(args, 10, 0) == 1
+    let settings = motor.Ajustes {
+        tope: if finished { film.ceiling } else { 100.0 }
+        ancho: width, alto: height, trozos: number(args, 4, 8).to_u32(), muestras: number(args, 5, 2).to_u32()
+        estabiliza: number(args, 7, 0).to_u32(), cristal: std.num.max(number(args, 8, 1), 1).to_u32()
+    }
+    let shown = width.to_f32() / height.to_f32()
+    let scene = motor.Escena.nueva()
+    for path in film.images { let _ = scene.textura(path)? }
+    let moving = build(mut scene)
+    if scene.lamparas.len() > 0 && translucent(scene) {
+        std.sys.Stdio.eprintln("retina: a material with `translucido` crashes the renderer beside lamps without a shape (`e.lamparas`): light the set with softboxes")
+        return 1
+    }
+    let composed = film.aspect
+    pose(0.0, moving, mut scene)
+    contain(mut scene, composed, shown)
+    std.sys.Fs.make_dir_all(folder)?
+    try {
+        let r = motor.Render.nuevo(settings, scene, motor.Shaders.lee("shaders")?)?
+        defer r.cierra()
+        std.sys.Stdio.write_out("device ${r.g.nombre} | ${width}x${height} | ${settings.trozos * settings.muestras} samples\n")?
+        let f = first
+        while f <= last {
+            let t0 = std.perf.now_ns()
+            let _ = r.fotograma(mut scene, f.to_u32(), { t, mut x => {
+                pose(t, moving, mut x)
+                contain(mut x, composed, shown)
+            } })?
+            std.sys.Fs.write_atomic("$folder/${10000 + f}.png", r.png()?.view_of())?
+            std.sys.Stdio.write_out("F$f ${(std.perf.now_ns() - t0) / 1000000} ms\n")?
+            f += every
+        }
+        0
+    } catch {
+        motor.gpu.Error { donde, codigo } => {
+            std.sys.Stdio.eprintln("retina: $donde ($codigo)")
+            1
+        }
+        _ => ?
+    }
+}

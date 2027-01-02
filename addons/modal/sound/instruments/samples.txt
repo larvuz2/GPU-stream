@@ -1,0 +1,206 @@
+# The samples of the instruments beside this file, and what each is made of, one a line:
+#
+#     NAME | HOW | SOURCE | OPTIONS
+#
+# HOW is `copy` (trimmed and leveled), `reverse`, or `freeze` (held still by PaulStretch,
+# in a loop of `seconds`, seen through a `window`). `start` and `end` are the seconds of
+# the source that are used. A source is a file of sound.lock (`vsco/`, `vcsl/`), a
+# recording the score player has (`recorded/`), or a sample of this list. They are made
+# as the image is built, by `moody_sound.libraries.prepare`.
+
+anvil-1 | copy | vcsl/Idiophones/Struck Idiophones/Anvil/Anvil_Hit2_v3_rr1_Mid.wav
+anvil-2 | copy | vcsl/Idiophones/Struck Idiophones/Anvil/Anvil_Hit3_v3_rr1_Mid.wav
+bass-drone | freeze | bass-tremolo-e0-2 | start=1 end=7 seconds=20 window=0.7
+bass-drum-3-1 | copy | vcsl/Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v3_rr1_Sum.wav
+bass-drum-3-2 | copy | vcsl/Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v3_rr2_Sum.wav
+bass-drum-5-1 | copy | vcsl/Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v5_rr1_Sum.wav
+bass-drum-5-2 | copy | vcsl/Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v5_rr2_Sum.wav
+bass-drum-7-1 | copy | vcsl/Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v7_rr1_Sum.wav
+bass-drum-7-2 | copy | vcsl/Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v7_rr2_Sum.wav
+bass-tremolo-c1-1 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_C1_v1_rr1.wav
+bass-tremolo-c1-2 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_C1_v2_rr1.wav
+bass-tremolo-e0-2 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_E0_v2_rr1.wav
+bass-tremolo-e1-1 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_E1_v1_rr1.wav
+bass-tremolo-e1-2 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_E1_v2_rr1.wav
+bass-tremolo-g0-1 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_G0_v1_rr1.wav
+bass-tremolo-g0-2 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_G0_v2_rr1.wav
+bass-tremolo-gs1-1 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_G#1_v1_rr1.wav
+bass-tremolo-gs1-2 | copy | vsco/Strings/Solo Contrabass/Trem/BKCtbss_Trem_G#1_v2_rr1.wav
+brake-drum-bowed | copy | vcsl/Idiophones/Struck Idiophones/Brake Drum/BrakeDrum1_Bowed_rr2_Mid.wav
+brake-drum-bowed-2 | copy | vcsl/Idiophones/Struck Idiophones/Brake Drum/BrakeDrum2_Bowed_rr1_Mid.wav
+brake-drum-hammer | copy | vcsl/Idiophones/Struck Idiophones/Brake Drum/BrakeDrum1_Hammer_v3_rr1_Mid.wav
+brake-drum-hung | copy | vcsl/Idiophones/Struck Idiophones/Brake Drum/BrakeDrum1_Susp_v3_rr1_Mid.wav
+chain-dragged | copy | vsco/Miscellania Raw/Misc 1/chaingrindLoop.wav
+chain-pulled | copy | vsco/Miscellania Raw/Misc 1/chain_grind.wav
+cymbal-bowed-1 | copy | vcsl/Idiophones/Struck Idiophones/Suspended Cymbal 2/susCymb2_bowed_2.wav
+cymbal-bowed-2 | copy | vcsl/Idiophones/Struck Idiophones/Suspended Cymbal 2/susCymb2_bowed_4.wav
+cymbal-bowed-3 | copy | vcsl/Idiophones/Struck Idiophones/Suspended Cymbal 2/susCymb2_bowed_6.wav
+cymbal-reversed | reverse | vcsl/Idiophones/Struck Idiophones/Suspended Cymbal 2/susCymb2_hit_fff1.wav | end=4
+cymbal-rise-2s | copy | vcsl/Idiophones/Struck Idiophones/Suspended Cymbal 2/susCymb2_cresc_2.5s2.wav
+cymbal-rise-4s | copy | vcsl/Idiophones/Struck Idiophones/Suspended Cymbal 2/susCymb2_cresc_4s.wav
+cymbal-rise-7s | copy | vcsl/Idiophones/Struck Idiophones/Suspended Cymbal 2/susCymb2_cresc_7s.wav
+didgeridoo-drone | freeze | vcsl/Aerophones/Lip Aerophones/Didgeridoo/Didgeridoo1_Sus2_Main.wav | start=1 end=11 seconds=20 window=0.7
+frame-drum-2-1 | copy | vcsl/Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v2_rr1_Sum.wav
+frame-drum-2-2 | copy | vcsl/Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v2_rr2_Sum.wav
+frame-drum-3-1 | copy | vcsl/Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v3_rr1_Sum.wav
+frame-drum-3-2 | copy | vcsl/Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v3_rr2_Sum.wav
+frozen-choir-42 | freeze | recorded/gm/91.ogg | seconds=16 window=0.4
+frozen-choir-51 | freeze | recorded/gm/97.ogg | seconds=16 window=0.4
+frozen-choir-57 | freeze | recorded/gm/109.ogg | seconds=16 window=0.4
+frozen-choir-60 | freeze | recorded/gm/101.ogg | seconds=16 window=0.4
+frozen-choir-66 | freeze | recorded/gm/88.ogg | seconds=16 window=0.4
+frozen-choir-72 | freeze | recorded/gm/100.ogg | seconds=16 window=0.4
+frozen-piano-c3 | freeze | steinway-c3 | seconds=16 window=0.6 start=0.5 end=6
+frozen-piano-c4 | freeze | steinway-c4 | seconds=16 window=0.6 start=0.5 end=6
+frozen-piano-c5 | freeze | steinway-c5 | seconds=16 window=0.6 start=0.5 end=6
+frozen-piano-c6 | freeze | steinway-c6 | seconds=16 window=0.6 start=0.5 end=6
+frozen-piano-fs1 | freeze | steinway-fs1 | seconds=16 window=0.6 start=0.5 end=6
+frozen-piano-fs2 | freeze | steinway-fs2 | seconds=16 window=0.6 start=0.5 end=6
+frozen-piano-fs3 | freeze | steinway-fs3 | seconds=16 window=0.6 start=0.5 end=6
+frozen-piano-fs4 | freeze | steinway-fs4 | seconds=16 window=0.6 start=0.5 end=6
+frozen-piano-fs5 | freeze | steinway-fs5 | seconds=16 window=0.6 start=0.5 end=6
+frozen-strings-36 | freeze | recorded/cellos/susvib_C1_v3_1.flac | seconds=14 window=0.5 start=0.6 end=3.6
+frozen-strings-43 | freeze | recorded/cellos/susvib_G1_v3_1.flac | seconds=14 window=0.5 start=0.6 end=3.6
+frozen-strings-50 | freeze | recorded/cellos/susvib_D2_v3_1.flac | seconds=14 window=0.5 start=0.6 end=3.6
+frozen-strings-57 | freeze | recorded/cellos/susvib_A2_v3_1.flac | seconds=14 window=0.5 start=0.6 end=3.6
+frozen-strings-66 | freeze | recorded/violins/VlnEns_susVib_Fs3_v1.flac | seconds=14 window=0.5 start=0.8 end=3.8
+frozen-strings-72 | freeze | recorded/violins/VlnEns_susVib_C4_v2.flac | seconds=14 window=0.5 start=0.6 end=3.6
+frozen-strings-79 | freeze | recorded/violins/VlnEns_susVib_G4_v2.flac | seconds=14 window=0.5 start=0.7 end=3.7
+frozen-strings-86 | freeze | recorded/violins/VlnEns_susVib_D5_v2.flac | seconds=14 window=0.5 start=0.6 end=3.6
+giant-drum-hand-1 | copy | vsco/VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_ff_1.wav
+giant-drum-hand-2 | copy | vsco/VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_ff_2.wav
+giant-drum-mallet | copy | vsco/VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_ff_2.wav
+giant-drum-sticks | copy | vsco/VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_f_2.wav
+glass-breaking-1 | copy | vsco/Miscellania Raw/Misc 1/glass_break7.wav
+glass-breaking-2 | copy | vsco/Miscellania Raw/Misc 1/glass_break8.wav
+gong-hit-hard | copy | vsco/VSCO 1 Percussion/varMetal/Gong/gong_hit_fff.wav | end=16
+gong-reversed | reverse | gong-hit-hard | end=6
+gong-rise-4s | copy | vsco/VSCO 1 Percussion/varMetal/Gong/gong_roll_medium_ff.wav | end=18
+gong-rise-8s | copy | vsco/VSCO 1 Percussion/varMetal/Gong/gong_roll_long_ff.wav | end=22
+gong-scrape-1 | copy | vsco/VSCO 1 Percussion/varMetal/Gong/gong_scrape_1.wav
+gong-scrape-2 | copy | vsco/VSCO 1 Percussion/varMetal/Gong/gong_scrape_3.wav
+hand-chime-c3 | copy | vcsl/Idiophones/Struck Idiophones/Hand Chimes/sus_C3_r01_main.wav
+hand-chime-c4 | copy | vcsl/Idiophones/Struck Idiophones/Hand Chimes/sus_C4_r01_main.wav
+hand-chime-c5 | copy | vcsl/Idiophones/Struck Idiophones/Hand Chimes/sus_C5_r01_main.wav
+hand-chime-c6 | copy | vcsl/Idiophones/Struck Idiophones/Hand Chimes/sus_C6_r01_main.wav
+hand-chime-fs3 | copy | vcsl/Idiophones/Struck Idiophones/Hand Chimes/sus_F#3_r01_main.wav
+hand-chime-fs4 | copy | vcsl/Idiophones/Struck Idiophones/Hand Chimes/sus_F#4_r01_main.wav
+hand-chime-fs5 | copy | vcsl/Idiophones/Struck Idiophones/Hand Chimes/sus_F#5_r01_main.wav
+high-tom-2-1 | copy | vcsl/Membranophones/Struck Membranophones/Tom 1/Mallet/TomH_HitM_v2_rr1_Mid.wav
+high-tom-2-2 | copy | vcsl/Membranophones/Struck Membranophones/Tom 1/Mallet/TomH_HitM_v2_rr2_Mid.wav
+high-tom-3-1 | copy | vcsl/Membranophones/Struck Membranophones/Tom 1/Mallet/TomH_HitM_v3_rr1_Mid.wav
+high-tom-3-2 | copy | vcsl/Membranophones/Struck Membranophones/Tom 1/Mallet/TomH_HitM_v3_rr2_Mid.wav
+high-tom-4-1 | copy | vcsl/Membranophones/Struck Membranophones/Tom 1/Mallet/TomH_HitM_v4_rr1_Mid.wav
+high-tom-4-2 | copy | vcsl/Membranophones/Struck Membranophones/Tom 1/Mallet/TomH_HitM_v4_rr2_Mid.wav
+horn-short-a2-2 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_A2_v2_rr1.wav
+horn-short-a2-3 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_A2_v3_rr1.wav
+horn-short-as1-2 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_A#1_v2_rr1.wav
+horn-short-as1-3 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_A#1_v3_rr1.wav
+horn-short-c3-2 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_C3_v2_rr1.wav
+horn-short-c3-3 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_C3_v3_rr1.wav
+horn-short-d2-2 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_D2_v2_rr1.wav
+horn-short-d2-3 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_D2_v3_rr1.wav
+horn-short-d4-2 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_D4_v2_rr1.wav
+horn-short-d4-3 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_D4_v3_rr1.wav
+horn-short-f2-2 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_F2_v2_rr1.wav
+horn-short-f2-3 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_F2_v3_rr1.wav
+horn-short-f4-2 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_F4_v2_rr1.wav
+horn-short-f4-3 | copy | vsco/Brass/F Horn/stac/MOHorn_stac_F4_v3_rr1.wav
+low-tom-2-1 | copy | vcsl/Membranophones/Struck Membranophones/Tom 2/Mallet/TomL_HitM_v2_rr1_Mid.wav
+low-tom-2-2 | copy | vcsl/Membranophones/Struck Membranophones/Tom 2/Mallet/TomL_HitM_v2_rr2_Mid.wav
+low-tom-3-1 | copy | vcsl/Membranophones/Struck Membranophones/Tom 2/Mallet/TomL_HitM_v3_rr1_Mid.wav
+low-tom-3-2 | copy | vcsl/Membranophones/Struck Membranophones/Tom 2/Mallet/TomL_HitM_v3_rr2_Mid.wav
+low-tom-4-1 | copy | vcsl/Membranophones/Struck Membranophones/Tom 2/Mallet/TomL_HitM_v4_rr1_Mid.wav
+low-tom-4-2 | copy | vcsl/Membranophones/Struck Membranophones/Tom 2/Mallet/TomL_HitM_v4_rr2_Mid.wav
+metal-hit-1 | copy | vsco/Miscellania Raw/Misc 1/metal_hit10.wav
+metal-hit-10 | copy | vsco/Miscellania Raw/Misc 1/metal_hit7.wav
+metal-hit-11 | copy | vsco/Miscellania Raw/Misc 1/metal_hit8.wav
+metal-hit-12 | copy | vsco/Miscellania Raw/Misc 1/metal_hit9.wav
+metal-hit-2 | copy | vsco/Miscellania Raw/Misc 1/metal_hit11.wav
+metal-hit-3 | copy | vsco/Miscellania Raw/Misc 1/metal_hit13.wav
+metal-hit-4 | copy | vsco/Miscellania Raw/Misc 1/metal_hit14.wav
+metal-hit-5 | copy | vsco/Miscellania Raw/Misc 1/metal_hit2.wav
+metal-hit-6 | copy | vsco/Miscellania Raw/Misc 1/metal_hit3.wav
+metal-hit-7 | copy | vsco/Miscellania Raw/Misc 1/metal_hit4.wav
+metal-hit-8 | copy | vsco/Miscellania Raw/Misc 1/metal_hit5.wav
+metal-hit-9 | copy | vsco/Miscellania Raw/Misc 1/metal_hit6.wav
+psaltery-bowed-as3 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow/BowedPsaltery_A#3_Main_LongBow_rr2.wav
+psaltery-bowed-as4 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow/BowedPsaltery_A#4_Main_LongBow_rr2.wav
+psaltery-bowed-d4 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow/BowedPsaltery_D4_Main_LongBow_rr1.wav
+psaltery-bowed-d5 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow/BowedPsaltery_D5_Main_LongBow_rr2.wav
+psaltery-bowed-fs4 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow/BowedPsaltery_F#4_Main_LongBow_rr1.wav
+psaltery-bowed-fs5 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow/BowedPsaltery_F#5_Main_LongBow_rr2.wav
+psaltery-plucked-as3 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_A#3_Main_Pluck_rr1.wav
+psaltery-plucked-as4 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_A#4_Main_Pluck_rr1.wav
+psaltery-plucked-d4 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_D4_Main_Pluck_rr1.wav
+psaltery-plucked-fs5 | copy | vcsl/Chordophones/Zithers/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_F#5_Main_Pluck_rr3.wav
+ratchet-click-1 | copy | vcsl/Idiophones/Struck Idiophones/Ratchet/Ratchet1_Crank_rr1_Mid.wav
+ratchet-click-2 | copy | vcsl/Idiophones/Struck Idiophones/Ratchet/Ratchet2_Crank_v1_rr1_Mid.wav
+ratchet-slow | copy | vcsl/Idiophones/Struck Idiophones/Ratchet/Ratchet1_Slow_rr1_Mid.wav | end=6
+ratchet-wheel | copy | vcsl/Idiophones/Struck Idiophones/Ratchet/Ratchet2_Slow_rr1_Mid.wav | end=6
+reversed-piano-c1 | reverse | steinway-c1 | end=4
+reversed-piano-c2 | reverse | steinway-c2 | end=4
+reversed-piano-c3 | reverse | steinway-c3 | end=4
+reversed-piano-c4 | reverse | steinway-c4 | end=4
+reversed-piano-c5 | reverse | steinway-c5 | end=4
+reversed-piano-c6 | reverse | steinway-c6 | end=4
+reversed-piano-c7 | reverse | steinway-c7 | end=4
+reversed-piano-fs1 | reverse | steinway-fs1 | end=4
+reversed-piano-fs2 | reverse | steinway-fs2 | end=4
+reversed-piano-fs3 | reverse | steinway-fs3 | end=4
+reversed-piano-fs4 | reverse | steinway-fs4 | end=4
+reversed-piano-fs5 | reverse | steinway-fs5 | end=4
+reversed-piano-fs6 | reverse | steinway-fs6 | end=4
+reversed-piano-fs7 | reverse | steinway-fs7 | end=4
+steinway-c1 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C1_vl3_rr1.wav | end=8
+steinway-c2 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C2_vl3_rr1.wav | end=8
+steinway-c3 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C3_vl3_rr1.wav | end=8
+steinway-c4 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C4_vl3_rr1.wav | end=8
+steinway-c5 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C5_vl3_rr1.wav | end=6
+steinway-c6 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C6_vl3_rr1.wav | end=6
+steinway-c7 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C7_vl3_rr1.wav | end=6
+steinway-fs1 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#1_vl3_rr1.wav | end=8
+steinway-fs2 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#2_vl3_rr1.wav | end=8
+steinway-fs3 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#3_vl3_rr1.wav | end=8
+steinway-fs4 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#4_vl3_rr1.wav | end=8
+steinway-fs5 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#5_vl3_rr1.wav | end=6
+steinway-fs6 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#6_vl3_rr1.wav | end=6
+steinway-fs7 | copy | vcsl/Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#7_vl3_rr1.wav | end=6
+stone-slide-1 | copy | vsco/Miscellania Raw/Misc 1/brick_scrape.wav | end=0.9
+stone-slide-2 | copy | vsco/Miscellania Raw/Misc 1/brick_scrape2.wav
+trombone-short-as0-2 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_A#0_v2_rr1.wav
+trombone-short-as0-3 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_A#0_v3_rr1.wav
+trombone-short-as1-2 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_A#1_v2_rr1.wav
+trombone-short-as1-3 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_A#1_v3_rr1.wav
+trombone-short-as2-2 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_A#2_v2_rr1.wav
+trombone-short-as2-3 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_A#2_v3_rr1.wav
+trombone-short-d3-2 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_D3_v2_rr1.wav
+trombone-short-d3-3 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_D3_v3_rr1.wav
+trombone-short-f1-2 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_F1_v2_rr1.wav
+trombone-short-f1-3 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_F1_v3_rr1.wav
+trombone-short-f2-2 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_F2_v2_rr1.wav
+trombone-short-f2-3 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_F2_v3_rr1.wav
+trombone-short-f3-2 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_F3_v2_rr1.wav
+trombone-short-f3-3 | copy | vsco/Brass/Tenor Trombone/stac/tenortbn_stac_F3_v3_rr1.wav
+trumpet-short-a2-2 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_A2_v2_rr1.wav
+trumpet-short-a2-3 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_A2_v3_rr1.wav
+trumpet-short-a4-2 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_A4_v2_rr1.wav
+trumpet-short-a4-3 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_A4_v3_rr1.wav
+trumpet-short-as3-2 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_A#3_v2_rr1.wav
+trumpet-short-as3-3 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_A#3_v3_rr1.wav
+trumpet-short-c3-2 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_C3_v2_rr1.wav
+trumpet-short-c3-3 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_C3_v3_rr1.wav
+trumpet-short-c5-2 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_C5_v2_rr1.wav
+trumpet-short-c5-3 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_C5_v3_rr1.wav
+trumpet-short-d4-2 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_D4_v2_rr1.wav
+trumpet-short-d4-3 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_D4_v3_rr1.wav
+trumpet-short-ds3-2 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_D#3_v2_rr1.wav
+trumpet-short-ds3-3 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_D#3_v3_rr1.wav
+trumpet-short-f4-2 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_F4_v2_rr1.wav
+trumpet-short-f4-3 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_F4_v3_rr1.wav
+trumpet-short-g3-2 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_G3_v2_rr1.wav
+trumpet-short-g3-3 | copy | vsco/Brass/Trumpet/stac/Sum_SHTrumpet_stac_G3_v3_rr1.wav
+wine-glass-as4 | freeze | vcsl/Idiophones/Friction Idiophones/Wine Glasses/Sustains/Fast/glass3_A#4_Fast_1_Main.wav | start=6 end=18 seconds=16 window=0.3
+wine-glass-d5 | freeze | vcsl/Idiophones/Friction Idiophones/Wine Glasses/Sustains/Fast/glass4_D5_Fast_1_Main.wav | start=4 end=13 seconds=16 window=0.3
+wine-glass-ds4 | freeze | vcsl/Idiophones/Friction Idiophones/Wine Glasses/Sustains/Fast/glass1_D#4_Fast_1_main.wav | start=6 end=18 seconds=16 window=0.3
+wine-glass-fs4 | freeze | vcsl/Idiophones/Friction Idiophones/Wine Glasses/Sustains/Fast/glass2_F#4_Fast_1_Main.wav | start=6 end=18 seconds=16 window=0.3

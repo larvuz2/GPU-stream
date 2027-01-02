@@ -10,6 +10,9 @@ name: CodeQL
 # extracted without building the project and with nothing installed; for Rust,
 # the server and its crates, rust-analyzer runs the build scripts and expands
 # the macros from the workspace's Cargo.toml with the runner's toolchain.
+#
+# A private repository's results are taken only where GitHub Code Security is
+# paid for, so the analysis is skipped there rather than failed at its upload.
 
 on:
   workflow_dispatch:
@@ -25,6 +28,7 @@ permissions:
 jobs:
   analyze:
     name: Analyze ${{ matrix.language }}
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       security-events: write

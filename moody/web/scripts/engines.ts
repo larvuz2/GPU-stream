@@ -7,7 +7,8 @@
 /**
  * Fetches the builds of the apps that run in the browser, before the site is built or served.
  *
- * An app whose catalog entry has `browser` ships a build of itself for the browser with each
+ * An app whose catalog entry has `browser` has a build of itself for the browser, of one of two
+ * kinds. The Craft apps ship theirs with each
  * release: `<id>-web-<version>.zip` among the release's files at its `source`, a static folder
  * with the program as WebAssembly, the script that loads it, and whatever the program fetches as
  * it runs (fonts, icons, a worker). The site serves that folder from its own origin
@@ -37,9 +38,20 @@
  * hold, fails the build here rather than serving an app that cannot start; so does a site page
  * without the canvas the program draws on.
  *
- * A folder already holding the pinned build is left alone, so only the first build and a build
- * after the pin moved download anything. Where there is no network, `MOODY_ENGINES_DIR` names
- * a folder that holds the archives; they are checked by the same hash.
+ * The other kind is a site of its own, everything under `app/`, which the site's page frames: the
+ * Score Room's, which the repository builds (`moody/scoreroom`) and carries in `engines/archives/`.
+ * It has no loader and no canvas, so there is no page to read and its mark says `framed` in place
+ * of `boot`. Every file of it must be under `app/` by a path of plain names, since it is built here
+ * to that shape.
+ *
+ * An app may have a bank as well (`bank` in its entry): recordings its page loads one at a time. The
+ * archive, `<id>-bank-<version>.zip`, holds them by plain names and nothing else, is checked by its
+ * hash in the same way, and is unpacked into `public/engines/<id>-bank/` with a mark that says `bank`.
+ *
+ * An archive the repository carries in `engines/archives/` is taken before any other, checked by
+ * the same hash. A folder already holding the pinned build is left alone, so only the first build
+ * and a build after the pin moved download anything. Where there is no network,
+ * `MOODY_ENGINES_DIR` names a folder that holds the releases' archives.
  *
  * Run by `npm run build` and `npm run dev`; `npm run engines` runs it alone. Node runs the file as it
  * is, with its types stripped, which the script asks for by a flag so that a Node older than the one
@@ -59,6 +71,13 @@ const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Where the builds go: the folder of the site's static files that Vite copies as it is. */
 const ENGINES = path.join(SITE, 'public', 'engines');
+
+/** The archives the repository carries itself. */
+const CARRIED = path.join(SITE, 'engines', 'archives');
+
+/** The folder of an archive that is a site of its own, and its page. */
+const FRAMED = 'app/';
+const FRAMED_PAGE = `${FRAMED}index.html`;
 
 /** The file a fetched build is marked with: the pin it was fetched for and how it starts (`BUILD_MARK` in `src/lib/engineBoot.ts`). */
 const MARK = 'build.json';
@@ -95,11 +114,11 @@ interface Pin {
   sha256: string;
 }
 
-/** What a fetched build is marked with. */
-interface Mark extends Pin {
-  /** How the build starts, as its release's page starts it. */
-  boot: EngineBoot;
-}
+const isPin = (value: unknown): value is Pin =>
+  typeof value === 'object' && value !== null && 'version' in value && typeof value.version === 'string' && 'sha256' in value && typeof value.sha256 === 'string';
+
+/** What a fetched build is marked with: how it starts, that the site's page frames it, or that it is a bank. */
+type Mark = Pin & ({ boot: EngineBoot } | { framed: true } | { bank: true });
 
 /** One file of a zip archive, as its directory lists it. */
 interface Entry {
@@ -181,8 +200,8 @@ function unpacked(archive: Buffer, entry: Entry): Buffer {
 }
 
 /**
- * Reads an app's archive: from the folder `MOODY_ENGINES_DIR` names where it is set, else from
- * the app's release.
+ * Reads an app's archive: the one the repository carries where it carries it, else from the folder
+ * `MOODY_ENGINES_DIR` names where it is set, else from the app's release.
  *
  * @param name The archive's file name.
  * @param url Where the release has it.
@@ -190,6 +209,13 @@ function unpacked(archive: Buffer, entry: Entry): Buffer {
  * @throws Error where it cannot be read.
  */
 async function archiveOf(name: string, url: string): Promise<Buffer> {
+  try {
+    return await readFile(path.join(CARRIED, name));
+  } catch (failure) {
+    if (!(failure instanceof Error && 'code' in failure && failure.code === 'ENOENT')) {
+      throw failure;
+    }
+  }
   const local = process.env.MOODY_ENGINES_DIR;
   if (local !== undefined && local !== '') {
     return readFile(path.join(local, name));
@@ -206,8 +232,8 @@ async function archiveOf(name: string, url: string): Promise<Buffer> {
  *
  * @param folder The app's folder.
  * @param pin The pin.
- * @returns Whether its mark names that pin and says how the build starts; a folder fetched before
- * marks said that is fetched again.
+ * @returns Whether its mark names that pin and says how the build starts, or which other kind it is; a
+ * folder fetched before marks said that is fetched again.
  */
 async function holds(folder: string, pin: Pin): Promise<boolean> {
   try {
@@ -217,11 +243,11 @@ async function holds(folder: string, pin: Pin): Promise<boolean> {
       mark !== null &&
       'version' in mark &&
       'sha256' in mark &&
-      'boot' in mark &&
       mark.version === pin.version &&
       mark.sha256 === pin.sha256 &&
-      typeof mark.boot === 'object' &&
-      mark.boot !== null
+      (('boot' in mark && typeof mark.boot === 'object' && mark.boot !== null) ||
+        ('framed' in mark && mark.framed === true) ||
+        ('bank' in mark && mark.bank === true))
     );
   } catch {
     return false;
@@ -373,6 +399,95 @@ async function checkPage(id: string, canvas: string): Promise<void> {
 }
 
 /**
+ * Writes the files of a build into the app's folder, its mark last so a fetch that stopped halfway
+ * is fetched again.
+ *
+ * @param folder The app's folder, emptied first.
+ * @param archive The archive.
+ * @param files Its files to write, each with its path in the folder.
+ * @param mark The build's mark.
+ * @throws Error for files that unpack to more than a build is.
+ */
+async function install(
+  folder: string,
+  archive: Buffer,
+  files: readonly { entry: Entry; plain: string }[],
+  mark: Mark,
+): Promise<void> {
+  if (files.reduce((total, file) => total + file.entry.size, 0) > UNPACKED_LIMIT) {
+    throw new Error(`${folder}: the archive unpacks to more than a build is`);
+  }
+  await rm(folder, { recursive: true, force: true });
+  await mkdir(folder, { recursive: true });
+  for (const { entry, plain } of files) {
+    await mkdir(path.dirname(path.join(folder, plain)), { recursive: true });
+    await writeFile(path.join(folder, plain), unpacked(archive, entry));
+  }
+  await writeFile(path.join(folder, MARK), `${JSON.stringify(mark)}\n`);
+}
+
+/**
+ * The files of an archive that is a site of its own.
+ *
+ * @param name The archive's name.
+ * @param entries Its files.
+ * @returns Each with its path in the app's folder, `app/` kept.
+ * @throws Error for a file outside `app/` or by a path that is not of plain names.
+ */
+function framedFiles(name: string, entries: readonly Entry[]): { entry: Entry; plain: string }[] {
+  return entries.map((entry) => {
+    if (!entry.name.startsWith(FRAMED) || !PLAIN_PATH.test(entry.name)) {
+      throw new Error(`${name} holds ${entry.name}, which is not a plain path under ${FRAMED}`);
+    }
+    return { entry, plain: entry.name };
+  });
+}
+
+/**
+ * Reads an archive and holds it to its pin.
+ *
+ * @param name The archive's file name.
+ * @param url Where the release has it.
+ * @param pin The pin.
+ * @returns The archive.
+ * @throws Error where it cannot be read or is not the one pinned.
+ */
+async function pinned(name: string, url: string, pin: Pin): Promise<Buffer> {
+  const archive = await archiveOf(name, url);
+  const sha256 = createHash('sha256').update(archive).digest('hex');
+  if (sha256 !== pin.sha256) {
+    throw new Error(`${name} has the SHA-256 ${sha256}, not the ${pin.sha256} the catalog pins`);
+  }
+  return archive;
+}
+
+/**
+ * Puts an app's recordings beside its build.
+ *
+ * @param id The app's identifier.
+ * @param source The app's repository, whose releases would hold an archive the repository does not carry.
+ * @param pin The pin.
+ * @throws Error where the archive cannot be read, is not the one pinned, or holds a folder.
+ */
+async function fetchBank(id: string, source: string, pin: Pin): Promise<void> {
+  const folder = path.join(ENGINES, `${id}-bank`);
+  if (await holds(folder, pin)) {
+    console.log(`engines: the bank of ${id} ${pin.version} is already here`);
+    return;
+  }
+  const name = `${id}-bank-${pin.version}.zip`;
+  const archive = await pinned(name, `${source}/releases/download/v${pin.version}/${name}`, pin);
+  const files = entriesOf(archive).map((entry) => {
+    if (!PLAIN_PATH.test(entry.name) || entry.name.includes('/')) {
+      throw new Error(`${name} holds ${entry.name}, which is not a plain name`);
+    }
+    return { entry, plain: entry.name };
+  });
+  await install(folder, archive, files, { ...pin, bank: true });
+  console.log(`engines: unpacked the bank of ${id} ${pin.version}, ${files.length} files`);
+}
+
+/**
  * Puts the pinned build of one app in its folder.
  *
  * @param id The app's identifier.
@@ -387,13 +502,15 @@ async function fetchEngine(id: string, source: string, pin: Pin): Promise<void> 
     return;
   }
   const name = `${id}-web-${pin.version}.zip`;
-  const archive = await archiveOf(name, `${source}/releases/download/v${pin.version}/${name}`);
-  const sha256 = createHash('sha256').update(archive).digest('hex');
-  if (sha256 !== pin.sha256) {
-    throw new Error(`${name} has the SHA-256 ${sha256}, not the ${pin.sha256} the catalog pins`);
-  }
+  const archive = await pinned(name, `${source}/releases/download/v${pin.version}/${name}`, pin);
   const top = `${id}-web-${pin.version}/`;
   const entries = entriesOf(archive);
+  if (!entries.some((entry) => entry.name.startsWith(top)) && entries.some((entry) => entry.name === FRAMED_PAGE)) {
+    const framed = framedFiles(name, entries);
+    await install(folder, archive, framed, { ...pin, framed: true });
+    console.log(`engines: fetched ${id} ${pin.version}, ${framed.length} files`);
+    return;
+  }
   const page = entries.find((entry) => entry.name === `${top}${RELEASE_PAGE}`);
   const files = entries.flatMap((entry) => {
     const plain = entry.name.startsWith(top) ? entry.name.slice(top.length) : '';
@@ -411,23 +528,15 @@ async function fetchEngine(id: string, source: string, pin: Pin): Promise<void> 
     throw new Error(`${name}: ${failure instanceof Error ? failure.message : String(failure)}`, { cause: failure });
   }
   await checkPage(id, boot.canvas);
-  if (files.reduce((total, file) => total + file.entry.size, 0) > UNPACKED_LIMIT) {
-    throw new Error(`${name} unpacks to more than a build is`);
-  }
-  await rm(folder, { recursive: true, force: true });
-  await mkdir(folder, { recursive: true });
-  for (const { entry, plain } of files) {
-    await mkdir(path.dirname(path.join(folder, plain)), { recursive: true });
-    await writeFile(path.join(folder, plain), unpacked(archive, entry));
-  }
-  // Written last, so a fetch that stopped halfway is fetched again.
-  const mark: Mark = { ...pin, boot };
-  await writeFile(path.join(folder, MARK), `${JSON.stringify(mark)}\n`);
+  await install(folder, archive, files, { ...pin, boot });
   console.log(`engines: fetched ${id} ${pin.version}, ${files.length} files`);
 }
 
 for (const app of catalog.apps) {
   if ('browser' in app && app.browser !== undefined && 'source' in app && typeof app.source === 'string') {
     await fetchEngine(app.id, app.source, app.browser);
+    if ('bank' in app && isPin(app.bank)) {
+      await fetchBank(app.id, app.source, app.bank);
+    }
   }
 }

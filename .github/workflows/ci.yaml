@@ -4,7 +4,8 @@ name: CI
 # smoke test and the suites, then fan out to the image and native-package
 # builds, which build the server from source, and publish what the run built
 # as the commit's pre-release. Pushes that only touch docs or devcontainer
-# files skip CI (their own workflows cover them).
+# files skip CI, and so does any change to Moody's own files alone (their own
+# workflows cover them).
 
 on:
   # Manual as well as automatic: a push whose run GitHub does not create leaves
@@ -21,7 +22,13 @@ on:
       - .github/workflows/devcontainer-feature.yaml
       - README.md
       - LICENSE
+      - moody/**
+      - addons/modal/**
+      - netlify.toml
+      - .oss-scanner/threat_model.md
+      - .codespellrc
   pull_request:
+    paths-ignore: [moody/**, addons/modal/**, netlify.toml, .oss-scanner/threat_model.md, .codespellrc]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

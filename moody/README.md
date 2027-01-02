@@ -76,7 +76,22 @@ a social post), never about spending, and keeps the conversation as
 a session in the database, so a turn resumes on any machine. The mechanism is
 in the docblocks of [`control/agent.py`](control/agent.py),
 [`control/loop.py`](control/loop.py), and
-[`control/service.py`](control/service.py).
+[`control/service.py`](control/service.py). The agent's tools are in the
+`control/agent_*.py` modules, one per concern, and its holds before a paid or
+public action are in [`control/gates.py`](control/gates.py). Payments, the
+ChatGPT and GitHub connections, socials, and ads are the service's
+`control/service_*.py` modules.
+
+Where the person asks for it by name, the agent writes a 3D scene, a shader
+piece, or a visual that moves to sound in the Blood language, on its own or as
+the simulation under Three.js, and publishes it as a page that runs in the
+person's browser ([`skills/blood`](skills/blood/SKILL.md); the compiler and kit
+its workspace holds are in [`addons/modal/blood`](../addons/modal/blood)).
+
+By name too, it makes a video written in that language: with Bloodshot in any
+style ([`skills/blood/references/bloodshot.md`](skills/blood/references/bloodshot.md)), or with Retina, a path
+tracer, for 3D character and object films
+([`skills/blood/references/retina.md`](skills/blood/references/retina.md)).
 
 ## Setting it up
 
@@ -189,8 +204,28 @@ credits are given once per address, which holds only while a sign-up has to
 prove it. Under Attack Protection, turn on captcha with Cloudflare Turnstile
 and the same site's secret.
 
+[`20270109000000_free_taste.sql`](supabase/migrations/20270109000000_free_taste.sql)
+adds what an account on its free credits is given: the free videos claimed
+(`free_clips`), the disposable mail domains the operator adds
+(`blocked_mail_domains`), and the `free` model role. Until it runs, no free
+video is opened and everything else works.
+
+[`20270110000000_sketches.sql`](supabase/migrations/20270110000000_sketches.sql)
+adds the instant sketch drawn beside a visitor's first reply (`STUDIO.md`,
+"Contract: the instant sketch"): the event kind `sketch`, and the column of a
+reply that holds its sketch until the project that claims it takes it. The table
+`sketches` and `moody_sketch_admit`, which it also makes, serve nothing. Until it
+runs, no sketch is drawn and everything else works; the log says so once.
+
 **Sign-up is open.** Anyone who signs in gets an account, with the catalog's
-`signup_credits` once per person (`STUDIO.md`). An invite still sets what an
+`signup_credits` once per person (`STUDIO.md`), none for an address at a
+disposable mail domain. To refuse one more domain, subdomains with it, add it
+in lowercase to `blocked_mail_domains` in the table editor. The vendored list
+(`control/disposable_domains.txt`) is
+[disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)'
+blocklist, under CC0 1.0 (`third-party/disposable-email-domains/LICENSE.txt`);
+replace the file with a newer copy of `disposable_email_blocklist.conf` to
+update it. An invite still sets what an
 account starts with where that is not the sign-up credits; leave `credits`
 null for those:
 
@@ -200,7 +235,8 @@ insert into invites (email, credits, note) values ('mara@example.com', 1000, 'fi
 
 It is read once, when the person first signs in. An account opens cloud
 engines and video with a plan, or once credits are granted to it (the admin
-page's grant) or bought; the free sign-up credits do not open them, and the
+page's grant) or bought; the free sign-up credits open only what `catalog.json`'s
+`free` names (below, `STUDIO.md`), and the
 agent's own workspace needs only credits. To let an account open them with
 none of these (a tester, a partner), set its `profiles.plan_free` in the table
 editor. Until Stripe's keys are in the
@@ -220,6 +256,7 @@ and set:
 | `MOODY_PIN_REGIONS` | `false` to let Modal place every session; unset, a session whose user picked a region is pinned to it, which Modal bills at a higher rate, and one left on automatic is not |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe's secret key and the signing secret of the webhook endpoint made in the same mode (test or live), to sell plans and top-ups (below); without both, or without `MOODY_SITE_URL`, every billing route answers 503 |
 | `RESEND_API_KEY`, `MOODY_MAIL_FROM` | Resend's API key (`re_...`, with sending access) and who Moody's mail is from, such as `Moody <hello@moody.tools>`, on a domain verified in Resend (Mail, below); without both, or without `MOODY_SITE_URL`, no mail is sent. The key never leaves this Secret |
+| `MOODY_ALERT_EMAIL` | The operator's own address, mailed when the workspace Volume fills up (Storage, below); without it, or without mail, the control plane's log says so instead. Customers are never told |
 | `MOODY_CHECKOUT_TERMS` | `1` to have a plan's Checkout ask the buyer to accept the terms of service; set a terms of service URL in Stripe's public details first, since Stripe refuses the request without one. Off unless set; the offer's terms are linked on the Checkout page either way |
 | `ANTHROPIC_API_KEY` | The Anthropic API key the Studio's agent runs on; without it a message to the agent is refused with 503. Its default model, Claude Opus 5.6, needs the key's organization to keep 30-day data retention (not zero data retention) |
 | `MOODY_AGENT_MODEL` | The agent's model, `claude-opus-5-6` unless set, which plans the work and checks it, for a person who chose none. The default model picked in the admin page (`/admin/`, Agent models) comes first, then this, then the catalog's `agent.default_model`; one that is not on offer falls through to the next. On offer are the catalog's models and, with `ANTHROPIC_API_KEY`, each newer Claude model that Anthropic's list says the key reaches and OpenRouter's public list prices |
@@ -236,17 +273,18 @@ and set:
 | `MOODY_LOOP_ENV` | Variables of this Secret, comma-separated, the loop's program also gets (a proxy's address, a certificate bundle). It gets `ANTHROPIC_API_KEY` and nothing else of the Secret unless named here |
 | `MOODY_LOOP_ROOT` | Under which a turn's working directory is made, `/tmp/moody-loop` unless set. The loop keys a project's session by that path, so changing it starts every project's conversation anew |
 | `MOODY_LOOP_CLI` | The `claude` program the loop runs, where not the one the SDK's package carries |
-| `FAL_KEY` | fal.ai's key, for the agent's image, video, and sound generation; without it those tools say generation is not configured |
+| `FAL_KEY` | fal.ai's key, for the agent's image, video, and sound generation; without it those tools say generation is not configured. It also draws a visitor's instant sketch, on Moody's account and charged to nobody (the catalog's `sketch`, and the admin page's dial "Sketch for visitors") |
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | The client ID and a client secret of the GitHub App users connect their accounts through (below) |
 | `GITHUB_APP_SLUG` | That app's name in its address, `https://github.com/apps/<slug>`, where "Don't see your repository?" sends a user to install it |
 | `EPIC_GITHUB_CLIENT_ID`, `EPIC_GITHUB_CLIENT_SECRET` | The client ID and a client secret of the OAuth App that reads packages, through which a user's own copy of Unreal Engine is pulled (below) |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | The client ID and secret of the Discord application through which a person picks a channel for a project's socials on Discord's own page (below); without them a channel is connected by its webhook's address. Socials need `MOODY_SECRET_KEY`, which seals each channel's webhook |
 | `UPLOAD_POST_API_KEY` | Upload-Post's API key, through which a project connects and posts to Instagram, TikTok, YouTube, and X (below); without it those networks are not offered. It never leaves the control plane |
 | `PIPEBOARD_PARTNER_KEY` | Pipeboard's partner key, through which a project connects its Meta Ads and Google Ads accounts and its agent reads and manages them (below); without it ads are not offered. It never leaves the control plane |
-| `MOODY_ADS_FOR` | Who those ads are for once the key is set: `team`, the accounts of `MOODY_TEAM_EMAILS`, unless set, or `everyone`. Any other word stops the service from starting |
+| `MOODY_ADS_FOR` | Who those ads are for once the key is set: `everyone`, unless set, or `team`, the accounts of `MOODY_TEAM_EMAILS` alone. Any other word stops the service from starting |
 | `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again, and every person's ChatGPT plan, which they connect again, and every account's secrets, which their agents no longer get until they are set again, and starts the count of who had the free credits anew, since inboxes and networks are kept as hashes under it. Without it, nobody can bring their own key, connect a ChatGPT plan, or keep a secret, and no signed-out first reply is written |
 | `MOODY_TURNSTILE_SECRET`, `MOODY_TURNSTILE_SITE_KEY` | The secret and the public site key of a Cloudflare Turnstile site for the site's domain. With both (and `MOODY_SECRET_KEY`), a signed-out visitor's first prompt is answered before they sign in (`STUDIO.md`); without either, the page asks them to sign in first. The site key is served to the page by `/v1/health` |
 | `MOODY_GUEST_HOUR_CAP`, `MOODY_GUEST_DAY_CAP` | A network's signed-out first replies an hour and a day, `3` and `10` unless set |
+| `MOODY_SCHEDULE` | Whether scheduled tasks that are due are run (`STUDIO.md`), on unless set to `0` or `false` |
 | `MOODY_GUEST_DAY_USD` | What the signed-out first replies may cost across everyone in a day, in dollars, `25` unless set |
 | `MOODY_SIGNUP_GRANTS_PER_NETWORK` | How many new accounts from one network a day are given the sign-up credits, `3` unless set |
 | `MOODY_TEAM_EMAILS` | The accounts, by email and comma-separated, that may start apps of status `team` (Nuke), connect ad accounts while `MOODY_ADS_FOR` is `team`, and connect their own ChatGPT plan (`STUDIO.md`); an account outside the list connects a plan once an operator marks it: `update public.profiles set chatgpt_plan = true where email = '...'` |
@@ -380,9 +418,9 @@ the `moody` secret, with
 [`20270102000000_ads_forgotten.sql`](supabase/migrations/20270102000000_ads_forgotten.sql),
 [`20270105000000_ads_department.sql`](supabase/migrations/20270105000000_ads_department.sql),
 and [`20270106000000_ads_empty_reading.sql`](supabase/migrations/20270106000000_ads_empty_reading.sql)
-applied first; nothing else is registered. The key alone opens ads to the
-team's accounts (`MOODY_TEAM_EMAILS`) and leaves everyone else as if there were
-none; `MOODY_ADS_FOR=everyone` in the same secret opens them to every account.
+applied first; nothing else is registered. The key opens ads to every account;
+`MOODY_ADS_FOR=team` in the same secret keeps them to the team's accounts
+(`MOODY_TEAM_EMAILS`) and leaves everyone else as if there were none.
 Moody makes one Pipeboard user per
 project that connects an ad account (`moody-<project id>`) and keeps its id. A
 person signs in in another tab and the studio reads what they connected once
@@ -628,7 +666,21 @@ as `GET /v1/me`'s `source` does. The operator's users table shows each
 account's row and a tally of the answers (`GET /v1/admin/users`'s `source` and
 `sources`). Without the migration nothing is kept and the page never asks.
 
-**Mail.** Moody mails a customer three times, through Resend
+[`20270108000000_agent_controls.sql`](supabase/migrations/20270108000000_agent_controls.sql)
+keeps what the operator sets of the agent on the admin page's Agent view
+(`STUDIO.md`, The operator's settings for the agent): one row per save in
+`agent_controls`, which nothing changes or deletes after. Without it the agent
+runs as shipped, and the view shows everything and tries requests but cannot
+save.
+
+[`20270109120000_scheduled_tasks.sql`](supabase/migrations/20270109120000_scheduled_tasks.sql)
+adds scheduled tasks (`STUDIO.md`, `control/schedule.py`): what a person asked to
+have done at a time (`scheduled_tasks`) and each time it was due
+(`scheduled_runs`). It can be applied before the control plane that reads it,
+since the one deployed keeps working on it. Without it the scheduled routes answer
+503 and nothing is run.
+
+**Mail.** Moody mails a customer four times, through Resend
 (`control/mail.py`): a welcome when a new account is first read, if the
 auth server holds its sign-in address confirmed; a receipt for every payment of
 more than nothing, of three kinds: a plan's invoice Stripe holds paid (a new
@@ -638,7 +690,7 @@ settled, names the pack as Checkout does ("1,000 Moody credits"), carries no
 invoice number, and links to Billing; and a note when a
 renewal's or a switch's payment fails, with a button to Billing
 (`<site>/app/?settings=billing`); a first payment declined at Checkout gets
-none, since the person is there to see it. Each goes to the account's own
+none, since the person is there to see it; and a note when a scheduled task paused itself or a one-off did not go out (`control/schedule.py`), once for that run. Each goes to the account's own
 sign-in address, and once: a row of `mail_sends` claims each mail by its
 template and its key (the account, the invoice, or the top-up's Checkout)
 before Resend is asked, and
@@ -650,7 +702,8 @@ settling, so its credits are granted whatever mail does, and the next of
 Stripe's deliveries or the person's return to the app tries it again. Every mail is dark like the app, with the
 wordmark at its head (`web/public/logos/moody-mail.png`, served from the site),
 and ends with why it was sent and the postal address (`mail.POSTAL_ADDRESS`).
-To see the three with invented data, run
+A fifth goes to the operator and to no customer (Storage, below). To see all
+five with invented data, run
 `python -c "import mail; mail.write_samples('/tmp/moody-mail')"` in `control/`
 and open the files it writes.
 
@@ -691,6 +744,41 @@ addons/modal/selkies-modal modal deploy moody/control/report_app.py
 
 `modal run moody/control/report_app.py::preview` prints the report and sends
 nothing.
+
+**Storage.** Every account's files are on one Modal Volume, `selkies-workspace`,
+a version 1 Volume with room for 500,000 files and folders; when it is full, no
+project can save a new file. `watch_storage` in `control/app.py` checks it once
+an hour (`control/storage_watch.py`) and mails the operator, at
+`MOODY_ALERT_EMAIL`: a notice from 70% full, again each week, and a mail marked
+URGENT from 85%, every day, each naming the projects that hold the most. Once a
+day it counts the bytes too, and mails at the same shares of the 1 TiB a month
+Modal stores at no charge, which is what there is to watch on a version 2
+Volume. No page, route, or customer's mail says any of it. To turn it on, mail
+being on already, put the address in the Secret and deploy, then have it send a
+test mail with the real figures, from a Python that has the Modal client:
+
+```bash
+python -c 'import modal; print(modal.Function.from_name("moody-control", "watch_storage").remote(test=True))'
+```
+
+A version 2 Volume has no such limit, and Modal does not turn one into the
+other, so moving to it is a copy. `control/storage_move.py` makes it and proves
+it, with the first Volume mounted read-only throughout:
+
+```bash
+addons/modal/selkies-modal modal volume create --version 2 selkies-workspace-v2
+export MOODY_MOVE_TO=selkies-workspace-v2
+addons/modal/selkies-modal modal run moody/control/storage_move.py --step copy
+addons/modal/selkies-modal modal run moody/control/storage_move.py --step verify
+```
+
+`copy` may run while Moody works, and again as often as wanted, each run
+copying only what changed; it ends with status 1 while files still change under
+it. `verify` reads every byte on both. The last two runs are made with every
+session and job stopped, and only then are the Volumes renamed, so that the new
+one has the old one's name. Git reads every file of a working copy again the
+first time it is asked about one on the new Volume, since a file's inode is not
+what it was.
 
 **Netlify.** Connect the repository; `netlify.toml` holds the build. Set
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the project's
@@ -791,6 +879,18 @@ is never cleared, that a session's last compaction is found by either loop's
 entry, that an account keeps one sign-up source within its bounds, that a
 mail is claimed once for its template and key and goes with its account, and
 that the keys a browser holds reach no row and no function.
+
+```bash
+cd moody/web && npm install && npm test
+```
+
+runs every `*.test.ts` of the site, each as a Node program of its own
+(`scripts/tests.ts`); words after `--` keep the run to the tests whose path
+holds one.
+
+GitHub runs all but the run on Modal on a pull request that changes Moody's files
+(`.github/workflows/moody.yaml`). The tests that need Blender run in one of
+their own (`moody-blender.yaml`), where what they read changed.
 
 ## What is not here yet
 

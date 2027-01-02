@@ -7,7 +7,7 @@
 /**
  * The control plane's admin routes: their types, the guards that check their answers, and the client.
  *
- * The routes (`GET /v1/admin/overview`, `users`, `turns`, `sessions`, `pricing`, and `models`, documented in
+ * The routes (`GET /v1/admin/overview`, `users`, `turns`, `first-minutes`, `sessions`, `pricing`, and `models`, documented in
  * `moody/control/admin.py` and the contract in `moody/STUDIO.md`) take no user's token but the
  * deployment's admin password, sent in a header of its own, `X-Moody-Admin`, and only to the
  * control plane's address ({@link createAdminClient}): never in an address, a cookie, or a log.
@@ -38,12 +38,30 @@
  * and music (`moody/control/approaches.py`), with where each comes from, and the models on offer. It has
  * no period and holds nothing of a user.
  *
+ * `GET /v1/admin/agent` ({@link AdminClient.agent}) is everything the agent has and the operator's settings
+ * for it (`workings.ts` holds their shapes); `PUT` puts a changed document in use as a new version, refused with 409
+ * where another was saved since; `agent/history` lists the versions; and `agent/preview` and `agent/ask` try a
+ * request on settings that need not be saved, the first with no model and the second with one paid request.
+ *
  * {@link AdminClient} is what the page is written against; {@link createAdminClient} is its HTTP
  * implementation and the demo (`demo.ts`) its in-memory one.
  * @module
  */
 import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable, type Guard } from '../lib/narrow';
 import { isPromotionMoney } from '../lib/offers';
+import {
+  isFirstStep,
+  isHistory,
+  isPreview,
+  isStoredControls,
+  isWorkings,
+  type Controls,
+  type FirstStep,
+  type PastVersion,
+  type Preview,
+  type StoredControls,
+  type Workings,
+} from './workings';
 
 /** The periods a report covers, in whole UTC days, today's included. */
 export const PERIODS = [1, 7, 30, 90] as const;
@@ -102,6 +120,8 @@ export interface Overview {
   since: string;
   /** When the figures were read. */
   generated_at: string;
+  /** What is refusing Moody's own account now, none where nothing is; left out by a server older than this page. */
+  outages?: Outage[];
   /** Accounts: all of them, those made in the period, and those that began a turn in the last 1, 7, and 30 days. */
   users: { total: number; new: number; active_1d: number; active_7d: number; active_30d: number };
   /** Projects: all of them, those made in the period, and all of them by discipline. */
@@ -136,6 +156,18 @@ export interface Overview {
   };
   /** Each UTC day of the period: its turns, the users who began one, and what they cost. */
   daily: DailyFigures[];
+}
+
+/** A service refusing Moody's account: fal (`generation`) or the agent's model (`model`). */
+export interface Outage {
+  /** What is refused. */
+  service: 'generation' | 'model';
+  /** The first refusal within the period since the service last did its work. */
+  since: string;
+  /** The latest refusal. */
+  latest: string;
+  /** How many refusals since then. */
+  refusals: number;
 }
 
 /** One UTC day of the overview's series. */
@@ -189,6 +221,36 @@ export interface UserRow extends Person {
    * plane that records none.
    */
   source?: UserSource | null;
+  /**
+   * What an account new in the period got from its first visit, or `null` for an older account and
+   * one that never sent a message; absent from a control plane that does not say.
+   */
+  first?: FirstVisit | null;
+  /**
+   * `null` for an account that is paid for, else whether its free video was made; absent from a
+   * control plane that does not tell them apart.
+   */
+  free?: { video_made: boolean } | null;
+}
+
+/** The accounts of the users table that are not paid for, summed. */
+export interface Testers {
+  /** How many there are. */
+  accounts: number;
+  /** How many made their free video. */
+  videos_made: number;
+  /** What their models and generations cost in the period, in dollars. */
+  cost_usd: number;
+}
+
+/** What an account got from its first visit. */
+export interface FirstVisit {
+  /** Whether it showed or kept anything made. */
+  made: boolean;
+  /** Minutes from its first message to the first such thing, or `null` for none. */
+  minutes: number | null;
+  /** How its last turn ended, as a turn's outcome. */
+  ended: string;
 }
 
 /**
@@ -232,6 +294,8 @@ export interface UsersPage {
   users: UserRow[];
   /** How many found it each way, most first; `null` from a control plane that records none. */
   sources: SourceCount[] | null;
+  /** The accounts that are not paid for, summed; `null` from a control plane that does not tell them apart. */
+  testers: Testers | null;
 }
 
 /** A tool and how often a turn called it. */
@@ -452,7 +516,7 @@ export interface AgentModel {
   new: boolean;
 }
 
-/** What one of the two roles runs on. */
+/** What one of the roles runs on. */
 export interface ModelRole {
   /** The model's id now, or `inherit` for the builder that follows the default. */
   model: string;
@@ -462,8 +526,8 @@ export interface ModelRole {
   automatic: string;
 }
 
-/** A role a model is picked for: the default, or the builder (the `balanced` tier). */
-export type ModelRoleName = 'default' | 'balanced';
+/** A role a model is picked for: the default, the builder (the `balanced` tier), or an account that is not paid for. */
+export type ModelRoleName = 'default' | 'balanced' | 'free';
 
 /** The Claude models on offer, and what each role runs on. */
 export interface AgentModels {
@@ -473,6 +537,8 @@ export interface AgentModels {
   default: ModelRole;
   /** The builder's model. */
   balanced: ModelRole;
+  /** The model of an account that is not paid for; absent from a control plane that holds none to one. */
+  free?: ModelRole;
 }
 
 /** Credits granted to an account by hand, as the ledger recorded them. */
@@ -921,6 +987,32 @@ export function isBelowCost(error: unknown): error is AdminError {
   return error instanceof AdminError && error.status === 409 && error.message.startsWith(BELOW_COST);
 }
 
+/** What a set of waits came to: how many had the thing, their median, and the share of all within each mark. */
+export interface FirstWait {
+  /** How many of the opened projects had it at all. */
+  reached: number;
+  /** The median of those that had it, in seconds; `null` where none did. */
+  median_seconds: number | null;
+  /** The share of all opened projects that had it within the first mark; `null` where none was opened. */
+  within_minute: number | null;
+  /** The share of all opened projects that had it within the second mark; `null` where none was opened. */
+  within_three: number | null;
+}
+
+/** How long people waited for the first words and the first real thing of the projects they opened. */
+export interface FirstMinutes {
+  /** The period asked for; `0` is all time. */
+  days: Period | 0;
+  /** How many opened projects are counted. */
+  projects: number;
+  /** The two marks, in seconds. */
+  marks: number[];
+  /** The waits for the first words. */
+  word: FirstWait;
+  /** The waits for the first real thing. */
+  thing: FirstWait;
+}
+
 /** What the page reads, whoever answers it: the control plane, or the demo. */
 export interface AdminClient {
   /**
@@ -942,6 +1034,12 @@ export interface AdminClient {
    */
   turns(days: Period, user: string | null): Promise<TurnsPage>;
   /**
+   * Reads how long people waited for the first words and the first real thing, over a period or all time (`0`).
+   *
+   * @throws AdminError For a refusal or no answer.
+   */
+  firstMinutes(days: Period | 0): Promise<FirstMinutes>;
+  /**
    * Reads the engine sessions table.
    *
    * @throws AdminError For a refusal or no answer.
@@ -960,7 +1058,7 @@ export interface AdminClient {
    */
   setMargin(item: string, percent: number): Promise<MarginSaved>;
   /**
-   * Reads the Claude models on offer and what the default and builder roles run on.
+   * Reads the Claude models on offer and what each role runs on.
    *
    * @throws AdminError For a refusal or no answer.
    */
@@ -989,6 +1087,36 @@ export interface AdminClient {
    * @throws AdminError For a refusal or no answer.
    */
   approaches(): Promise<ApproachList>;
+  /**
+   * Reads everything the agent has, with its uses over a period, and the settings in use.
+   *
+   * @throws AdminError For a refusal or no answer.
+   */
+  agent(days: Period): Promise<Workings>;
+  /**
+   * Puts settings in use, from the next turn on, as a new version made from version `after`.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason: 409 where another was saved since.
+   */
+  saveAgent(controls: Controls, note: string, after: number | null): Promise<StoredControls>;
+  /**
+   * Reads the saved versions, newest first.
+   *
+   * @throws AdminError For a refusal or no answer.
+   */
+  agentHistory(): Promise<PastVersion[]>;
+  /**
+   * Works out what code decides for a request under some settings, asking no model.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  previewAgent(tried: TriedRequest): Promise<Preview>;
+  /**
+   * Asks the model for its first step on a request under some settings, which costs one request and runs nothing.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  askAgent(tried: TriedRequest): Promise<FirstStep>;
   /**
    * Reads the pricing strategy: plans, promotions, perks, settings, the period's report, and the
    * public answer as it stands.
@@ -1161,6 +1289,16 @@ export interface ApproachList {
   models: Record<(typeof MEDIA_KINDS)[number], MediaModel[]>;
 }
 
+/** A request tried on the agent: a person's words, the kind of project, and the settings to try them on. */
+export interface TriedRequest {
+  /** What a person would write. */
+  text: string;
+  /** The kind of project. */
+  discipline: string;
+  /** The settings, saved or not. */
+  controls: Controls;
+}
+
 /** A refused or failed admin request. */
 export class AdminError extends Error {
   /** The HTTP status, or 0 when no answer arrived. */
@@ -1317,6 +1455,10 @@ const isOverview: Guard<Overview> = (value): value is Overview => {
   );
 };
 
+/** Checks a value into a {@link FirstVisit}. */
+const isFirstVisit: Guard<FirstVisit> = (value): value is FirstVisit =>
+  isRecord(value) && isBoolean(value.made) && isNullableNumber(value.minutes) && isString(value.ended);
+
 /** Checks a value into a {@link UserRow}. */
 const isUserRow: Guard<UserRow> = (value): value is UserRow =>
   isPerson(value) &&
@@ -1339,7 +1481,16 @@ const isUserRow: Guard<UserRow> = (value): value is UserRow =>
   ].every((name) => isNumber(value[name])) &&
   isNullableString(value.loop) &&
   isNullableString(value.model) &&
-  (value.source === undefined || nullable(isUserSource)(value.source));
+  (value.source === undefined || nullable(isUserSource)(value.source)) &&
+  (value.first === undefined || nullable(isFirstVisit)(value.first)) &&
+  (value.free === undefined || nullable(isFreeUse)(value.free));
+
+/** Checks a value into what a free account's row says of its video. */
+const isFreeUse = (value: unknown): value is { video_made: boolean } => isRecord(value) && isBoolean(value.video_made);
+
+/** Checks a value into {@link Testers}. */
+const isTesters: Guard<Testers> = (value): value is Testers =>
+  isRecord(value) && isNumber(value.accounts) && isNumber(value.videos_made) && isNumber(value.cost_usd);
 
 /** Checks a value into a {@link TurnRow}. */
 const isTurnRow: Guard<TurnRow> = (value): value is TurnRow =>
@@ -1445,7 +1596,8 @@ const isModelRole = (value: unknown): value is ModelRole =>
 
 /** Checks a value into {@link AgentModels}. */
 const isAgentModels: Guard<AgentModels> = (value): value is AgentModels =>
-  isRecord(value) && arrayOf(isAgentModel)(value.models) && isModelRole(value.default) && isModelRole(value.balanced);
+  isRecord(value) && arrayOf(isAgentModel)(value.models) && isModelRole(value.default) && isModelRole(value.balanced) &&
+  (value.free === undefined || isModelRole(value.free));
 
 /** Checks a value into a {@link CreditGrant}. */
 const isCreditGrant: Guard<CreditGrant> = (value): value is CreditGrant =>
@@ -1667,6 +1819,21 @@ function refusal(status: number, payload: unknown, missing?: string): string {
   return `The control plane answered with status ${status}.`;
 }
 
+/** Checks a value into a {@link FirstWait}. */
+const isFirstWait: Guard<FirstWait> = (value): value is FirstWait =>
+  isRecord(value) &&
+  isNumber(value.reached) &&
+  ['median_seconds', 'within_minute', 'within_three'].every((name) => value[name] === null || isNumber(value[name]));
+
+/** Checks a value into {@link FirstMinutes}. */
+const isFirstMinutes: Guard<FirstMinutes> = (value): value is FirstMinutes =>
+  isRecord(value) &&
+  isNumber(value.days) &&
+  isNumber(value.projects) &&
+  arrayOf(isNumber)(value.marks) &&
+  isFirstWait(value.word) &&
+  isFirstWait(value.thing);
+
 /**
  * Builds the HTTP client of the admin routes for one password.
  *
@@ -1734,12 +1901,13 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
       const page = await ask(
         'users',
         { days: String(days) },
-        (value: unknown): value is { users: UserRow[]; sources?: SourceCount[] } =>
+        (value: unknown): value is { users: UserRow[]; sources?: SourceCount[]; testers?: Testers } =>
           isRecord(value) &&
           arrayOf(isUserRow)(value.users) &&
-          (value.sources === undefined || arrayOf(isSourceCount)(value.sources)),
+          (value.sources === undefined || arrayOf(isSourceCount)(value.sources)) &&
+          (value.testers === undefined || isTesters(value.testers)),
       );
-      return { users: page.users, sources: page.sources ?? null };
+      return { users: page.users, sources: page.sources ?? null, testers: page.testers ?? null };
     },
     turns: (days, user) =>
       ask(
@@ -1748,6 +1916,7 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
         (value: unknown): value is TurnsPage =>
           isRecord(value) && isNumber(value.total) && arrayOf(isTurnRow)(value.turns),
       ),
+    firstMinutes: (days) => ask('first-minutes', { days: String(days) }, isFirstMinutes),
     sessions: async (days) =>
       (
         await ask(
@@ -1786,6 +1955,11 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
         )
       ).grants,
     approaches: () => ask('approaches', {}, isApproachList, undefined, NO_APPROACHES),
+    agent: (days) => ask('agent', { days: String(days) }, isWorkings, undefined, NO_AGENT),
+    saveAgent: (controls, note, after) => ask('agent', {}, isStoredControls, write('PUT', { controls, note, after }, NO_AGENT)),
+    agentHistory: async () => (await ask('agent/history', {}, isHistory, undefined, NO_AGENT)).versions,
+    previewAgent: (tried) => ask('agent/preview', {}, isPreview, write('POST', tried, NO_AGENT)),
+    askAgent: (tried) => ask('agent/ask', {}, isFirstStep, write('POST', tried, NO_AGENT)),
     offers: (days) => ask('offers', { days: String(days) }, isAdminOffers, undefined, NO_OFFER_ROUTES),
     createPlan: (body) => ask('plans', {}, isAdminPlan, write('POST', body, NO_OFFER_ROUTES)),
     updatePlan: (id, body) => ask(`plans/${encodeURIComponent(id)}`, {}, isAdminPlan, write('PATCH', body, NO_PLAN)),
@@ -1834,6 +2008,8 @@ const NO_OFFER_ROUTES =
   'This control plane has no pricing strategy routes yet. Deploy the control plane with the pricing change.';
 /** What a 404 of the approaches' route means: a control plane deployed before it. */
 const NO_APPROACHES = 'This control plane has no list of ways yet. Deploy the control plane with that change.';
+/** What a 404 of the agent's routes means: a control plane deployed before them. */
+const NO_AGENT = 'This control plane has no agent settings yet. Deploy the control plane with that change.';
 /** What a 404 of a plan's route means. */
 const NO_PLAN = 'The control plane has no such plan.';
 /** What a 404 of a version's route means. */

@@ -30,6 +30,31 @@
     color: var(--color-fg);
   }
 
+  /* The folded card's pictures of what the video is made from. */
+  .take-shown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+  }
+
+  .take-shown .viewer-opener {
+    display: block;
+  }
+
+  .take-shown .take-shown-square {
+    width: 3rem;
+    height: 3rem;
+    aspect-ratio: 1;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.45rem;
+  }
+
+  .take-shown .viewer-opener:hover .take-shown-square,
+  .take-shown .viewer-opener:focus-visible .take-shown-square {
+    border-color: var(--color-lavender);
+  }
+
   .take-fast {
     display: flex;
     flex-wrap: wrap;
@@ -696,4 +721,47 @@
     min-height: 3rem;
     resize: vertical;
   }
+}
+
+/* The folded card: one rhythm between its groups (the title, the look, what is seen, the pictures,
+   the summary, and the buttons), and a closer one between the lines of what is seen. */
+.take-card[data-open="false"] > * + * {
+  margin-top: 0.75rem;
+}
+
+.take-look-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.take-look-picture {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+
+.take-look-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.take-lines {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.take-when {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
 }

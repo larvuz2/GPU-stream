@@ -51,8 +51,8 @@ Each is one turn. Skip what they already said.
        {"type": "field", "id": "what", "label": "What is it, and what does it have to do?",
         "placeholder": "A stool that stacks, a wall hook for a bicycle, a lamp for a desk", "lines": 2, "required": true},
        {"type": "upload", "id": "drawing", "label": "A drawing or a sketch of it, if you have one", "accept": "any", "section": "Drawings"},
-       {"type": "number", "id": "size", "label": "Its largest dimension", "min": 1, "max": 300, "step": 1, "value": 45, "unit": "cm"},
-       {"type": "select", "id": "material", "label": "Material", "options": [
+       {"type": "field", "id": "size", "label": "Its largest dimension, in cm", "value": "45"},
+       {"type": "pick", "id": "material", "label": "Material", "options": [
          "Plywood", "Solid wood", "Steel", "Aluminum", "Acrylic", "PLA", "PETG", "You propose"], "value": "You propose"}]},
      "submit": "Start",
      "waits": true
@@ -66,7 +66,7 @@ Each is one turn. Skip what they already said.
    goes straight to its dimensions.
 2. **What it must fit**, in one question where it applies: the thing it holds or mounts to, with
    its measured size (a 28 mm tube, a 13-inch laptop, a wall stud). A part that has to fit
-   another is designed from that dimension, so ask for it before any picture.
+   another is designed from that dimension: show the concepts at the likeliest size, say it, and ask for theirs beside them.
 3. **The concept**, shown. Three concepts that differ in idea (how it stands, how it joins, what
    it is made of), in the skill's "Pictures before engines": the same three-quarter view on a
    plain backdrop, with something familiar for scale where size matters. Then:

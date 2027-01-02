@@ -6,6 +6,9 @@
 # /etc/xdg/selkies-desktop/config, under the user's own settings: Firefox,
 # Blender, and the GitHub client as quick launch buttons beside the start button
 # and as launchers on the desktop, put there once (the shell's `launchers` and
-# `desktop_launchers`).
+# `desktop_launchers`). No terminal is listed in the start menu, the launcher, or
+# the window manager's menus, and no shortcut opens one (`terminals`), since the
+# screen shows a person's work and applications alone.
 launchers = firefox.desktop,blender.desktop,desktop-plus.desktop
 desktop_launchers = firefox.desktop,blender.desktop,desktop-plus.desktop
+terminals = false

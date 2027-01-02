@@ -95,7 +95,7 @@ its frames one level at a time: a card or an artifact reaches the person's
 instruments, and its frame still has no network. An artifact, the page
 the `artifact` tool publishes, runs in the same document under a policy of its
 own (`artifact_frame_policy`): the card's, with the hosts the catalog's
-`artifact` lists let in for scripts, style sheets, and fonts.
+`artifact` lists let in for scripts, style sheets, and fonts, and with WebAssembly the page carries let compile.
 
 A Three.js game runs in a document of this service too (`GAME_FRAME`, served
 with `game_frame_policy`), on the same grounds: the site's policy refuses
@@ -199,6 +199,8 @@ GAME_FRAME_POLICY = (
 )
 # The directives an artifact's frame widens, each to the hosts of its group of the catalog's `artifact`
 ARTIFACT_SOURCES = {"script-src": "scripts", "style-src": "styles", "font-src": "fonts"}
+# What an artifact's frame adds to a directive beside its hosts: compiling WebAssembly, and no other evaluation
+ARTIFACT_KEYWORDS = {"script-src": ("'wasm-unsafe-eval'",)}
 # What an `html` card's document calls to report or lock in its value
 BRIDGE_CALLS = ("moody.setState", "moody.submit")
 # The longest value of an option or a cell
@@ -243,12 +245,23 @@ def artifact_frame_policy(site: str, catalog: UiCatalog) -> str:
     lists added to the directive each group widens (`ARTIFACT_SOURCES`), over
     HTTPS alone, so a page may load a library, a style sheet, or a font from
     them and nothing else that a card may not.
+
+    It also adds `'wasm-unsafe-eval'` to `script-src` (`ARTIFACT_KEYWORDS`),
+    so a page compiled to WebAssembly, such as a Blood scene, runs. Inline
+    script already runs there, the frame is an opaque origin with no network,
+    and compiling bytes the page itself carries, or was written with, reaches
+    nothing that script could not. JavaScript's `eval` stays refused, and the
+    card's and the game's frames stay as they were.
     """
     hosts = catalog.data["artifact"]
-    widened = [
-        " ".join([directive, *(f"https://{host}" for host in hosts.get(ARTIFACT_SOURCES.get(directive.split(" ", 1)[0], ""), []))])
-        for directive in CARD_FRAME_POLICY
-    ]
+    widened = []
+    for directive in CARD_FRAME_POLICY:
+        name = directive.split(" ", 1)[0]
+        widened.append(" ".join([
+            directive,
+            *ARTIFACT_KEYWORDS.get(name, ()),
+            *(f"https://{host}" for host in hosts.get(ARTIFACT_SOURCES.get(name, ""), [])),
+        ]))
     return "; ".join((*widened, f"frame-ancestors {site or '*'}"))
 
 
@@ -321,8 +334,34 @@ class UiCatalog:
             for name, spec in properties.items()
         )
 
-    def reference(self) -> str:
-        """The catalog as the tool's definition carries it: a line per component, then the vocabulary they share."""
+    @property
+    def offered(self) -> dict[str, dict[str, Any]]:
+        """The components the agent is offered.
+
+        A `retired` one is in no reference the agent reads. The page still
+        draws it and a card that names it is still checked and shown, so the
+        cards of a stored conversation replay as they were.
+        """
+        return {name: entry for name, entry in self.components.items() if not entry.get("retired")}
+
+    def offered_shapes(self) -> dict[str, dict[str, Any]]:
+        """The shapes of list items that an offered component takes, or that such a shape itself takes."""
+        named: list[str] = []
+        waiting = [spec for entry in self.offered.values() for spec in entry["props"].values()]
+        while waiting:
+            of = waiting.pop().get("of")
+            if isinstance(of, str) and of in self.shapes and of not in named:
+                named.append(of)
+                waiting.extend(self.shapes[of]["props"].values())
+        return {name: shape for name, shape in self.shapes.items() if name in named}
+
+    def reference(self, brief: bool = False) -> str:
+        """The offered part of the catalog written out: a line per component, then the vocabulary they share.
+
+        The tool's definition carries the `brief` one, each component's
+        signature with its `brief` words where it has them, and the `cards`
+        skill's `references/components.md` holds the whole one.
+        """
         lines = [
             'A card is one component: {"type": name, ...properties}, with others in `children`. An input has an `id`, '
             'and the card\'s answer is {id: value}. Marks: * required, ~ also takes "$id" to follow that input live, '
@@ -330,20 +369,19 @@ class UiCatalog:
             + self.data["common"]["when"]["doc"],
         ]
         for group in dict.fromkeys(
-            entry["group"] for entry in self.components.values()
+            entry["group"] for entry in self.offered.values()
         ):
             lines.append(f"{group.capitalize()}:")
-            for name, entry in self.components.items():
+            for name, entry in self.offered.items():
                 if entry["group"] == group:
                     answer = f" Answer: {entry['input']}." if "input" in entry else ""
                     lines.append(
-                        f"- {name}({self.signature(entry['props'])}): {entry['doc']}{answer}"
+                        f"- {name}({self.signature(entry['props'])}): {entry.get('brief', entry['doc']) if brief else entry['doc']}{answer}"
                     )
         lines.append("List items:")
-        for name, shape in self.shapes.items():
-            lines.append(
-                f"- {name} {{{self.signature(shape['props'])}}}: {shape['doc']}"
-            )
+        for name, shape in self.offered_shapes().items():
+            words = shape.get("brief", shape["doc"]) if brief else shape["doc"]
+            lines.append(f"- {name} {{{self.signature(shape['props'])}}}: {words}")
         ranges = ", ".join(
             f"{name} {spec['min']}..{spec['max']}"
             for name, spec in self.adjustments.items()
@@ -1043,8 +1081,9 @@ class Check:
 
     def single_choice(self) -> str | None:
         """Why the card cannot be instant, or `None` where its one input is a single choice."""
-        allowed = instant_inputs(self.catalog)
-        kinds = alternatives(allowed)
+        # A retired component that was instant stays so, and only the offered ones are named
+        allowed = [name for name, entry in self.catalog.components.items() if entry.get("instant")]
+        kinds = alternatives(instant_inputs(self.catalog))
         if len(self.inputs) != 1:
             has = (
                 f"{len(self.inputs)} inputs: {', '.join(self.inputs)}"
@@ -1323,12 +1362,16 @@ def sendable_as_shown(catalog: UiCatalog, data: dict[str, Any]) -> bool:
     required input is empty (`missing` in `moody/web/src/studio/ui/answer.ts`),
     required by the node's own `required` or else the catalog's default for
     it, so every required input in the tree has to start with a value that is
-    not empty. Conditions (`when`) are not followed: an input a condition
+    not empty. A card that asks a look (`STYLE_PICKER`, `LOOK_PICKER`) is never
+    sendable so: how a video looks is the person's to choose, never a countdown's.
+    Conditions (`when`) are not followed: an input a condition
     hides counts as if shown, which can only withhold a card that would have
     been sendable, never pass one that would not. An input the catalog marks
     `starts_picked` opens with a choice made, so it is never empty.
     """
     if data.get("kind") != KINDS[0] or not data.get("submit") or data.get("instant"):
+        return False
+    if any(node.get("type") in (STYLE_PICKER, LOOK_PICKER) for node in nodes_of(data.get("spec"))):
         return False
     components = catalog.components
 
@@ -1483,41 +1526,23 @@ def card(
 
 
 DESCRIPTION = (
-    "Answer with an interactive card: something the person sees, plays with, and locks in, where "
-    "prose or a list of options would make them imagine it. Give `components`, a tree of the catalog's components "
-    "(which covers most cards with no code), or `html`, a document of your own run in a sandboxed frame (for what the "
-    "catalog cannot express). With `submit`, the card has a lock-in button of that label, and pressing it sends the "
-    "card's values back to you as the person's next message; `waits: true` also ends your turn until they do. For "
-    "one choice among a few, `instant: true` in place of `submit` makes the choice itself lock the card: one click "
-    "and it is sent. To let the person choose how a generated video looks, show a `look_picker`: a style, a light, and a "
-    "palette as pictures, with yours already picked; with only the tab in question, it also answers talk of light, color, "
-    "or cinematography. For a video drawn in code, show a `style_picker` of drawn styles (video_styles ids): each plays "
-    "its example, and the rest of the set is behind its tabs. On either they may bring their own style. For any other "
-    "options best judged by eye (pictures or clips you made, a camera move), show a "
-    "`showcase`. Music you made is a `track`: its mix, its parts, and the files to take away. `approves` "
-    "lists the library tags its lock-in approves, unless the person wrote a change in a text field. Starting values are your "
-    "recommendation: a card with no `approves` whose lock-in would send as it stands locks in with them after a minute "
-    "unless the person touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
-    "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."
+    "Answer with an interactive card: something the person sees, plays with, and locks in. Give `components` (covers most "
+    "cards) or `html` for what they cannot express. `submit` adds a lock-in button that sends the card's values back as the "
+    "person's next message; `waits: true` also ends your turn; `instant: true` in place of `submit` locks on one choice. A "
+    "video's look is a `look_picker` (a drawn video's a `style_picker`), other choices by eye a `pick` of picture tiles, "
+    "music a `track`. `approves` lists the library tags its lock-in approves, unless they wrote a change. Start inputs on "
+    "your recommendation: a card with no `approves` that could send as it stands locks in after a minute untouched. A "
+    "delivery card has no input and no `submit`: never to ask what next."
 )
 HTML_REFERENCE = (
-    "The card's document, or a fragment of one, with its style and script inline; it runs in a sandboxed frame with no "
-    "network, no storage, and no access to the page. `window.moody` is there before your script runs: `moody.state` "
-    "(null at first; the value last set, or locked in, when the card is shown again), `moody.locked` (true once locked "
-    "in: show the value and change nothing), `moody.media.<name>` (an address for an img, audio, or video element), "
-    "`await moody.load(name)` (the file's bytes as an ArrayBuffer, for decoding sound or reading pixels), "
-    "`moody.setState(value)` (call it whenever the person changes something: the lock-in button sends the last value), "
-    "and `moody.submit(value)` (locks in at once, for a card whose own gesture is the answer). Values are JSON. The "
-    "frame's height follows the document. Use the theme's CSS variables so it looks like the conversation: "
-    "--moody-bg, --moody-surface, --moody-line, --moody-fg, --moody-muted, --moody-lime (the person's action or "
-    "selection), --moody-lavender (yours), --moody-font, --moody-mono; buttons, sliders, selects, and text inputs are "
-    "already styled."
+    "A document or fragment, style and script inline, in a sandboxed frame with no network or storage, with "
+    "`window.moody.state`, `.locked`, `.media.<name>`, `moody.load`, `moody.setState`, and `moody.submit`. The `cards` skill's Custom HTML has it."
 )
 
 
 def instant_inputs(catalog: UiCatalog) -> list[str]:
     """The components that can be the one input of an instant card."""
-    return [name for name, entry in catalog.components.items() if entry.get("instant")]
+    return [name for name, entry in catalog.offered.items() if entry.get("instant")]
 
 
 def properties(catalog: UiCatalog) -> dict[str, Any]:
@@ -1528,7 +1553,7 @@ def properties(catalog: UiCatalog) -> dict[str, Any]:
             "type": "string",
             "description": "What the card is, in a few words; its heading.",
         },
-        "components": {"type": "object", "description": catalog.reference()},
+        "components": {"type": "object", "description": catalog.reference(brief=True)},
         "html": {"type": "string", "description": HTML_REFERENCE},
         "submit": {
             "type": "string",

@@ -1,0 +1,376 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The drums take the light</title>
+<script src="soundmap.js"></script>
+<!-- bench: the same in every page, written here by `node pack.ts --bench` from bench.html; the page's own part follows it -->
+<style>
+:root { color-scheme: dark; --ground: #080808; --ink: #f2f0e8; --dim: #a5a39c; --line: #3a3936; --lime: #d6fa72; --lilac: #c6c0f5; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--ground); color: var(--ink); font: 400 15px/1.45 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46ch); gap: 32px; align-items: end; padding: 28px 32px 22px; }
+h1 { margin: 0; font-size: clamp(30px, 4vw, 56px); font-weight: 600; letter-spacing: -0.035em; line-height: 1; text-wrap: balance; }
+p { margin: 0; color: var(--dim); text-wrap: pretty; }
+canvas { display: block; width: 100%; height: 100%; min-height: 0; }
+footer { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; padding: 20px 32px 24px; }
+button { min-width: 168px; height: 48px; padding: 0 22px; border: 0; border-radius: 0; background: var(--ink); color: var(--ground); font: 600 15px/1 Inter, system-ui, sans-serif; text-align: left; cursor: pointer; }
+button:disabled { background: var(--line); color: var(--dim); cursor: default; }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+label, legend { font-size: 14px; }
+.knob { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; min-width: 152px; white-space: nowrap; }
+label > span[aria-hidden] { color: var(--dim); font-variant-numeric: tabular-nums; }
+input[type='range'] { grid-column: 1 / -1; appearance: none; width: 100%; height: 24px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat; cursor: pointer; }
+input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 22px; background: var(--ink); }
+input[type='range']::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 0; background: var(--ink); }
+fieldset { display: flex; gap: 0 16px; min-width: 0; margin: 0; padding: 0; border: 0; } legend { padding: 0; }
+fieldset label { position: relative; } fieldset input { position: absolute; margin: 0; opacity: 0; pointer-events: none; }
+fieldset span { display: block; cursor: pointer; line-height: 24px; color: var(--dim); box-shadow: inset 0 -2px var(--line); } fieldset :checked + span { color: var(--ink); box-shadow: inset 0 -2px var(--ink); } fieldset :focus-visible + span { outline: 2px solid var(--lime); outline-offset: 4px; }
+.start { display: grid; gap: 10px; } .start[hidden] { display: none; } .start button { width: 100%; }
+body.unseen:not(.film) canvas { opacity: 0; }
+table { margin-left: auto; border-spacing: 0; font-size: 13px; line-height: 1.5; color: var(--dim); font-variant-numeric: tabular-nums; }
+td { padding: 0 0 0 16px; text-align: right; white-space: nowrap; } td:first-child { padding: 0; text-align: left; } td:first-child { color: var(--ink); } td:last-child { color: var(--lime); } tr.off td:last-child { color: #ff8a5c; }
+body.full canvas { position: fixed; inset: 0; }
+body.full header, body.full footer { position: relative; z-index: 1; transition: opacity 0.5s; } body.full.idle:not(.unseen) header, body.full.idle:not(.unseen) footer { opacity: 0; }
+body.full footer { grid-row: 3; }
+body.film header, body.film footer { display: none; } body.film { cursor: none; } body.film canvas { position: fixed; inset: 0; }
+@media (max-width: 720px) {
+  header { grid-template-columns: 1fr; gap: 10px; padding: 20px 20px 16px; } h1 { font-size: 32px; } p { font-size: 14px; }
+  footer { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; align-items: start; padding: 14px 20px 18px; } table { grid-column: 1 / -1; width: 100%; margin: 0; } .start { grid-column: 1 / -1; } .start fieldset { justify-content: space-between; } .knob { min-width: 0; } fieldset span { line-height: 32px; } table { font-size: 12px; } td { padding-left: 8px; }
+}
+</style>
+<script>
+/**
+ * The bench an experiment stands on. `bench.open({...})` makes the page's sound in an offline context, measures it with
+ * the kit, and gives the page one moment to draw from. A turned knob makes the sound anew and goes on from where it was.
+ * A loop's tail is laid over its own start, so that it has no seam. All of it is ready before the press, the audio context
+ * too, so that the press (on `#play`) has only the speakers to wait for.
+ *
+ * Under the button, a person chooses to hear and see, to hear only, or to see only: the other sense goes on, unheard or
+ * unseen. A knob is a slider, or named choices where it has `options`, and its value is then the place of one among them.
+ *
+ * For a film, with no sound playing: `seek(second)` and `frame(n, fps)` draw the picture alone and answer when it is
+ * there, and `wav()` answers the sound as a data address. `?knob=0.5` in the page's address sets a knob, and
+ * `?sense=hear` or `?sense=see` the sense. A film is drawn in full whatever the sense is.
+ */
+const bench = (() => {
+  const RATE = 48000;
+  const less = matchMedia('(prefers-reduced-motion: reduce)');
+  /** Numbers by chance from 0 to 1, the same for the same seed. */
+  const dice = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 2 ** 32; };
+  /** A buffer filled by a function of the second and the channel. */
+  const fill = (ctx, seconds, sides, make) => { const made = ctx.createBuffer(sides, Math.ceil(seconds * RATE), RATE); for (let side = 0; side < sides; side += 1) { const data = made.getChannelData(side); for (let i = 0; i < data.length; i += 1) data[i] = make(i / RATE, side); } return made; };
+  const noise = (ctx, seconds, seed = 1) => { const next = dice(seed); return fill(ctx, seconds, 2, () => next() * 2 - 1); };
+  /** A reverb: noise that dies away by 60 dB in `seconds`, duller as it goes. */
+  const room = (ctx, seconds, seed = 7) => { const next = dice(seed); let held = 0; return new ConvolverNode(ctx, { buffer: fill(ctx, seconds, 2, (t) => { held += (next() * 2 - 1 - held) * (0.7 - 0.6 * t / seconds); return held * 10 ** (-3 * t / seconds) * Math.min(1, t * 200); }) }); };
+  /** A note's gain: up in `attack`, then down by 60 dB over `release`. */
+  const ring = (ctx, at, loud, attack, release) => { const gain = new GainNode(ctx, { gain: 0 }); gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(loud, at + attack); gain.gain.exponentialRampToValueAtTime(loud / 1000, at + attack + release); gain.gain.linearRampToValueAtTime(0, at + attack + release + 0.01); return gain; };
+  const play = (node, at, seconds) => { node.start(at); node.stop(at + seconds); return node; };
+  const drums = {
+    kick: (ctx, out, at, loud = 0.9) => { const tone = play(new OscillatorNode(ctx, { frequency: 46 }), at, 0.5); tone.frequency.setValueAtTime(190, at); tone.frequency.exponentialRampToValueAtTime(46, at + 0.07); tone.connect(ring(ctx, at, loud, 0.002, 0.42)).connect(out); },
+    snare: (ctx, out, at, loud = 0.5) => { const wires = play(new AudioBufferSourceNode(ctx, { buffer: noise(ctx, 0.3, 3) }), at, 0.3); wires.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2600, Q: 0.5 })).connect(ring(ctx, at, loud, 0.001, 0.22)).connect(out); play(new OscillatorNode(ctx, { type: 'triangle', frequency: 186 }), at, 0.2).connect(ring(ctx, at, loud * 0.8, 0.001, 0.14)).connect(out); },
+    hat: (ctx, out, at, loud = 0.16, length = 0.06) => { play(new AudioBufferSourceNode(ctx, { buffer: noise(ctx, length + 0.02, 5) }), at, length + 0.02).connect(new BiquadFilterNode(ctx, { type: 'highpass', frequency: 7500 })).connect(ring(ctx, at, loud, 0.001, length)).connect(out); },
+  };
+  /** Draws a fragment shader over a whole canvas: `uSize`, `uTime`, and what it is given by name. It writes `vec4 color`. */
+  const shader = (canvas, text) => {
+    const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
+    const program = gl.createProgram();
+    for (const [kind, source] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }'], [gl.FRAGMENT_SHADER, `#version 300 es\nprecision highp float;\nuniform vec2 uSize;\nuniform float uTime;\nout vec4 color;\n${text}`]]) {
+      const made = gl.createShader(kind); gl.shaderSource(made, source); gl.compileShader(made); gl.attachShader(program, made);
+      if (!gl.getShaderParameter(made, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(made));
+    }
+    gl.linkProgram(program);
+    return Object.assign((values) => { gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(program); SoundMap.setUniforms(gl, program, { uSize: [canvas.width, canvas.height], ...Object.fromEntries(Object.entries(values).filter(([, value]) => !(value instanceof Float32Array))) }); for (const [name, value] of Object.entries(values)) if (value instanceof Float32Array) gl.uniform1fv(gl.getUniformLocation(program, name), value); gl.drawArrays(gl.TRIANGLES, 0, 3); }, { canvas });
+  };
+
+  /**
+   * Opens a page: see any of them for its shape.
+   *
+   * @param page `seconds`, `bpm`, `still` (the second shown before the start), `tail` (what rings over the end), `peak` (what the
+   *   sound is brought to; 0 leaves it), `stems` (buses, `mix` alone where left out), `hear` (`false`: nothing is measured), `knobs`
+   *   (`{name: {label, min, max, value, step, unit}}`, `show(value)` writing it some other way, or `{label, options, value}`), `sound(ctx, out, k)` (may answer `{events, cues}`, told to the
+   *   kit), `setup(sm)`, `draw({g, W, H, t, k, sm, beat, calm})`, and `checks(k, samples)`, rows of `{say, got, want, near}`: `say` in plain
+   *   words, and `exact`, where given, what the number after it is.
+   * @returns `again()`, which makes the sound anew, `redraw()`, and `speakers`, the node to play a hand's own sound into.
+   */
+  const open = (page) => {
+    const { seconds, bpm = null, still = 0, tail = 0, peak = 0.7, stems = ['mix'], hear = true, knobs = {}, dots = 2 } = page;
+    const canvas = document.querySelector('canvas');
+    const g = page.flat === false ? null : canvas.getContext('2d');
+    const footer = document.body.appendChild(document.createElement('footer'));
+    const first = footer.appendChild(Object.assign(document.createElement('div'), { className: 'start' }));
+    const button = first.appendChild(Object.assign(document.createElement('button'), { id: 'play' }));
+    const asked = new URLSearchParams(location.search);
+    const k = {};
+    const context = new AudioContext();
+    const speakers = new GainNode(context);
+    speakers.connect(context.destination);
+    let [scene, made, own, film, started, dirty, making, again, sense] = [null, null, null, false, false, true, null, false, 'both'];
+    button.textContent = 'Making the sound'; button.disabled = true;
+
+    /** Makes the sound and its control track with the knobs as they stand. */
+    const make = async () => {
+      const length = Math.round(seconds * RATE);
+      const ctx = new OfflineAudioContext(stems.length * 2, length + Math.round(tail * RATE), RATE);
+      ctx.destination.channelInterpretation = 'discrete';
+      const all = new ChannelMergerNode(ctx, { numberOfInputs: stems.length * 2 });
+      all.connect(ctx.destination);
+      const out = Object.fromEntries(stems.map((name, index) => {
+        const bus = new GainNode(ctx, { channelCount: 2, channelCountMode: 'explicit' });
+        const sides = new ChannelSplitterNode(ctx, { numberOfOutputs: 2 });
+        bus.connect(sides); sides.connect(all, 0, index * 2); sides.connect(all, 1, index * 2 + 1);
+        return [name, bus];
+      }));
+      const told = (await page.sound(ctx, out, { ...k })) ?? {};
+      const whole = await ctx.startRendering();
+      const parts = stems.map((_, index) => [0, 1].map((side) => { const long = whole.getChannelData(index * 2 + side); const loop = long.slice(0, length); for (let i = length; i < long.length; i += 1) loop[i - length] += long[i]; return loop; }));
+      const buffer = new AudioBuffer({ length, numberOfChannels: 2, sampleRate: RATE });
+      const mix = [0, 1].map((side) => { const sum = buffer.getChannelData(side); for (const part of parts) for (let i = 0; i < length; i += 1) sum[i] += part[side][i]; return sum; });
+      const most = mix.reduce((top, side) => side.reduce((one, value) => Math.max(one, Math.abs(value)), top), 1e-6);
+      const level = peak === 0 ? 1 : peak / most;
+      for (const side of [...mix, ...parts.flat()]) for (let i = 0; i < length; i += 1) side[i] *= level;
+      const tempo = bpm && { bpm, offset: 0, meter: 4, confidence: 1 };
+      const rest = { format: 'moody.control/1', title: document.title, seconds, rate: 60, tempo, beats: SoundMap.beatsOf(tempo, seconds), channels: {}, events: {}, cues: [] };
+      const track = hear ? await SoundMap.analyzeInTurns(mix, RATE, { title: document.title, tempo, stems: stems.length > 1 ? Object.fromEntries(stems.map((name, index) => [name, parts[index]])) : {} }) : rest;
+      return { buffer, mix, level, control: new SoundMap.Control({ ...track, events: { ...track.events, ...told.events }, cues: told.cues ?? [] }) };
+    };
+
+    /** Opens a scene on what was made, at the moment the last one stood at. */
+    const stand = async () => {
+      const was = scene;
+      const output = new GainNode(context, { gain: was ? 0 : 1 });
+      output.connect(speakers);
+      // Only the first scene asks for a host: inside another page, asking takes 0.6 s
+      const next = await SoundMap.open({ title: document.title, control: made.control, audio: made.buffer, context, output, loop: true, live: was ? false : 'parent' });
+      next.update(); next.output = output; own = made.control;
+      next.expose(Object.fromEntries(Object.keys(knobs).map((name) => [name, { ...range(name), value: k[name] }])));
+      page.setup?.(next);
+      next.onFrame(paint);
+      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.close(), 60); await next.play(); }
+      else if (was) { if (started) next.seek(was.time); was.close(); }
+      output.gain.setTargetAtTime(1, context.currentTime, 0.01);
+      scene = next; dirty = true;
+    };
+
+    /** Writes the checks' rows, and leaves them on the window for whoever drives the page. */
+    const check = async () => {
+      if (!page.checks) return;
+      const rows = (await page.checks({ ...k }, made)).map(({ say, exact = '', got, want, near = 0.001, digits = 3 }) => ({ say, exact, got, want, digits, passes: Math.abs(got - want) <= near }));
+      const table = footer.querySelector('table') ?? footer.appendChild(document.createElement('table'));
+      table.replaceChildren(...rows.map(({ say, exact, got, digits, passes }) => { const row = document.createElement('tr'); row.className = passes ? '' : 'off'; for (const text of [say, `${exact} ${got.toFixed(digits)}`.replace('-', '\u2212'), passes ? 'passes' : 'is off']) row.appendChild(document.createElement('td')).textContent = text; return row; }));
+      window.checks = rows;
+    };
+
+    /** Makes the sound anew after a knob was turned; turns that come meanwhile are made once, after it. */
+    const renew = async () => {
+      if (making) { again = true; return making; }
+      making = (async () => { do { again = false; made = await make(); } while (again); if (!scene || scene.control === own) await stand(); await check(); })();
+      try { await making; } finally { making = null; }
+      return again ? renew() : undefined;
+    };
+
+    /** Draws one moment. */
+    const paint = (t, values, sm) => {
+      const sharp = Math.min(devicePixelRatio, dots) * (film ? 1 : ease);
+      const [W, H] = [canvas.clientWidth, canvas.clientHeight];
+      const [width, height] = [Math.round(W * sharp), Math.round(H * sharp)];
+      if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+      g?.setTransform(sharp, 0, 0, sharp, 0, 0);
+      const turned = { ...k, ...values };
+      for (const name of Object.keys(knobs)) if (knobs[name].options) turned[name] = Math.round(turned[name]);
+      page.draw({ g, W, H, t, k: turned, sm, beat: sm.beat, calm: less.matches, film });
+    };
+
+    /** Named choices as a row of radio buttons, which the arrow keys go through. */
+    const choices = (place, name, named, options, at, pick) => {
+      const row = place.appendChild(document.createElement('fieldset'));
+      if (named) row.appendChild(document.createElement('legend')).textContent = named; else row.setAttribute('aria-label', 'Hear, see, or both');
+      options.forEach((option, index) => {
+        const one = row.appendChild(document.createElement('label'));
+        one.append(Object.assign(document.createElement('input'), { type: 'radio', name, value: index, checked: index === at, onchange: () => pick(index) }), Object.assign(document.createElement('span'), { textContent: option }));
+      });
+    };
+    /** What a knob goes between. */
+    const range = (name) => (knobs[name].options ? { min: 0, max: knobs[name].options.length - 1 } : { min: knobs[name].min, max: knobs[name].max });
+    const set = (name, value) => { k[name] = value; scene?.expose({ [name]: { ...range(name), value } }); dirty = true; void renew(); };
+    const SENSES = ['both', 'hear', 'see'];
+    const limit = (index) => { sense = SENSES[index]; document.body.classList.toggle('unseen', sense === 'hear'); const loud = sense === 'see' ? 0 : 1; if (context.state === 'running') speakers.gain.setTargetAtTime(loud, context.currentTime, 0.01); else speakers.gain.value = loud; };
+    const wished = Math.max(0, SENSES.indexOf(asked.get('sense')));
+    choices(first, 'sense', '', ['Hear and see', 'Hear only', 'See only'], wished, limit); limit(wished);
+    for (const [name, { label, options, min, max, value, step = 'any', unit = '', digits = 2, show = (x) => x.toFixed(digits) + unit }] of Object.entries(knobs)) {
+      k[name] = Number(asked.get(name) ?? value);
+      if (options) { choices(footer, name, label, options, k[name], (index) => set(name, index)); continue; }
+      const row = footer.appendChild(Object.assign(document.createElement('label'), { className: 'knob' }));
+      // The number is the slider's value told aloud, and no part of its name
+      const [number, slider] = [Object.assign(document.createElement('span'), { ariaHidden: 'true' }), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
+      row.append(label, number, slider);
+      const say = () => { number.textContent = slider.ariaValueText = show(slider.valueAsNumber); };
+      say();
+      slider.oninput = () => { say(); set(name, slider.valueAsNumber); };
+    }
+    const start = async () => {
+      if (button.disabled) return;
+      if (scene.playing) { scene.pause(); return; }
+      started = true;
+      await scene.play();
+    };
+    button.onclick = start;
+    // The speakers take their time to wake: with the finger down, they are awake when the press counts
+    button.onpointerdown = () => { void context.resume(); };
+    let [quiet, before, slow, ease] = [0, 0, 0, 1];
+    for (const kind of ['pointermove', 'pointerdown', 'keydown', 'focusin']) addEventListener(kind, () => { quiet = performance.now(); });
+    addEventListener('keydown', (event) => { if (event.key === ' ' && event.target === document.body) { event.preventDefault(); void start(); } });
+    addEventListener('resize', () => { dirty = true; });
+    /** Draws with the screen, and on fewer pixels where the machine cannot keep up. */
+    const turn = (now = 0) => {
+      if (film) return;
+      requestAnimationFrame(turn);
+      if (!scene) return;
+      const hosted = scene.control !== own;
+      first.hidden = hosted;
+      const text = scene.playing ? 'Pause' : started ? 'Play on' : sense === 'see' ? 'Start the picture' : 'Start the sound';
+      if (!button.disabled && button.textContent !== text) button.textContent = text;
+      document.body.classList.toggle('idle', scene.playing && performance.now() - quiet > 3000);
+      if (scene.playing || hosted || (started && dirty)) scene.update(); else if (dirty) scene.draw(still);
+      dirty = false;
+      slow = scene.playing ? slow * 0.9 + (now - before) * 0.1 : 0; before = now;
+      if (slow > 30 && ease > 0.4) { ease *= 0.8; slow = 16; }
+    };
+    const ready = (async () => { await document.fonts.ready; await renew(); button.disabled = false; turn(); })();
+    const filmed = async () => { film = true; document.body.classList.add('film'); await ready; };
+    window.seek = async (second, fps = 30) => { await filmed(); scene.draw(second % seconds, fps); await scene.settled(); };
+    window.frame = (n, fps = 30) => window.seek(n / fps, fps);
+    window.wav = async () => {
+      await ready;
+      const samples = new Int16Array(made.mix[0].length * 2).map((_, i) => Math.round(Math.max(-1, Math.min(1, made.mix[i % 2][i >> 1])) * 32767));
+      const head = new DataView(new ArrayBuffer(44));
+      [[0, 'RIFF'], [8, 'WAVEfmt '], [36, 'data']].forEach(([at, word]) => [...word].forEach((letter, i) => head.setUint8(at + i, letter.charCodeAt(0))));
+      [[4, 36 + samples.byteLength], [16, 16], [24, RATE], [28, RATE * 4], [40, samples.byteLength]].forEach(([at, value]) => head.setUint32(at, value, true));
+      [[20, 1], [22, 2], [32, 4], [34, 16]].forEach(([at, value]) => head.setUint16(at, value, true));
+      return new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(new Blob([head, samples], { type: 'audio/wav' })); });
+    };
+    return { again: renew, redraw: () => { dirty = true; }, length: seconds, ready, speakers };
+  };
+  return { RATE, open, dice, fill, noise, room, ring, play, drums, shader, calm: () => less.matches };
+})();
+</script>
+<!-- /bench -->
+<body class="full">
+<header>
+  <h1>The drums take the light</h1>
+  <p>When a drum hits, the chord ducks out of its way and the window goes dark. Then both come back. The ball only keeps the beat.</p>
+</header>
+<canvas role="img" aria-label="Window light and the shadow of leaves on a wall, dimmed by every drum, and a ball that hops on the beat"></canvas>
+<script>
+/**
+ * Mapping 39, a side-chain and a track matte, with 40, 61, and 75. The drums are measured alone, as the root mean square
+ * of 20 ms; `e = clamp((r - 0.02) / 0.18)` is smoothed by 20 ms up and 180 ms down, each the time to get 90 percent of the
+ * way; and `1 - depth * e` multiplies the chord in the sound and the linear light of the wall in the picture. The ball
+ * hops on the beat's phase, which knows nothing of how hard a drum was struck. Where less motion is asked for, nothing hops
+ * or shakes, and the light dips slowly, by half as much.
+ */
+const SECONDS = 8;
+const BARS = [[45, 57, 64, 72], [41, 57, 60, 69], [48, 55, 64, 71], [43, 55, 62, 71]];
+/** The time constant of a smoothing that gets 90 percent of the way in `seconds`. */
+const tau = (seconds) => seconds / Math.LN10;
+const duck = (k) => ({ from: 'drums.rms', low: 0.02, high: 0.2, attack: tau(0.02), release: tau(k.release), to: [1, 1 - k.depth] });
+
+/** Four bars of drums. */
+const beat = (ctx, out) => {
+  for (let bar = 0; bar < 4; bar += 1) {
+    for (const at of [0, 2, ...(bar % 2 ? [2.75] : [])]) bench.drums.kick(ctx, out, bar * 2 + at / 2, 0.62);
+    for (const at of [1, 3]) bench.drums.snare(ctx, out, bar * 2 + at / 2, 0.42);
+    for (let step = 0; step < 8; step += 1) bench.drums.hat(ctx, out, bar * 2 + step / 4, step % 2 ? 0.05 : 0.03);
+  }
+};
+
+const wall = bench.shader(document.querySelector('canvas'), `
+uniform float uGain; uniform float uZoom; uniform vec2 uShake; uniform float uSway; uniform float uHop; uniform float uAside;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+float grain(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }
+float pane(vec2 p, vec2 size, float soft) { vec2 d = size - abs(p); return smoothstep(-soft, soft, d.x) * smoothstep(-soft, soft, d.y); }
+float leaf(vec2 p, vec2 at, float turn, float size, float soft) {
+  p -= at; p = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p / size;
+  float across = abs(p.y) - 0.19 * sin(clamp(p.x, 0.0, 1.0) * 3.1416) * (1.25 - 0.6 * p.x);
+  return smoothstep(-soft, soft, p.x < 0.0 || p.x > 1.0 ? 0.2 : across);
+}
+void main() {
+  float tall = uSize.y > uSize.x ? 1.0 : 0.0;
+  vec2 q = (gl_FragCoord.xy - 0.5 * uSize) / mix(uSize.y, uSize.x * 1.45, tall) - vec2(0, 0.085 * uAside * tall);
+  vec2 p = q / uZoom + uShake;
+  vec2 w = vec2(p.x + 0.34 * p.y - 0.10 * (1.0 - tall) - 0.17 * uAside * (1.0 - tall), p.y + 0.13 * p.x - 0.05 + uAside * mix(0.06, -0.02, tall)) * (1.0 + 0.1 * uAside);
+  float light = 0.0;
+  for (int i = 0; i < 2; i++) for (int j = 0; j < 3; j++) light += pane(w - vec2((float(i) - 0.5) * 0.325, (float(j) - 1.0) * 0.212), vec2(0.152, 0.096), 0.006 + 0.012 * (0.5 - w.y));
+  float shade = 1.0;
+  for (int i = 0; i < 13; i++) {
+    float n = float(i), side = mod(n, 2.0) * 2.0 - 1.0;
+    float up = n * 0.045;
+    vec2 at = vec2(0.20 + 0.15 * sin(uSway + n * 0.25) * up - up * 0.22, -0.36 + up);
+    shade *= leaf(w, at, 1.45 + side * (0.95 - 0.02 * n) + 0.10 * sin(uSway * 2.0 + n * 1.7), 0.235 - 0.006 * n, 0.03);
+  }
+  float plaster = 0.86 + 0.16 * grain(p * vec2(240.0, 210.0)) * grain(p * 38.0) + 0.07 * grain(p * 5.0);
+  float lit = (0.66 * light * mix(0.07, 1.0, shade) + 0.0075) * plaster * uGain * (1.0 - 0.35 * length(q));
+  vec3 seen = lit * vec3(1.0, 0.955, 0.86);
+  float floorAt = -0.315, edge = 1.5 / uSize.y;
+  vec2 ball = vec2(-0.47 + 0.19 * tall, floorAt + 0.052 + uHop);
+  seen = mix(seen, vec3(0.0024), smoothstep(edge, -edge, q.y - floorAt));
+  float round = smoothstep(edge, -edge, length(q - ball) - 0.052);
+  seen = mix(seen, vec3(0.672, 0.956, 0.168) * (0.55 + 0.45 * smoothstep(-0.05, 0.05, dot(q - ball, normalize(vec2(-0.5, 1))))), round);
+  seen = mix(12.92 * seen, 1.055 * pow(max(seen, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, seen));
+  color = vec4(seen + (hash(gl_FragCoord.xy) - 0.5) / 255.0, 1);
+}`);
+
+bench.open({
+  seconds: SECONDS, bpm: 120, still: 1.96, peak: 0, stems: ['drums', 'pad'], flat: false, dots: 1.5,
+  knobs: {
+    depth: { label: 'Takes away', min: 0, max: 1, value: 0.75, step: 0.01 },
+    release: { label: 'Gives back in', min: 0.05, max: 0.6, value: 0.18, step: 0.01, unit: ' s' },
+    shake: { label: 'Shake', min: 0, max: 1, value: 0.5, step: 0.01 },
+  },
+  async sound(ctx, out, k) {
+    beat(ctx, out.drums);
+    // The drums are heard once ahead, so that the chord is ducked by the very mapping the picture reads
+    const ahead = new OfflineAudioContext(2, SECONDS * bench.RATE, bench.RATE);
+    beat(ahead, ahead.destination);
+    const drums = await ahead.startRendering();
+    const mapper = new SoundMap.Mapper(SoundMap.readerOf(new SoundMap.Control(SoundMap.analyze([0, 1].map((side) => drums.getChannelData(side)), bench.RATE, { tempo: null }))));
+    const gain = new GainNode(ctx);
+    gain.gain.setValueCurveAtTime(Float32Array.from({ length: SECONDS * 60 }, (_, i) => mapper.value({ ...duck(k), from: 'rms' }, i / 60)), 0, SECONDS);
+    const dull = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 1500, Q: 0.3 });
+    dull.connect(gain).connect(out.pad);
+    BARS.forEach((chord, bar) => chord.forEach((note, voice) => [-5, 6].forEach((detune) => {
+      const pan = new StereoPannerNode(ctx, { pan: detune / 9 * (voice ? 1 : 0) });
+      const held = new GainNode(ctx, { gain: 0 });
+      held.gain.setTargetAtTime(0.04, bar * 2, 0.03); held.gain.setTargetAtTime(0, bar * 2 + 1.9, 0.03);
+      bench.play(new OscillatorNode(ctx, { type: 'sawtooth', detune, frequency: 440 * 2 ** ((note - 69) / 12) }), bar * 2, 2.2).connect(held).connect(pan).connect(dull);
+    })));
+  },
+  draw({ t, k, sm, beat: at, calm, film }) {
+    const hit = calm ? 0 : k.shake * sm.value({ from: 'drums.kick', attack: 0.005, release: 0.09 });
+    wall({
+      uGain: sm.value(calm ? { ...duck(k), attack: 0.06, release: 0.3, to: [1, 1 - k.depth / 2] } : duck(k)),
+      uZoom: 1.06 + (calm ? 0 : 0.05 * (1 - (sm.bar % 1)) ** 2),
+      uShake: [0.012 * hit * Math.sin(t * 71), 0.016 * hit * Math.cos(t * 83)],
+      uAside: film ? 0 : 1, uSway: 2 * Math.PI * t / SECONDS, uHop: calm ? 0 : 0.13 * Math.abs(Math.sin(Math.PI * at)),
+    });
+  },
+  checks(k, { control }) {
+    const mapper = new SoundMap.Mapper(SoundMap.readerOf(control));
+    const steady = new SoundMap.Mapper({ rate: null, count: 0, meter: 4, channel: () => 0.11, hits: () => null, beat: () => null, cue: () => null });
+    const hits = control.hits('drums.kick').filter(([, strength]) => strength > 0.3);
+    const seen = hits.filter(([at]) => { const t = (Math.floor(at * 24) + 1) / 24; return control.peak('drums.peak', t - 1 / 24, t) > 0.75; });
+    let low = 1;
+    for (let i = 0; i < SECONDS * 60; i += 1) low = Math.min(low, mapper.value(duck(k), i / 60));
+    return [
+      { say: 'Light left by a drum half as loud', got: steady.value({ ...duck(k), to: [1, 0.25] }, 0), want: 0.625 },
+      { say: 'Light left by the loudest', got: low, want: 1 - k.depth, near: 0.06 },
+      { say: `Kicks that a film shows, of ${hits.length}`, got: seen.length, want: hits.length, digits: 0 },
+    ];
+  },
+});
+</script>

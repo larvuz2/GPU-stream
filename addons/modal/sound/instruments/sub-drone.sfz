@@ -1,0 +1,25 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: sub drone
+// category: atmosphere
+// range: 24-48
+// key: 31
+// about: a floor for a scene: a didgeridoo and a double bass held still over a sine, mostly under 120 Hz; cc1 lets the harmonics through
+//
+// Takes four seconds to arrive and six to leave. Small speakers only play what cc1
+// opens, so check a phone mix with it up.
+
+<control> set_cc1=50
+<global> loop_mode=loop_continuous ampeg_attack=4 ampeg_release=6 amp_veltrack=50
+
+<group> // a didgeridoo and a double bass with their breath and their bow stretched away
+fil_type=lpf_2p cutoff=140 cutoff_cc1=4200
+<region> sample=samples/didgeridoo-drone.flac pitch_keycenter=37
+<region> sample=samples/bass-drone.flac pitch_keycenter=28 tune=-8 volume=-3
+
+<group> // the sub: a sine at the key's own pitch, beating slowly against another
+group_volume=-15
+<region> sample=*sine pitch_keycenter=60 loop_mode=loop_continuous
+<region> sample=*sine pitch_keycenter=60 tune=3 volume=-21 loop_mode=loop_continuous

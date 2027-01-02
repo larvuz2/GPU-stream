@@ -14,7 +14,9 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths-ignore: [moody/**, addons/modal/**, netlify.toml, .oss-scanner/threat_model.md, .codespellrc]
   pull_request:
+    paths-ignore: [moody/**, addons/modal/**, netlify.toml, .oss-scanner/threat_model.md, .codespellrc]
 
 concurrency:
   group: licenses-${{ github.ref }}

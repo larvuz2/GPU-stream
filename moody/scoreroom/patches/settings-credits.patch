@@ -1,0 +1,16 @@
+The notices of what the program is built from are reached from Settings, General, where the link covers nothing.
+
+--- a/app/frontend/pages/live/settings-menu.tsx
++++ b/app/frontend/pages/live/settings-menu.tsx
+@@ -1310,6 +1310,11 @@
+               />
+             </PanelRow>
+           )}
++          <PanelRow label="Credits" note="The open-source work this is built from, and its licenses.">
++            <a className="al-panel__action" href="./LICENSES.html" target="_blank" rel="noopener" data-testid="settings-credits">
++              Credits
++            </a>
++          </PanelRow>
+           <PanelRow label="Strokes" note="Takes every one off the field. Undo brings them back.">
+             <PanelAction
+               onClick={() => run(onClear)}

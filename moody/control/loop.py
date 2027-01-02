@@ -43,6 +43,11 @@ What the loop is given:
   skills' folder of the turn's working directory (`turn.inside`). A fetch is
   refused where its address is not a public web address (`turn.fetchable`),
   since the fetch is made from the machine the turn runs on.
+- A skill's text once. The program does not give it twice within a turn but
+  does in the next turn's process, so a call of the skill tool for one whose
+  whole text the resumed conversation still holds is refused with one line
+  that says so (`TurnLoop.opened_guides`, `turn.GUIDE_OPEN`), and given again
+  after a compaction.
 - A working directory of the project's own (`Workspace`), holding nothing but
   a copy of the skills the project is offered, without the files only their
   scripts use (`Workspace.offer`), which is where the loop discovers them. Its path is the same on every machine, because the SDK keys
@@ -142,6 +147,17 @@ all of them and interrupts the one that would take more than its limit.
 Once a turn's last result arrives nothing more is handed over, and what is
 left starts the next turn (`agent.Agent.run`).
 
+A reply is held to the cap and to its thinking limits while it streams
+(`BaseTurn.police`), priced from the usage its stream reports as it goes
+(`TurnLoop.meter`). At the cap the turn is interrupted, as the person's stop
+interrupts it, and what was written stays. A reply of the agent's that only
+thinks too long is interrupted and the program is sent `turn.ACT_NOTE` as the
+next message of the session (`TurnLoop.redirect`), at a lower effort the
+second time (`ProgramClient.lower_effort`, the `apply_flag_settings` control
+request); a subagent's cannot be interrupted alone, so it is not. The
+program is also started with the most output one request may write under the
+cap (`CLAUDE_CODE_MAX_OUTPUT_TOKENS`).
+
 What a turn may spend on the model (`Settings.budget_usd`) is held here, not
 by the program: given a dollar cap (`max_budget_usd`), the program writes
 what is spent and what is left into the model's context on every step, and a
@@ -192,6 +208,7 @@ import secrets
 import shlex
 import shutil
 import tempfile
+import time
 import uuid
 import warnings
 from collections import deque
@@ -216,6 +233,7 @@ from claude_agent_sdk import (
     PermissionResultDeny,
     ResultMessage,
     SdkMcpTool,
+    SessionKey,
     SessionStore,
     StreamEvent,
     SystemMessage,
@@ -231,21 +249,30 @@ from claude_agent_sdk import (
     ToolUseBlock,
     UserMessage,
     create_sdk_mcp_server,
+    project_key_for_directory,
 )
+from claude_agent_sdk.types import McpSdkServerConfig
+from mcp.types import ListToolsResult
 
 from definitions import Skill, skill_document
 from looking import RESULT_PICTURE_BYTES
 from models import CLAUDE_SDK, Model
 from provider_anthropic import WEB_SEARCH_USD
 from providers import Usage, priced
+import merged
+import toolbox
 from turn import (
+    ACT_NOTE,
     BUILT_IN_NAMES,
     BUILT_INS,
+    GUIDE_OPEN,
     CALLS_AT_ONCE,
+    LOWERED_EFFORT,
     RESULT_CHARACTERS,
     WATCH_SECONDS,
     BaseTurn,
     Call,
+    Flight,
     Host,
     Job,
     Queued,
@@ -263,8 +290,12 @@ warnings.filterwarnings("ignore", category=CanUseToolShadowedWarning)
 # The name Moody's tools are served under, which the loop puts before each tool's own
 SERVER = "moody"
 PREFIX = f"mcp__{SERVER}__"
+# The field of a tool's `_meta` that has the program send its definition with every request, whatever else it leaves to be searched for
+ALWAYS_LOAD = "anthropic/alwaysLoad"
 # The loop's tool that hands a job to a subagent
 SUBAGENT_TOOL = "Agent"
+# The most a reply writes where nothing else bounds it
+REPLY_TOKENS = 64_000
 # How long a call's start waits for the block that makes the call to be reported before it is written anyway
 SEEN_SECONDS = 5.0
 # The variables the SDK itself sets for its child, which the launcher lets through
@@ -322,6 +353,8 @@ class Settings:
     effort: str
     # What the agent's turn runs at instead where it starts with a production's ideas being found (`agent.opening_effort`)
     opening_effort: str
+    # What its subagents run at (`agent.helper_effort`)
+    helper_effort: str
     thinking: bool
     fallback_model: str
     budget_usd: float
@@ -389,6 +422,9 @@ class LoopClient(Protocol):
     async def withdraw(self, sent: str) -> bool:
         """Take back a message handed to the loop, by its `uuid`; whether it was taken back before the loop read it."""
 
+    async def lower_effort(self, effort: str) -> None:
+        """Have the requests from the next on ask for this effort."""
+
     async def disconnect(self) -> None:
         """End the loop's process."""
 
@@ -437,6 +473,15 @@ class ProgramClient(ClaudeSDKClient):
         session = answer["session"]
         return float(session["total_cost_usd"]), session.get("model_usage") or {}
 
+    async def lower_effort(self, effort: str) -> None:
+        """Set the effort of the session's requests from the next on (the `apply_flag_settings` control request).
+
+        Raises:
+            CLIConnectionError: The client is not connected.
+            Exception: The program did not say (`ask`).
+        """
+        await self.ask({"subtype": "apply_flag_settings", "settings": {"effortLevel": effort}})
+
     async def withdraw(self, sent: str) -> bool:
         """Take back a message handed to the program, by its `uuid`: whether it was dropped before any turn read it.
 
@@ -478,14 +523,49 @@ def bundled_cli() -> str:
     return str(path)
 
 
-def child_environment(settings: Settings, workspace: Workspace) -> dict[str, str]:
+def unlisted_settings(skills: list[Skill]) -> str | None:
+    """The CLI settings that leave a skill's description out of its list, for those offered and not listed (`Skill.listed`).
+
+    `name-only` keeps the skill invocable by name; a skill left out of the
+    `skills` option could not be opened at all.
+    """
+    unlisted = {skill.name: "name-only" for skill in skills if not skill.listed}
+    return json.dumps({"skillOverrides": unlisted}) if unlisted else None
+
+
+def carrying(server: McpSdkServerConfig, names: frozenset[str]) -> McpSdkServerConfig:
+    """The in-process server with some of its tools marked to be in every request, where the program would leave each to be searched for.
+
+    The mark is a field of the tool's `_meta` (`ALWAYS_LOAD`), which the
+    program reads and the SDK's own tool definition has no place for, so it
+    is added to what the server lists.
+    """
+    if not names:
+        return server
+    listing = server["instance"].get_request_handler("tools/list")
+
+    async def marked(context: Any, params: Any) -> ListToolsResult:
+        listed = await listing.handler(context, params)
+        return ListToolsResult(
+            tools=[
+                tool.model_copy(update={"meta": {**(tool.meta or {}), ALWAYS_LOAD: True}}) if tool.name in names else tool
+                for tool in listed.tools
+            ]
+        )
+
+    server["instance"].add_request_handler("tools/list", listing.params_type, marked)
+    return server
+
+
+def child_environment(settings: Settings, workspace: Workspace, searching: bool = False) -> dict[str, str]:
     """The variables the loop's process runs with: the Anthropic key, the turn's own directories, and the loop's switches.
 
     The switches follow the SDK's guidance for a process that serves many
     people: no settings or memory read from the machine, no traffic but the
     model's, no work left running behind a turn's back (a subagent runs to
     its end before the step that started it returns), no subagent but the
-    ones defined, and every tool's definition given to the model up front.
+    ones defined, and every tool's definition given to the model up front,
+    unless the turn has some found by search (`searching`).
     The prompt is cached for an hour (the module's docblock). The auto-compact window bounds what a request reads (the module's
     docblock); the program takes no window under 100,000 tokens.
 
@@ -505,7 +585,7 @@ def child_environment(settings: Settings, workspace: Workspace) -> dict[str, str
         "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
         "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
         "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS": "1",
-        "ENABLE_TOOL_SEARCH": "false",
+        "ENABLE_TOOL_SEARCH": "true" if searching else "false",
         "CLAUDE_CODE_AUTO_COMPACT_WINDOW": str(settings.context_tokens),
         "ENABLE_PROMPT_CACHING_1H": "1",
         "CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY": str(CALLS_AT_ONCE),
@@ -583,8 +663,9 @@ class Workspace:
         in the agent's workspace (`definitions.WORKSPACE_SKILLS`) and the
         Read tool cannot show. A vendored skill's `SKILL.md` is written as
         the model reads it, its overlay's text before upstream's
-        (`definitions.skill_document`), and so is a skill of the person's
-        account, which has no directory to copy (`definitions.account_skill`).
+        (`definitions.skill_document`), and so are one the operator described
+        anew (`controls.py`) and a skill of the person's account, which has
+        no directory to copy (`definitions.account_skill`).
         """
         for skill in skills:
             copy = self.skills / skill.name
@@ -592,7 +673,7 @@ class Workspace:
                 copy.mkdir()
             else:
                 shutil.copytree(skill.directory, copy, ignore=shutil.ignore_patterns(*SCRIPT_FILES))
-            if skill.upstream or skill.account:
+            if skill.upstream or skill.account or skill.redescribed or skill.moved:
                 (copy / "SKILL.md").write_text(skill_document(skill))
 
     def launcher(self, cli: str, names: list[str]) -> str:
@@ -655,6 +736,10 @@ class TurnLoop(BaseTurn):
         )
         self.brief = brief
         self.specs = {spec.name: spec for spec in brief.tools}
+        # What each call is judged by: the operations (`merged.py`), and the tools that are one themselves
+        self.judged = {name: spec for name, spec in self.specs.items() if name not in merged.MERGED}
+        self.judged.update({spec.name: spec for spec in brief.operations})
+        self.schemas = {name: spec.input_schema for name, spec in self.judged.items()}
         self.settings = settings
         self.calls: dict[str, Call] = {}
         # Calls of Moody's tools the loop announced (its hook before a tool runs), by tool and input, for the
@@ -685,6 +770,14 @@ class TurnLoop(BaseTurn):
         self.hooked: set[str] = set()
         # The tasks of the running turn, beside the reading of the program's messages
         self.tasks: TaskGroup | None = None
+        # What the finished and cut requests the stream showed cost, what the program last said it spent, whether a
+        # reply was cut short, and, while one that only thought is interrupted, what says the interrupt was taken
+        self.streamed = 0.0
+        self.said_spent = 0.0
+        self.cut = False
+        self.redirecting: anyio.Event | None = None
+        # The skills whose text the resumed conversation still holds (`opened_guides`), none once it is compacted
+        self.guides: set[str] = set()
 
     # What the loop is given
 
@@ -693,24 +786,41 @@ class TurnLoop(BaseTurn):
 
         The program takes one effort for a session as it starts, so the turn
         keeps the one its project called for then (`agent.Agent.developing`).
-        A subagent would inherit it, so each is told the configured one.
+        A subagent would inherit it, so each is told its own. Where some tools
+        wait on the shelf (`toolbox`), the program lists those by name alone,
+        gives the agent its own search tool, and is handed the definitions a
+        skill or an app uses as it is opened (`toolbox.Openings`). A subagent
+        is given no search tool, so the program carries every tool of its role.
         """
         brief, settings, workspace = self.brief, self.settings, self.brief.workspace
         workspace.offer(brief.skills)
-        variables = child_environment(settings, workspace)
+        searching = any(tool.searched for tool in brief.tools)
+        variables = child_environment(settings, workspace, searching)
+        model = settings.known(settings.model)
+        allowed = self.affordable_tokens(0.0, model.price.output / 1_000_000) if model is not None else None
+        if allowed is not None and allowed < min(model.max_output or REPLY_TOKENS, REPLY_TOKENS):
+            variables["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(allowed)
+        kept = [built_in.name for name, built_in in BUILT_INS.items() if searching or name != "tool_search"]
+        found = [BUILT_INS["tool_search"].name] if searching else []
+        openings = toolbox.Openings(brief.tools, PREFIX)
         return ClaudeAgentOptions(
-            tools=[SUBAGENT_TOOL, *(built_in.name for built_in in BUILT_INS.values())],
+            tools=[SUBAGENT_TOOL, *kept],
             allowed_tools=[
-                *(loop_name(name) for name in brief.unasked),
+                # A tool with an action that asks is asked about at each call, and `permit` lets the others run
+                *(loop_name(tool.name) for tool in brief.tools if all(
+                    op in brief.unasked for op in [op for op in self.judged if merged.offered(op) == tool.name] or [tool.name]
+                )),
                 BUILT_INS["web_search"].name,
                 BUILT_INS["web_fetch"].name,
+                *found,
             ],
             # A step never copies the whole conversation into a subagent: a subagent is handed one job
             disallowed_tools=[f"{SUBAGENT_TOOL}(fork)"],
             system_prompt={"type": "custom", "prompt": brief.system, "snapshot": False},
             mcp_servers={
-                SERVER: create_sdk_mcp_server(
-                    SERVER, tools=[self.served(tool) for tool in brief.tools]
+                SERVER: carrying(
+                    create_sdk_mcp_server(SERVER, tools=[self.served(tool) for tool in brief.tools]),
+                    frozenset(tool.name for tool in brief.tools if searching and not tool.searched),
                 )
             },
             strict_mcp_config=True,
@@ -718,9 +828,11 @@ class TurnLoop(BaseTurn):
             can_use_tool=self.permit,
             hooks={
                 "PreToolUse": [HookMatcher(hooks=[self.before], timeout=HOOK_SECONDS, on_failure="block")],
-                "PostToolUse": [HookMatcher(hooks=[self.after], timeout=HOOK_SECONDS)],
+                "PostToolUse": [HookMatcher(hooks=[self.after], timeout=HOOK_SECONDS)]
+                + ([HookMatcher(matcher=openings.matcher, hooks=openings.hooks())] if searching else []),
                 "PostToolUseFailure": [HookMatcher(hooks=[self.after_failure])],
                 "Stop": [HookMatcher(hooks=[self.stopping], timeout=HOOK_SECONDS)],
+                "PreCompact": [HookMatcher(hooks=[self.compacting])],
             },
             agents={
                 subagent.name: AgentDefinition(
@@ -730,12 +842,13 @@ class TurnLoop(BaseTurn):
                     + ([BUILT_INS["read"].name] if subagent.skills else []),
                     skills=list(subagent.skills) or None,
                     model=subagent.model,
-                    effort=settings.effort,
+                    effort=settings.helper_effort,
                 )
                 for subagent in brief.subagents
             }
             or None,
             skills=[skill.name for skill in brief.skills],
+            settings=unlisted_settings(brief.skills),
             setting_sources=["project"],
             cwd=str(workspace.directory),
             cli_path=workspace.launcher(
@@ -759,6 +872,53 @@ class TurnLoop(BaseTurn):
             resume=brief.session if brief.resume else None,
             stderr=lambda line: print(f"loop: {line}"),
         )
+
+    async def opened_guides(self) -> set[str]:
+        """The skills whose whole text the conversation this turn resumes still holds, as their files read now.
+
+        Within a turn the program itself does not give a skill's text twice,
+        but it does in the next turn's process. So the session's transcript is
+        read as the turn begins, along the chain of messages the program
+        resumes, back to the last compaction, for the message the program
+        added as it opened a skill. A skill counts only where that text is its
+        file's, to the character, without the front matter. A read of a
+        skill's file is left alone, since the program may clear old results
+        from what it sends.
+        """
+        workspace = self.brief.workspace
+        key: SessionKey = {
+            "project_key": project_key_for_directory(workspace.directory), "session_id": self.brief.session,
+        }
+        entries = await self.brief.store.load(key) or []
+        by_id = {entry["uuid"]: entry for entry in entries if entry.get("uuid")}
+        chain: list[dict[str, Any]] = []
+        entry = next((one for one in reversed(entries) if one.get("type") in ("user", "assistant")), None)
+        while entry is not None and entry.get("subtype") != "compact_boundary":
+            chain.append(entry)
+            entry = by_id.pop(entry.get("parentUuid") or "", None)
+        asked: dict[str, str] = {}
+        found: set[str] = set()
+        for entry in reversed(chain):
+            content = (entry.get("message") or {}).get("content")
+            blocks = content if isinstance(content, list) else []
+            for block in blocks:
+                if block.get("type") == "tool_use" and block.get("name") == BUILT_INS["skill"].name:
+                    asked[block["id"]] = str((block.get("input") or {}).get("skill", ""))
+            name = asked.get(entry.get("sourceToolUseID") or "")
+            if name and entry.get("isMeta") and any(skill.name == name for skill in self.brief.skills):
+                text = "".join(block.get("text", "") for block in blocks if block.get("type") == "text")
+                body = (workspace.skills / name / "SKILL.md").read_text(errors="replace")
+                body = body.split("\n---", 1)[-1] if body.startswith("---") else body
+                head, _, given = text.partition("\n\n")
+                if head.startswith("Base directory for this skill:") and given.strip() == body.strip():
+                    found.add(name)
+        return found
+
+    async def compacting(self, given: Any, call_id: str | None, _: Any) -> dict[str, Any]:
+        """As the program is about to summarize the conversation: forget which skills' texts it held."""
+        if not given.get("agent_id"):
+            self.guides = set()
+        return {}
 
     def served(self, spec: ToolSpec) -> SdkMcpTool[Any]:
         """One of Moody's tools as the in-process server offers it, marked to run beside its step's others where it may (the module's docblock)."""
@@ -787,6 +947,8 @@ class TurnLoop(BaseTurn):
         """
         client = self.client = loop(self.options())
         try:
+            if self.brief.resume:
+                self.guides = await self.opened_guides()
             await client.connect()
             await client.query(self.message())
             async with anyio.create_task_group() as tasks:
@@ -801,6 +963,9 @@ class TurnLoop(BaseTurn):
                             await self.consume(message)
                             if isinstance(message, ResultMessage):
                                 result = message
+                    if result is not None and self.redirecting is not None and await self.redirect_read(client):
+                        deadline = anyio.current_time() + FOLLOW_UP_SECONDS
+                        continue
                     if result is None or not self.goes_on(result):
                         break
                     deadline = anyio.current_time() + FOLLOW_UP_SECONDS
@@ -816,6 +981,118 @@ class TurnLoop(BaseTurn):
                 while self.running:
                     await anyio.sleep(WATCH_SECONDS)
                 await self.finish()
+
+    async def redirect_read(self, client: LoopClient) -> bool:
+        """Once a reply that only thought is interrupted and its turn over: send the program the note to act on.
+
+        Nothing is sent where the turn was stopped or has spent what it may.
+        Returns whether the note was sent, and so whether an answer comes.
+        """
+        interrupted, self.redirecting = self.redirecting, None
+        assert interrupted is not None
+        await interrupted.wait()
+        await self.blocks.settle()
+        if self.turn.stopped.is_set() or self.overspent or self.uncounted:
+            return False
+        if self.lowered:
+            try:
+                await client.lower_effort(LOWERED_EFFORT)
+            except Exception as error:  # the turn goes on at the effort it had
+                print(f"loop: the effort could not be lowered: {error!r}")
+        self.answering = True
+        await client.query(self.note(ACT_NOTE))
+        return True
+
+    async def note(self, text: str) -> AsyncIterator[dict[str, Any]]:
+        """A note of the system's as the loop takes a message."""
+        yield {
+            "type": "user",
+            "message": {"role": "user", "content": [{"type": "text", "text": text}]},
+            "parent_tool_use_id": None,
+            "uuid": str(uuid.uuid4()),
+        }
+
+    # What a reply costs while it streams (`BaseTurn.police`)
+
+    def meter(self, message: StreamEvent) -> None:
+        """Follow the cost and the thinking of the replies the program streams, the agent's and a subagent's apart."""
+        who, event = message.parent_tool_use_id, message.event
+        kind = event.get("type")
+        now, rate = time.monotonic(), self.turn.config.agent_output_rate
+        if kind == "message_start":
+            self.landed(who)
+            started = event.get("message") or {}
+            model = self.settings.known(started.get("model") or self.settings.model)
+            used = started.get("usage") or {}
+            reading = Usage(
+                input_tokens=used.get("input_tokens") or 0,
+                cache_read_tokens=used.get("cache_read_input_tokens") or 0,
+                cache_write_tokens=used.get("cache_creation_input_tokens") or 0,
+            )
+            self.flights[who] = Flight(
+                priced(model, reading) if model else 0.0,
+                model.price.output / 1_000_000 if model else 0.0,
+                lambda: self.end_reply(who),
+                self.settings.effort,
+                now,
+            )
+            return
+        flight = self.flights.get(who)
+        if flight is None:
+            return
+        if kind == "content_block_start" and (event.get("content_block") or {}).get("type") != "thinking":
+            flight.acts("", now, rate)
+        elif kind == "content_block_delta":
+            delta = event.get("delta") or {}
+            if delta.get("type") == "thinking_delta":
+                flight.thinks(delta.get("thinking", ""))
+            elif delta.get("type") in ("text_delta", "input_json_delta"):
+                flight.acts(delta.get("text") or delta.get("partial_json") or "", now, rate)
+        elif kind == "message_delta" and (event.get("usage") or {}).get("output_tokens") is not None:
+            flight.output_tokens = int(event["usage"]["output_tokens"])
+        elif kind == "message_stop":
+            self.landed(who)
+
+    def landed(self, who: str | None) -> None:
+        """Count a reply that is over, at the output its stream reported or else at the estimate it was watched by."""
+        flight = self.flights.pop(who, None)
+        if flight is None:
+            return
+        if flight.output_tokens is not None:
+            self.streamed += flight.input_usd + flight.output_tokens * flight.output_usd
+        else:
+            self.streamed += flight.cost(time.monotonic(), self.turn.config.agent_output_rate)
+
+    def spent_usd(self) -> float:
+        return max(self.said_spent, self.streamed)
+
+    def can_redirect(self, agent_id: str | None) -> bool:
+        return agent_id is None
+
+    def end_reply(self, who: str | None) -> None:
+        """Interrupt the program to end a reply: at the cap for good, and for one that only thought to send it on."""
+        flight = self.flights.get(who)
+        if flight is None or self.tasks is None:
+            return
+        self.cut = True
+        if flight.why == "cap":
+            self.overspent = True
+            self.landed(who)
+            self.tasks.start_soon(self.interrupted_at_cap)
+            return
+        self.landed(who)
+        self.redirecting = anyio.Event()
+        self.tasks.start_soon(self.redirect, self.redirecting)
+
+    async def redirect(self, taken: anyio.Event) -> None:
+        """Interrupt the reply that only thought, and say so once the program took it (`redirect_read`)."""
+        try:
+            if self.client is not None:
+                await self.client.interrupt()
+        except Exception as error:  # a reply that could not be interrupted runs on under the cap
+            print(f"loop: a reply could not be interrupted: {error!r}")
+        finally:
+            taken.set()
 
     async def message(self) -> AsyncIterator[dict[str, Any]]:
         """The turn's message as the loop takes one: the person's words and the project's state, as blocks.
@@ -907,6 +1184,9 @@ class TurnLoop(BaseTurn):
 
     async def finish(self) -> None:
         """Close what the turn left open, say why it ended where that is not the answer itself, and write its cost."""
+        await self.blocks.settle()
+        for who in list(self.flights):
+            self.landed(who)
         stopped = await self.close()
         result = self.result
         problem = None if stopped or self.crashed else self.problem(result)
@@ -922,7 +1202,11 @@ class TurnLoop(BaseTurn):
             cache_read_tokens=sum(model.get("cacheReadInputTokens", 0) for model in used),
             cache_write_tokens=sum(model.get("cacheCreationInputTokens", 0) for model in used),
             output_tokens=sum(model.get("outputTokens", 0) for model in used),
-            cost_usd=billed((result.total_cost_usd if result else None) or 0.0, by_model, self.settings.known),
+            # The program may not count a reply that was cut short, which the stream's own count holds
+            cost_usd=max(
+                billed((result.total_cost_usd if result else None) or 0.0, by_model, self.settings.known),
+                self.streamed if self.cut else 0.0,
+            ),
             model=self.answered_by or self.settings.model,
         )
 
@@ -972,7 +1256,13 @@ class TurnLoop(BaseTurn):
         )
         if taken:
             await self.took(taken)
+        # What the program did on its own side that Moody's loop does in its code, counted the same
+        if isinstance(message, SystemMessage) and message.subtype == "api_retry":
+            self.turn.netted("retry")
+        if isinstance(message, SystemMessage) and message.subtype in ("model_fallback", "model_refusal_fallback"):
+            self.turn.netted("fallback")
         if isinstance(message, StreamEvent):
+            self.meter(message)
             if message.parent_tool_use_id is None and message.event.get("type") == "message_start":
                 await self.stepped()
             await self.blocks.stream(message.event)
@@ -1033,6 +1323,7 @@ class TurnLoop(BaseTurn):
             print(f"loop: the program did not say what the turn has spent, so the turn stops: {error!r}")
             self.uncounted = True
         else:
+            self.said_spent = spent
             if spent < self.budget_usd:
                 return False
             self.overspent = True
@@ -1075,7 +1366,10 @@ class TurnLoop(BaseTurn):
 
     async def interrupted_at_cap(self) -> None:
         """Interrupt the turn where it has spent what it may."""
-        if await self.reached_cap():
+        if self.overspent:
+            await self.take_back()
+            await self.interrupt()
+        elif await self.reached_cap():
             await self.interrupt()
 
     async def said(self, message: AssistantMessage) -> None:
@@ -1124,14 +1418,15 @@ class TurnLoop(BaseTurn):
         refusal with the results of the calls beside it, which may be waiting
         for this one.
         """
-        name = moody_name(block.name)
-        spec = self.specs.get(name or "")
+        name = moody_name(block.name) or ""
+        op, given = merged.operation(name, block.input)
+        spec = self.judged.get(op) or self.specs.get(name)
         if spec is None or message_id is None:
             return
-        self.link(message_id, agent_id, block.id, spec.name, block.input)
+        self.link(message_id, agent_id, block.id, spec.name, given)
         if block.id in self.links and self.links[block.id].keeps:
             try:
-                jsonschema.validate(block.input, spec.input_schema)
+                jsonschema.validate(given, spec.input_schema)
             except jsonschema.ValidationError:
                 self.link_over(block.id, False)
 
@@ -1188,7 +1483,8 @@ class TurnLoop(BaseTurn):
         only then has its `tool_start`; one that cannot run any more is
         answered with why and never shown (`BaseTurn.built_on`).
         """
-        waiting = self.announced.get((name, json.dumps(arguments, sort_keys=True)))
+        op, given = merged.operation(name, arguments)
+        waiting = self.announced.get((op, json.dumps(given, sort_keys=True)))
         call = waiting.popleft() if waiting else Call(f"call_{uuid.uuid4().hex[:24]}")
         kept = False
         try:
@@ -1284,8 +1580,14 @@ class TurnLoop(BaseTurn):
             given.get("tool_input") or {},
             given.get("agent_id"),
         )
-        tool = moody_name(name)
-        spec = self.specs.get(tool or "") if agent_id is None else None
+        # A merged tool's call is judged and shown as its operation; a field its operation does not take, or lacks, is
+        # refused where it is asked about or runs (`Host.approved`, `Host.run_tool`)
+        tool, wrong = moody_name(name), None
+        if tool in merged.MERGED:
+            asked, (tool, arguments) = tool, merged.operation(tool, arguments)
+            if tool not in self.schemas:
+                wrong = merged.problem(asked, given.get("tool_input") or {}, self.schemas)
+        spec = self.judged.get(tool or "") if agent_id is None else None
         ends = spec is not None and spec.ends(arguments)
         if agent_id is None and (self.unanswered or ends):
             if call_id is not None:
@@ -1296,7 +1598,11 @@ class TurnLoop(BaseTurn):
                 return self.refusal(owed)
         if name == SUBAGENT_TOOL:
             return {}
-        if tool is None or (tool not in BUILT_INS and tool not in self.activities):
+        if wrong:
+            return self.refusal(wrong)
+        if tool is None or (tool not in BUILT_INS and (tool not in self.activities or (
+            tool in merged.OFFERED and tool not in self.schemas
+        ))):
             return self.refusal(f"There is no tool {name}.")
         workspace = self.brief.workspace
         if tool == "read" and not inside(
@@ -1311,6 +1617,8 @@ class TurnLoop(BaseTurn):
             if skill.account
         ):
             return self.refusal("Only the files of a skill can be read: the paths its text gives, under its base directory.")
+        if tool == "skill" and agent_id is None and arguments.get("skill") in self.guides:
+            return self.refusal(GUIDE_OPEN.format(name=arguments["skill"]))
         if tool == "web_fetch" and not fetchable(str(arguments.get("url", ""))):
             return self.refusal("Only public web addresses can be fetched.")
         if tool in BUILT_INS and BUILT_INS[tool].outside:
@@ -1428,7 +1736,9 @@ class TurnLoop(BaseTurn):
         if not self.nudged and not given.get("stop_hook_active"):
             self.nudged = True
             engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
-            notes += [engines_note(engines)] if engines else []
+            if engines:
+                self.turn.netted("engines_note")
+                notes.append(engines_note(engines))
         return {"decision": "block", "reason": "\n\n".join(notes)} if notes else {}
 
     async def permit(
@@ -1445,6 +1755,7 @@ class TurnLoop(BaseTurn):
             return PermissionResultDeny(
                 message=f"{name} is not something this agent can do."
             )
+        # `approved` turns a merged tool's call into its operation itself, and the call runs as it was written
         allowed, told = await anyio.to_thread.run_sync(
             self.host.approved, self.turn, tool, arguments, context.agent_id
         )

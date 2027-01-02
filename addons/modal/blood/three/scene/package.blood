@@ -1,0 +1,10 @@
+/// The simulation module a Three.js scene carries: add exports of the scene's own beside these.
+Package {
+    name: "scene"
+    src: "."
+    entry: "scene.root"
+    deps: [Dep { name: "moody", caps: [] }, Dep { name: "sim", caps: [] }]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["moody_*"] }
+}

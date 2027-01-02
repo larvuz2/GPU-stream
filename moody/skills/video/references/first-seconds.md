@@ -80,6 +80,24 @@ check that it still stands.
 15. One opening frame says where we are, who this is, what kind of video it is, and what to
     watch. A credential, where there is one, is in that frame, true and visible. (L)
 
+## The payoff comes at once
+
+A feed gives its viewer something every few seconds, and the next video is one thumb away. So the
+video gives before it asks:
+
+- **The first three seconds pay.** Something happens and its result is seen: a fall and the splash,
+  a lid lifted and what is under it, a line and the face it lands on. The first shot is the
+  strongest moment the story can open on, started in the middle of the action.
+- **Then a small payoff every five to eight seconds**: a laugh, a reveal, a win, a hit, a fact worth
+  repeating. Each one answers something small and makes the large question larger. (L, craft)
+- **One large question stays open to the end** (rule 13). Paying at once is not answering it: the
+  dog is saved in the third second, and whether she keeps him is the last.
+- **Nothing before it**: no logo, title card, greeting, slow push over a place, or character
+  introduced first. Who they are is learned while something happens to them.
+
+The test: play the first three seconds alone. If a stranger would not send them to someone, open on
+a later moment.
+
 ## The opening, in practice
 
 - **Second 0:** the subject of the hook is already visible, and something is moving. If the
@@ -94,8 +112,9 @@ check that it still stands.
 
 ## Writing the hook
 
-Write three options for each video, in sentence case, 3 to 9 words. Ask which with `ask_user`,
-your pick as `recommended`.
+Start from what people are watching now ([radar.md](radar.md), "What is trending now, for a hook"),
+unless the hook is the person's own. Write three options for each video, in sentence case, 3 to 9
+words, keep the strongest, and show it; ask which only where the person wants to choose.
 
 What works:
 

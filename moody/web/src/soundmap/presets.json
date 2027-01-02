@@ -1,0 +1,1415 @@
+{
+  "format": "moody.looks/1",
+  "looks": [
+    {
+      "name": "kick-punch",
+      "title": "Kick punch",
+      "about": "The picture jumps a little closer on every kick and settles over a beat.",
+      "suits": "House, techno, and trap; a logo, a product, or a title that should feel the drum.",
+      "needs": [
+        "kick"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "scale",
+          "about": "size, 1 as it is",
+          "map": {
+            "from": "kick",
+            "attack": 0,
+            "release": 0.28,
+            "curve": "ease-out",
+            "to": [
+              1,
+              1.09
+            ]
+          }
+        },
+        {
+          "drives": "glow",
+          "about": "added light around what is bright, from 0 up",
+          "map": {
+            "from": "kick",
+            "attack": 0,
+            "release": 0.22,
+            "to": [
+              0,
+              0.5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "sub-breathing",
+      "title": "Sub breathing",
+      "about": "Everything swells and sinks with the lowest notes, never in a hurry.",
+      "suits": "Ambient, dub, and long 808s; portraits, landscapes, and still photographs.",
+      "needs": [
+        "sub"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "scale",
+          "about": "size, 1 as it is",
+          "map": {
+            "from": "sub",
+            "low": 0.3,
+            "high": 0.8,
+            "attack": 0.15,
+            "release": 0.6,
+            "curve": "smooth",
+            "to": [
+              1,
+              1.07
+            ]
+          }
+        },
+        {
+          "drives": "exposure",
+          "about": "brightness, in stops",
+          "map": {
+            "from": "sub",
+            "low": 0.3,
+            "high": 0.8,
+            "attack": 0.2,
+            "release": 0.7,
+            "to": [
+              -0.35,
+              0.25
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tape-flicker",
+      "title": "Tape flicker",
+      "about": "A worn print: the light wavers, the picture slips, and the colors part a little.",
+      "suits": "Lo-fi, trip-hop, and old footage.",
+      "needs": [
+        "mid",
+        "onset"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "exposure",
+          "about": "brightness, in stops",
+          "map": {
+            "from": "mid",
+            "low": 0.2,
+            "high": 0.7,
+            "attack": 0.02,
+            "release": 0.08,
+            "to": [
+              -0.15,
+              0.12
+            ]
+          }
+        },
+        {
+          "drives": "y",
+          "about": "up and down, in shares of the height",
+          "map": {
+            "from": "onset",
+            "attack": 0,
+            "release": 0.08,
+            "to": [
+              0,
+              0.01
+            ]
+          }
+        },
+        {
+          "drives": "split",
+          "about": "red against blue, in shares of the width",
+          "map": {
+            "from": "high",
+            "low": 0.05,
+            "high": 0.5,
+            "attack": 0.02,
+            "release": 0.2,
+            "to": [
+              0.001,
+              0.005
+            ]
+          }
+        },
+        {
+          "drives": "saturation",
+          "about": "1 as it is, 0 gray",
+          "map": {
+            "from": "level",
+            "low": 0.35,
+            "high": 0.8,
+            "attack": 0.3,
+            "release": 0.8,
+            "to": [
+              0.65,
+              0.85
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "riser-to-white",
+      "title": "Riser to white",
+      "about": "Over the four seconds before the drop the picture grows, blurs, and burns to white, and at the cue it is back at once.",
+      "suits": "A build before a drop, or a cut to another scene. Set a cue named drop.",
+      "needs": [
+        "cue:drop"
+      ],
+      "flashes": true,
+      "lanes": [
+        {
+          "drives": "flash",
+          "about": "the whole picture toward white, from 0 to 1",
+          "map": {
+            "from": "until:drop",
+            "over": 4,
+            "curve": "pow:4",
+            "to": [
+              0,
+              1
+            ]
+          },
+          "flash": true
+        },
+        {
+          "drives": "scale",
+          "about": "size, 1 as it is",
+          "map": {
+            "from": "until:drop",
+            "over": 4,
+            "curve": "pow:2",
+            "to": [
+              1,
+              1.4
+            ]
+          }
+        },
+        {
+          "drives": "blur",
+          "about": "in shares of the width",
+          "map": {
+            "from": "until:drop",
+            "over": 4,
+            "curve": "pow:3",
+            "to": [
+              0,
+              0.02
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "side-chain-dim",
+      "title": "Side-chain dim",
+      "about": "The background makes room for the drums as a pad does: it dips on every kick and comes back.",
+      "suits": "House with pumping pads; a bright thing in front of a soft ground. Drive the ground alone.",
+      "needs": [
+        "kick"
+      ],
+      "flashes": true,
+      "lanes": [
+        {
+          "drives": "dim",
+          "about": "what the light of the background is multiplied by",
+          "map": {
+            "from": "kick",
+            "attack": 0,
+            "release": 0.34,
+            "curve": "ease-out",
+            "to": [
+              1,
+              0.35
+            ]
+          },
+          "flash": true
+        },
+        {
+          "drives": "blur",
+          "about": "in shares of the width",
+          "map": {
+            "from": "kick",
+            "attack": 0,
+            "release": 0.3,
+            "to": [
+              0,
+              0.004
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "stutter-cut",
+      "title": "Stutter cut",
+      "about": "On each snare the shot jumps to another place in itself and breaks into blocks for a moment.",
+      "suits": "Breakbeat, glitch, and footwork; dance footage.",
+      "needs": [
+        "snare"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "offset",
+          "about": "seconds the shot is set back by",
+          "map": {
+            "from": "snare",
+            "attack": 0,
+            "release": 0.14,
+            "curve": "steps:4",
+            "to": [
+              0,
+              0.35
+            ]
+          }
+        },
+        {
+          "drives": "pixelate",
+          "about": "blocks, in shares of the width, 0 for none",
+          "map": {
+            "from": "snare",
+            "attack": 0,
+            "release": 0.12,
+            "to": [
+              0,
+              0.02
+            ]
+          }
+        },
+        {
+          "drives": "split",
+          "about": "red against blue, in shares of the width",
+          "map": {
+            "from": "snare",
+            "attack": 0,
+            "release": 0.16,
+            "to": [
+              0,
+              0.012
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "granular-burst",
+      "title": "Granular burst",
+      "about": "Every hit throws out a cloud of specks that the air of the sound carries on.",
+      "suits": "Granular pads, IDM, and sparse drums; particles over black.",
+      "needs": [
+        "onset",
+        "air"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "births",
+          "about": "particles born a second",
+          "map": {
+            "from": "onset",
+            "attack": 0,
+            "release": 0.12,
+            "curve": "pow:2",
+            "to": [
+              0,
+              400
+            ]
+          }
+        },
+        {
+          "drives": "speed",
+          "about": "their speed, in shares of the width a second",
+          "map": {
+            "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
+            "attack": 0.02,
+            "release": 0.3,
+            "to": [
+              0.1,
+              0.8
+            ]
+          }
+        },
+        {
+          "drives": "life",
+          "about": "how long each lives, in seconds",
+          "map": {
+            "from": "level",
+            "low": 0.35,
+            "high": 0.8,
+            "attack": 0.1,
+            "release": 0.6,
+            "to": [
+              0.4,
+              1.6
+            ]
+          }
+        },
+        {
+          "drives": "glow",
+          "about": "added light around what is bright, from 0 up",
+          "map": {
+            "from": "air",
+            "low": 0.05,
+            "high": 0.5,
+            "attack": 0.01,
+            "release": 0.2,
+            "to": [
+              0.1,
+              0.7
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "drone-drift",
+      "title": "Drone drift",
+      "about": "Very slow turning and drifting, a different cycle for each, so that it never quite repeats.",
+      "suits": "Drones, pads, and talk; anything that is to move and not be noticed.",
+      "needs": [
+        "beat"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "rotate",
+          "about": "degrees",
+          "map": {
+            "from": "lfo",
+            "every": 32,
+            "curve": "smooth",
+            "to": [
+              -1.5,
+              1.5
+            ]
+          }
+        },
+        {
+          "drives": "x",
+          "about": "sideways, in shares of the width",
+          "map": {
+            "from": "lfo",
+            "every": 24,
+            "phase": 0.25,
+            "curve": "smooth",
+            "to": [
+              -0.02,
+              0.02
+            ]
+          }
+        },
+        {
+          "drives": "scale",
+          "about": "size, 1 as it is",
+          "map": {
+            "from": "lfo",
+            "every": 40,
+            "phase": 0.5,
+            "curve": "smooth",
+            "to": [
+              1.04,
+              1.1
+            ]
+          }
+        },
+        {
+          "drives": "hue",
+          "about": "degrees around the color wheel",
+          "map": {
+            "from": "bright",
+            "low": 0.3,
+            "high": 0.9,
+            "attack": 1.5,
+            "release": 3,
+            "to": [
+              -12,
+              12
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "hat-sparkle",
+      "title": "Hat sparkle",
+      "about": "Small bright points and a hint of parted colors on the hats, and nothing else moves.",
+      "suits": "Anything with busy hats; jewelry, water, and night streets.",
+      "needs": [
+        "hat"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "sparkle",
+          "about": "how many of the small lights are lit, from 0 to 1",
+          "map": {
+            "from": "hat",
+            "attack": 0,
+            "release": 0.09,
+            "to": [
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "drives": "split",
+          "about": "red against blue, in shares of the width",
+          "map": {
+            "from": "hat",
+            "attack": 0,
+            "release": 0.08,
+            "to": [
+              0,
+              0.003
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "beat-snapped-camera",
+      "title": "Beat-snapped camera",
+      "about": "The camera stands for four beats and then is somewhere else, with a slight push in while it stands.",
+      "suits": "Techno and product films; a 3D scene with a few good views.",
+      "needs": [
+        "beat"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "view",
+          "about": "which of four views, from 0 to 3, each for four beats",
+          "map": {
+            "from": "beat",
+            "every": 16,
+            "curve": "steps:4",
+            "to": [
+              0,
+              3
+            ]
+          }
+        },
+        {
+          "drives": "push",
+          "about": "how far the camera has moved in, in shares of its distance",
+          "map": {
+            "from": "beat",
+            "every": 4,
+            "curve": "ease-in",
+            "to": [
+              0,
+              0.06
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "cue-dissolve",
+      "title": "Cue dissolve",
+      "about": "One picture turns into the next in the two seconds after the cue, a little out of focus on the way.",
+      "suits": "Films and slides with marked sections. Set a cue named next.",
+      "needs": [
+        "cue:next"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "mix",
+          "about": "the share of the second picture, from 0 to 1",
+          "map": {
+            "from": "since:next",
+            "over": 2,
+            "curve": "smooth",
+            "to": [
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "drives": "blur",
+          "about": "in shares of the width",
+          "map": {
+            "from": "hit:next",
+            "attack": 0.7,
+            "release": 0.5,
+            "to": [
+              0,
+              0.008
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "snare-crack",
+      "title": "Snare crack",
+      "about": "A crack of light and a hard little jolt on the snare.",
+      "suits": "Rock, hip-hop, and drum and bass.",
+      "needs": [
+        "snare"
+      ],
+      "flashes": true,
+      "lanes": [
+        {
+          "drives": "exposure",
+          "about": "brightness, in stops",
+          "map": {
+            "from": "snare",
+            "attack": 0,
+            "release": 0.14,
+            "curve": "ease-out",
+            "to": [
+              0,
+              1.6
+            ]
+          },
+          "flash": true
+        },
+        {
+          "drives": "shake",
+          "about": "a jolt in any direction, in shares of the width",
+          "map": {
+            "from": "snare",
+            "attack": 0,
+            "release": 0.18,
+            "to": [
+              0,
+              0.014
+            ]
+          }
+        },
+        {
+          "drives": "contrast",
+          "about": "1 as it is",
+          "map": {
+            "from": "snare",
+            "attack": 0,
+            "release": 0.2,
+            "to": [
+              1,
+              1.35
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "bass-wobble",
+      "title": "Bass wobble",
+      "about": "The picture bends and its colors part as far as the bass is loud.",
+      "suits": "Dubstep, UK garage, and synth bass.",
+      "needs": [
+        "bass"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "warp",
+          "about": "how far lines bend, in shares of the width",
+          "map": {
+            "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
+            "attack": 0.01,
+            "release": 0.12,
+            "to": [
+              0,
+              0.05
+            ]
+          }
+        },
+        {
+          "drives": "split",
+          "about": "red against blue, in shares of the width",
+          "map": {
+            "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
+            "attack": 0.01,
+            "release": 0.1,
+            "to": [
+              0,
+              0.008
+            ]
+          }
+        },
+        {
+          "drives": "contrast",
+          "about": "1 as it is",
+          "map": {
+            "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
+            "attack": 0.02,
+            "release": 0.15,
+            "to": [
+              0.95,
+              1.25
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "vhs-tracking",
+      "title": "VHS tracking",
+      "about": "Lines slip and smear when something is struck, over a picture with little color left.",
+      "suits": "Vaporwave, horror, and found footage.",
+      "needs": [
+        "onset"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "tear",
+          "about": "how far a band of lines is moved, in shares of the width",
+          "map": {
+            "from": "onset",
+            "attack": 0,
+            "release": 0.25,
+            "curve": "pow:3",
+            "to": [
+              0,
+              0.08
+            ]
+          }
+        },
+        {
+          "drives": "split",
+          "about": "red against blue, in shares of the width",
+          "map": {
+            "from": "mid",
+            "low": 0.2,
+            "high": 0.7,
+            "attack": 0.05,
+            "release": 0.3,
+            "to": [
+              0.001,
+              0.006
+            ]
+          }
+        },
+        {
+          "drives": "saturation",
+          "about": "1 as it is, 0 gray",
+          "map": {
+            "from": "level",
+            "low": 0.35,
+            "high": 0.8,
+            "attack": 0.3,
+            "release": 1,
+            "to": [
+              0.5,
+              0.8
+            ]
+          }
+        },
+        {
+          "drives": "grain",
+          "about": "the strength of noise, from 0 to 1",
+          "map": {
+            "from": "air",
+            "low": 0.05,
+            "high": 0.5,
+            "attack": 0.02,
+            "release": 0.2,
+            "to": [
+              0.05,
+              0.2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "strobe-hits",
+      "title": "Strobe on the hits",
+      "about": "The whole picture goes to white on the kick and to its negative on the snare.",
+      "suits": "Techno and punk, for people who have been told. Calmed to three a second unless you turn that off.",
+      "needs": [
+        "kick",
+        "snare"
+      ],
+      "flashes": true,
+      "lanes": [
+        {
+          "drives": "flash",
+          "about": "the whole picture toward white, from 0 to 1",
+          "map": {
+            "from": "kick",
+            "attack": 0,
+            "release": 0.1,
+            "to": [
+              0,
+              0.75
+            ]
+          },
+          "flash": true
+        },
+        {
+          "drives": "invert",
+          "about": "the whole picture toward its negative, from 0 to 1, put on after the flash",
+          "map": {
+            "from": "snare",
+            "attack": 0,
+            "release": 0.1,
+            "curve": "steps:2",
+            "to": [
+              0,
+              1
+            ]
+          },
+          "flash": true
+        }
+      ]
+    },
+    {
+      "name": "light-trails",
+      "title": "Light trails",
+      "about": "What moves leaves a trail, longer the louder it is.",
+      "suits": "Dance, traffic, and sparks on a dark ground.",
+      "needs": [
+        "level",
+        "kick"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "echo",
+          "about": "how much of the last frame is kept, from 0 to 0.95",
+          "map": {
+            "from": "level",
+            "low": 0.35,
+            "high": 0.8,
+            "attack": 0.1,
+            "release": 0.5,
+            "to": [
+              0.6,
+              0.93
+            ]
+          }
+        },
+        {
+          "drives": "glow",
+          "about": "added light around what is bright, from 0 up",
+          "map": {
+            "from": "kick",
+            "attack": 0,
+            "release": 0.25,
+            "to": [
+              0.1,
+              0.6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "feedback-tunnel",
+      "title": "Feedback tunnel",
+      "about": "The last frame is drawn back in, larger and turned, so that the picture falls into itself on the kick.",
+      "suits": "Psytrance, acid, and dub techno; lines and shapes on black.",
+      "needs": [
+        "kick",
+        "beat"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "echo",
+          "about": "how much of the last frame is kept, from 0 to 0.95",
+          "map": {
+            "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
+            "attack": 0.05,
+            "release": 0.4,
+            "to": [
+              0.86,
+              0.95
+            ]
+          }
+        },
+        {
+          "drives": "feedback-zoom",
+          "about": "what the last frame is enlarged by, 1 for none",
+          "map": {
+            "from": "kick",
+            "attack": 0,
+            "release": 0.35,
+            "to": [
+              1.008,
+              1.05
+            ]
+          }
+        },
+        {
+          "drives": "feedback-turn",
+          "about": "what it is turned by, in degrees",
+          "map": {
+            "from": "lfo",
+            "every": 32,
+            "curve": "smooth",
+            "to": [
+              -0.6,
+              0.6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "spectrum-terrain",
+      "title": "Spectrum terrain",
+      "about": "Hills that rise with the bands: broad ones with the lows, fine ones with the highs.",
+      "suits": "Any full mix; a plane or a grid of points in 3D.",
+      "needs": [
+        "bass",
+        "mid",
+        "high"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "hills",
+          "about": "the height of the broad hills, in units of the scene",
+          "map": {
+            "from": "bass",
+            "low": 0.3,
+            "high": 0.8,
+            "attack": 0.02,
+            "release": 0.35,
+            "to": [
+              0.1,
+              1
+            ]
+          }
+        },
+        {
+          "drives": "ridges",
+          "about": "the height of the middle ones",
+          "map": {
+            "from": "mid",
+            "low": 0.2,
+            "high": 0.7,
+            "attack": 0.02,
+            "release": 0.25,
+            "to": [
+              0,
+              0.4
+            ]
+          }
+        },
+        {
+          "drives": "roughness",
+          "about": "the height of the finest ones",
+          "map": {
+            "from": "high",
+            "low": 0.05,
+            "high": 0.5,
+            "attack": 0.01,
+            "release": 0.15,
+            "to": [
+              0,
+              0.12
+            ]
+          }
+        },
+        {
+          "drives": "light",
+          "about": "the strength of the light, from 0 to 1",
+          "map": {
+            "from": "kick",
+            "attack": 0,
+            "release": 0.4,
+            "to": [
+              0.4,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "type-by-beat",
+      "title": "Type by beat",
+      "about": "Words grow heavy on the kick and spread apart on the snare, and the line stays readable.",
+      "suits": "Lyrics, titles, and variable fonts.",
+      "needs": [
+        "kick",
+        "snare"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "weight",
+          "about": "the font weight, from 100 to 900",
+          "map": {
+            "from": "kick",
+            "attack": 0.01,
+            "release": 0.3,
+            "curve": "ease-out",
+            "to": [
+              380,
+              820
+            ]
+          }
+        },
+        {
+          "drives": "spacing",
+          "about": "the letter spacing, in em",
+          "map": {
+            "from": "snare",
+            "attack": 0,
+            "release": 0.35,
+            "to": [
+              0,
+              0.09
+            ]
+          }
+        },
+        {
+          "drives": "y",
+          "about": "up and down, in shares of the height",
+          "map": {
+            "from": "kick",
+            "attack": 0,
+            "release": 0.2,
+            "to": [
+              0,
+              -0.008
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "voice-caption",
+      "title": "Voice caption",
+      "about": "The caption lifts and lights with the voice and rests when it stops.",
+      "suits": "Talk, interviews, and podcasts. Use the vocals stem for a mix.",
+      "needs": [
+        "mid"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "opacity",
+          "about": "how solid the caption is, from 0 to 1",
+          "map": {
+            "from": "mid",
+            "low": 0.1,
+            "high": 0.5,
+            "attack": 0.04,
+            "release": 0.5,
+            "to": [
+              0.55,
+              1
+            ]
+          }
+        },
+        {
+          "drives": "scale",
+          "about": "size, 1 as it is",
+          "map": {
+            "from": "mid",
+            "low": 0.1,
+            "high": 0.8,
+            "attack": 0.05,
+            "release": 0.3,
+            "to": [
+              1,
+              1.03
+            ]
+          }
+        },
+        {
+          "drives": "ring",
+          "about": "the size of a ring or a wave around the speaker, from 0 to 1",
+          "map": {
+            "from": "level",
+            "low": 0.35,
+            "high": 0.8,
+            "attack": 0.03,
+            "release": 0.25,
+            "to": [
+              0,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "color-with-width",
+      "title": "Color with width",
+      "about": "Gray while the sound is narrow, and full color when it opens to the sides.",
+      "suits": "A verse that opens into a chorus; wide synths.",
+      "needs": [
+        "width"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "saturation",
+          "about": "1 as it is, 0 gray",
+          "map": {
+            "from": "width",
+            "low": 0.01,
+            "high": 0.25,
+            "attack": 0.4,
+            "release": 1.2,
+            "curve": "smooth",
+            "to": [
+              0.1,
+              1.3
+            ]
+          }
+        },
+        {
+          "drives": "split",
+          "about": "red against blue, in shares of the width",
+          "map": {
+            "from": "width",
+            "low": 0.01,
+            "high": 0.25,
+            "attack": 0.4,
+            "release": 1.2,
+            "to": [
+              0,
+              0.004
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "brightness-to-hue",
+      "title": "Brightness to hue",
+      "about": "Dull sounds are warm and dark, bright ones cold and light.",
+      "suits": "Filter sweeps and acid lines; gradients and lights.",
+      "needs": [
+        "bright"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "hue",
+          "about": "degrees around the color wheel",
+          "map": {
+            "from": "bright",
+            "low": 0.3,
+            "high": 0.9,
+            "attack": 0.1,
+            "release": 0.5,
+            "to": [
+              20,
+              -160
+            ]
+          }
+        },
+        {
+          "drives": "exposure",
+          "about": "brightness, in stops",
+          "map": {
+            "from": "bright",
+            "low": 0.3,
+            "high": 0.9,
+            "attack": 0.1,
+            "release": 0.5,
+            "to": [
+              -0.6,
+              0.4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "pixel-crush",
+      "title": "Pixel crush",
+      "about": "Detail falls into blocks as the drums hit and comes back between them.",
+      "suits": "Chiptune, hyperpop, and games.",
+      "needs": [
+        "kick",
+        "snare"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "pixelate",
+          "about": "blocks, in shares of the width, 0 for none",
+          "map": {
+            "from": "kick",
+            "attack": 0,
+            "release": 0.2,
+            "curve": "steps:5",
+            "to": [
+              0,
+              0.03
+            ]
+          }
+        },
+        {
+          "drives": "bits",
+          "about": "bits a color channel, 8 for none",
+          "map": {
+            "from": "snare",
+            "attack": 0,
+            "release": 0.25,
+            "to": [
+              6,
+              2
+            ]
+          }
+        },
+        {
+          "drives": "saturation",
+          "about": "1 as it is, 0 gray",
+          "map": {
+            "from": "level",
+            "low": 0.35,
+            "high": 0.8,
+            "attack": 0.05,
+            "release": 0.3,
+            "to": [
+              1,
+              1.5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "focus-pull",
+      "title": "Focus pull",
+      "about": "Out of focus where it is quiet, sharp where it is loud, and snapping sharp on the snare.",
+      "suits": "Intros and builds; film and photographs.",
+      "needs": [
+        "level"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "blur",
+          "about": "in shares of the width",
+          "map": {
+            "from": "level",
+            "low": 0.45,
+            "high": 0.7,
+            "attack": 0.05,
+            "release": 0.6,
+            "curve": "ease-out",
+            "to": [
+              0.018,
+              0
+            ]
+          }
+        },
+        {
+          "drives": "sharpen",
+          "about": "how much detail is added back, 0 for none",
+          "map": {
+            "from": "snare",
+            "attack": 0,
+            "release": 0.25,
+            "to": [
+              0,
+              1.2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "heartbeat",
+      "title": "Heartbeat",
+      "about": "Two soft beats a bar in red light, whatever the music does.",
+      "suits": "Tension, medicine, and horror, and where there is no drum to follow.",
+      "needs": [
+        "beat"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "scale",
+          "about": "size, 1 as it is",
+          "map": {
+            "from": "beat",
+            "every": 2,
+            "curve": "ease-out",
+            "to": [
+              1.05,
+              1
+            ]
+          }
+        },
+        {
+          "drives": "red",
+          "about": "red light from the edges, from 0 to 1",
+          "map": {
+            "from": "beat",
+            "every": 2,
+            "curve": "ease-out",
+            "to": [
+              0.35,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "bar-sweep",
+      "title": "Bar sweep",
+      "about": "A light crosses the picture once in each bar and arrives on the one.",
+      "suits": "Metal, glass, cars, and logos.",
+      "needs": [
+        "bar"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "sweep",
+          "about": "where the light is, from 0 at the left to 1 at the right",
+          "map": {
+            "from": "bar",
+            "every": 1,
+            "to": [
+              -0.2,
+              1.2
+            ]
+          }
+        },
+        {
+          "drives": "glow",
+          "about": "added light around what is bright, from 0 up",
+          "map": {
+            "from": "kick",
+            "attack": 0,
+            "release": 0.3,
+            "to": [
+              0.1,
+              0.35
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "drop-shockwave",
+      "title": "Drop shockwave",
+      "about": "At the cue a ring runs outward and bends what it passes, with one flash and a shake that dies away.",
+      "suits": "One big moment. Set a cue named drop.",
+      "needs": [
+        "cue:drop"
+      ],
+      "flashes": true,
+      "lanes": [
+        {
+          "drives": "flash",
+          "about": "the whole picture toward white, from 0 to 1",
+          "map": {
+            "from": "hit:drop",
+            "release": 0.2,
+            "to": [
+              0,
+              0.7
+            ]
+          },
+          "flash": true
+        },
+        {
+          "drives": "ring",
+          "about": "the radius of the ring, in shares of half the width; 0 and 1.5 are out of sight",
+          "map": {
+            "from": "since:drop",
+            "over": 1.4,
+            "curve": "ease-out",
+            "to": [
+              0,
+              1.5
+            ]
+          }
+        },
+        {
+          "drives": "shake",
+          "about": "a jolt in any direction, in shares of the width",
+          "map": {
+            "from": "hit:drop",
+            "release": 0.5,
+            "to": [
+              0,
+              0.03
+            ]
+          }
+        },
+        {
+          "drives": "split",
+          "about": "red against blue, in shares of the width",
+          "map": {
+            "from": "hit:drop",
+            "release": 0.4,
+            "to": [
+              0,
+              0.02
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "swing-lamp",
+      "title": "Swinging lamp",
+      "about": "A light swings once in two bars, and its brightness is the level of the sound.",
+      "suits": "Jazz, noir, and single objects on a table.",
+      "needs": [
+        "beat",
+        "level"
+      ],
+      "flashes": false,
+      "lanes": [
+        {
+          "drives": "angle",
+          "about": "the angle of the lamp, in degrees",
+          "map": {
+            "from": "lfo",
+            "every": 8,
+            "curve": "linear",
+            "to": [
+              -24,
+              24
+            ]
+          }
+        },
+        {
+          "drives": "light",
+          "about": "its strength, from 0 to 1",
+          "map": {
+            "from": "level",
+            "low": 0.35,
+            "high": 0.8,
+            "attack": 0.05,
+            "release": 0.5,
+            "to": [
+              0.35,
+              1
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

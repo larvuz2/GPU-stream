@@ -1,0 +1,135 @@
+/// An orbit camera that a drag turns, that drifts gently on its own, and that steps back on a narrow screen until
+/// the subject fits.
+///
+/// The camera keeps the goal and the eased pose apart, so a drag, a scene's own moves, and a rotated phone all
+/// arrive smoothly at any frame rate.
+namespace moody
+
+/// The pointer and screen of one frame, as the host measured them.
+@derive(Copy)
+pub struct Input {
+    /// The pointer from -1 to 1, y up.
+    pub x: f32 = 0.0
+    pub y: f32 = 0.0
+    pub down: bool = false
+    /// The drag since the last frame, in CSS pixels.
+    pub drag_x: f32 = 0.0
+    pub drag_y: f32 = 0.0
+    /// The wheel or pinch since the last frame, the natural logarithm of the zoom asked for: positive is closer.
+    pub wheel: f32 = 0.0
+    /// A finger rather than a mouse.
+    pub coarse: bool = false
+    /// The person asked their system for reduced motion.
+    pub reduced_motion: bool = false
+}
+
+/// An orbit camera. A scene sets the public fields in `make` or `step`.
+@derive(Copy)
+pub struct Camera {
+    /// What it looks at.
+    pub target: Vec3 = .{}
+    /// Around the target, radians; 0 looks along -z.
+    pub yaw: f32 = 0.0
+    /// Above the target, radians.
+    pub pitch: f32 = 0.2
+    /// The radius of what has to stay in the picture, in world units.
+    pub radius: f32 = 1.5
+    /// The vertical field of view on a landscape screen, radians.
+    pub fov: f32 = 0.6
+    /// How far the pitch may go.
+    pub pitch_min: f32 = -0.1
+    pub pitch_max: f32 = 1.2
+    /// The idle drift, radians a second of the sway's swing; 0 holds still.
+    pub drift: f32 = 0.12
+    /// Whether a drag turns it. A pinch and the wheel zoom either way.
+    pub drag: bool = true
+    /// How far a drag may turn it to either side, in radians; 0 is without limit.
+    pub turn: f32 = 0.0
+    /// A shift of the picture up (positive) as a part of its height, so a subject can sit above a caption.
+    pub lift: f32 = 0.0
+    /// How far the camera sees; 0 takes twenty times its distance and a hundred more, which suits a subject.
+    pub far: f32 = 0.0
+}
+
+/// Where a camera is on its way: the person's turning and zooming, and the pose easing toward the goal. The kit
+/// keeps it, so a scene writes a [`Camera`] as a plain value.
+@derive(Copy)
+pub struct Rig {
+    pub user_yaw: f32 = 0.0
+    pub user_pitch: f32 = 0.0
+    pub zoom: f32 = 1.0
+    pub yaw: f32 = 0.0
+    pub pitch: f32 = 0.0
+    pub eased_zoom: f32 = 1.0
+    pub target: Vec3 = .{}
+    pub idle: f32 = 0.0
+    pub started: bool = false
+}
+
+/// What the passes need of a camera for one frame.
+@derive(Copy)
+pub struct View {
+    pub eye: Vec3
+    pub view: Mat4
+    pub proj: Mat4
+    pub view_proj: Mat4
+    pub near: f32
+    pub far: f32
+    pub fov: f32
+    /// The distance from the eye to the target, where depth of field focuses.
+    pub focus: f32
+}
+
+/// Moves the rig toward `c` by `dt` seconds under the person's input.
+pub fn Rig.advance(mut r: Rig, c: Camera, input: Input, dt: f32, time: f32) {
+    if c.drag {
+        r.user_yaw -= input.drag_x * 0.006
+        if c.turn > 0.0 { r.user_yaw = r.user_yaw.clamp(0.0 - c.turn, c.turn) }
+        r.user_pitch = (r.user_pitch + input.drag_y * 0.004).clamp(c.pitch_min - c.pitch, c.pitch_max - c.pitch)
+    }
+    r.zoom = (r.zoom * (0.0 - input.wheel.clamp(-0.5, 0.5)).exp()).clamp(0.6, 1.8)
+    if input.down || input.drag_x != 0.0 { r.idle = 0.0 } else { r.idle += dt }
+    let drift = if input.reduced_motion { 0.0f32 } else { c.drift }
+    // Two incommensurate sways, so the path does not visibly repeat.
+    let sway_yaw = drift * ((time * 0.11).sin() + 0.5 * (time * 0.047).sin())
+    let sway_pitch = drift * 0.35 * (time * 0.083).sin()
+    let want_yaw = c.yaw + r.user_yaw + sway_yaw
+    let want_pitch = (c.pitch + r.user_pitch + sway_pitch).clamp(c.pitch_min, c.pitch_max)
+    let k = if r.started { damp(6.0, dt) } else { 1.0f32 }
+    r.started = true
+    r.yaw = mix_f(r.yaw, want_yaw, k)
+    r.pitch = mix_f(r.pitch, want_pitch, k)
+    r.eased_zoom = mix_f(r.eased_zoom, r.zoom, k)
+    r.target = r.target.lerp(c.target, k)
+}
+
+/// The vertical field of view for a screen of `aspect`: wider on a portrait one.
+pub fn Camera.fov_for(c: Camera, aspect: f32) -> f32 {
+    if aspect >= 1.0 { c.fov } else { c.fov * (1.0 + 0.45 * (1.0 - aspect)) }
+}
+
+/// How far the eye stands for the subject to fit a screen of `aspect` (width over height).
+///
+/// The field of view widens on a portrait screen before the eye steps back, so a phone's subject stays large without
+/// the flattening of a long lens held far away.
+pub fn Camera.distance(c: Camera, aspect: f32) -> f32 {
+    let fovy = c.fov_for(aspect)
+    let fovx = 2.0 * ((fovy * 0.5).tan() * aspect).atan()
+    // A landscape screen keeps a margin above and below; a portrait one lets the sides come closer.
+    (c.radius / (fovy * 0.5).sin()).max(c.radius / (fovx * 0.5).sin() * 0.92)
+}
+
+/// The view of one frame for a screen of `aspect`.
+pub fn Rig.view(r: Rig, c: Camera, aspect: f32) -> View {
+    let fov = c.fov_for(aspect)
+    let d = c.distance(aspect) * r.eased_zoom
+    let cp = r.pitch.cos()
+    let off = v3(r.yaw.sin() * cp, r.pitch.sin(), r.yaw.cos() * cp)
+    let eye = r.target.add(off.scale(d))
+    let view = look_at(eye, r.target, v3(0.0, 1.0, 0.0))
+    let near = (d * 0.05).max(0.05)
+    let far = if c.far > 0.0 { c.far } else { d * 20.0 + 100.0 }
+    let proj = perspective(fov, aspect, near, far)
+    proj.m[9] = 0.0 - c.lift * 2.0
+    View { eye, view, proj, view_proj: proj.mul(view), near, far, fov, focus: d }
+}

@@ -1,0 +1,10 @@
+# What the workspace image installs for Retina (install.sh engine), each checked against its SHA-256 before it is
+# unpacked. A line is a name, the URL, and the SHA-256.
+# - retina: the source archive of the pinned commit of github.com/BenGFly/retina (MIT, with Apache-2.0 and
+#   BSD-3-Clause parts listed in its THIRD_PARTY.md). cpu.patch is applied over it.
+# - oidn: Intel Open Image Denoise 2.5.1 (Apache-2.0), the denoiser; its core, CPU, and TBB libraries are kept.
+# - vulkan-sdk: glslang, spirv-opt, and spirv-val compile the shaders as the image is built, and are dropped.
+# The Blood 0.0.23 compiler is the one Bloodshot's installer puts in /opt/bloodshot/engine; its pin is Bloodshot's.
+retina https://github.com/BenGFly/retina/archive/7c46f7f9592b0ea3572c173b74ec0787e1a9bcb6.tar.gz 204981cb7aecad90aa90bcd73d05da82805ea0920633afcbc4c0078e7133309f
+oidn https://github.com/RenderKit/oidn/releases/download/v2.5.1/oidn-2.5.1.x86_64.linux.tar.gz 743c3e2aff8c220d5d70fe6cb970fb3d36f2702d2693c61d1d148e404cf37cd6
+vulkan-sdk https://sdk.lunarg.com/sdk/download/1.4.370.0/linux/vulkansdk-linux-x86_64-1.4.370.0.tar.xz bb620dd5874ca198e07aebaff9a5824af6dc15074927dc93c43dc525bf42fdc4

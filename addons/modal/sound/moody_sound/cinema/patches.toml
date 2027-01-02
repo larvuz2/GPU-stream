@@ -1,0 +1,45 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# Our own patches: a plug-in as it opens, and what is turned on it. `book` reads them, and a layer plays one with `patch`.
+
+# The synth that stands behind the brass: nine saws a little apart, opened and closed by an envelope.
+[wall]
+plugin = "Surge XT"
+line = "Nine detuned saws and five more an octave down, through a ladder that opens with the note and closes again."
+set = { "A Osc 1 Unison Voices" = 9, "A Osc 1 Unison Detune" = 24, "A Osc 1 Retrigger" = "Off", "A Osc 2 Mute" = "Off", "A Osc 2 Octave" = -1, "A Osc 2 Unison Voices" = 5, "A Osc 2 Unison Detune" = 17, "A Osc 2 Volume" = -3, "A Osc Drift" = 30, "A Filter Configuration" = "Serial 1", "A Filter 1 Type" = "LP Vintage Ladder", "A Filter 1 Cutoff" = 190, "A Filter 1 Resonance" = 22, "A Filter 1 FEG Mod Amount" = 40, "A Filter EG Attack" = "60 ms", "A Filter EG Decay" = "2.6 s", "A Filter EG Sustain" = 12, "A Amp EG Attack" = "14 ms", "A Amp EG Release" = "700 ms" }
+
+[growl]
+plugin = "Surge XT"
+line = "A sine bent by two others that do not fit it, folded over: an animal, or an engine that hates you."
+set = { "A Osc 1 Type" = "Classic", "A Osc 1 Sync" = 7, "A Osc 1 Unison Voices" = 3, "A Osc 1 Unison Detune" = 30, "A Osc 2 Mute" = "Off", "A Osc 2 Octave" = -1, "A Osc 2 Shape" = 60, "A Osc Drift" = 50, "A Filter Configuration" = "Serial 1", "A Filter 1 Type" = "LP Diode Ladder", "A Filter 1 Cutoff" = 420, "A Filter 1 Resonance" = 45, "A Filter 1 FEG Mod Amount" = 24, "A Filter EG Attack" = "90 ms", "A Filter EG Decay" = "1.6 s", "A Filter EG Sustain" = 20, "A Waveshaper Type" = "West Coast Fold", "A Waveshaper Drive" = 9, "A Amp EG Attack" = "10 ms", "A Amp EG Release" = "500 ms" }
+
+[glass]
+plugin = "Surge XT"
+line = "Sines and their octaves, five to a note: a pure tone that beats with itself."
+set = { "A Osc 1 Type" = "Sine", "A Osc 1 Unison Voices" = 5, "A Osc 1 Unison Detune" = 12, "A Osc 2 Mute" = "Off", "A Osc 2 Type" = "Sine", "A Osc 2 Octave" = 1, "A Osc 2 Unison Voices" = 3, "A Osc 2 Unison Detune" = 16, "A Osc 2 Volume" = -14, "A Osc Drift" = 40, "A Amp EG Attack" = "1.2 s", "A Amp EG Release" = "3 s" }
+
+[velvet]
+plugin = "Surge XT"
+line = "A slow pad of soft saws under a low ladder, warm, and wide."
+set = { "A Osc 1 Unison Voices" = 7, "A Osc 1 Unison Detune" = 15, "A Osc 2 Mute" = "Off", "A Osc 2 Shape" = -100, "A Osc 2 Unison Voices" = 3, "A Osc 2 Unison Detune" = 9, "A Osc 2 Volume" = -5, "A Osc Drift" = 45, "A Filter Configuration" = "Serial 1", "A Filter 1 Type" = "LP 24 dB", "A Filter 1 Cutoff" = 620, "A Filter 1 Resonance" = 12, "A Filter 1 Keytrack" = 40, "A Amp EG Attack" = "1.4 s", "A Amp EG Release" = "2.4 s" }
+
+[reese]
+plugin = "Surge XT"
+line = "Two saws far enough apart to roll against each other, dark."
+set = { "A Osc 1 Unison Voices" = 2, "A Osc 1 Unison Detune" = 32, "A Osc 2 Mute" = "Off", "A Osc 2 Octave" = -1, "A Osc 2 Shape" = 100, "A Osc 2 Volume" = -4, "A Osc Drift" = 25, "A Filter Configuration" = "Serial 1", "A Filter 1 Type" = "LP 24 dB", "A Filter 1 Cutoff" = 380, "A Filter 1 Resonance" = 20, "A Amp EG Attack" = "20 ms", "A Amp EG Release" = "250 ms" }
+
+[pluck]
+plugin = "Surge XT"
+line = "A short analog note whose filter snaps shut: the step of a sequence."
+set = { "A Osc 1 Unison Voices" = 2, "A Osc 1 Unison Detune" = 9, "A Osc 1 Retrigger" = "On", "A Osc 2 Mute" = "Off", "A Osc 2 Octave" = -1, "A Osc 2 Shape" = 100, "A Osc 2 Volume" = -5, "A Osc Drift" = 20, "A Filter Configuration" = "Serial 1", "A Filter 1 Type" = "LP Vintage Ladder", "A Filter 1 Cutoff" = 170, "A Filter 1 Resonance" = 42, "A Filter 1 FEG Mod Amount" = 38, "A Filter EG Decay" = "170 ms", "A Filter EG Sustain" = 0, "A Amp EG Decay" = "420 ms", "A Amp EG Sustain" = 0, "A Amp EG Release" = "90 ms" }
+
+[bowl]
+plugin = "Surge XT"
+line = "Two operators at ratios no string has: struck glass and metal that were never made."
+set = { "A Osc 1 Type" = "FM2", "A Osc 1 Retrigger" = "On", "A Osc 2 Mute" = "Off", "A Osc 2 Type" = "Sine", "A Osc 2 Pitch" = 0.08, "A Osc 2 Volume" = -4, "A Osc Drift" = 15, "A Amp EG Decay" = "4.5 s", "A Amp EG Sustain" = 0, "A Amp EG Release" = "3 s" }
+
+[siren]
+plugin = "Surge XT"
+line = "A hard-synced saw in unison, made to be bent upward."
+set = { "A Osc 1 Sync" = 12, "A Osc 1 Unison Voices" = 5, "A Osc 1 Unison Detune" = 20, "A Osc 2 Mute" = "Off", "A Osc 2 Unison Voices" = 5, "A Osc 2 Unison Detune" = 26, "A Osc 2 Volume" = -3, "A Osc Drift" = 30, "A Filter Configuration" = "Serial 1", "A Filter 1 Type" = "LP 12 dB", "A Filter 1 Cutoff" = 5200, "A Amp EG Attack" = "150 ms", "A Amp EG Release" = "120 ms" }

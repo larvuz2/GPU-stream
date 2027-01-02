@@ -14,9 +14,8 @@ episode by episode in long takes is the `cinematic` skill's.
 ## The opening card
 
 A show asked for as a cinematic story, one episode, or a short drama of up to three minutes is
-the `cinematic` skill's movie in long takes, which opens as every production does: the brief card
-and the look card below in one message, or the style read from the picture the person posted; then the
-episode's story, its key picture, and a face for each lead on one card they lock. The character
+the `cinematic` skill's movie in long takes, which opens as every production does: the brief card, the key picture, a face
+for each lead, and one card with the episode's story and the look, which they lock (or the style read from the picture they posted). The character
 sheets, the places, the voices, and the storyboard follow without a stop, each take is written from
 its storyboard sheet, and each next episode begins from the last frame of the one before.
 
@@ -26,12 +25,16 @@ written to the beat map in the `storytelling` skill's
 [packed stories](../../storytelling/references/packed-stories.md).
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
-is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise one line and the look card, a
-`look_picker` (the `cards` skill has its fields), before anything else is made; that is the one
-question. It offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first,
-then three to five more, with lights and colors, that suit the show, with `"scene": "person"`.
-Length, frame, platform, and audience are decided from the ask and said, never asked.
+is its look, material they brought, or "just make it"), there is no
+picker: say in one line what
+you are making and start, with the words shown. Otherwise the look is chosen on the film card and
+nowhere else: one message with one line (a told story's brief card stands in for it), one picture
+of their strongest moment in the style you recommend (`generate_image`, `resolution="1K"`), a
+face for each lead, and the card with a `look_picker` on it (the `cards` skill has its fields).
+No video is made before it is locked, and another pick redraws the picture and faces. It offers
+art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three to five
+more, with lights and colors, that suit the show, with `"scene": "person"`. Length, frame,
+platform, and audience are decided from the ask and said, never asked.
 
 A season planned as a whole is longer work, made by the `movie` skill; after the style its first
 question is where the show comes from, below.
@@ -70,7 +73,7 @@ is. Where does it come from?"):
 3. **The leads**, two or three people: the one we follow, the one who stands in their way, and
    the one they want or fear. One sentence of look each, and one face each beside episode one's key
    picture, as for a film.
-4. **The art style**, on the look card, unless the opening settled it.
+4. **The art style**, on the card episode one is locked on, unless the opening settled it.
 5. **The size of the season**, on one card that opens on what you would choose. Start small: a
    pilot of three episodes proves the show before a season is made.
 
@@ -78,10 +81,10 @@ is. Where does it come from?"):
    {
      "title": "The size of the season",
      "components": {"type": "stack", "children": [
-       {"type": "segmented", "id": "episodes", "label": "Episodes to make first", "options": [
+       {"type": "pick", "id": "episodes", "label": "Episodes to make first", "options": [
          {"value": 1, "label": "1"}, {"value": 3, "label": "3"}, {"value": 10, "label": "10"}, {"value": 20, "label": "20"}],
         "value": 3},
-       {"type": "segmented", "id": "length", "label": "Each episode", "options": [
+       {"type": "pick", "id": "length", "label": "Each episode", "options": [
          {"value": 60, "label": "60 s"}, {"value": 90, "label": "90 s"}, {"value": 120, "label": "2 min"}], "value": 90}]},
      "submit": "Set the season",
      "waits": true

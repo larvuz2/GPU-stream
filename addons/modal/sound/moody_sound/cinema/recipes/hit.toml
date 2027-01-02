@@ -1,0 +1,178 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[hit-colossus]
+name = "Colossus"
+line = "Three giant drums and a slab of metal on one frame, a sub that falls an octave under them, and a hall that takes four seconds to let go."
+when = "The frame that changes everything. Leave the half second before it empty."
+instead = "Over impact-trailer where the drums have to be skins in a room; over hit-gates where there is more drum than iron."
+mood = ["huge", "epic", "violent"]
+words = ["trailer", "boom", "giant", "taiko", "deep", "classic"]
+see = "One knock of the camera and a flash of two frames."
+seconds = 5.5
+lands = "attack"
+at = 0
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "front", sample = ["giant-drum-sticks", "metal-hit-4"], make = ["cut 0 0.5", "fade 0 0.3"], gain = 1, fx = ["snap 6", "high 300", "drive 6", "shelf 4000 5"], space = "stage -8" },
+  { as = "body-drums", play = "big drum ensemble", notes = "C2 2 fff", gain = 0, fx = ["snap 4", "drive 9", "bell 110 3 q=0.9", "low 0:9000 0.4:2200 2:700"], space = "stage -5, hall -8" },
+  { as = "body-low", sample = ["bass-drum-7-1", "bass-drum-7-2"], make = ["speed -5"], gain = -1, fx = ["drive 7", "low 1800"], space = "hall -9" },
+  { as = "body-metal", sample = ["metal-hit-9", "metal-hit-11"], make = ["speed -9"], gain = -4, fx = ["drive 6", "low 0:6000 1:1800"], space = "hall -4" },
+  { as = "sub", tone = "0:95 0.07:58 0.5:38 2.5:30", fx = ["drive 6"], level = "0:-60 0.004:0 0.6:-5 1.6:-14 3.2:-60", gain = -2 },
+  { as = "tail", of = "body-drums", make = ["stretch 7 window=0.3"], at = 0.03, gain = -15, fx = ["high 90", "low 0:3500 3:700"], level = "0:0 2:-8 5:-40 5.5:-60", space = "hall -3" },
+]
+
+[hit-gates]
+name = "Gates"
+line = "An anvil, a hung brake drum, and a dropped plate on one beat, in a concrete tunnel with a hall behind it."
+when = "A blast door, a cage, a guillotine: anything that closes for good."
+instead = "Over impact-metal where the iron was really struck; over hit-colossus where the metal should be named by the ear."
+mood = ["cold", "violent", "industrial", "final"]
+words = ["hatch", "seal", "metal", "door", "slam", "anvil", "prison", "iron"]
+see = "A hard cut on the frame, and a light that swings after it."
+seconds = 4.5
+lands = "attack"
+at = 0
+bounds = { max_harsh = 4 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "front", sample = ["anvil-1", "anvil-2"], make = ["speed -5"], gain = -3, fx = ["snap 5", "low 8000"], space = "tunnel -7" },
+  { as = "body-brake", sample = ["brake-drum-hung", "brake-drum-hammer"], make = ["speed -12"], gain = -1, fx = ["drive 9", "low 0:7000 1:2500"], space = "tunnel -6, hall -9" },
+  { as = "body-plate", sample = ["metal-hit-2", "metal-hit-6", "metal-hit-7"], make = ["speed -8"], at = 0.012, gain = -4, fx = ["drive 7", "low 6000", "width 1.3 over=400"], space = "hall -8" },
+  { as = "body-drum", sample = "giant-drum-mallet", make = ["speed -4"], gain = -2, fx = ["drive 7", "low 2500"], space = "tunnel -9" },
+  { as = "sub", tone = "0:80 0.06:50 1.4:33", fx = ["drive 6"], level = "0:-60 0.004:0 0.8:-8 2:-60", gain = 0 },
+  { as = "tail", sample = "gong-hit-hard", make = ["speed -10"], gain = -12, fx = ["low 0:4000 3:900"], level = "0:0 2.5:-10 4.5:-50", space = "hall -3" },
+]
+
+[hit-tutti]
+name = "Tutti"
+line = "The orchestra's own hit: staccato strings, brass, timpani, bass drum, and a cymbal, all players, in a scoring stage."
+when = "Period films, adventure, comedy with a budget: a hit that has to belong to the score."
+instead = "Over hit-colossus where no synthesizer and no sub should be heard; over the sound font's orchestra hit always."
+mood = ["epic", "dramatic", "classic"]
+words = ["orchestra", "orchestral", "stab", "chord", "brass", "strings", "timpani"]
+see = "A cut, or a pose that freezes."
+root = "D"
+seconds = 4
+lands = "attack"
+at = 0
+settings = { tone = true, weight = { moves = { "low.gain" = 6, "bus.floor" = 3 } }, space = true, front = true }
+layers = [
+  { as = "front-cymbal", play = "percussion", notes = "C#3 2 f", fixed = true, gain = -11, fx = ["high 300"], space = "stage -6" },
+  { as = "front-timpani", play = "timpani", notes = "D2,A2 1 fff", gain = -1, fx = ["snap 4"], space = "stage -7" },
+  { as = "low-drum", play = "percussion", notes = "C2 1.5 fff", fixed = true, gain = 0, fx = ["snap 3", "drive 3"], space = "stage -6" },
+  { as = "low-brass", play = "brass stabs", notes = "D2,A2,D3 0.7 fff", gain = -1, fx = ["drive 6"], space = "stage -5" },
+  { as = "body-brass", play = "brass stabs", notes = "F3,A3,D4 0.7 fff", gain = -2, fx = ["double 10 mix=0.5"], space = "stage -4, hall -11" },
+  { as = "body-strings", play = "strings staccato", notes = "D2,D3,A3,D4,F4,A4,D5 0.5 fff", loose = true, gain = -2, fx = ["double 14 mix=0.7"], space = "stage -4, hall -11" },
+]
+
+[hit-hush]
+name = "Hush"
+line = "A felt beater on a bass drum and one low piano string, close and dark, with a little room."
+when = "A gentle cut, a product set down, a line that lands and is not answered."
+instead = "Over impact-soft where it should be skin and wire; over every other hit wherever somebody is speaking."
+mood = ["soft", "intimate", "still"]
+words = ["gentle", "quiet", "felt", "heartbeat", "close", "minimal"]
+see = "A small settling: a hundredth of scale, or a shadow that arrives."
+root = "D"
+seconds = 5
+lands = "attack"
+at = 0
+lufs = -22
+bounds = { max_partials = 0.88 }
+bus = ["squeeze -4 1.5 attack=25 release=200"]
+settings = { tone = true, weight = true, space = true, front = true }
+layers = [
+  { as = "front", play = "prepared piano", notes = "D2 4 mp", gain = -9, fx = ["low 3000"], space = "room -5" },
+  { as = "body-drum", sample = ["bass-drum-3-1", "bass-drum-3-2"], gain = 0, fx = ["snap 3", "low 900"], space = "room -6, stage -12" },
+  { as = "body-piano", play = "grand piano", notes = "D1,D2 6 p", gain = -7, fx = ["low 0:2500 2:700"], space = "room -8, stage -10" },
+  { as = "sub", tone = "0:58 0.08:42 1.2:36.7", level = "0:-60 0.01:0 0.7:-10 1.6:-60", fx = ["drive 4"], gain = -3 },
+]
+
+[hit-shatter]
+name = "Shatter"
+line = "Two panes of glass broken over a dry thump and a sub, the splinters drawn out into a cloud that rises as it thins."
+when = "A window, a screen, an illusion: what breaks is beautiful for a second."
+instead = "Over impact-glass where real glass should break and there should be a floor under it."
+mood = ["sharp", "violent", "bright"]
+words = ["glass", "break", "splinters", "window", "crash"]
+see = "Splinters that leave in all directions and slow down."
+seconds = 5
+lands = "attack"
+at = 0
+bounds = { max_harsh = 5, max_brittle = 2 }
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "front", sample = "glass-breaking-1", gain = -8, fx = ["snap 4", "high 400", "low 11000"], space = "stage -8" },
+  { as = "body-glass", sample = "glass-breaking-2", make = ["speed -12"], gain = -5, fx = ["drive 5", "bell 900 6 q=0.6", "bell 3400 -4 q=0.6", "low 7000"], space = "stage -7, hall -10" },
+  { as = "body-drum", sample = ["giant-drum-hand-1", "giant-drum-hand-2"], make = ["speed -3"], gain = -1, fx = ["drive 8", "low 2200"], space = "stage -9" },
+  { as = "body-wood", play = "prepared piano", notes = "D3,G#3,C#4 1 fff", fixed = true, gain = -2, fx = ["drive 8", "bell 1000 4 q=0.6", "low 5000"], space = "stage -6, hall -8" },
+  { as = "sub", tone = "0:78 0.05:48 1.2:32", fx = ["drive 6"], level = "0:-60 0.004:0 0.5:-8 1.5:-60", gain = -3 },
+  { as = "air", sample = "glass-breaking-1", at = 0.15, make = ["grain 4.5 size=0.07 density=0:45 2:16 4.5:4 spray=0.2 scatter=5 pitch=0:-5 4.5:4 spread=1"], gain = -9, fx = ["high 400", "bell 3400 -6 q=0.5", "low 7000"], level = "0:-60 0.4:-2 1.6:0 3:-4 4.8:-24", space = "hall -3, halo -11" },
+]
+
+[hit-inhale]
+name = "Inhale"
+line = "A gong and a cymbal drawn backward for a second and a quarter, one tenth of nothing, and the blow."
+when = "There is no time for a riser, and the cut still needs a run-up."
+instead = "Over impact-suck where the breath should be recorded metal; over a riser where there are less than two seconds."
+mood = ["epic", "violent", "surprise"]
+words = ["suck", "reverse", "silence", "gap", "trailer", "cut"]
+see = "Draw everything to the center, go black for three frames, and cut."
+seconds = 6
+lands = "attack"
+at = 1.35
+settings = { tone = { moves = { "*.cut" = 0.5, "bus.tilt" = 0.7 } }, weight = true, space = true, grit = true }
+layers = [
+  { as = "air-gong", sample = "gong-reversed", end = 1.24, make = ["speed 3", "cut 1.4 9"], gain = -5, fx = ["low 0:900 1.2:8000"], level = "0:-24 1.1:0 1.24:0 1.26:-60" },
+  { as = "air-cymbal", sample = "cymbal-reversed", end = 1.24, gain = -9, fx = ["high 500"], level = "0:-30 1.2:0 1.25:-60" },
+  { as = "front", sample = "giant-drum-sticks", peak = 1.37, make = ["cut 0 0.7", "fade 0 0.4"], gain = -3, fx = ["snap 6", "high 200", "drive 6"], space = "stage -7" },
+  { as = "body-drums", play = "big drum ensemble", notes = "1.35s C2 2 fff", fx = ["snap 4", "drive 9", "low 1.35:9000 1.8:2000 4:600"], space = "stage -5, hall -7" },
+  { as = "body-metal", sample = "metal-hit-10", at = 1.35, make = ["speed -8"], gain = -7, fx = ["drive 6", "low 4500"], space = "hall -4" },
+  { as = "sub", tone = "1.35:92 1.42:56 2:37 4:30", fx = ["drive 6"], level = "1.34:-60 1.354:0 1.9:-4 3:-14 4.6:-60", gain = -2 },
+]
+
+[hit-valley]
+name = "Valley"
+line = "A great drum struck a mile away: little front, a low body, and three answers from the far walls."
+when = "War behind the hill, a door in another wing, the verdict of a mountain."
+instead = "Over impact-thunder where it was struck by somebody; over hit-colossus where the picture is wide and still."
+mood = ["distant", "ominous", "lonely"]
+words = ["far", "echo", "canyon", "war", "wide", "deep"]
+see = "A flash behind the ridge first, and this a beat later."
+seconds = 7
+lands = "attack"
+at = 0
+lufs = -19
+bounds = { max_rise_ms = 90 }
+settings = { tone = true, weight = true, space = true, front = true }
+layers = [
+  { as = "front", play = "big drums", notes = "D2 1 f", gain = -9, fx = ["low 2500"], space = "canyon -4" },
+  { as = "body-drum", play = "big drum ensemble", notes = "C2 2 ff", make = ["speed -4"], gain = -2, fx = ["low 900"], space = "canyon -1, cathedral -6" },
+  { as = "body-low", sample = ["bass-drum-5-1", "bass-drum-5-2"], make = ["speed -6"], gain = -3, fx = ["drive 5", "low 500"], space = "canyon -4" },
+  { as = "sub", tone = "0:52 0.2:40 2:32", fx = ["drive 5"], level = "0:-60 0.02:0 1:-8 3:-60", gain = -3 },
+  { as = "air", sample = "gong-hit-hard", make = ["speed -14"], gain = -17, fx = ["low 0:1800 5:500"], space = "canyon -2" },
+]
+
+[hit-fist]
+name = "Fist"
+line = "A dry, close blow with a snap of wood and a compressed thump, over before the next frame is."
+when = "Fights, fast cuts, a name slammed on screen; six in ten seconds are still fine."
+instead = "Over hit-colossus where the cuts are fast: it leaves no tail to cut through."
+mood = ["violent", "urgent", "close"]
+words = ["punch", "dry", "short", "tight", "fast", "action"]
+see = "Three frames: in, hold, out."
+seconds = 1.1
+lands = "attack"
+at = 0
+lufs = -17
+bounds = { max_end_level = -36 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "front", sample = ["frame-drum-3-1", "frame-drum-3-2"], make = ["speed 2"], gain = -2, fx = ["snap 6", "drive 8", "high 250"], space = "room -8" },
+  { as = "body-tom", sample = ["low-tom-4-1", "low-tom-4-2"], make = ["speed -3", "cut 0 0.6", "fade 0 0.4"], gain = 0, fx = ["snap 4", "drive 11", "low 5000"], space = "room -7" },
+  { as = "body-wood", play = "percussion", notes = "E5 0.3 ff", gain = -12, make = ["speed -9"], fx = ["drive 6"], space = "room -5" },
+  { as = "body-metal", sample = ["metal-hit-1", "metal-hit-3"], make = ["cut 0 0.3", "fade 0 0.25"], gain = -9, fx = ["drive 6", "low 7000"], space = "room -8" },
+  { as = "sub", tone = "0:110 0.03:62 0.3:44", fx = ["drive 6"], level = "0:-60 0.003:0 0.15:-6 0.5:-60", gain = 0 },
+]

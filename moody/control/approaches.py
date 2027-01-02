@@ -20,6 +20,10 @@ name, and the words of the request. A link no entry comes from is said to be
 unknown, with the nearest ways by the rest of what was said, so a video nobody
 here has seen is never guessed at.
 
+The operator may switch a way off or weigh it against the others (`Tuning`),
+which every reading of the list for the agent takes; the list itself is as
+it is in the file.
+
 `admin_view` is the same list for the operator's admin page, beside the models
 the generation tools offer, which are read from `generation` and `takes`.
 """
@@ -30,6 +34,8 @@ import json
 import math
 import re
 import unicodedata
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -111,6 +117,25 @@ ROUTES: dict[str | tuple[str, str], str] = {
 }
 
 
+@dataclass(frozen=True)
+class Tuning:
+    """How the operator has the list weighed against a request (`controls.Controls.tuning`).
+
+    `off` are the ways never offered, `weights` what a way's score is
+    multiplied by, `fits` the least score at which one is the answer, and
+    `also` how many others an answer names beside it. A way weighed at zero is
+    found by its name or its tutorial's link, and by no other words.
+    """
+
+    off: frozenset[str] = frozenset()
+    weights: Mapping[str, float] = field(default_factory=dict)
+    fits: float = FITS
+    also: int = ALSO
+
+
+AS_SHIPPED = Tuning()
+
+
 def checked(data: Any) -> tuple[dict[str, Any], ...]:
     """The entries of the list's file, each held to the shape the module docblock gives.
 
@@ -129,11 +154,11 @@ def checked(data: Any) -> tuple[dict[str, Any], ...]:
                 raise ValueError(f"{where} {wrong}.")
 
         held(isinstance(entry, dict), "is not an object")
-        for field in TEXTS:
-            held(isinstance(entry.get(field), str) and entry[field].strip(), f"needs {field} as text")
-        for field in (*LISTS, "references"):
-            value = entry.get(field, [] if field == "references" else None)
-            held(isinstance(value, list) and all(isinstance(item, str) and item for item in value), f"needs {field} as a list of text")
+        for key in TEXTS:
+            held(isinstance(entry.get(key), str) and entry[key].strip(), f"needs {key} as text")
+        for key in (*LISTS, "references"):
+            value = entry.get(key, [] if key == "references" else None)
+            held(isinstance(value, list) and all(isinstance(item, str) and item for item in value), f"needs {key} as a list of text")
         held(ID.fullmatch(entry["id"]) and entry["id"] not in seen, "needs an id of its own, in lowercase words joined by hyphens")
         seen.add(entry["id"])
         held(entry.get("group") in GROUPS, f"needs a group of {', '.join(GROUPS)}")
@@ -143,8 +168,8 @@ def checked(data: Any) -> tuple[dict[str, Any], ...]:
         source = entry.get("source")
         held(isinstance(source, dict) and isinstance(source.get("creator"), str) and source["creator"], "needs a source with a creator")
         held(source["creator"] == OURS or source.get("title"), "needs its source's title")
-        for field in ("url", "channel"):
-            held(source.get(field) is None or str(source[field]).startswith("https://"), f"needs its source's {field} to be https")
+        for key in ("url", "channel"):
+            held(source.get(key) is None or str(source[key]).startswith("https://"), f"needs its source's {key} to be https")
     return tuple(entries)
 
 
@@ -154,9 +179,9 @@ def approaches() -> tuple[dict[str, Any], ...]:
     return checked(json.loads(DATA.read_text(encoding="utf-8")))
 
 
-def offered() -> tuple[dict[str, Any], ...]:
-    """The entries the agent is offered: the live ones."""
-    return tuple(entry for entry in approaches() if entry["status"] == "live")
+def offered(tuned: Tuning = AS_SHIPPED) -> tuple[dict[str, Any], ...]:
+    """The entries the agent is offered: the live ones the operator has not switched off."""
+    return tuple(entry for entry in approaches() if entry["status"] == "live" and entry["id"] not in tuned.off)
 
 
 def fold(text: str) -> str:
@@ -210,11 +235,11 @@ def links(text: str) -> list[str]:
     return [found.rstrip(".,;:!?)]}>") for found in LINK.findall(str(text))]
 
 
-def linked(url: str) -> list[dict[str, Any]]:
+def linked(url: str, tuned: Tuning = AS_SHIPPED) -> list[dict[str, Any]]:
     """The entries a link leads to: its tutorial's video, its creator's channel, or the very page of a source."""
     video, handle = video_id(url), channel_handle(url)
     found = []
-    for entry in offered():
+    for entry in offered(tuned):
         source = entry["source"]
         page = source.get("url")
         if (
@@ -258,8 +283,8 @@ def index() -> tuple[dict[str, dict[str, float]], dict[str, float]]:
     seen: dict[str, int] = {}
     for entry in offered():
         mine = found.setdefault(entry["id"], {})
-        for field, weight in WEIGHTS:
-            value = entry[field]
+        for key, weight in WEIGHTS:
+            value = entry[key]
             for word in terms(" ".join(value) if isinstance(value, list) else value):
                 mine[word] = max(mine.get(word, 0.0), weight)
         for word in mine:
@@ -267,18 +292,22 @@ def index() -> tuple[dict[str, dict[str, float]], dict[str, float]]:
     return found, {word: math.log(1 + len(found) / count) for word, count in seen.items()}
 
 
-def ranked(request: str) -> list[tuple[float, dict[str, Any]]]:
-    """The offered entries a request's words reach, each with its score, best first and in the list's order among equals."""
+def ranked(request: str, tuned: Tuning = AS_SHIPPED) -> list[tuple[float, dict[str, Any]]]:
+    """The offered entries a request's words reach, each with its score, best first and in the list's order among equals.
+
+    A score is what its words come to, times the operator's weight of the way.
+    """
     weights, rarity = index()
     said = f" {' '.join(words(fold(request)))} "
     wanted = set(terms(request))
     scored = []
-    for entry in offered():
+    for entry in offered(tuned):
         mine = weights[entry["id"]]
         points = sum(mine.get(word, 0.0) * rarity.get(word, 0.0) for word in wanted)
         points += PHRASE * sum(
             1 for phrase in entry["words"] if len(run := words(fold(phrase))) > 1 and f" {' '.join(run)} " in said
         )
+        points *= tuned.weights.get(entry["id"], 1.0)
         if points > 0:
             scored.append((points, entry))
     return sorted(scored, key=lambda pair: -pair[0])
@@ -294,18 +323,18 @@ def shown(entry: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in entry.items() if key != "words"}
 
 
-def catalog() -> dict[str, dict[str, str]]:
+def catalog(tuned: Tuning = AS_SHIPPED) -> dict[str, dict[str, str]]:
     """Every offered way, briefly: by group, each id with what it makes."""
-    return {group: {entry["id"]: entry["what"] for entry in offered() if entry["group"] == group} for group in GROUPS}
+    return {group: {entry["id"]: entry["what"] for entry in offered(tuned) if entry["group"] == group} for group in GROUPS}
 
 
-def nearest(request: str) -> list[dict[str, str]]:
+def nearest(request: str, tuned: Tuning = AS_SHIPPED) -> list[dict[str, str]]:
     """The ways closest to what a request says, or one to start with from each kind of work where it says nothing to go by."""
-    close = [entry for _, entry in ranked(request)[:ALSO]]
-    return [brief(entry) for entry in close or (found for found in offered() if found["id"] in STARTERS)]
+    close = [entry for _, entry in ranked(request, tuned)[:tuned.also]]
+    return [brief(entry) for entry in close or (found for found in offered(tuned) if found["id"] in STARTERS)]
 
 
-def answer(request: str) -> dict[str, Any]:
+def answer(request: str, tuned: Tuning = AS_SHIPPED) -> dict[str, Any]:
     """What the list says to a request: an id, a name, a creator, a tutorial's link, or a person's own words.
 
     Returns `approach`, the entry that fits, with `also` naming others near
@@ -314,16 +343,18 @@ def answer(request: str) -> dict[str, Any]:
     where nothing fits.
     """
     request = " ".join(str(request).split())
-    exact = [entry for entry in offered() if fold(request) in (entry["id"], fold(entry["name"]))]
+    exact = [entry for entry in offered(tuned) if fold(request) in (entry["id"], fold(entry["name"]))]
     if exact:
         return {"approach": shown(exact[0])}
     pasted = links(request)
     rest = LINK.sub(" ", request)
-    found = [entry for url in pasted for entry in linked(url)] or [entry for entry in offered() if names_creator(entry, rest)]
+    found = [entry for url in pasted for entry in linked(url, tuned)] or [
+        entry for entry in offered(tuned) if names_creator(entry, rest)
+    ]
     if found:
         found = list({entry["id"]: entry for entry in found}.values())
         if len(found) > 1:
-            order = [entry["id"] for _, entry in ranked(rest)]
+            order = [entry["id"] for _, entry in ranked(rest, tuned)]
             found.sort(key=lambda entry: order.index(entry["id"]) if entry["id"] in order else len(order))
             return {"matches": [brief(entry) for entry in found], "instruction": "Call again with the id that fits."}
         return {"approach": shown(found[0])}
@@ -331,19 +362,19 @@ def answer(request: str) -> dict[str, Any]:
         return {
             "not_ours": "No way here comes from that link.",
             "instruction": "Say so plainly. Do not guess what it shows. Offer the closest ways, or ask what in it they like.",
-            "closest": nearest(rest),
+            "closest": nearest(rest, tuned),
         }
-    scored = ranked(request)
-    if scored and scored[0][0] >= FITS:
+    scored = ranked(request, tuned)
+    if scored and scored[0][0] >= tuned.fits:
         best = shown(scored[0][1])
-        return {"approach": best, "also": [brief(entry) for _, entry in scored[1 : 1 + ALSO]]}
-    return {"none": "No way here is named by that.", "closest": nearest(request)}
+        return {"approach": best, "also": [brief(entry) for _, entry in scored[1 : 1 + tuned.also]]}
+    return {"none": "No way here is named by that.", "closest": nearest(request, tuned)}
 
 
-def for_plan(intent: str, route: str, operation: str | None = None) -> dict[str, str] | None:
-    """The way a media plan's route is one of, as its id, name, and skill, or nothing for a route that makes none."""
+def for_plan(intent: str, route: str, operation: str | None = None, tuned: Tuning = AS_SHIPPED) -> dict[str, str] | None:
+    """The way a media plan's route is one of, as its id, name, and skill, or nothing for a route that makes none or one switched off."""
     found = ROUTES.get((route, operation or intent)) or ROUTES.get((route, intent)) or ROUTES.get(route)
-    entry = next((entry for entry in offered() if entry["id"] == found), None)
+    entry = next((entry for entry in offered(tuned) if entry["id"] == found), None)
     return {key: entry[key] for key in ("id", "name", "skill")} if entry else None
 
 

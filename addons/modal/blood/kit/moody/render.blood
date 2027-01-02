@@ -1,0 +1,961 @@
+/// The passes of a frame, and the GPU objects they need.
+///
+/// Everything on the GPU is made from what the module holds, the first time it is needed, and again after a lost
+/// context. In order: the environment cube, its blurred mips, its irradiance, and the BRDF table (once); then each
+/// frame the shadow map, the contact shadow under the floor, the mirror image, the main pass into a multisampled
+/// HDR target (surfaces, scene passes, floor, sky), its resolve, glass over a mipped copy of what is behind it, the
+/// particles, ambient occlusion, depth of field, bloom, and the composite that maps the light to the screen, followed
+/// by FXAA where the tier draws one sample a pixel. Which of these run is [`Tier`]'s choice.
+namespace moody
+
+// Buffers.
+priv const UBO_MAIN: u32 = 1
+priv const UBO_MIRROR: u32 = 2
+// Textures, one unit each while surfaces are drawn.
+priv const TEX_SOURCE_CUBE: u32 = 1
+priv const TEX_ENV: u32 = 2
+priv const TEX_IRRADIANCE: u32 = 3
+priv const TEX_BRDF: u32 = 4
+priv const TEX_SHADOW: u32 = 5
+priv const TEX_SCENE: u32 = 6
+priv const TEX_DEPTH: u32 = 7
+priv const TEX_BEHIND: u32 = 8
+priv const TEX_REFLECTION: u32 = 9
+priv const TEX_CONTACT: u32 = 10
+priv const TEX_CONTACT_BLUR: u32 = 11
+priv const TEX_DOF_HALF: u32 = 12
+priv const TEX_DOF: u32 = 13
+priv const TEX_AO: u32 = 14
+priv const TEX_LDR: u32 = 16
+priv const TEX_DUMMY: u32 = 17
+priv const TEX_BLOOM: u32 = 20
+// Renderbuffers.
+priv const RB_COLOR: u32 = 1
+priv const RB_DEPTH: u32 = 2
+priv const RB_REFLECTION_DEPTH: u32 = 3
+priv const RB_CONTACT_DEPTH: u32 = 4
+// Targets.
+priv const FB_MAIN: u32 = 1
+priv const FB_SCENE: u32 = 2
+priv const FB_BEHIND: u32 = 3
+priv const FB_REFLECTION: u32 = 4
+priv const FB_SHADOW: u32 = 5
+priv const FB_CONTACT: u32 = 6
+priv const FB_CONTACT_BLUR: u32 = 7
+priv const FB_DOF_HALF: u32 = 8
+priv const FB_DOF: u32 = 9
+priv const FB_AO: u32 = 10
+priv const FB_LDR: u32 = 12
+priv const FB_BAKE: u32 = 13
+priv const FB_BLOOM: u32 = 20
+// Programs.
+priv const PRG_SKY: u32 = 1
+priv const PRG_FLOOR: u32 = 2
+priv const PRG_BRDF: u32 = 3
+priv const PRG_ENV: u32 = 4
+priv const PRG_PREFILTER: u32 = 5
+priv const PRG_AO: u32 = 6
+priv const PRG_DOF_HALF: u32 = 7
+priv const PRG_DOF: u32 = 8
+priv const PRG_DOWN: u32 = 9
+priv const PRG_UP: u32 = 10
+priv const PRG_COMPOSITE: u32 = 11
+priv const PRG_FXAA: u32 = 12
+priv const PRG_PARTICLES: u32 = 13
+priv const PRG_BLUR: u32 = 14
+priv const PRG_PASS: u32 = 30
+priv const PRG_SURFACE: u32 = 100
+// Variants of a surface program.
+priv const INSTANCED: u32 = 1
+priv const DEPTH_ONLY: u32 = 2
+// Uniform slots of a surface program.
+priv const SLOT_MODEL: u32 = 0
+priv const SLOT_MAT: u32 = 1
+priv const SLOT_DEPTH_VP: u32 = 2
+priv const SLOT_DEPTH_RANGE: u32 = 3
+/// The words of the frame's uniform block.
+priv const BLOCK_FLOATS: u64 = 232
+priv const CONTACT_SIZE: u32 = 256
+
+/// The frame's size, tier, and clock.
+@derive(Copy)
+pub struct Screen {
+    pub width: u32
+    pub height: u32
+    pub tier: Tier
+    pub time: f32
+    pub dt: f32
+}
+
+/// The GPU side of one scene.
+pub struct Renderer {
+    pub gl: Gl
+    priv block: Vec<f32>
+    priv fresh: bool = true
+    priv width: u32 = 0
+    priv height: u32 = 0
+    priv level: u32 = 99
+    /// Which variants of each surface shader are compiled, a bit each.
+    priv compiled: Vec<u32>
+    priv uploaded: u64 = 0
+    priv batch_arrays: u64 = 0
+    priv env_levels: u32 = 1
+    priv env_size: u32 = 0
+    priv bloom_levels: u32 = 1
+    priv bursts: [f32; 32] = [0.0f32; 32]
+    priv burst_at: u64 = 0
+    priv exposure: f32 = -1.0
+    priv bloom: f32 = 0.0
+}
+
+pub fn Renderer.new() -> Renderer {
+    Renderer { gl: Gl.new(), block: Vec.filled<f32>(BLOCK_FLOATS, 0.0), compiled: [] }
+}
+
+/// Forgets every GPU object, so the next frame makes them again.
+pub fn Renderer.lost(mut r: Renderer) {
+    r.fresh = true
+    r.width = 0
+    r.level = 99
+    r.uploaded = 0
+    r.batch_arrays = 0
+    r.compiled.clear()
+}
+
+/// Writes the commands of one frame.
+pub fn Renderer.render(mut r: Renderer, mut k: Setup, f: Frame, screen: Screen) {
+    r.gl.reset()
+    if r.fresh {
+        r.create(k, screen.tier)
+        r.fresh = false
+    } else if screen.tier.env_size > r.env_size {
+        // A device that earned a higher tier gets the finer environment, once.
+        r.bake(k, screen.tier)
+    }
+    while r.uploaded < k.meshes.len() {
+        r.upload_mesh(k, r.uploaded)
+        r.uploaded += 1
+    }
+    if screen.width != r.width || screen.height != r.height || screen.tier.level != r.level {
+        r.resize(screen)
+    }
+    r.upload_batches(k, f)
+    for s in f.systems {
+        if s.kind == .Sparks && f.audio.kick { r.burst(screen.time, 0.45 + 0.55 * f.audio.level) }
+    }
+
+    let w = k.world.post
+    // Full-screen brightness changes slowly whatever the scene asks, so nothing it drives can flash.
+    if r.exposure < 0.0 {
+        r.exposure = w.exposure
+        r.bloom = w.bloom
+    }
+    r.exposure += (w.exposure - r.exposure).clamp(0.0 - screen.dt * 0.8, screen.dt * 0.8)
+    r.bloom += (w.bloom - r.bloom).clamp(0.0 - screen.dt * 0.15, screen.dt * 0.15)
+
+    let view = k.world.rig.view(k.world.camera, screen.width.to_f32() / screen.height.to_f32())
+    let floor = k.world.floor
+    let mirror = floor.on && floor.reflect > 0.0 && screen.tier.reflection > 0.0 && view.eye.y > floor.y
+    r.fill_block(k, f, screen, view, false)
+    r.gl.buffer_sub_f32(UBO_MAIN, 0, r.block)
+    if mirror {
+        r.fill_block(k, f, screen, view, true)
+        r.gl.buffer_sub_f32(UBO_MIRROR, 0, r.block)
+    }
+
+    r.gl.scissor(0, 0, 0, 0)
+    r.gl.color_mask(1, 1, 1, 1)
+    r.gl.blend_off()
+    r.gl.bind_uniform(0, UBO_MAIN, 0, 0)
+    r.shadow_pass(mut k, f, screen, view)
+    if floor.on && floor.contact > 0.0 { r.contact_pass(mut k, f, screen) }
+    if mirror { r.reflection_pass(mut k, f, screen) }
+    r.main_pass(mut k, f, screen, mirror)
+    r.post_passes(k, screen, view)
+}
+
+/// Makes what lasts for the life of the context: buffers, fixed programs, and the environment.
+priv fn Renderer.create(mut r: Renderer, k: Setup, tier: Tier) {
+    r.gl.buffer_empty(UBO_MAIN, BUF_UNIFORM, USAGE_DYNAMIC, (BLOCK_FLOATS * 4).to_u32())
+    r.gl.buffer_empty(UBO_MIRROR, BUF_UNIFORM, USAGE_DYNAMIC, (BLOCK_FLOATS * 4).to_u32())
+    r.gl.texture(TEX_DUMMY, TEX_2D, FMT_RGBA8, 1, 1, 1, 1)
+    r.gl.texture_u8(TEX_DUMMY, 0, 0, 0, 0, 1, 1, 1, [0u8, 0, 0, 0])
+    // A std140 block counts as used by every program that declares it, so one is bound before the first draw.
+    r.gl.bind_uniform(0, UBO_MAIN, 0, 0)
+
+    let sky_defines = if k.sky.is_empty() { "" } else { "#define CUSTOM_SKY\n" }
+    let sky = source([GLSL_HEAD, sky_defines.clone(), GLSL_COMMON, GLSL_LIGHT, k.sky.clone(), GLSL_BACKDROP, GLSL_SKY_MAIN])
+    r.program(PRG_SKY, "sky", source([GLSL_HEAD, GLSL_COMMON, GLSL_SKY_VS]), sky, [])
+    r.sampler_units(PRG_SKY, ["u_env_map"], [0u32])
+
+    let ground = if k.ground.is_empty() { "" } else { "#define GROUND\n" }
+    let hazed = if k.haze.is_empty() { "" } else { "#define HAZE\n" }
+    let floor = source([GLSL_HEAD, sky_defines.clone(), ground.clone(), hazed.clone(), GLSL_COMMON, GLSL_LIGHT, k.sky.clone(), GLSL_BACKDROP, GLSL_FLOOR_HEAD, k.haze.clone(), k.ground.clone(), GLSL_FLOOR_MAIN])
+    r.program(PRG_FLOOR, "floor", source([GLSL_HEAD, GLSL_COMMON, GLSL_FLOOR_VS]), floor, [])
+    r.sampler_units(PRG_FLOOR, ["u_env_map", "u_irradiance", "u_shadow", "u_reflection", "u_contact"],
+        [0u32, 1, 3, 5, 6])
+    r.gl.uniform_name(PRG_FLOOR, 8, "u_center")
+
+    for i in 0..k.passes.len() {
+        let id = PRG_PASS + i.to_u32()
+        let fs = source([GLSL_HEAD, GLSL_COMMON, GLSL_LIGHT, GLSL_PASS_HEAD, k.passes[i].clone(), GLSL_PASS_MAIN])
+        r.program(id, "scene pass", source([GLSL_HEAD, GLSL_SCREEN_VS]), fs, [])
+        r.sampler_units(id, ["u_env_map", "u_irradiance", "u_brdf", "u_shadow"], [0u32, 1, 2, 3])
+        r.gl.uniform_name(id, 8, "u_param")
+    }
+
+    let screen_vs = source([GLSL_HEAD, GLSL_SCREEN_VS])
+    let post = source([GLSL_HEAD, GLSL_COMMON])
+    let depth = source([GLSL_HEAD, GLSL_COMMON, GLSL_DEPTH_LIB])
+    r.program(PRG_AO, "ambient occlusion", screen_vs, source([depth.clone(), GLSL_AO]), [])
+    r.sampler_units(PRG_AO, ["u_depth"], [7u32])
+    r.program(PRG_DOF_HALF, "depth of field prefilter", screen_vs, source([depth.clone(), GLSL_DOF_PREFILTER]), [])
+    r.sampler_units(PRG_DOF_HALF, ["u_source", "u_depth"], [0u32, 7])
+    r.program(PRG_DOF, "depth of field", screen_vs, source([post.clone(), GLSL_DOF_GATHER]), [])
+    r.sampler_units(PRG_DOF, ["u_source"], [0u32])
+    r.program(PRG_DOWN, "bloom down", screen_vs, source([post.clone(), GLSL_BLOOM_DOWN]), [])
+    r.sampler_units(PRG_DOWN, ["u_source"], [0u32])
+    r.program(PRG_UP, "bloom up", screen_vs, source([post.clone(), GLSL_BLOOM_UP]), [])
+    r.sampler_units(PRG_UP, ["u_source"], [0u32])
+    let graded = if k.grade.is_empty() { "" } else { "#define GRADE\n" }
+    let composite = source([GLSL_HEAD, graded.clone(), GLSL_COMMON, k.grade.clone(), GLSL_COMPOSITE])
+    r.program(PRG_COMPOSITE, "composite", screen_vs, composite, [])
+    r.sampler_units(PRG_COMPOSITE, ["u_source", "u_bloom", "u_ao", "u_dof"], [0u32, 1, 2, 3])
+    r.gl.uniform_name(PRG_COMPOSITE, 8, "u_look")
+    r.program(PRG_FXAA, "antialiasing", screen_vs, source([post.clone(), GLSL_FXAA]), [])
+    r.sampler_units(PRG_FXAA, ["u_source"], [0u32])
+    r.program(PRG_BLUR, "contact blur", screen_vs, source([post.clone(), GLSL_BLUR]), [])
+    r.sampler_units(PRG_BLUR, ["u_source"], [0u32])
+    for id in [PRG_AO, PRG_DOF_HALF, PRG_DOF, PRG_DOWN, PRG_UP, PRG_BLUR] { r.gl.uniform_name(id, 9, "u_params") }
+
+    r.program(PRG_PARTICLES, "particles", source([GLSL_HEAD, GLSL_COMMON, GLSL_PARTICLE_VS]),
+        source([GLSL_HEAD, GLSL_COMMON, GLSL_PARTICLE_FS]), [])
+    r.sampler_units(PRG_PARTICLES, ["u_depth"], [7u32])
+    r.gl.uniform_name(PRG_PARTICLES, 8, "u_p")
+    r.gl.uniform_name(PRG_PARTICLES, 9, "u_bursts")
+
+    r.gl.texture(TEX_CONTACT, TEX_2D, FMT_R8, CONTACT_SIZE, CONTACT_SIZE, 1, 1)
+    r.gl.texture(TEX_CONTACT_BLUR, TEX_2D, FMT_R8, CONTACT_SIZE, CONTACT_SIZE, 1, 1)
+    r.gl.renderbuffer(RB_CONTACT_DEPTH, FMT_DEPTH24, CONTACT_SIZE, CONTACT_SIZE, 1)
+    r.gl.target(FB_CONTACT, 1)
+    r.gl.attach(ATTACH_TEXTURE, TEX_CONTACT, 0, 0)
+    r.gl.attach(ATTACH_RENDERBUFFER, RB_CONTACT_DEPTH, 0, 0)
+    r.gl.target(FB_CONTACT_BLUR, 1)
+    r.gl.attach(ATTACH_TEXTURE, TEX_CONTACT_BLUR, 0, 0)
+    r.gl.attach(ATTACH_NONE, 0, 0, 0)
+
+    r.bake(k, tier)
+    r.batches_create(k)
+}
+
+/// The environment: drawn into a cube, blurred into mips by roughness, integrated into irradiance, and the BRDF
+/// table beside it.
+priv fn Renderer.bake(mut r: Renderer, k: Setup, tier: Tier) {
+    let size = tier.env_size
+    r.env_size = size
+    r.gl.bind_uniform(0, UBO_MAIN, 0, 0)
+    for unit in 0u32..8 { r.gl.bind_texture(unit, 0) }
+    let custom = !k.environment.is_empty()
+    let environment = if custom { k.environment.clone() } else { GLSL_ENV_STUDIO.clone() }
+    let screen_vs = source([GLSL_HEAD, GLSL_SCREEN_VS])
+    let head = source([GLSL_HEAD, GLSL_COMMON, GLSL_ENV_LIB, GLSL_CUBE_FACE])
+    r.program(PRG_ENV, "environment", screen_vs, source([head.clone(), environment.clone(), GLSL_ENV_MAIN]), [])
+    r.gl.uniform_name(PRG_ENV, 0, "u_face")
+    r.program(PRG_PREFILTER, "environment prefilter", screen_vs,
+        source([head.clone(), GLSL_BIT_REVERSE, GLSL_PREFILTER]), [])
+    r.gl.uniform_name(PRG_PREFILTER, 0, "u_face")
+    r.gl.uniform_name(PRG_PREFILTER, 1, "u_params")
+    r.sampler_units(PRG_PREFILTER, ["u_source"], [0u32])
+    r.program(PRG_BRDF, "brdf table", screen_vs, source([GLSL_HEAD, GLSL_COMMON, GLSL_BIT_REVERSE, GLSL_BRDF]), [])
+
+    r.gl.depth(0, 0, FUNC_ALWAYS)
+    r.gl.cull(CULL_NONE)
+    r.gl.blend_off()
+    r.gl.scissor(0, 0, 0, 0)
+    r.gl.color_mask(1, 1, 1, 1)
+    r.gl.bind_vertex_array(0)
+
+    r.gl.texture(TEX_BRDF, TEX_2D, FMT_RG16F, 128, 128, 1, 1)
+    r.gl.target(FB_BAKE, 1)
+    r.gl.attach(ATTACH_TEXTURE, TEX_BRDF, 0, 0)
+    r.gl.attach(ATTACH_NONE, 0, 0, 0)
+    r.gl.bind_target(FB_BAKE)
+    r.gl.viewport(0, 0, 128, 128)
+    r.gl.use_program(PRG_BRDF)
+    r.gl.draw(MODE_TRIANGLES, 0, 3, 1)
+
+    r.gl.texture(TEX_SOURCE_CUBE, TEX_CUBE, FMT_RGBA16F, size, size, 1, 0)
+    r.gl.sampler(TEX_SOURCE_CUBE, FILTER_LINEAR_MIP_LINEAR, FILTER_LINEAR, WRAP_CLAMP, WRAP_CLAMP, WRAP_CLAMP, 1,
+        FUNC_NONE)
+    r.gl.use_program(PRG_ENV)
+    for face in 0u32..6 {
+        r.cube_face(TEX_SOURCE_CUBE, 0, face, size)
+        r.gl.uniform_1i(0, face.to_i32())
+        r.gl.draw(MODE_TRIANGLES, 0, 3, 1)
+    }
+    r.gl.mipmaps(TEX_SOURCE_CUBE)
+
+    let levels: u32 = 1
+    while (size >> levels) >= 8 && levels < 7 { levels += 1 }
+    r.env_levels = levels
+    r.gl.texture(TEX_ENV, TEX_CUBE, FMT_RGBA16F, size, size, 1, levels)
+    r.gl.sampler(TEX_ENV, FILTER_LINEAR_MIP_LINEAR, FILTER_LINEAR, WRAP_CLAMP, WRAP_CLAMP, WRAP_CLAMP, 1,
+        FUNC_NONE)
+    r.gl.use_program(PRG_PREFILTER)
+    r.gl.bind_texture(0, TEX_SOURCE_CUBE)
+    for level in 0..levels {
+        let rough = level.to_f32() / (levels - 1).to_f32()
+        let samples: f32 = if level == 0 { 1.0 } else if tier.level >= 2 { 96.0 } else { 48.0 }
+        for face in 0u32..6 {
+            r.cube_face(TEX_ENV, level, face, size >> level)
+            r.gl.uniform_1i(0, face.to_i32())
+            r.gl.uniform_4f(1, rough, size.to_f32(), samples, 0.0)
+            r.gl.draw(MODE_TRIANGLES, 0, 3, 1)
+        }
+    }
+    r.gl.texture(TEX_IRRADIANCE, TEX_CUBE, FMT_RGBA16F, 32, 32, 1, 1)
+    for face in 0u32..6 {
+        r.cube_face(TEX_IRRADIANCE, 0, face, 32)
+        r.gl.uniform_1i(0, face.to_i32())
+        r.gl.uniform_4f(1, 1.0, size.to_f32(), 128.0, 1.0)
+        r.gl.draw(MODE_TRIANGLES, 0, 3, 1)
+    }
+    r.gl.bind_texture(0, 0)
+}
+
+/// Binds the bake target to one face of one mip of a cube.
+priv fn Renderer.cube_face(mut r: Renderer, texture: u32, level: u32, face: u32, size: u32) {
+    r.gl.target(FB_BAKE, 1)
+    r.gl.attach(ATTACH_TEXTURE, texture, level, face)
+    r.gl.attach(ATTACH_NONE, 0, 0, 0)
+    r.gl.bind_target(FB_BAKE)
+    r.gl.viewport(0, 0, size, size)
+}
+
+/// Sources joined, each part on its own line.
+priv fn source(parts: [str]) -> str {
+    let s = ""
+    for p in parts {
+        s.push(p)
+        s.push("\n")
+    }
+    s
+}
+
+priv fn Renderer.program(mut r: Renderer, id: u32, label: str, vertex: str, fragment: str, attribs: [str]) {
+    r.gl.program(id, label, vertex, fragment, attribs)
+    r.gl.block(id, "Frame", 0)
+}
+
+/// Points each sampler of a program at its texture unit; the slots from 16 up are used for this alone.
+priv fn Renderer.sampler_units(mut r: Renderer, program: u32, names: [str], units: [u32]) {
+    r.gl.use_program(program)
+    for i in 0..names.len() {
+        let slot = 16 + i.to_u32()
+        r.gl.uniform_name(program, slot, names[i])
+        r.gl.uniform_1i(slot, units[i].to_i32())
+    }
+}
+
+/// The program of a surface shader's variant, compiled the first time it is drawn.
+priv fn Renderer.surface(mut r: Renderer, k: Setup, shader: u32, variant: u32) -> u32 {
+    let id = PRG_SURFACE + shader * 4 + variant
+    while r.compiled.len() <= shader.to_u64() { r.compiled.push(0) }
+    let bit = 1u32 << variant
+    if (r.compiled[shader.to_u64()] & bit) != 0 { return id }
+    r.compiled[shader.to_u64()] |= bit
+
+    let custom = shader > 0 && shader.to_u64() <= k.shaders.len()
+    let vertex = if custom { k.shaders[shader.to_u64() - 1].vertex.clone() } else { "" }
+    let fragment = if custom { k.shaders[shader.to_u64() - 1].fragment.clone() } else { "" }
+    let defines = ""
+    if (variant & INSTANCED) != 0 { defines.push("#define INSTANCED\n") }
+    if !vertex.is_empty() { defines.push("#define DISPLACED\n") }
+    if (variant & DEPTH_ONLY) != 0 { defines.push("#define DEPTH_PASS\n") }
+    let vs = source([GLSL_HEAD, defines.clone(), GLSL_COMMON, GLSL_SURFACE_VS, vertex.clone(), GLSL_SURFACE_VS_MAIN])
+    let fs = if (variant & DEPTH_ONLY) != 0 {
+        source([GLSL_HEAD, GLSL_COMMON, GLSL_DEPTH_FS])
+    } else {
+        let shaded = if fragment.is_empty() { "" } else { "#define SURFACE\n" }
+        let hazed = if k.haze.is_empty() { "" } else { "#define HAZE\n" }
+        source([GLSL_HEAD, defines.clone(), shaded.clone(), hazed.clone(), GLSL_COMMON, GLSL_LIGHT, GLSL_SURFACE_TYPES, k.haze.clone(), fragment.clone(), GLSL_SURFACE_FS_MAIN])
+    }
+    let attribs: Vec<str> = ["a_position", "a_normal", "a_tangent", "a_uv"]
+    if (variant & INSTANCED) != 0 {
+        for a in ["i_col0", "i_col1", "i_col2", "i_col3", "i_color"] { attribs.push(a.clone()) }
+    }
+    r.program(id, if custom { "scene shader" } else { "surface" }, vs, fs, attribs.view_of())
+    r.gl.uniform_name(id, SLOT_MODEL, "u_model")
+    r.gl.uniform_name(id, SLOT_MAT, "u_mat")
+    r.gl.uniform_name(id, SLOT_DEPTH_VP, "u_depth_vp")
+    r.gl.uniform_name(id, SLOT_DEPTH_RANGE, "u_depth_range")
+    if (variant & DEPTH_ONLY) == 0 {
+        r.sampler_units(id, ["u_env_map", "u_irradiance", "u_brdf", "u_shadow", "u_behind"], [0u32, 1, 2, 3, 4])
+    }
+    id
+}
+
+priv fn mesh_vbo(mesh: u32) -> u32 { 16 + mesh * 2 }
+priv fn mesh_ibo(mesh: u32) -> u32 { 17 + mesh * 2 }
+priv fn mesh_vao(mesh: u32) -> u32 { 1 + mesh }
+priv fn batch_vao(batch: u64) -> u32 { 1024 + batch.to_u32() }
+priv fn batch_buffer(batch: u64) -> u32 { 4096 + batch.to_u32() }
+
+/// Whether a mesh's indices need 32 bits.
+priv fn wide(m: Mesh) -> bool { m.vertex_count() > 65535 }
+
+priv fn Renderer.mesh_attributes(mut r: Renderer, mesh: u32) {
+    let stride = (VERTEX_FLOATS * 4).to_u32()
+    let vbo = mesh_vbo(mesh)
+    r.gl.attribute(vbo, 0, 3, ELEM_F32, 0, stride, 0, 0)
+    r.gl.attribute(vbo, 1, 3, ELEM_F32, 0, stride, 12, 0)
+    r.gl.attribute(vbo, 2, 4, ELEM_F32, 0, stride, 24, 0)
+    r.gl.attribute(vbo, 3, 2, ELEM_F32, 0, stride, 40, 0)
+}
+
+priv fn Renderer.upload_mesh(mut r: Renderer, k: Setup, at: u64) {
+    let id = at.to_u32()
+    r.gl.bind_vertex_array(0)
+    r.gl.buffer_f32(mesh_vbo(id), BUF_VERTEX, USAGE_STATIC, k.meshes[at].mesh.verts.view_of())
+    if wide(k.meshes[at].mesh) {
+        r.gl.buffer_u32(mesh_ibo(id), BUF_INDEX, USAGE_STATIC, k.meshes[at].mesh.idx.view_of())
+    } else {
+        let short = Vec.with_capacity<u16>(k.meshes[at].mesh.idx.len())
+        for i in k.meshes[at].mesh.idx { short.push(i.to_u16()) }
+        r.gl.buffer_u16(mesh_ibo(id), BUF_INDEX, USAGE_STATIC, short.view_of())
+    }
+    r.gl.vertex_array(mesh_vao(id), mesh_ibo(id), 4)
+    r.mesh_attributes(id)
+}
+
+/// Uploads the meshes the scene made.
+priv fn Renderer.batches_create(mut r: Renderer, k: Setup) {
+    for i in 0..k.meshes.len() {
+        r.upload_mesh(k, i)
+    }
+    r.uploaded = k.meshes.len()
+}
+
+/// Each batch has a buffer of instances and a vertex array reading it beside its mesh. The array is made once: the
+/// buffer keeps its name when its storage is replaced, so a frame uploads the instances and nothing else. A bit of
+/// `batch_arrays` marks a batch that has one; past 64 batches the array is made again every frame.
+priv fn Renderer.upload_batches(mut r: Renderer, k: Setup, f: Frame) {
+    for i in 0..f.batches.len() {
+        if f.batches[i].data.len() == 0 { continue }
+        let mesh = f.batches[i].mesh
+        let vao = batch_vao(i)
+        let buffer = batch_buffer(i)
+        r.gl.bind_vertex_array(0)
+        r.gl.buffer_f32(buffer, BUF_VERTEX, USAGE_STREAM, f.batches[i].data.view_of())
+        let bit = if i < 64 { 1u64 << i } else { 0u64 }
+        if r.batch_arrays & bit != 0 { continue }
+        r.batch_arrays |= bit
+        r.gl.vertex_array(vao, mesh_ibo(mesh), 9)
+        r.mesh_attributes(mesh)
+        let stride = (INSTANCE_FLOATS * 4).to_u32()
+        for c in 0u32..5 {
+            r.gl.attribute(buffer, 4 + c, 4, ELEM_F32, 0, stride, c * 16, 1)
+        }
+    }
+}
+
+priv fn Renderer.burst(mut r: Renderer, time: f32, strength: f32) {
+    r.bursts[r.burst_at * 4] = time
+    r.bursts[r.burst_at * 4 + 1] = strength
+    r.burst_at = (r.burst_at + 1) % 8
+}
+
+/// Makes the targets whose size follows the drawing buffer and the tier.
+priv fn Renderer.resize(mut r: Renderer, screen: Screen) {
+    let w = screen.width
+    let h = screen.height
+    let tier = screen.tier
+    let hw = std.num.max(w / 2, 1u32)
+    let hh = std.num.max(h / 2, 1u32)
+    r.gl.renderbuffer(RB_COLOR, FMT_RGBA16F, w, h, tier.samples)
+    r.gl.renderbuffer(RB_DEPTH, FMT_DEPTH24, w, h, tier.samples)
+    r.gl.target(FB_MAIN, 1)
+    r.gl.attach(ATTACH_RENDERBUFFER, RB_COLOR, 0, 0)
+    r.gl.attach(ATTACH_RENDERBUFFER, RB_DEPTH, 0, 0)
+
+    r.gl.texture(TEX_SCENE, TEX_2D, FMT_RGBA16F, w, h, 1, 1)
+    r.gl.texture(TEX_DEPTH, TEX_2D, FMT_DEPTH24, w, h, 1, 1)
+    r.gl.sampler(TEX_DEPTH, FILTER_NEAREST, FILTER_NEAREST, WRAP_CLAMP, WRAP_CLAMP, WRAP_CLAMP, 1, FUNC_NONE)
+    r.gl.target(FB_SCENE, 1)
+    r.gl.attach(ATTACH_TEXTURE, TEX_SCENE, 0, 0)
+    r.gl.attach(ATTACH_TEXTURE, TEX_DEPTH, 0, 0)
+
+    r.gl.texture(TEX_BEHIND, TEX_2D, FMT_RGBA16F, w, h, 1, 0)
+    r.gl.sampler(TEX_BEHIND, FILTER_LINEAR_MIP_LINEAR, FILTER_LINEAR, WRAP_CLAMP, WRAP_CLAMP, WRAP_CLAMP, 1,
+        FUNC_NONE)
+    r.gl.target(FB_BEHIND, 1)
+    r.gl.attach(ATTACH_TEXTURE, TEX_BEHIND, 0, 0)
+    r.gl.attach(ATTACH_NONE, 0, 0, 0)
+
+    if tier.reflection > 0.0 {
+        let rw = std.num.max((w.to_f32() * tier.reflection).to_u32(), 1u32)
+        let rh = std.num.max((h.to_f32() * tier.reflection).to_u32(), 1u32)
+        r.gl.texture(TEX_REFLECTION, TEX_2D, FMT_RGBA16F, rw, rh, 1, 0)
+        r.gl.sampler(TEX_REFLECTION, FILTER_LINEAR_MIP_LINEAR, FILTER_LINEAR, WRAP_CLAMP, WRAP_CLAMP, WRAP_CLAMP, 1,
+            FUNC_NONE)
+        r.gl.renderbuffer(RB_REFLECTION_DEPTH, FMT_DEPTH24, rw, rh, 1)
+        r.gl.target(FB_REFLECTION, 1)
+        r.gl.attach(ATTACH_TEXTURE, TEX_REFLECTION, 0, 0)
+        r.gl.attach(ATTACH_RENDERBUFFER, RB_REFLECTION_DEPTH, 0, 0)
+    }
+
+    r.gl.texture(TEX_SHADOW, TEX_2D, FMT_DEPTH24, tier.shadow_size, tier.shadow_size, 1, 1)
+    r.gl.sampler(TEX_SHADOW, FILTER_LINEAR, FILTER_LINEAR, WRAP_CLAMP, WRAP_CLAMP, WRAP_CLAMP, 1, FUNC_LEQUAL)
+    r.gl.target(FB_SHADOW, 0)
+    r.gl.attach(ATTACH_TEXTURE, TEX_SHADOW, 0, 0)
+
+    if tier.ao_taps > 0 {
+        r.gl.texture(TEX_AO, TEX_2D, FMT_R8, hw, hh, 1, 1)
+        r.gl.target(FB_AO, 1)
+        r.gl.attach(ATTACH_TEXTURE, TEX_AO, 0, 0)
+        r.gl.attach(ATTACH_NONE, 0, 0, 0)
+    }
+    if tier.dof {
+        r.gl.texture(TEX_DOF_HALF, TEX_2D, FMT_RGBA16F, hw, hh, 1, 1)
+        r.gl.texture(TEX_DOF, TEX_2D, FMT_RGBA16F, hw, hh, 1, 1)
+        r.gl.target(FB_DOF_HALF, 1)
+        r.gl.attach(ATTACH_TEXTURE, TEX_DOF_HALF, 0, 0)
+        r.gl.attach(ATTACH_NONE, 0, 0, 0)
+        r.gl.target(FB_DOF, 1)
+        r.gl.attach(ATTACH_TEXTURE, TEX_DOF, 0, 0)
+        r.gl.attach(ATTACH_NONE, 0, 0, 0)
+    }
+
+    let levels: u32 = 1
+    while levels < tier.bloom_levels && (w >> (levels + 1)) >= 4 && (h >> (levels + 1)) >= 4 { levels += 1 }
+    r.bloom_levels = levels
+    for i in 0..levels {
+        r.gl.texture(TEX_BLOOM + i, TEX_2D, FMT_R11F_G11F_B10F, std.num.max(w >> (i + 1), 1u32),
+            std.num.max(h >> (i + 1), 1u32), 1, 1)
+        r.gl.target(FB_BLOOM + i, 1)
+        r.gl.attach(ATTACH_TEXTURE, TEX_BLOOM + i, 0, 0)
+        r.gl.attach(ATTACH_NONE, 0, 0, 0)
+    }
+
+    if tier.samples <= 1 {
+        r.gl.texture(TEX_LDR, TEX_2D, FMT_RGBA8, w, h, 1, 1)
+        r.gl.target(FB_LDR, 1)
+        r.gl.attach(ATTACH_TEXTURE, TEX_LDR, 0, 0)
+        r.gl.attach(ATTACH_NONE, 0, 0, 0)
+    }
+    r.width = w
+    r.height = h
+    r.level = tier.level
+}
+
+/// Writes `values` into the block at float `at`.
+priv fn Renderer.put(mut r: Renderer, at: u64, values: [f32]) {
+    for i in 0..values.len() { r.block[at + i] = values[i] }
+}
+
+priv fn Renderer.put3(mut r: Renderer, at: u64, v: Vec3, w: f32) { r.put(at, [v.x, v.y, v.z, w]) }
+
+/// The half width of the shadowed square.
+priv fn shadow_radius(world: World) -> f32 {
+    if world.sun.radius > 0.0 { world.sun.radius } else { world.camera.radius * 2.0 }
+}
+
+/// The key light's view of the scene, with its origin snapped to whole texels so that shadow edges hold still while
+/// the camera moves.
+priv fn shadow_matrix(world: World, texels: u32) -> Mat4 {
+    let radius = shadow_radius(world)
+    let dir = world.sun.direction.norm()
+    let up = if dir.y.abs() > 0.98 { v3(0.0, 0.0, 1.0) } else { v3(0.0, 1.0, 0.0) }
+    let view = look_at(dir.scale(radius * 3.0), Vec3 {}, up)
+    let at = view.point(world.camera.target)
+    let texel = 2.0 * radius / texels.to_f32()
+    let x = (at.x / texel).floor() * texel
+    let y = (at.y / texel).floor() * texel
+    let depth = 0.0 - at.z
+    let proj = ortho(radius, radius, depth - radius * 3.0, depth + radius * 3.0)
+    proj.mul(translate(v3(0.0 - x, 0.0 - y, 0.0)).mul(view))
+}
+
+/// Fills the frame's uniform block, as the eye sees it or as its mirror image in the floor does.
+priv fn Renderer.fill_block(mut r: Renderer, k: Setup, f: Frame, screen: Screen, view: View, mirrored: bool) {
+    let world = k.world
+    let view_proj = view.view_proj
+    let eye = view.eye
+    if mirrored {
+        let flip = translate(v3(0.0, 2.0 * world.floor.y, 0.0)).mul(scaling(v3(1.0, -1.0, 1.0)))
+        view_proj = view.view_proj.mul(flip)
+        eye = flip.point(view.eye)
+    }
+    let inverse = view_proj.inverse()
+    let shadow = shadow_matrix(world, screen.tier.shadow_size)
+    r.put(0, view_proj.m)
+    r.put(16, view.view.m)
+    r.put(32, inverse.m)
+    r.put(48, shadow.m)
+    r.put3(64, eye, screen.time)
+    r.put(68, [screen.width.to_f32(), screen.height.to_f32(), 1.0 / screen.width.to_f32(),
+        1.0 / screen.height.to_f32()])
+    r.put(72, [view.near, view.far, (view.fov * 0.5).tan(), screen.width.to_f32() / screen.height.to_f32()])
+    r.put3(76, world.sun.direction.norm(), world.sun.intensity)
+    r.put3(80, world.sun.color, world.sun.softness)
+    let env_backdrop = world.backdrop.environment
+    r.put(84, [world.env_rotation, world.env_intensity, if env_backdrop { 1.0 } else { 0.0 },
+        (r.env_levels - 1).to_f32()])
+    r.put3(88, world.backdrop.top, if env_backdrop { world.backdrop.blur } else { world.backdrop.glow })
+    r.put3(92, world.backdrop.bottom, 0.0)
+    let offset = shadow_radius(world) * 2.0 / screen.tier.shadow_size.to_f32() * 1.5
+    r.put(96, [world.fog, 0.0, 0.0, offset])
+    let reflect = if !world.floor.on { 0.0f32 } else if screen.tier.reflection > 0.0 { world.floor.reflect } else {
+        0.0 - world.floor.reflect }
+    r.put(100, [world.floor.y, world.floor.radius, reflect, world.floor.roughness])
+    r.put3(104, world.floor.color, if world.floor.on { world.floor.contact } else { 0.0 })
+    let a = f.audio
+    r.put(108, [a.bass, a.mid, a.treble, a.level])
+    r.put(112, [a.beat, a.phase, a.presence, a.energy])
+    r.put(116, [screen.tier.steps, screen.tier.level.to_f32(), screen.tier.density,
+        if mirrored { 1.0 } else { 0.0 }])
+    for i in 0..4 {
+        let l = world.lights[i]
+        r.put3(120 + i * 4, l.position, l.range)
+        r.put3(136 + i * 4, l.color.scale(l.intensity), 0.0)
+    }
+    r.put(152, a.bands)
+    r.put(216, world.user)
+}
+
+/// The material's uniforms.
+priv fn material_floats(m: Material, epsilon: f32) -> [f32; 28] {
+    [
+        m.color.x, m.color.y, m.color.z, m.alpha,
+        m.metallic, m.roughness, m.clearcoat, m.clearcoat_roughness,
+        m.sheen, m.anisotropy, m.iridescence, m.film,
+        m.emission.x, m.emission.y, m.emission.z, m.transmission,
+        m.ior, m.thickness, if m.receive_shadow { 1.0 } else { 0.0 }, 0.0,
+        m.param.x, m.param.y, m.param.z, 0.0,
+        0.0, 0.0, 0.0, epsilon,
+    ]
+}
+
+/// Which of the frame's surfaces a pass draws.
+@derive(Copy, Eq)
+priv enum Which {
+    Opaque
+    Glass
+    Casters
+}
+
+priv fn picks(which: Which, m: Material) -> bool {
+    match which {
+        .Opaque => m.transmission <= 0.0,
+        .Glass => m.transmission > 0.0,
+        .Casters => m.cast_shadow,
+    }
+}
+
+/// Binds what surfaces sample.
+priv fn Renderer.bind_lighting(mut r: Renderer, behind: u32) {
+    r.gl.bind_texture(0, TEX_ENV)
+    r.gl.bind_texture(1, TEX_IRRADIANCE)
+    r.gl.bind_texture(2, TEX_BRDF)
+    r.gl.bind_texture(3, TEX_SHADOW)
+    r.gl.bind_texture(4, behind)
+}
+
+/// Draws the frame's surfaces that `which` picks, with `variant`'s programs. `depth_vp` is the eye of a depth pass.
+priv fn Renderer.surfaces(mut r: Renderer, k: Setup, f: Frame, screen: Screen, which: Which, variant: u32,
+    depth_vp: [f32], depth_range: [f32]) {
+    for i in 0..f.items.len() {
+        let item = f.items[i]
+        if !picks(which, item.material) || item.mesh.to_u64() >= k.meshes.len() { continue }
+        let count = if item.swarm > 0 { screen.tier.count(item.swarm) } else { 1u32 }
+        let program = r.surface(k, item.material.shader.id, variant)
+        r.gl.use_program(program)
+        r.gl.uniform_floats(SLOT_MODEL, UNI_M4, item.model.m)
+        r.surface_draw(k, item.mesh, item.material, mesh_vao(item.mesh), count, variant, depth_vp, depth_range)
+    }
+    for i in 0..f.batches.len() {
+        let material = f.batches[i].material
+        let count = (f.batches[i].data.len() / INSTANCE_FLOATS).to_u32()
+        if count == 0 || !picks(which, material) { continue }
+        let program = r.surface(k, material.shader.id, variant | INSTANCED)
+        r.gl.use_program(program)
+        r.surface_draw(k, f.batches[i].mesh, material, batch_vao(i), count, variant, depth_vp, depth_range)
+    }
+}
+
+priv fn Renderer.surface_draw(mut r: Renderer, k: Setup, mesh: u32, material: Material, vao: u32, count: u32,
+    variant: u32, depth_vp: [f32], depth_range: [f32]) {
+    let at = mesh.to_u64()
+    let floats = material_floats(material, k.meshes[at].radius * 0.006)
+    r.gl.uniform_floats(SLOT_MAT, UNI_F4, floats)
+    if (variant & DEPTH_ONLY) != 0 {
+        r.gl.uniform_floats(SLOT_DEPTH_VP, UNI_M4, depth_vp)
+        r.gl.uniform_floats(SLOT_DEPTH_RANGE, UNI_F4, depth_range)
+    }
+    r.gl.bind_vertex_array(vao)
+    let elem = if wide(k.meshes[at].mesh) { ELEM_U32 } else { ELEM_U16 }
+    r.gl.draw_elements(MODE_TRIANGLES, k.meshes[at].mesh.idx.len().to_u32(), elem, 0, count)
+}
+
+priv fn Renderer.shadow_pass(mut r: Renderer, mut k: Setup, f: Frame, screen: Screen, view: View) {
+    let size = screen.tier.shadow_size
+    let eye = shadow_matrix(k.world, size)
+    r.gl.bind_texture(3, 0)
+    r.gl.bind_target(FB_SHADOW)
+    r.gl.viewport(0, 0, size, size)
+    r.gl.depth(1, 1, FUNC_LESS)
+    r.gl.clear(PART_DEPTH, 0.0, 0.0, 0.0, 0.0, 1.0)
+    if k.world.sun.intensity <= 0.0 { return }
+    r.gl.cull(CULL_NONE)
+    r.gl.polygon_offset(1.5, 3.0)
+    r.surfaces(k, f, screen, .Casters, DEPTH_ONLY, eye.m, [0.0f32, 0.0, 0.0, 0.0])
+    r.gl.polygon_offset(0.0, 0.0)
+}
+
+/// Looks up from the floor at what stands on it, keeping how close the lowest surface is, then blurs that.
+priv fn Renderer.contact_pass(mut r: Renderer, mut k: Setup, f: Frame, screen: Screen) {
+    let floor = k.world.floor
+    let center = k.world.camera.target
+    let e = floor.contact_size
+    let height = floor.contact_height.max(0.01)
+    let up: [f32; 16] = [
+        1.0 / e, 0.0, 0.0, 0.0,
+        0.0, 0.0, 2.0 / height, 0.0,
+        0.0, 1.0 / e, 0.0, 0.0,
+        0.0 - center.x / e, 0.0 - center.z / e, 0.0 - floor.y * 2.0 / height - 1.0, 1.0,
+    ]
+    r.gl.bind_texture(6, 0)
+    r.gl.bind_target(FB_CONTACT)
+    r.gl.viewport(0, 0, CONTACT_SIZE, CONTACT_SIZE)
+    r.gl.depth(1, 1, FUNC_LESS)
+    r.gl.clear(PART_COLOR | PART_DEPTH, 0.0, 0.0, 0.0, 0.0, 1.0)
+    r.gl.cull(CULL_NONE)
+    r.surfaces(k, f, screen, .Casters, DEPTH_ONLY, up, [floor.y, height, 0.0, 0.0])
+
+    r.gl.depth(0, 0, FUNC_ALWAYS)
+    r.gl.bind_vertex_array(0)
+    r.gl.use_program(PRG_BLUR)
+    let step = 1.0 / CONTACT_SIZE.to_f32()
+    for i in 0..2 {
+        let spread = if i == 0 { 2.2f32 } else { 1.0f32 }
+        r.gl.bind_target(FB_CONTACT_BLUR)
+        r.gl.bind_texture(0, TEX_CONTACT)
+        r.gl.uniform_4f(9, step * spread, 0.0, 0.0, 0.0)
+        r.gl.draw(MODE_TRIANGLES, 0, 3, 1)
+        r.gl.bind_target(FB_CONTACT)
+        r.gl.bind_texture(0, TEX_CONTACT_BLUR)
+        r.gl.uniform_4f(9, 0.0, step * spread, 0.0, 0.0)
+        r.gl.draw(MODE_TRIANGLES, 0, 3, 1)
+    }
+    r.gl.bind_texture(0, 0)
+}
+
+priv fn Renderer.sky(mut r: Renderer) {
+    r.gl.depth(1, 0, FUNC_LEQUAL)
+    r.gl.cull(CULL_NONE)
+    r.gl.use_program(PRG_SKY)
+    r.gl.bind_texture(0, TEX_ENV)
+    r.gl.bind_vertex_array(0)
+    r.gl.draw(MODE_TRIANGLES, 0, 3, 1)
+}
+
+priv fn Renderer.scene_passes(mut r: Renderer, f: Frame) {
+    for run in f.runs {
+        r.gl.depth(1, 1, FUNC_LEQUAL)
+        r.gl.cull(CULL_NONE)
+        r.gl.use_program(PRG_PASS + run.0)
+        r.gl.uniform_3f(8, run.1.x, run.1.y, run.1.z)
+        r.gl.bind_vertex_array(0)
+        r.gl.draw(MODE_TRIANGLES, 0, 3, 1)
+    }
+}
+
+/// The picture as the floor mirrors it: the same surfaces seen from below, clipped at the floor, with mips for the
+/// blur of a rough floor.
+priv fn Renderer.reflection_pass(mut r: Renderer, mut k: Setup, f: Frame, screen: Screen) {
+    let w = std.num.max((screen.width.to_f32() * screen.tier.reflection).to_u32(), 1u32)
+    let h = std.num.max((screen.height.to_f32() * screen.tier.reflection).to_u32(), 1u32)
+    r.gl.bind_texture(5, 0)
+    r.gl.bind_target(FB_REFLECTION)
+    r.gl.viewport(0, 0, w, h)
+    r.gl.depth(1, 1, FUNC_LESS)
+    r.gl.clear(PART_COLOR | PART_DEPTH, 0.0, 0.0, 0.0, 1.0, 1.0)
+    r.gl.bind_uniform(0, UBO_MIRROR, 0, 0)
+    r.bind_lighting(TEX_DUMMY)
+    // A mirrored eye turns every triangle's winding over.
+    r.gl.cull(CULL_FRONT)
+    r.surfaces(k, f, screen, .Opaque, 0, [], [])
+    r.scene_passes(f)
+    r.sky()
+    r.gl.bind_uniform(0, UBO_MAIN, 0, 0)
+    r.gl.mipmaps(TEX_REFLECTION)
+}
+
+/// Copies the multisampled picture and its depth into textures.
+priv fn Renderer.resolve(mut r: Renderer, w: u32, h: u32) {
+    r.gl.blit(FB_MAIN, 0, FB_SCENE, 0, PART_COLOR | PART_DEPTH, w, h, w, h, FILTER_NEAREST)
+}
+
+priv fn Renderer.main_pass(mut r: Renderer, mut k: Setup, f: Frame, screen: Screen, mirror: bool) {
+    let w = screen.width
+    let h = screen.height
+    r.gl.bind_target(FB_MAIN)
+    r.gl.viewport(0, 0, w, h)
+    r.gl.depth(1, 1, FUNC_LESS)
+    r.gl.clear(PART_COLOR | PART_DEPTH, 0.0, 0.0, 0.0, 1.0, 1.0)
+    r.bind_lighting(TEX_DUMMY)
+    r.gl.cull(CULL_BACK)
+    r.surfaces(k, f, screen, .Opaque, 0, [], [])
+    r.scene_passes(f)
+    if k.world.floor.on {
+        let floor = k.world.floor
+        let center = k.world.camera.target
+        r.gl.depth(1, 1, FUNC_LESS)
+        r.gl.cull(CULL_NONE)
+        r.gl.use_program(PRG_FLOOR)
+        r.gl.uniform_4f(8, center.x, floor.y, center.z, floor.contact_size)
+        r.gl.bind_texture(5, if mirror { TEX_REFLECTION } else { TEX_DUMMY })
+        r.gl.bind_texture(6, if floor.contact > 0.0 { TEX_CONTACT } else { TEX_DUMMY })
+        r.gl.bind_vertex_array(0)
+        r.gl.draw(MODE_TRIANGLES, 0, 6, 1)
+        r.gl.bind_texture(5, 0)
+    }
+    r.sky()
+
+    let glass = has_glass(f)
+    let particles = f.systems.len() > 0
+    r.resolve(w, h)
+    if glass {
+        r.gl.blit(FB_SCENE, 0, FB_BEHIND, 0, PART_COLOR, w, h, w, h, FILTER_NEAREST)
+        r.gl.mipmaps(TEX_BEHIND)
+        r.gl.bind_target(FB_MAIN)
+        r.gl.depth(1, 1, FUNC_LESS)
+        r.bind_lighting(TEX_BEHIND)
+        r.gl.cull(CULL_BACK)
+        r.surfaces(k, f, screen, .Glass, 0, [], [])
+        r.gl.bind_texture(4, 0)
+    }
+    if particles {
+        r.gl.bind_target(FB_MAIN)
+        r.gl.depth(1, 0, FUNC_LEQUAL)
+        r.gl.cull(CULL_NONE)
+        r.gl.blend_add()
+        r.gl.use_program(PRG_PARTICLES)
+        r.gl.bind_texture(7, TEX_DEPTH)
+        r.gl.bind_vertex_array(0)
+        r.gl.uniform_floats(9, UNI_F4, r.bursts)
+        for s in f.systems {
+            let kind: f32 = match s.kind {
+                .Dust => 0.0,
+                .Sparks => 1.0,
+                .Orbit => 2.0,
+            }
+            let block: [f32; 16] = [
+                s.center.x, s.center.y, s.center.z, s.radius,
+                s.color.x, s.color.y, s.color.z, s.intensity,
+                kind, s.size, s.speed, s.softness,
+                s.count.to_f32(), s.stretch, 0.0, 0.0,
+            ]
+            r.gl.uniform_floats(8, UNI_F4, block)
+            r.gl.draw(MODE_TRIANGLES, 0, 6, screen.tier.count(s.count))
+        }
+        r.gl.blend_off()
+        r.gl.bind_texture(7, 0)
+    }
+    if glass || particles { r.resolve(w, h) }
+    r.gl.bind_target(FB_MAIN)
+    r.gl.invalidate(DROP_COLOR0 | DROP_DEPTH)
+}
+
+priv fn has_glass(f: Frame) -> bool {
+    for item in f.items {
+        if item.material.transmission > 0.0 { return true }
+    }
+    for i in 0..f.batches.len() {
+        if f.batches[i].material.transmission > 0.0 && f.batches[i].data.len() > 0 { return true }
+    }
+    false
+}
+
+/// A full-screen draw into `target`.
+priv fn Renderer.full(mut r: Renderer, target: u32, width: u32, height: u32) {
+    r.gl.bind_target(target)
+    r.gl.viewport(0, 0, width, height)
+    r.gl.draw(MODE_TRIANGLES, 0, 3, 1)
+}
+
+priv fn Renderer.post_passes(mut r: Renderer, k: Setup, screen: Screen, view: View) {
+    let w = screen.width
+    let h = screen.height
+    let hw = std.num.max(w / 2, 1u32)
+    let hh = std.num.max(h / 2, 1u32)
+    let post = k.world.post
+    r.gl.depth(0, 0, FUNC_ALWAYS)
+    r.gl.cull(CULL_NONE)
+    r.gl.blend_off()
+    r.gl.bind_vertex_array(0)
+
+    let occlude = screen.tier.ao_taps > 0 && post.occlusion > 0.0
+    if occlude {
+        r.gl.use_program(PRG_AO)
+        r.gl.bind_texture(2, 0)
+        r.gl.bind_texture(7, TEX_DEPTH)
+        r.gl.uniform_4f(9, post.occlusion_radius, post.occlusion, screen.tier.ao_taps.to_f32(), 0.0)
+        r.full(FB_AO, hw, hh)
+    }
+    let focus = screen.tier.dof && post.aperture > 0.0
+    if focus {
+        let pixels = post.aperture * h.to_f32() / 1080.0 * 0.5
+        let distance = if post.focus > 0.0 { post.focus } else { view.focus }
+        r.gl.bind_texture(3, 0)
+        r.gl.use_program(PRG_DOF_HALF)
+        r.gl.bind_texture(0, TEX_SCENE)
+        r.gl.bind_texture(7, TEX_DEPTH)
+        r.gl.uniform_4f(9, distance, pixels, post.focus_range, 0.0)
+        r.full(FB_DOF_HALF, hw, hh)
+        r.gl.use_program(PRG_DOF)
+        r.gl.bind_texture(0, TEX_DOF_HALF)
+        r.gl.uniform_4f(9, distance, pixels, post.focus_range, 0.0)
+        r.full(FB_DOF, hw, hh)
+    }
+    r.gl.bind_texture(7, 0)
+
+    let levels = r.bloom_levels
+    r.gl.use_program(PRG_DOWN)
+    for i in 0..levels {
+        r.gl.bind_texture(0, if i == 0 { TEX_SCENE } else { TEX_BLOOM + i - 1 })
+        r.gl.uniform_4f(9, if i == 0 { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0)
+        r.full(FB_BLOOM + i, std.num.max(w >> (i + 1), 1u32), std.num.max(h >> (i + 1), 1u32))
+    }
+    r.gl.use_program(PRG_UP)
+    r.gl.blend_add()
+    for step in 1..levels {
+        let i = levels - 1 - step
+        r.gl.bind_texture(0, TEX_BLOOM + i + 1)
+        r.gl.uniform_4f(9, post.bloom_spread, 1.0, 0.0, 0.0)
+        r.full(FB_BLOOM + i, std.num.max(w >> (i + 1), 1u32), std.num.max(h >> (i + 1), 1u32))
+    }
+    r.gl.blend_off()
+
+    let fxaa = screen.tier.samples <= 1
+    r.gl.use_program(PRG_COMPOSITE)
+    r.gl.bind_texture(0, TEX_SCENE)
+    r.gl.bind_texture(1, TEX_BLOOM)
+    r.gl.bind_texture(2, if occlude { TEX_AO } else { TEX_DUMMY })
+    r.gl.bind_texture(3, if focus { TEX_DOF } else { TEX_DUMMY })
+    let look: [f32; 20] = [
+        r.exposure, r.bloom, post.vignette, post.grain,
+        post.saturation, post.contrast, if post.neutral { 1.0 } else { 0.0 }, post.aberration,
+        post.shadows.x, post.shadows.y, post.shadows.z, if occlude { 1.0 } else { 0.0 },
+        post.highlights.x, post.highlights.y, post.highlights.z, if focus { 1.0 } else { 0.0 },
+        post.fade, 1.0 / levels.to_f32(), 0.0, 0.0,
+    ]
+    r.gl.uniform_floats(8, UNI_F4, look)
+    r.full(if fxaa { FB_LDR } else { 0u32 }, w, h)
+    if fxaa {
+        r.gl.use_program(PRG_FXAA)
+        r.gl.bind_texture(0, TEX_LDR)
+        r.full(0, w, h)
+    }
+    for unit in 0u32..4 { r.gl.bind_texture(unit, 0) }
+}

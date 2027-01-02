@@ -90,4 +90,4 @@ line to a PDF, a spreadsheet, or a deck is a row that opens it. Generated media 
 conversation already; this is for media a tool returned as an address.
 
 Interactive controls that answer (choices, sliders, uploads) are cards, not Markdown: see
-"Answering with a card" in the skill.
+the `cards` skill.

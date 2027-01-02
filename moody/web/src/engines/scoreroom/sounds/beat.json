@@ -1,0 +1,609 @@
+[
+  {
+    "id": "pulse-low",
+    "name": "Low pulse",
+    "family": "pulse",
+    "line": "Eighth notes on one low synth string, the heart of every modern thriller.",
+    "when": "Under dialogue, driving, planning, hacking: forward motion that leaves room for words.",
+    "words": ["thriller","motion","drive","dialogue","minimal"],
+    "see": "A scale bump of one percent on every beat, no more.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": 100,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":4.8,"landSec":0,"riseSec":0.05,"fallSec":0.035,"lufs":-20.9,"momentary":-16.7,"truePeak":-2,"centerHz":113,"subShare":0.23,"width":0,"lead":"Low pulse","channels":{"level":[0.41,0.82],"peak":[0,0.96],"sub":[0.41,0.69],"bass":[0.39,0.77],"low":[0.44,0.7],"mid":[0.04,0.63],"high":[0,0.42],"bright":[0.29,0.51],"flux":[0,1]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"bass","at":"instrument.params.cutoff","down":130,"up":2200,"mid":420}],"trimDb":[0,0],"landSec":null},
+      {"id":"length","does":"clipped at -1, longer notes at 1","least":-1,"moves":[{"as":"bass","at":"instrument.params.decay","down":0.07,"up":0.9,"mid":0.22}],"trimDb":[0,0],"landSec":null},
+      {"id":"grit","does":"more distortion","least":0,"moves":[{"as":"bass","at":"effects.0.params.driveDb","up":24,"mid":6}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Low pulse","instrument":{"deviceId":"ladder-bass","preset":"Sequence bass","params":{"cutoff":420,"contour":0.55,"decay":0.22,"drive":0.45}},"notes":[{"note":40,"atSec":0.06,"durSec":0.18,"gain":0.95},{"note":40,"atSec":0.36,"durSec":0.18,"gain":0.68},{"note":40,"atSec":0.66,"durSec":0.18,"gain":0.68},{"note":40,"atSec":0.96,"durSec":0.18,"gain":0.68},{"note":40,"atSec":1.26,"durSec":0.18,"gain":0.95},{"note":40,"atSec":1.56,"durSec":0.18,"gain":0.68},{"note":40,"atSec":1.86,"durSec":0.18,"gain":0.68},{"note":40,"atSec":2.16,"durSec":0.18,"gain":0.68},{"note":40,"atSec":2.46,"durSec":0.18,"gain":0.95},{"note":40,"atSec":2.76,"durSec":0.18,"gain":0.68},{"note":40,"atSec":3.06,"durSec":0.18,"gain":0.68},{"note":40,"atSec":3.36,"durSec":0.18,"gain":0.68},{"note":40,"atSec":3.66,"durSec":0.18,"gain":0.95},{"note":40,"atSec":3.96,"durSec":0.18,"gain":0.68},{"note":40,"atSec":4.26,"durSec":0.18,"gain":0.68},{"note":40,"atSec":4.56,"durSec":0.18,"gain":0.68},{"note":40,"atSec":4.86,"durSec":0.18,"gain":0.95},{"note":40,"atSec":5.16,"durSec":0.18,"gain":0.68},{"note":40,"atSec":5.46,"durSec":0.18,"gain":0.68},{"note":40,"atSec":5.76,"durSec":0.18,"gain":0.68},{"note":40,"atSec":6.06,"durSec":0.18,"gain":0.95},{"note":40,"atSec":6.36,"durSec":0.18,"gain":0.68},{"note":40,"atSec":6.66,"durSec":0.18,"gain":0.68},{"note":40,"atSec":6.96,"durSec":0.18,"gain":0.68},{"note":40,"atSec":7.26,"durSec":0.18,"gain":0.95},{"note":40,"atSec":7.56,"durSec":0.18,"gain":0.68},{"note":40,"atSec":7.86,"durSec":0.18,"gain":0.68},{"note":40,"atSec":8.16,"durSec":0.18,"gain":0.68},{"note":40,"atSec":8.46,"durSec":0.18,"gain":0.95},{"note":40,"atSec":8.76,"durSec":0.18,"gain":0.68},{"note":40,"atSec":9.06,"durSec":0.18,"gain":0.68},{"note":40,"atSec":9.36,"durSec":0.18,"gain":0.68}],"durationSec":4.8,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4.8,"effects":[{"deviceId":"saturator","params":{"curve":3,"driveDb":6,"outputDb":-3}}]},"as":"bass"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$bass","startSec":0,"row":0,"gainDb":4,"durationSec":4.8,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "pulse-strings",
+    "name": "Ostinato strings",
+    "family": "pulse",
+    "line": "Cellos and violas bow sixteenths in short strokes, with the accents in threes.",
+    "when": "Training, racing, building, investigating; the score of people at work.",
+    "words": ["strings","ostinato","orchestral","work","chase","drive"],
+    "see": "Cut on the accents: every third stroke of the first twelve.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": "minor",
+    "fixed": [],
+    "loop": true,
+    "bpm": 120,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":4,"landSec":0,"riseSec":0.135,"fallSec":0.146,"lufs":-20,"momentary":-16,"truePeak":-4.6,"centerHz":292,"subShare":0,"width":0.17,"lead":"Ostinato strings, low","channels":{"level":[0.38,0.78],"peak":[0.55,0.9],"sub":[0,0.06],"bass":[0.16,0.46],"low":[0.4,0.77],"mid":[0.12,0.54],"high":[0,0.46],"air":[0,0.14],"bright":[0.48,0.79],"noise":[0,0.61],"width":[0.1,0.41],"flux":[0.01,1]}},
+    "settings": [
+      {"id":"violas","does":"cellos alone at -1, more violas at 1","least":-1,"moves":[{"as":"high","at":"strokes.gainDb","down":-20,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"press","does":"feathered at -1, dug in at 1","least":-1,"moves":[{"as":"low","at":"instrument.params.press","down":0.15,"up":0.95,"mid":0.5},{"as":"high","at":"instrument.params.press","down":0.15,"up":0.95,"mid":0.5}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"dry at -1, in a hall at 1","least":-1,"moves":[{"as":"low","at":"instrument.params.room","down":0,"up":0.8,"mid":0.25},{"as":"high","at":"instrument.params.room","down":0,"up":0.8,"mid":0.3}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Ostinato strings, low","instrument":{"deviceId":"string-section","preset":"Pulse of short bows","params":{"part":4,"release":0.06,"room":0.25,"press":0.5}},"notes":[{"note":40,"atSec":0.06,"durSec":0.1,"gain":1},{"note":40,"atSec":0.185,"durSec":0.1,"gain":0.5},{"note":40,"atSec":0.31,"durSec":0.1,"gain":0.5},{"note":43,"atSec":0.435,"durSec":0.1,"gain":1},{"note":43,"atSec":0.56,"durSec":0.1,"gain":0.5},{"note":43,"atSec":0.685,"durSec":0.1,"gain":0.5},{"note":47,"atSec":0.81,"durSec":0.1,"gain":1},{"note":47,"atSec":0.935,"durSec":0.1,"gain":0.5},{"note":40,"atSec":1.06,"durSec":0.1,"gain":0.5},{"note":40,"atSec":1.185,"durSec":0.1,"gain":1},{"note":40,"atSec":1.31,"durSec":0.1,"gain":0.5},{"note":43,"atSec":1.435,"durSec":0.1,"gain":0.5},{"note":43,"atSec":1.56,"durSec":0.1,"gain":1},{"note":43,"atSec":1.685,"durSec":0.1,"gain":0.5},{"note":47,"atSec":1.81,"durSec":0.1,"gain":1},{"note":47,"atSec":1.935,"durSec":0.1,"gain":0.5},{"note":40,"atSec":2.06,"durSec":0.1,"gain":1},{"note":40,"atSec":2.185,"durSec":0.1,"gain":0.5},{"note":40,"atSec":2.31,"durSec":0.1,"gain":0.5},{"note":43,"atSec":2.435,"durSec":0.1,"gain":1},{"note":43,"atSec":2.56,"durSec":0.1,"gain":0.5},{"note":43,"atSec":2.685,"durSec":0.1,"gain":0.5},{"note":47,"atSec":2.81,"durSec":0.1,"gain":1},{"note":47,"atSec":2.935,"durSec":0.1,"gain":0.5},{"note":40,"atSec":3.06,"durSec":0.1,"gain":0.5},{"note":40,"atSec":3.185,"durSec":0.1,"gain":1},{"note":40,"atSec":3.31,"durSec":0.1,"gain":0.5},{"note":43,"atSec":3.435,"durSec":0.1,"gain":0.5},{"note":43,"atSec":3.56,"durSec":0.1,"gain":1},{"note":43,"atSec":3.685,"durSec":0.1,"gain":0.5},{"note":47,"atSec":3.81,"durSec":0.1,"gain":1},{"note":47,"atSec":3.935,"durSec":0.1,"gain":0.5},{"note":40,"atSec":4.06,"durSec":0.1,"gain":1},{"note":40,"atSec":4.185,"durSec":0.1,"gain":0.5},{"note":40,"atSec":4.31,"durSec":0.1,"gain":0.5},{"note":43,"atSec":4.435,"durSec":0.1,"gain":1},{"note":43,"atSec":4.56,"durSec":0.1,"gain":0.5},{"note":43,"atSec":4.685,"durSec":0.1,"gain":0.5},{"note":47,"atSec":4.81,"durSec":0.1,"gain":1},{"note":47,"atSec":4.935,"durSec":0.1,"gain":0.5},{"note":40,"atSec":5.06,"durSec":0.1,"gain":0.5},{"note":40,"atSec":5.185,"durSec":0.1,"gain":1},{"note":40,"atSec":5.31,"durSec":0.1,"gain":0.5},{"note":43,"atSec":5.435,"durSec":0.1,"gain":0.5},{"note":43,"atSec":5.56,"durSec":0.1,"gain":1},{"note":43,"atSec":5.685,"durSec":0.1,"gain":0.5},{"note":47,"atSec":5.81,"durSec":0.1,"gain":1},{"note":47,"atSec":5.935,"durSec":0.1,"gain":0.5},{"note":40,"atSec":6.06,"durSec":0.1,"gain":1},{"note":40,"atSec":6.185,"durSec":0.1,"gain":0.5},{"note":40,"atSec":6.31,"durSec":0.1,"gain":0.5},{"note":43,"atSec":6.435,"durSec":0.1,"gain":1},{"note":43,"atSec":6.56,"durSec":0.1,"gain":0.5},{"note":43,"atSec":6.685,"durSec":0.1,"gain":0.5},{"note":47,"atSec":6.81,"durSec":0.1,"gain":1},{"note":47,"atSec":6.935,"durSec":0.1,"gain":0.5},{"note":40,"atSec":7.06,"durSec":0.1,"gain":0.5},{"note":40,"atSec":7.185,"durSec":0.1,"gain":1},{"note":40,"atSec":7.31,"durSec":0.1,"gain":0.5},{"note":43,"atSec":7.435,"durSec":0.1,"gain":0.5},{"note":43,"atSec":7.56,"durSec":0.1,"gain":1},{"note":43,"atSec":7.685,"durSec":0.1,"gain":0.5},{"note":47,"atSec":7.81,"durSec":0.1,"gain":1},{"note":47,"atSec":7.935,"durSec":0.1,"gain":0.5}],"durationSec":4,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4},"as":"low"},
+      {"call":"create_sound","args":{"name":"Ostinato strings, high","instrument":{"deviceId":"string-section","preset":"Pulse of short bows","params":{"part":3,"release":0.06,"room":0.3,"press":0.5}},"notes":[{"note":59,"atSec":0.06,"durSec":0.1,"gain":0.9},{"note":59,"atSec":0.185,"durSec":0.1,"gain":0.4},{"note":64,"atSec":0.31,"durSec":0.1,"gain":0.4},{"note":59,"atSec":0.435,"durSec":0.1,"gain":0.9},{"note":62,"atSec":0.56,"durSec":0.1,"gain":0.4},{"note":59,"atSec":0.685,"durSec":0.1,"gain":0.4},{"note":64,"atSec":0.81,"durSec":0.1,"gain":0.9},{"note":62,"atSec":0.935,"durSec":0.1,"gain":0.4},{"note":59,"atSec":1.06,"durSec":0.1,"gain":0.4},{"note":59,"atSec":1.185,"durSec":0.1,"gain":0.9},{"note":64,"atSec":1.31,"durSec":0.1,"gain":0.4},{"note":59,"atSec":1.435,"durSec":0.1,"gain":0.4},{"note":62,"atSec":1.56,"durSec":0.1,"gain":0.9},{"note":59,"atSec":1.685,"durSec":0.1,"gain":0.4},{"note":64,"atSec":1.81,"durSec":0.1,"gain":0.9},{"note":62,"atSec":1.935,"durSec":0.1,"gain":0.4},{"note":59,"atSec":2.06,"durSec":0.1,"gain":0.9},{"note":59,"atSec":2.185,"durSec":0.1,"gain":0.4},{"note":64,"atSec":2.31,"durSec":0.1,"gain":0.4},{"note":59,"atSec":2.435,"durSec":0.1,"gain":0.9},{"note":62,"atSec":2.56,"durSec":0.1,"gain":0.4},{"note":59,"atSec":2.685,"durSec":0.1,"gain":0.4},{"note":64,"atSec":2.81,"durSec":0.1,"gain":0.9},{"note":62,"atSec":2.935,"durSec":0.1,"gain":0.4},{"note":59,"atSec":3.06,"durSec":0.1,"gain":0.4},{"note":59,"atSec":3.185,"durSec":0.1,"gain":0.9},{"note":64,"atSec":3.31,"durSec":0.1,"gain":0.4},{"note":59,"atSec":3.435,"durSec":0.1,"gain":0.4},{"note":62,"atSec":3.56,"durSec":0.1,"gain":0.9},{"note":59,"atSec":3.685,"durSec":0.1,"gain":0.4},{"note":64,"atSec":3.81,"durSec":0.1,"gain":0.9},{"note":62,"atSec":3.935,"durSec":0.1,"gain":0.4},{"note":59,"atSec":4.06,"durSec":0.1,"gain":0.9},{"note":59,"atSec":4.185,"durSec":0.1,"gain":0.4},{"note":64,"atSec":4.31,"durSec":0.1,"gain":0.4},{"note":59,"atSec":4.435,"durSec":0.1,"gain":0.9},{"note":62,"atSec":4.56,"durSec":0.1,"gain":0.4},{"note":59,"atSec":4.685,"durSec":0.1,"gain":0.4},{"note":64,"atSec":4.81,"durSec":0.1,"gain":0.9},{"note":62,"atSec":4.935,"durSec":0.1,"gain":0.4},{"note":59,"atSec":5.06,"durSec":0.1,"gain":0.4},{"note":59,"atSec":5.185,"durSec":0.1,"gain":0.9},{"note":64,"atSec":5.31,"durSec":0.1,"gain":0.4},{"note":59,"atSec":5.435,"durSec":0.1,"gain":0.4},{"note":62,"atSec":5.56,"durSec":0.1,"gain":0.9},{"note":59,"atSec":5.685,"durSec":0.1,"gain":0.4},{"note":64,"atSec":5.81,"durSec":0.1,"gain":0.9},{"note":62,"atSec":5.935,"durSec":0.1,"gain":0.4},{"note":59,"atSec":6.06,"durSec":0.1,"gain":0.9},{"note":59,"atSec":6.185,"durSec":0.1,"gain":0.4},{"note":64,"atSec":6.31,"durSec":0.1,"gain":0.4},{"note":59,"atSec":6.435,"durSec":0.1,"gain":0.9},{"note":62,"atSec":6.56,"durSec":0.1,"gain":0.4},{"note":59,"atSec":6.685,"durSec":0.1,"gain":0.4},{"note":64,"atSec":6.81,"durSec":0.1,"gain":0.9},{"note":62,"atSec":6.935,"durSec":0.1,"gain":0.4},{"note":59,"atSec":7.06,"durSec":0.1,"gain":0.4},{"note":59,"atSec":7.185,"durSec":0.1,"gain":0.9},{"note":64,"atSec":7.31,"durSec":0.1,"gain":0.4},{"note":59,"atSec":7.435,"durSec":0.1,"gain":0.4},{"note":62,"atSec":7.56,"durSec":0.1,"gain":0.9},{"note":59,"atSec":7.685,"durSec":0.1,"gain":0.4},{"note":64,"atSec":7.81,"durSec":0.1,"gain":0.9},{"note":62,"atSec":7.935,"durSec":0.1,"gain":0.4}],"durationSec":4,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4},"as":"high"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$low","startSec":0,"row":0,"gainDb":0.3,"durationSec":4,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$high","startSec":0,"row":0,"gainDb":-3.7,"durationSec":4,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "pulse-analog",
+    "name": "Analog arpeggio",
+    "family": "pulse",
+    "line": "A row of eight notes from an old one-voice synth, with its filter opening over two bars.",
+    "when": "Night driving, neon, memory of the eighties, a heist plan.",
+    "words": ["synth","retro","neon","night","arpeggio","eighties"],
+    "see": "Let bands of light cross the frame on the beat.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": "minor",
+    "fixed": [],
+    "loop": true,
+    "bpm": 110,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":4.36,"landSec":0,"riseSec":1.95,"fallSec":1.048,"lufs":-20,"momentary":-18.3,"truePeak":-8.5,"centerHz":452,"subShare":0,"width":0.18,"lead":"Analog arpeggio","channels":{"level":[0.52,0.68],"peak":[0.68,0.83],"sub":[0,0.05],"bass":[0.01,0.44],"low":[0.52,0.66],"mid":[0.41,0.59],"high":[0.11,0.48],"air":[0,0.36],"bright":[0.48,0.74],"noise":[0,0.46],"width":[0.04,0.64],"flux":[0.01,0.98]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"row","at":"instrument.params.cutoff","down":250,"up":3200,"mid":700}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"dry at -1, in a hall at 1","least":-1,"moves":[{"as":"row","at":"effects.1.params.mix","down":0,"up":0.6,"mid":0.25}],"trimDb":[0,0],"landSec":null},
+      {"id":"squelch","does":"round at -1, singing filter at 1","least":-1,"moves":[{"as":"row","at":"instrument.params.resonance","down":0.05,"up":0.85,"mid":0.4}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Analog arpeggio","instrument":{"deviceId":"step-line","preset":"Slow solo","params":{"play":0,"saw":0.9,"pulse":0.2,"cutoff":700,"resonance":0.4,"envAmount":0.45,"decay":0.22,"sustain":0.1,"release":0.1,"glide":0}},"notes":[{"note":52,"atSec":0.06,"durSec":0.1091,"gain":0.55},{"note":59,"atSec":0.1964,"durSec":0.1091,"gain":0.5892068561318243},{"note":64,"atSec":0.3327,"durSec":0.1091,"gain":0.6280361288064513},{"note":59,"atSec":0.4691,"durSec":0.1091,"gain":0.666113870901785},{"note":67,"atSec":0.6055,"durSec":0.1091,"gain":0.703073372946036},{"note":64,"atSec":0.7418,"durSec":0.1091,"gain":0.7385586947303991},{"note":62,"atSec":0.8782,"durSec":0.1091,"gain":0.7722280932078409},{"note":59,"atSec":1.0145,"durSec":0.1091,"gain":0.8037573136654583},{"note":52,"atSec":1.1509,"durSec":0.1091,"gain":0.832842712474619},{"note":59,"atSec":1.2873,"durSec":0.1091,"gain":0.8592041813450948},{"note":64,"atSec":1.4236,"durSec":0.1091,"gain":0.8825878449210182},{"note":59,"atSec":1.56,"durSec":0.1091,"gain":0.902768505739342},{"note":67,"atSec":1.6964,"durSec":0.1091,"gain":0.9195518130045148},{"note":64,"atSec":1.8327,"durSec":0.1091,"gain":0.9327761342928836},{"note":62,"atSec":1.9691,"durSec":0.1091,"gain":0.9423141121612922},{"note":59,"atSec":2.1055,"durSec":0.1091,"gain":0.9480738906688788},{"note":52,"atSec":2.2418,"durSec":0.1091,"gain":0.9500000000000001},{"note":59,"atSec":2.3782,"durSec":0.1091,"gain":0.9480738906688788},{"note":64,"atSec":2.5145,"durSec":0.1091,"gain":0.9423141121612922},{"note":59,"atSec":2.6509,"durSec":0.1091,"gain":0.9327761342928836},{"note":67,"atSec":2.7873,"durSec":0.1091,"gain":0.9195518130045148},{"note":64,"atSec":2.9236,"durSec":0.1091,"gain":0.9027685057393421},{"note":62,"atSec":3.06,"durSec":0.1091,"gain":0.8825878449210183},{"note":59,"atSec":3.1964,"durSec":0.1091,"gain":0.8592041813450949},{"note":52,"atSec":3.3327,"durSec":0.1091,"gain":0.8328427124746192},{"note":59,"atSec":3.4691,"durSec":0.1091,"gain":0.8037573136654583},{"note":64,"atSec":3.6055,"durSec":0.1091,"gain":0.7722280932078409},{"note":59,"atSec":3.7418,"durSec":0.1091,"gain":0.7385586947303993},{"note":67,"atSec":3.8782,"durSec":0.1091,"gain":0.703073372946036},{"note":64,"atSec":4.0145,"durSec":0.1091,"gain":0.666113870901785},{"note":62,"atSec":4.1509,"durSec":0.1091,"gain":0.6280361288064515},{"note":59,"atSec":4.2873,"durSec":0.1091,"gain":0.5892068561318243},{"note":52,"atSec":4.4236,"durSec":0.1091,"gain":0.55},{"note":59,"atSec":4.56,"durSec":0.1091,"gain":0.5892068561318243},{"note":64,"atSec":4.6964,"durSec":0.1091,"gain":0.6280361288064513},{"note":59,"atSec":4.8327,"durSec":0.1091,"gain":0.666113870901785},{"note":67,"atSec":4.9691,"durSec":0.1091,"gain":0.703073372946036},{"note":64,"atSec":5.1055,"durSec":0.1091,"gain":0.7385586947303991},{"note":62,"atSec":5.2418,"durSec":0.1091,"gain":0.7722280932078409},{"note":59,"atSec":5.3782,"durSec":0.1091,"gain":0.8037573136654583},{"note":52,"atSec":5.5145,"durSec":0.1091,"gain":0.832842712474619},{"note":59,"atSec":5.6509,"durSec":0.1091,"gain":0.8592041813450948},{"note":64,"atSec":5.7873,"durSec":0.1091,"gain":0.8825878449210182},{"note":59,"atSec":5.9236,"durSec":0.1091,"gain":0.902768505739342},{"note":67,"atSec":6.06,"durSec":0.1091,"gain":0.9195518130045148},{"note":64,"atSec":6.1964,"durSec":0.1091,"gain":0.9327761342928836},{"note":62,"atSec":6.3327,"durSec":0.1091,"gain":0.9423141121612922},{"note":59,"atSec":6.4691,"durSec":0.1091,"gain":0.9480738906688788},{"note":52,"atSec":6.6055,"durSec":0.1091,"gain":0.9500000000000001},{"note":59,"atSec":6.7418,"durSec":0.1091,"gain":0.9480738906688788},{"note":64,"atSec":6.8782,"durSec":0.1091,"gain":0.9423141121612922},{"note":59,"atSec":7.0145,"durSec":0.1091,"gain":0.9327761342928836},{"note":67,"atSec":7.1509,"durSec":0.1091,"gain":0.9195518130045148},{"note":64,"atSec":7.2873,"durSec":0.1091,"gain":0.9027685057393421},{"note":62,"atSec":7.4236,"durSec":0.1091,"gain":0.8825878449210183},{"note":59,"atSec":7.56,"durSec":0.1091,"gain":0.8592041813450949},{"note":52,"atSec":7.6964,"durSec":0.1091,"gain":0.8328427124746192},{"note":59,"atSec":7.8327,"durSec":0.1091,"gain":0.8037573136654583},{"note":64,"atSec":7.9691,"durSec":0.1091,"gain":0.7722280932078409},{"note":59,"atSec":8.1055,"durSec":0.1091,"gain":0.7385586947303993},{"note":67,"atSec":8.2418,"durSec":0.1091,"gain":0.703073372946036},{"note":64,"atSec":8.3782,"durSec":0.1091,"gain":0.666113870901785},{"note":62,"atSec":8.5145,"durSec":0.1091,"gain":0.6280361288064515},{"note":59,"atSec":8.6509,"durSec":0.1091,"gain":0.5892068561318243}],"durationSec":4.363636363636363,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4.363636363636363,"effects":[{"deviceId":"chorus","params":{"mix":0.35}},{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":2.5,"lowDecay":2,"damping":6000,"preDelay":20}}]},"as":"row"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$row","startSec":0,"row":0,"gainDb":-2.5,"durationSec":4.3636,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "pulse-industrial",
+    "name": "Engine room",
+    "family": "pulse",
+    "line": "A machine beats in sevens and eights: metal, steam, and a sub that answers.",
+    "when": "Factories, prisons, war rooms, an engine that will not stop.",
+    "words": ["industrial","machine","metal","war","factory"],
+    "see": "Short hard shakes on the metal, and a strobe on the eighth.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["steam"],
+    "loop": true,
+    "bpm": 90,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":5.33,"landSec":0,"riseSec":0,"fallSec":0.078,"lufs":-22.7,"momentary":-18.8,"truePeak":-2,"centerHz":50,"subShare":0.87,"width":0,"lead":"Engine room, sub","channels":{"level":[0.4,0.86],"peak":[0.44,0.9],"sub":[0.45,0.84],"bass":[0.25,0.69],"low":[0,0.5],"bright":[0.17,0.53],"flux":[0,1]}},
+    "settings": [
+      {"id":"metal","does":"less metal at -1, more at 1","least":-1,"moves":[{"as":"metal","at":"strokes.gainDb","down":-14,"up":4,"mid":0}],"trimDb":[0,-0.8],"landSec":null},
+      {"id":"grit","does":"more distortion","least":0,"moves":[{"as":"metal","at":"effects.0.params.driveDb","up":24,"mid":9}],"trimDb":[0,-0.9],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"sub","at":"strokes.gainDb","down":-17,"up":5,"mid":0}],"trimDb":[0,-1.5],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Engine room, metal","instrument":{"deviceId":"struck-filters","preset":"Broken machine","params":{"play":0,"ring":0.12,"noise":0.6}},"notes":[{"note":41,"atSec":0.06,"durSec":0.1333,"gain":1},{"note":53,"atSec":0.56,"durSec":0.1333,"gain":0.5},{"note":41,"atSec":1.06,"durSec":0.1333,"gain":0.8},{"note":58,"atSec":1.56,"durSec":0.1333,"gain":0.5},{"note":41,"atSec":2.06,"durSec":0.1333,"gain":0.9},{"note":53,"atSec":2.3933,"durSec":0.1333,"gain":0.4},{"note":41,"atSec":2.7267,"durSec":0.1333,"gain":1},{"note":53,"atSec":3.2267,"durSec":0.1333,"gain":0.6},{"note":58,"atSec":3.7267,"durSec":0.1333,"gain":0.7},{"note":41,"atSec":4.2267,"durSec":0.1333,"gain":0.6},{"note":53,"atSec":4.7267,"durSec":0.1333,"gain":0.9},{"note":58,"atSec":5.06,"durSec":0.1333,"gain":0.6},{"note":41,"atSec":5.3933,"durSec":0.1333,"gain":1},{"note":53,"atSec":5.8933,"durSec":0.1333,"gain":0.5},{"note":41,"atSec":6.3933,"durSec":0.1333,"gain":0.8},{"note":58,"atSec":6.8933,"durSec":0.1333,"gain":0.5},{"note":41,"atSec":7.3933,"durSec":0.1333,"gain":0.9},{"note":53,"atSec":7.7267,"durSec":0.1333,"gain":0.4},{"note":41,"atSec":8.06,"durSec":0.1333,"gain":1},{"note":53,"atSec":8.56,"durSec":0.1333,"gain":0.6},{"note":58,"atSec":9.06,"durSec":0.1333,"gain":0.7},{"note":41,"atSec":9.56,"durSec":0.1333,"gain":0.6},{"note":53,"atSec":10.06,"durSec":0.1333,"gain":0.9},{"note":58,"atSec":10.3933,"durSec":0.1333,"gain":0.6}],"durationSec":5.333333333333333,"loop":true,"loopCrossfadeSec":0.05,"skipSec":5.333333333333333,"effects":[{"deviceId":"saturator","params":{"curve":1,"driveDb":9,"outputDb":-4}},{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":1.5,"lowDecay":1.5,"damping":9000,"preDelay":20}}]},"as":"metal"},
+      {"call":"create_sound","args":{"name":"Engine room, steam","instrument":{"deviceId":"club-kit","preset":"Gritty and driven","params":{"length":0.6}},"notes":[{"note":66,"atSec":0.7267,"durSec":0.1333,"gain":0.6},{"note":66,"atSec":2.06,"durSec":0.1333,"gain":0.7},{"note":66,"atSec":3.3933,"durSec":0.1333,"gain":0.6},{"note":67,"atSec":4.06,"durSec":0.2,"gain":0.8},{"note":66,"atSec":4.7267,"durSec":0.1333,"gain":0.6},{"note":66,"atSec":6.06,"durSec":0.1333,"gain":0.6},{"note":66,"atSec":7.3933,"durSec":0.1333,"gain":0.7},{"note":66,"atSec":8.7267,"durSec":0.1333,"gain":0.6},{"note":67,"atSec":9.3933,"durSec":0.2,"gain":0.8},{"note":66,"atSec":10.06,"durSec":0.1333,"gain":0.6}],"durationSec":5.333333333333333,"loop":true,"loopCrossfadeSec":0.05,"skipSec":5.333333333333333,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.2,"midDecay":1.2,"lowDecay":1,"damping":10000,"preDelay":20}}]},"as":"steam"},
+      {"call":"create_sound","args":{"name":"Engine room, sub","instrument":{"deviceId":"sub-bass","preset":"Driven pulse","params":{"decay":0.5,"harmonics":0.3}},"notes":[{"note":28,"atSec":0.06,"durSec":0.6667,"gain":1},{"note":28,"atSec":1.06,"durSec":0.6667,"gain":0.8},{"note":28,"atSec":2.06,"durSec":0.6667,"gain":0.8},{"note":28,"atSec":2.7267,"durSec":0.6667,"gain":1},{"note":29,"atSec":4.2267,"durSec":0.6667,"gain":0.9},{"note":28,"atSec":5.3933,"durSec":0.6667,"gain":1},{"note":28,"atSec":6.3933,"durSec":0.6667,"gain":0.8},{"note":28,"atSec":7.3933,"durSec":0.6667,"gain":0.8},{"note":28,"atSec":8.06,"durSec":0.6667,"gain":1},{"note":29,"atSec":9.56,"durSec":0.6667,"gain":0.9}],"durationSec":5.333333333333333,"loop":true,"loopCrossfadeSec":0.05,"skipSec":5.333333333333333},"as":"sub"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$metal","startSec":0,"row":0,"gainDb":0.9,"durationSec":5.3333,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$steam","startSec":0,"row":0,"gainDb":-7.1,"durationSec":5.3333,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$sub","startSec":0,"row":0,"gainDb":-0.1,"durationSec":5.3333,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "pulse-soft",
+    "name": "Soft pulse",
+    "family": "pulse",
+    "line": "Warm sixteenths that come in waves, like a phone that is happy to see you.",
+    "when": "Product films, explainers, apps, science told kindly.",
+    "words": ["product","tech","gentle","optimistic","explainer"],
+    "see": "Small ripples outward from the product on each wave.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": "major",
+    "fixed": [],
+    "loop": true,
+    "bpm": 104,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":4.62,"landSec":0,"riseSec":0.095,"fallSec":0.143,"lufs":-20,"momentary":-18.3,"truePeak":-9.4,"centerHz":247,"subShare":0,"width":0.08,"lead":"Soft pulse, keys","channels":{"level":[0.41,0.7],"peak":[0.54,0.82],"sub":[0,0.24],"bass":[0.11,0.53],"low":[0.42,0.68],"mid":[0.2,0.61],"high":[0,0.42],"bright":[0.38,0.55],"width":[0.04,0.54],"flux":[0,0.99]}},
+    "settings": [
+      {"id":"decay","does":"ticking at -1, flowing at 1","least":-1,"moves":[{"as":"keys","at":"instrument.params.decay","down":0.08,"up":1.4,"mid":0.3}],"trimDb":[0,0],"landSec":null},
+      {"id":"weight","does":"no low note at -1, more at 1","least":-1,"moves":[{"as":"low","at":"strokes.gainDb","down":-21,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"dry at -1, in a hall at 1","least":-1,"moves":[{"as":"keys","at":"effects.1.params.mix","down":0,"up":0.65,"mid":0.3}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Soft pulse, keys","instrument":{"deviceId":"two-gates","preset":"Quick lamp","params":{"decay":0.3,"drift":0.1}},"notes":[{"note":52,"atSec":0.06,"durSec":0.1154,"gain":0.35},{"note":59,"atSec":0.2042,"durSec":0.1154,"gain":0.45},{"note":64,"atSec":0.3485,"durSec":0.1154,"gain":0.54},{"note":66,"atSec":0.4927,"durSec":0.1154,"gain":0.63},{"note":64,"atSec":0.6369,"durSec":0.1154,"gain":0.7},{"note":59,"atSec":0.7812,"durSec":0.1154,"gain":0.77},{"note":68,"atSec":0.9254,"durSec":0.1154,"gain":0.81},{"note":64,"atSec":1.0696,"durSec":0.1154,"gain":0.84},{"note":52,"atSec":1.2138,"durSec":0.1154,"gain":0.85},{"note":59,"atSec":1.3581,"durSec":0.1154,"gain":0.84},{"note":64,"atSec":1.5023,"durSec":0.1154,"gain":0.81},{"note":66,"atSec":1.6465,"durSec":0.1154,"gain":0.77},{"note":64,"atSec":1.7908,"durSec":0.1154,"gain":0.7},{"note":59,"atSec":1.935,"durSec":0.1154,"gain":0.63},{"note":68,"atSec":2.0792,"durSec":0.1154,"gain":0.54},{"note":64,"atSec":2.2235,"durSec":0.1154,"gain":0.45},{"note":52,"atSec":2.3677,"durSec":0.1154,"gain":0.35},{"note":59,"atSec":2.5119,"durSec":0.1154,"gain":0.45},{"note":64,"atSec":2.6562,"durSec":0.1154,"gain":0.54},{"note":66,"atSec":2.8004,"durSec":0.1154,"gain":0.63},{"note":64,"atSec":2.9446,"durSec":0.1154,"gain":0.7},{"note":59,"atSec":3.0888,"durSec":0.1154,"gain":0.77},{"note":68,"atSec":3.2331,"durSec":0.1154,"gain":0.81},{"note":64,"atSec":3.3773,"durSec":0.1154,"gain":0.84},{"note":52,"atSec":3.5215,"durSec":0.1154,"gain":0.85},{"note":59,"atSec":3.6658,"durSec":0.1154,"gain":0.84},{"note":64,"atSec":3.81,"durSec":0.1154,"gain":0.81},{"note":66,"atSec":3.9542,"durSec":0.1154,"gain":0.77},{"note":64,"atSec":4.0985,"durSec":0.1154,"gain":0.7},{"note":59,"atSec":4.2427,"durSec":0.1154,"gain":0.63},{"note":68,"atSec":4.3869,"durSec":0.1154,"gain":0.54},{"note":64,"atSec":4.5312,"durSec":0.1154,"gain":0.45},{"note":52,"atSec":4.6754,"durSec":0.1154,"gain":0.35},{"note":59,"atSec":4.8196,"durSec":0.1154,"gain":0.45},{"note":64,"atSec":4.9638,"durSec":0.1154,"gain":0.54},{"note":66,"atSec":5.1081,"durSec":0.1154,"gain":0.63},{"note":64,"atSec":5.2523,"durSec":0.1154,"gain":0.7},{"note":59,"atSec":5.3965,"durSec":0.1154,"gain":0.77},{"note":68,"atSec":5.5408,"durSec":0.1154,"gain":0.81},{"note":64,"atSec":5.685,"durSec":0.1154,"gain":0.84},{"note":52,"atSec":5.8292,"durSec":0.1154,"gain":0.85},{"note":59,"atSec":5.9735,"durSec":0.1154,"gain":0.84},{"note":64,"atSec":6.1177,"durSec":0.1154,"gain":0.81},{"note":66,"atSec":6.2619,"durSec":0.1154,"gain":0.77},{"note":64,"atSec":6.4062,"durSec":0.1154,"gain":0.7},{"note":59,"atSec":6.5504,"durSec":0.1154,"gain":0.63},{"note":68,"atSec":6.6946,"durSec":0.1154,"gain":0.54},{"note":64,"atSec":6.8388,"durSec":0.1154,"gain":0.45},{"note":52,"atSec":6.9831,"durSec":0.1154,"gain":0.35},{"note":59,"atSec":7.1273,"durSec":0.1154,"gain":0.45},{"note":64,"atSec":7.2715,"durSec":0.1154,"gain":0.54},{"note":66,"atSec":7.4158,"durSec":0.1154,"gain":0.63},{"note":64,"atSec":7.56,"durSec":0.1154,"gain":0.7},{"note":59,"atSec":7.7042,"durSec":0.1154,"gain":0.77},{"note":68,"atSec":7.8485,"durSec":0.1154,"gain":0.81},{"note":64,"atSec":7.9927,"durSec":0.1154,"gain":0.84},{"note":52,"atSec":8.1369,"durSec":0.1154,"gain":0.85},{"note":59,"atSec":8.2812,"durSec":0.1154,"gain":0.84},{"note":64,"atSec":8.4254,"durSec":0.1154,"gain":0.81},{"note":66,"atSec":8.5696,"durSec":0.1154,"gain":0.77},{"note":64,"atSec":8.7138,"durSec":0.1154,"gain":0.7},{"note":59,"atSec":8.8581,"durSec":0.1154,"gain":0.63},{"note":68,"atSec":9.0023,"durSec":0.1154,"gain":0.54},{"note":64,"atSec":9.1465,"durSec":0.1154,"gain":0.45}],"durationSec":4.615384615384615,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4.615384615384615,"effects":[{"deviceId":"chorus","params":{"mix":0.3}},{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":2.2,"lowDecay":2,"damping":9000,"preDelay":20}}]},"as":"keys"},
+      {"call":"create_sound","args":{"name":"Soft pulse, low","instrument":{"deviceId":"sub-bass","preset":"Soft pulse","params":{"decay":0.5,"harmonics":0.3}},"notes":[{"note":40,"atSec":0.06,"durSec":0.5769,"gain":0.9},{"note":40,"atSec":1.2138,"durSec":0.5769,"gain":0.6},{"note":40,"atSec":2.3677,"durSec":0.5769,"gain":0.9},{"note":40,"atSec":3.5215,"durSec":0.5769,"gain":0.6},{"note":47,"atSec":4.0985,"durSec":0.4615,"gain":0.5},{"note":40,"atSec":4.6754,"durSec":0.5769,"gain":0.9},{"note":40,"atSec":5.8292,"durSec":0.5769,"gain":0.6},{"note":40,"atSec":6.9831,"durSec":0.5769,"gain":0.9},{"note":40,"atSec":8.1369,"durSec":0.5769,"gain":0.6},{"note":47,"atSec":8.7138,"durSec":0.4615,"gain":0.5}],"durationSec":4.615384615384615,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4.615384615384615},"as":"low"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$keys","startSec":0,"row":0,"gainDb":-3.1,"durationSec":4.6154,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$low","startSec":0,"row":0,"gainDb":-6.1,"durationSec":4.6154,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "pulse-tribal",
+    "name": "Hand drum ostinato",
+    "family": "pulse",
+    "line": "Rolled hand drums over a deep skin in a pattern of three, three, and two.",
+    "when": "Journeys, deserts, wildlife, crowds, ritual.",
+    "words": ["drums","travel","ritual","nature","organic"],
+    "see": "Cut wide on the deep skin, close on the hands.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": "minor",
+    "fixed": [],
+    "loop": true,
+    "bpm": 96,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":5,"landSec":0,"riseSec":0,"fallSec":0.228,"lufs":-25.7,"momentary":-21.2,"truePeak":-2,"centerHz":177,"subShare":0.35,"width":0.13,"lead":"Hand drum ostinato, skin","channels":{"level":[0.27,0.68],"peak":[0.36,0.81],"sub":[0.26,0.61],"bass":[0.05,0.63],"low":[0,0.53],"mid":[0,0.39],"high":[0,0.27],"air":[0,0.08],"bright":[0.51,0.71],"noise":[0,0.39],"width":[0.06,0.53],"flux":[0.01,0.85]}},
+    "settings": [
+      {"id":"hands","does":"deep skin alone at -1, busier hands at 1","least":-1,"moves":[{"as":"hands","at":"strokes.gainDb","down":-22,"up":4,"mid":0}],"trimDb":[0,-1.7],"landSec":null},
+      {"id":"ring","does":"damped at -1, ringing at 1","least":-1,"moves":[{"as":"hands","at":"instrument.params.ring","down":0.3,"up":1.6,"mid":0.5},{"as":"skin","at":"instrument.params.ring","down":0.4,"up":4,"mid":1.2}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"in the tent at -1, in a canyon at 1","least":-1,"moves":[{"as":"hands","at":"effects.0.params.mix","down":0,"up":0.55,"mid":0.18},{"as":"skin","at":"effects.0.params.mix","down":0,"up":0.6,"mid":0.2},{"as":"hands","at":"effects.0.params.midDecay","down":1,"up":7,"mid":1.6}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Hand drum ostinato, hands","instrument":{"deviceId":"night-drum","preset":"Dry hand keys","params":{"ring":0.5}},"notes":[{"note":50,"atSec":0.06,"durSec":0.1875,"gain":1},{"note":55,"atSec":0.2162,"durSec":0.125,"gain":0.47},{"note":57,"atSec":0.3725,"durSec":0.125,"gain":0.59},{"note":50,"atSec":0.5288,"durSec":0.1875,"gain":1},{"note":57,"atSec":0.685,"durSec":0.125,"gain":0.53},{"note":55,"atSec":0.8413,"durSec":0.125,"gain":0.35},{"note":50,"atSec":0.9975,"durSec":0.1875,"gain":1},{"note":55,"atSec":1.1538,"durSec":0.125,"gain":0.59},{"note":50,"atSec":1.31,"durSec":0.1875,"gain":1},{"note":55,"atSec":1.4663,"durSec":0.125,"gain":0.53},{"note":57,"atSec":1.6225,"durSec":0.125,"gain":0.35},{"note":50,"atSec":1.7788,"durSec":0.1875,"gain":1},{"note":57,"atSec":1.935,"durSec":0.125,"gain":0.59},{"note":55,"atSec":2.0913,"durSec":0.125,"gain":0.41},{"note":50,"atSec":2.2475,"durSec":0.1875,"gain":1},{"note":55,"atSec":2.4038,"durSec":0.125,"gain":0.35},{"note":50,"atSec":2.56,"durSec":0.1875,"gain":1},{"note":55,"atSec":2.7163,"durSec":0.125,"gain":0.59},{"note":57,"atSec":2.8725,"durSec":0.125,"gain":0.41},{"note":50,"atSec":3.0288,"durSec":0.1875,"gain":1},{"note":57,"atSec":3.185,"durSec":0.125,"gain":0.35},{"note":55,"atSec":3.3413,"durSec":0.125,"gain":0.47},{"note":50,"atSec":3.4975,"durSec":0.1875,"gain":1},{"note":55,"atSec":3.6538,"durSec":0.125,"gain":0.41},{"note":50,"atSec":3.81,"durSec":0.1875,"gain":1},{"note":55,"atSec":3.9663,"durSec":0.125,"gain":0.35},{"note":57,"atSec":4.1225,"durSec":0.125,"gain":0.47},{"note":50,"atSec":4.2787,"durSec":0.1875,"gain":1},{"note":57,"atSec":4.435,"durSec":0.125,"gain":0.41},{"note":55,"atSec":4.5912,"durSec":0.125,"gain":0.53},{"note":50,"atSec":4.7475,"durSec":0.1875,"gain":1},{"note":55,"atSec":4.9037,"durSec":0.125,"gain":0.47},{"note":50,"atSec":5.06,"durSec":0.1875,"gain":1},{"note":55,"atSec":5.2162,"durSec":0.125,"gain":0.47},{"note":57,"atSec":5.3725,"durSec":0.125,"gain":0.59},{"note":50,"atSec":5.5287,"durSec":0.1875,"gain":1},{"note":57,"atSec":5.685,"durSec":0.125,"gain":0.53},{"note":55,"atSec":5.8412,"durSec":0.125,"gain":0.35},{"note":50,"atSec":5.9975,"durSec":0.1875,"gain":1},{"note":55,"atSec":6.1537,"durSec":0.125,"gain":0.59},{"note":50,"atSec":6.31,"durSec":0.1875,"gain":1},{"note":55,"atSec":6.4662,"durSec":0.125,"gain":0.53},{"note":57,"atSec":6.6225,"durSec":0.125,"gain":0.35},{"note":50,"atSec":6.7787,"durSec":0.1875,"gain":1},{"note":57,"atSec":6.935,"durSec":0.125,"gain":0.59},{"note":55,"atSec":7.0912,"durSec":0.125,"gain":0.41},{"note":50,"atSec":7.2475,"durSec":0.1875,"gain":1},{"note":55,"atSec":7.4037,"durSec":0.125,"gain":0.35},{"note":50,"atSec":7.56,"durSec":0.1875,"gain":1},{"note":55,"atSec":7.7162,"durSec":0.125,"gain":0.59},{"note":57,"atSec":7.8725,"durSec":0.125,"gain":0.41},{"note":50,"atSec":8.0287,"durSec":0.1875,"gain":1},{"note":57,"atSec":8.185,"durSec":0.125,"gain":0.35},{"note":55,"atSec":8.3412,"durSec":0.125,"gain":0.47},{"note":50,"atSec":8.4975,"durSec":0.1875,"gain":1},{"note":55,"atSec":8.6537,"durSec":0.125,"gain":0.41},{"note":50,"atSec":8.81,"durSec":0.1875,"gain":1},{"note":55,"atSec":8.9662,"durSec":0.125,"gain":0.35},{"note":57,"atSec":9.1225,"durSec":0.125,"gain":0.47},{"note":50,"atSec":9.2787,"durSec":0.1875,"gain":1},{"note":57,"atSec":9.435,"durSec":0.125,"gain":0.41},{"note":55,"atSec":9.5912,"durSec":0.125,"gain":0.53},{"note":50,"atSec":9.7475,"durSec":0.1875,"gain":1},{"note":55,"atSec":9.9037,"durSec":0.125,"gain":0.47}],"durationSec":5,"loop":true,"loopCrossfadeSec":0.05,"skipSec":5,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.18,"midDecay":1.6,"lowDecay":1.6,"damping":7000,"preDelay":20}}]},"as":"hands"},
+      {"call":"create_sound","args":{"name":"Hand drum ostinato, skin","instrument":{"deviceId":"night-drum","preset":"Bare thunder","params":{"roll":0,"hand":2,"ring":1.2,"touch":0.7}},"notes":[{"note":35,"atSec":0.06,"durSec":0.625,"gain":1},{"note":35,"atSec":1.935,"durSec":0.3125,"gain":0.7},{"note":35,"atSec":2.56,"durSec":0.625,"gain":0.95},{"note":38,"atSec":4.1225,"durSec":0.3125,"gain":0.7},{"note":40,"atSec":4.435,"durSec":0.3125,"gain":0.6},{"note":35,"atSec":5.06,"durSec":0.625,"gain":1},{"note":35,"atSec":6.935,"durSec":0.3125,"gain":0.7},{"note":35,"atSec":7.56,"durSec":0.625,"gain":0.95},{"note":38,"atSec":9.1225,"durSec":0.3125,"gain":0.7},{"note":40,"atSec":9.435,"durSec":0.3125,"gain":0.6}],"durationSec":5,"loop":true,"loopCrossfadeSec":0.05,"skipSec":5,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.2,"midDecay":2,"lowDecay":2,"damping":5000,"preDelay":20}}]},"as":"skin"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$hands","startSec":0,"row":0,"gainDb":0.2,"durationSec":5,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$skin","startSec":0,"row":0,"gainDb":1.2,"durationSec":5,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "bass-reese",
+    "name": "Reese bass",
+    "family": "bass",
+    "line": "Two saws that beat against each other on one low note, moving without going anywhere.",
+    "when": "Underground chases, drones at night, a fight about to happen.",
+    "words": ["bass","wide","menace","electronic","chase"],
+    "see": "Slow hue drift that follows its own beating; no flashes.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": "minor",
+    "fixed": [],
+    "loop": true,
+    "bpm": 100,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":4.8,"landSec":0,"riseSec":1.49,"fallSec":0.389,"lufs":-20,"momentary":-14.6,"truePeak":-5.8,"centerHz":72,"subShare":0.44,"width":0.01,"lead":"Reese bass","channels":{"level":[0.63,0.77],"peak":[0.71,0.88],"sub":[0.55,0.63],"bass":[0.37,0.75],"low":[0.34,0.64],"mid":[0,0.43],"bright":[0.2,0.36],"width":[0,0.04],"flux":[0.04,0.95]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"saws","at":"instrument.params.cutoff","down":120,"up":2400,"mid":420}],"trimDb":[0,0],"landSec":null},
+      {"id":"beating","does":"slow at -1, angry at 1","least":-1,"moves":[{"as":"saws","at":"instrument.params.unisonDetune","down":4,"up":50,"mid":18},{"as":"saws","at":"instrument.params.osc2Fine","down":4,"up":34,"mid":14}],"trimDb":[0,0],"landSec":null},
+      {"id":"grit","does":"more distortion","least":0,"moves":[{"as":"saws","at":"effects.0.params.driveDb","up":26,"mid":9}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Reese bass","instrument":{"deviceId":"ember","params":{"osc1Shape":0,"osc2Shape":0,"osc1Fine":-14,"osc2Fine":14,"oscMix":0.5,"subLevel":0.25,"unisonVoices":4,"unisonDetune":18,"unisonSpread":0.6,"cutoff":420,"resonance":0.2,"filterDrive":0.5,"lfo1Rate":0.21,"lfo1Dest":1,"lfo1Amount":0.2,"ampAttack":0.02,"ampRelease":0.1}},"notes":[{"note":40,"atSec":0.06,"durSec":2.34,"gain":1},{"note":40,"atSec":2.46,"durSec":1.44,"gain":1},{"note":43,"atSec":3.96,"durSec":0.84,"gain":0.95},{"note":40,"atSec":4.86,"durSec":2.34,"gain":1},{"note":40,"atSec":7.26,"durSec":1.44,"gain":1},{"note":43,"atSec":8.76,"durSec":0.84,"gain":0.95}],"durationSec":4.8,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4.8,"effects":[{"deviceId":"saturator","params":{"curve":3,"driveDb":9,"outputDb":-4}},{"deviceId":"spread","params":{"low":0,"high":1.5}}]},"as":"saws"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$saws","startSec":0,"row":0,"gainDb":0.2,"durationSec":4.8,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "bass-wobble",
+    "name": "Wavetable growl",
+    "family": "bass",
+    "line": "A bass that talks: its filter opens three times to the beat, then twice as fast.",
+    "when": "Robots, sports, gaming, a drop that has to be rude.",
+    "words": ["bass","growl","robot","gaming","drop","electronic"],
+    "see": "Scale or glitch the frame in time with each mouthful.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": "minor",
+    "fixed": [],
+    "loop": true,
+    "bpm": 140,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":3.43,"landSec":0,"riseSec":2.875,"fallSec":0.239,"lufs":-20,"momentary":-19.7,"truePeak":-11.4,"centerHz":104,"subShare":0.28,"width":0,"lead":"Wavetable growl, talk","channels":{"level":[0.61,0.64],"peak":[0.73,0.78],"sub":[0,0.36],"bass":[0.54,0.6],"low":[0.55,0.6],"mid":[0.14,0.47],"high":[0,0.28],"bright":[0.22,0.48],"flux":[0,0.96]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"talk","at":"instrument.params.cutoff","down":110,"up":1400,"mid":340}],"trimDb":[0,0],"landSec":null},
+      {"id":"mouth","does":"mumbles at -1, shouts at 1","least":-1,"moves":[{"as":"talk","at":"instrument.params.filterEnvAmount","down":0.15,"up":0.85,"mid":0.5}],"trimDb":[0,0],"landSec":null},
+      {"id":"grit","does":"more distortion","least":0,"moves":[{"as":"talk","at":"effects.0.params.driveDb","up":36,"mid":20}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Wavetable growl, talk","instrument":{"deviceId":"ember","preset":"Wobble","params":{"osc1Shape":0,"osc2Shape":1,"osc2Sync":1,"osc2Coarse":7,"oscMix":0.4,"subLevel":0,"cutoff":340,"resonance":0.45,"filterDrive":0.8,"filterEnvAmount":0.5,"filterAttack":0.09,"filterDecay":0.16,"filterSustain":0.05,"lfo1Amount":0,"ampRelease":0.03,"ampAttack":0.005}},"notes":[{"note":40,"atSec":0.06,"durSec":0.2657,"gain":1},{"note":40,"atSec":0.3459,"durSec":0.2657,"gain":1},{"note":40,"atSec":0.6313,"durSec":0.2657,"gain":1},{"note":41,"atSec":0.9171,"durSec":0.4071,"gain":1},{"note":40,"atSec":1.3457,"durSec":0.1929,"gain":1},{"note":40,"atSec":1.56,"durSec":0.1929,"gain":1},{"note":40,"atSec":1.7743,"durSec":0.2657,"gain":1},{"note":40,"atSec":2.0601,"durSec":0.2657,"gain":1},{"note":40,"atSec":2.3456,"durSec":0.2657,"gain":1},{"note":43,"atSec":2.6314,"durSec":0.1929,"gain":1},{"note":43,"atSec":2.8457,"durSec":0.1929,"gain":1},{"note":38,"atSec":3.06,"durSec":0.1029,"gain":1},{"note":38,"atSec":3.1671,"durSec":0.1029,"gain":1},{"note":38,"atSec":3.2743,"durSec":0.1029,"gain":1},{"note":38,"atSec":3.3814,"durSec":0.1029,"gain":1},{"note":40,"atSec":3.4886,"durSec":0.2657,"gain":1},{"note":40,"atSec":3.7744,"durSec":0.2657,"gain":1},{"note":40,"atSec":4.0599,"durSec":0.2657,"gain":1},{"note":41,"atSec":4.3457,"durSec":0.4071,"gain":1},{"note":40,"atSec":4.7743,"durSec":0.1929,"gain":1},{"note":40,"atSec":4.9886,"durSec":0.1929,"gain":1},{"note":40,"atSec":5.2029,"durSec":0.2657,"gain":1},{"note":40,"atSec":5.4887,"durSec":0.2657,"gain":1},{"note":40,"atSec":5.7741,"durSec":0.2657,"gain":1},{"note":43,"atSec":6.06,"durSec":0.1929,"gain":1},{"note":43,"atSec":6.2743,"durSec":0.1929,"gain":1},{"note":38,"atSec":6.4886,"durSec":0.1029,"gain":1},{"note":38,"atSec":6.5957,"durSec":0.1029,"gain":1},{"note":38,"atSec":6.7029,"durSec":0.1029,"gain":1},{"note":38,"atSec":6.81,"durSec":0.1029,"gain":1}],"durationSec":3.4285714285714284,"loop":true,"loopCrossfadeSec":0.05,"skipSec":3.4285714285714284,"effects":[{"deviceId":"saturator","params":{"curve":1,"driveDb":20,"outputDb":-4}},{"deviceId":"ambient-eq","params":{"lowCut":30}}]},"as":"talk"},
+      {"call":"create_sound","args":{"name":"Wavetable growl, sub","instrument":{"deviceId":"sub-bass","preset":"Pure sine"},"notes":[{"note":28,"atSec":0.06,"durSec":0.8143,"gain":1},{"note":29,"atSec":0.9171,"durSec":0.3857,"gain":1},{"note":28,"atSec":1.3457,"durSec":1.2429,"gain":1},{"note":31,"atSec":2.6314,"durSec":0.3857,"gain":1},{"note":26,"atSec":3.06,"durSec":0.3857,"gain":1},{"note":28,"atSec":3.4886,"durSec":0.8143,"gain":1},{"note":29,"atSec":4.3457,"durSec":0.3857,"gain":1},{"note":28,"atSec":4.7743,"durSec":1.2429,"gain":1},{"note":31,"atSec":6.06,"durSec":0.3857,"gain":1},{"note":26,"atSec":6.4886,"durSec":0.3857,"gain":1}],"durationSec":3.4285714285714284,"loop":true,"loopCrossfadeSec":0.05,"skipSec":3.4285714285714284},"as":"sub"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$talk","startSec":0,"row":0,"gainDb":-7.1,"durationSec":3.4286,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$sub","startSec":0,"row":0,"gainDb":-17.1,"durationSec":3.4286,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "bass-synthwave",
+    "name": "Octave bass",
+    "family": "bass",
+    "line": "Driving eighths that jump the octave, straight off a night motorway.",
+    "when": "Retro action, cars, sport, a montage with sunglasses.",
+    "words": ["bass","retro","eighties","drive","car","neon"],
+    "see": "Road lines or light bars, one on each eighth.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": "minor",
+    "fixed": [],
+    "loop": true,
+    "bpm": 112,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":4.29,"landSec":0,"riseSec":0.05,"fallSec":0.048,"lufs":-20,"momentary":-16.9,"truePeak":-3.4,"centerHz":147,"subShare":0.11,"width":0.02,"lead":"Octave bass","channels":{"level":[0.37,0.8],"peak":[0.47,0.92],"sub":[0.02,0.66],"bass":[0.34,0.76],"low":[0.34,0.71],"mid":[0.08,0.63],"high":[0,0.5],"air":[0,0.18],"bright":[0.32,0.6],"noise":[0,0.16],"width":[0,0.1],"flux":[0,1]}},
+    "settings": [
+      {"id":"tone","does":"darker at -1, brighter at 1","least":-1,"moves":[{"as":"bass","at":"instrument.params.cutoff","down":180,"up":3500,"mid":600}],"trimDb":[0,0],"landSec":null},
+      {"id":"length","does":"clipped at -1, longer notes at 1","least":-1,"moves":[{"as":"bass","at":"instrument.params.decay","down":0.1,"up":1.2,"mid":0.3}],"trimDb":[0,0],"landSec":null},
+      {"id":"drive","does":"clean at -1, pushed at 1","least":-1,"moves":[{"as":"bass","at":"instrument.params.drive","down":0.05,"up":1,"mid":0.4}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Octave bass","instrument":{"deviceId":"ladder-bass","preset":"Thick unison","params":{"cutoff":600,"contour":0.6,"decay":0.3,"drive":0.4,"beat":9}},"notes":[{"note":40,"atSec":0.06,"durSec":0.225,"gain":1},{"note":52,"atSec":0.3279,"durSec":0.225,"gain":0.75},{"note":40,"atSec":0.5957,"durSec":0.225,"gain":1},{"note":52,"atSec":0.8636,"durSec":0.225,"gain":0.75},{"note":40,"atSec":1.1314,"durSec":0.225,"gain":1},{"note":52,"atSec":1.3993,"durSec":0.225,"gain":0.75},{"note":40,"atSec":1.6671,"durSec":0.225,"gain":1},{"note":52,"atSec":1.935,"durSec":0.225,"gain":0.75},{"note":36,"atSec":2.2029,"durSec":0.225,"gain":1},{"note":48,"atSec":2.4707,"durSec":0.225,"gain":0.75},{"note":36,"atSec":2.7386,"durSec":0.225,"gain":1},{"note":48,"atSec":3.0064,"durSec":0.225,"gain":0.75},{"note":38,"atSec":3.2743,"durSec":0.225,"gain":1},{"note":50,"atSec":3.5421,"durSec":0.225,"gain":0.75},{"note":38,"atSec":3.81,"durSec":0.225,"gain":1},{"note":50,"atSec":4.0779,"durSec":0.225,"gain":0.75},{"note":40,"atSec":4.3457,"durSec":0.225,"gain":1},{"note":52,"atSec":4.6136,"durSec":0.225,"gain":0.75},{"note":40,"atSec":4.8814,"durSec":0.225,"gain":1},{"note":52,"atSec":5.1493,"durSec":0.225,"gain":0.75},{"note":40,"atSec":5.4171,"durSec":0.225,"gain":1},{"note":52,"atSec":5.685,"durSec":0.225,"gain":0.75},{"note":40,"atSec":5.9529,"durSec":0.225,"gain":1},{"note":52,"atSec":6.2207,"durSec":0.225,"gain":0.75},{"note":36,"atSec":6.4886,"durSec":0.225,"gain":1},{"note":48,"atSec":6.7564,"durSec":0.225,"gain":0.75},{"note":36,"atSec":7.0243,"durSec":0.225,"gain":1},{"note":48,"atSec":7.2921,"durSec":0.225,"gain":0.75},{"note":38,"atSec":7.56,"durSec":0.225,"gain":1},{"note":50,"atSec":7.8279,"durSec":0.225,"gain":0.75},{"note":38,"atSec":8.0957,"durSec":0.225,"gain":1},{"note":50,"atSec":8.3636,"durSec":0.225,"gain":0.75}],"durationSec":4.285714285714286,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4.285714285714286,"effects":[{"deviceId":"chorus","params":{"mix":0.2}}]},"as":"bass"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$bass","startSec":0,"row":0,"gainDb":2.6,"durationSec":4.2857,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "bass-noir",
+    "name": "Walking bass",
+    "family": "bass",
+    "line": "A double bass walks two bars of minor with a finger on the wood.",
+    "when": "Detectives, rain on a window, a bar after midnight.",
+    "words": ["bass","jazz","noir","detective","walking"],
+    "see": "Slow smoke; a step of parallax on every note.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": "minor",
+    "fixed": [],
+    "loop": true,
+    "bpm": 84,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":5.71,"landSec":0,"riseSec":3.42,"fallSec":0.65,"lufs":-20,"momentary":-14.7,"truePeak":-7,"centerHz":248,"subShare":0,"width":0.03,"lead":"Walking bass","channels":{"level":[0.47,0.73],"peak":[0.61,0.87],"sub":[0,0.26],"bass":[0.38,0.64],"low":[0.38,0.68],"mid":[0.32,0.65],"high":[0,0.3],"bright":[0.39,0.54],"width":[0.02,0.08],"flux":[0.04,0.9]}},
+    "settings": [
+      {"id":"room","does":"close at -1, across the bar at 1","least":-1,"moves":[{"as":"bass","at":"effects.0.params.mix","down":0,"up":0.5,"mid":0.15}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"four semitones lower at -1, higher at 1","least":-1,"moves":[{"as":"bass","at":"notes.note","down":-4,"up":5,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"color","does":"duller at -1, brighter at 1","least":-1,"moves":[{"as":"bass","at":"effects.1.params.highCut","down":1000,"up":20000,"mid":20000},{"as":"bass","at":"effects.1.params.low","down":5,"up":-9,"mid":0},{"as":"bass","at":"effects.1.params.air","down":-12,"up":10,"mid":0},{"as":"bass","at":"effects.1.params.presence","down":-12,"up":10,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Walking bass","instrument":{"deviceId":"double-bass"},"notes":[{"note":40,"atSec":0.06,"durSec":0.6429,"gain":0.95},{"note":43,"atSec":0.7743,"durSec":0.6429,"gain":0.75},{"note":45,"atSec":1.4886,"durSec":0.6429,"gain":0.85},{"note":46,"atSec":2.2029,"durSec":0.6429,"gain":0.7},{"note":47,"atSec":2.9171,"durSec":0.6429,"gain":0.95},{"note":50,"atSec":3.6314,"durSec":0.6429,"gain":0.75},{"note":47,"atSec":4.3457,"durSec":0.4286,"gain":0.85},{"note":46,"atSec":4.8243,"durSec":0.1786,"gain":0.5},{"note":43,"atSec":5.06,"durSec":0.6429,"gain":0.75},{"note":40,"atSec":5.7743,"durSec":0.6429,"gain":0.95},{"note":43,"atSec":6.4886,"durSec":0.6429,"gain":0.75},{"note":45,"atSec":7.2029,"durSec":0.6429,"gain":0.85},{"note":46,"atSec":7.9171,"durSec":0.6429,"gain":0.7},{"note":47,"atSec":8.6314,"durSec":0.6429,"gain":0.95},{"note":50,"atSec":9.3457,"durSec":0.6429,"gain":0.75},{"note":47,"atSec":10.06,"durSec":0.4286,"gain":0.85},{"note":46,"atSec":10.5386,"durSec":0.1786,"gain":0.5},{"note":43,"atSec":10.7743,"durSec":0.6429,"gain":0.75}],"durationSec":5.714285714285714,"loop":true,"loopCrossfadeSec":0.05,"skipSec":5.714285714285714,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.15,"midDecay":1.4,"lowDecay":1.4,"damping":6000,"preDelay":20}},{"deviceId":"ambient-eq","params":{"highCut":20000,"low":0,"presence":0,"air":0}}]},"as":"bass"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$bass","startSec":0,"row":0,"gainDb":-1,"durationSec":5.7143,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "bass-pedal",
+    "name": "Pedal bass",
+    "family": "bass",
+    "line": "One low note held under everything, with a slow bow in it.",
+    "when": "When the harmony above changes and the ground must not.",
+    "words": ["bass","pedal","ground","drone","calm","film"],
+    "see": "Nothing moves on it: let it hold the grade steady.",
+    "role": "bed",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": 60,
+    "beats": 8,
+    "row": 4,
+    "measured": {"seconds":8,"landSec":0,"riseSec":1.985,"fallSec":2.615,"lufs":-24,"momentary":-21,"truePeak":-14.4,"centerHz":49,"subShare":0.8,"width":0,"lead":"Pedal bass, bow","channels":{"level":[0.21,0.64],"peak":[0.31,0.75],"sub":[0.1,0.51],"bass":[0.19,0.61],"low":[0,0.4],"mid":[0,0.29],"bright":[0.23,0.6],"noise":[0,0.04],"flux":[0.05,1]}},
+    "settings": [
+      {"id":"bow","does":"sine alone at -1, more string at 1","least":-1,"moves":[{"as":"bow","at":"strokes.gainDb","down":-18,"up":4,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"tone","does":"pure at -1, more harmonics at 1","least":-1,"moves":[{"as":"sine","at":"instrument.params.harmonics","down":0,"up":0.9,"mid":0.25}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"a fourth lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"bow","at":"notes.note","down":-5,"up":7,"mid":0},{"as":"sine","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Pedal bass, bow","instrument":{"deviceId":"string-bass"},"notes":[{"note":28,"atSec":0,"durSec":10,"gain":0.8}],"durationSec":8,"loop":true},"as":"bow"},
+      {"call":"create_sound","args":{"name":"Pedal bass, sine","instrument":{"deviceId":"sub-bass","preset":"Pedal tone","params":{"harmonics":0.25}},"notes":[{"note":28,"atSec":0,"durSec":10,"gain":0.8}],"durationSec":8,"loop":true},"as":"sine"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$bow","startSec":0,"row":0,"gainDb":-8.9,"phaseSec":0.001,"durationSec":8,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$sine","startSec":0,"row":0,"gainDb":-13.9,"phaseSec":0.001,"durationSec":8,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "clock-tick",
+    "name": "Ticking clock",
+    "family": "clock",
+    "line": "A dry tick and a duller tock, sixty to the minute.",
+    "when": "Deadlines, interrogations, a game show, waiting rooms.",
+    "words": ["clock","tick","time","deadline","wait"],
+    "see": "Cut on the tick, or hold and let it count for you.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": 60,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":8,"landSec":0,"riseSec":0.05,"fallSec":0.002,"lufs":-36,"momentary":-33.1,"truePeak":-5.2,"centerHz":969,"subShare":0.01,"width":0.02,"lead":"Ticking clock","channels":{"level":[0.11,0.6],"peak":[0,0.9],"sub":[0,0.17],"bass":[0.02,0.28],"low":[0.1,0.41],"mid":[0,0.65],"high":[0,0.54],"air":[0,0.3],"bright":[0.59,0.74],"noise":[0.21,0.64],"width":[0.01,0.53],"flux":[0,1]}},
+    "settings": [
+      {"id":"room","does":"on the desk at -1, in an empty hall at 1","least":-1,"moves":[{"as":"tick","at":"effects.1.params.mix","down":0,"up":0.7,"mid":0.15},{"as":"tick","at":"effects.1.params.midDecay","down":1,"up":4,"mid":1}],"trimDb":[0,0],"landSec":null},
+      {"id":"tone","does":"a tall clock at -1, a wristwatch at 1","least":-1,"moves":[{"as":"tick","at":"notes.note","down":-14,"up":10,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"a fourth lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"tick","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Ticking clock","instrument":{"deviceId":"struck-filters","preset":"Wooden clave","params":{"ring":0.05,"noise":0.8,"noiseTime":0.008,"tune":8}},"notes":[{"note":78,"atSec":0.06,"durSec":0.05,"gain":0.95},{"note":71,"atSec":1.06,"durSec":0.05,"gain":0.7},{"note":78,"atSec":2.06,"durSec":0.05,"gain":0.95},{"note":71,"atSec":3.06,"durSec":0.05,"gain":0.7},{"note":78,"atSec":4.06,"durSec":0.05,"gain":0.95},{"note":71,"atSec":5.06,"durSec":0.05,"gain":0.7},{"note":78,"atSec":6.06,"durSec":0.05,"gain":0.95},{"note":71,"atSec":7.06,"durSec":0.05,"gain":0.7},{"note":78,"atSec":8.06,"durSec":0.05,"gain":0.95},{"note":71,"atSec":9.06,"durSec":0.05,"gain":0.7},{"note":78,"atSec":10.06,"durSec":0.05,"gain":0.95},{"note":71,"atSec":11.06,"durSec":0.05,"gain":0.7},{"note":78,"atSec":12.06,"durSec":0.05,"gain":0.95},{"note":71,"atSec":13.06,"durSec":0.05,"gain":0.7},{"note":78,"atSec":14.06,"durSec":0.05,"gain":0.95},{"note":71,"atSec":15.06,"durSec":0.05,"gain":0.7}],"durationSec":8,"loop":true,"loopCrossfadeSec":0.05,"skipSec":8,"effects":[{"deviceId":"vessel","params":{"body":4,"mix":0.35}},{"deviceId":"hall-reverb","params":{"mix":0.15,"midDecay":1,"lowDecay":1,"damping":9000,"preDelay":20}}]},"as":"tick"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$tick","startSec":0,"row":0,"gainDb":0.8,"durationSec":8,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "clock-fast",
+    "name": "Stopwatch",
+    "family": "clock",
+    "line": "Five ticks a second with a low knock on every fifth: time is running out and it knows.",
+    "when": "Bombs, heists, cooking shows, a launch.",
+    "words": ["stopwatch","countdown","bomb","urgent","fast"],
+    "see": "Count a number down on the knock.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["tick"],
+    "loop": true,
+    "bpm": 60,
+    "beats": 4,
+    "row": 0,
+    "measured": {"seconds":4,"landSec":0,"riseSec":0,"fallSec":0.067,"lufs":-30,"momentary":-24.4,"truePeak":-6.3,"centerHz":74,"subShare":0.55,"width":0,"lead":"Stopwatch, knock","channels":{"level":[0.28,0.75],"peak":[0.35,0.84],"sub":[0.35,0.65],"bass":[0.1,0.73],"low":[0,0.42],"bright":[0.24,0.85],"noise":[0,0.54],"width":[0,0.18],"flux":[0,1]}},
+    "settings": [
+      {"id":"knock","does":"ticks alone at -1, a louder knock at 1","least":-1,"moves":[{"as":"knock","at":"strokes.gainDb","down":-23,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"dry at -1, in a vault at 1","least":-1,"moves":[{"as":"tick","at":"effects.0.params.mix","down":0,"up":0.6,"mid":0.12},{"as":"knock","at":"effects.0.params.mix","down":0,"up":0.7,"mid":0.2}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"a fourth lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"knock","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Stopwatch, tick","instrument":{"deviceId":"glitch-kit","preset":"Clean clicks","params":{"length":0.6}},"notes":[{"note":72,"atSec":0.06,"durSec":0.04,"gain":1},{"note":73,"atSec":0.26,"durSec":0.04,"gain":0.55},{"note":72,"atSec":0.46,"durSec":0.04,"gain":0.55},{"note":73,"atSec":0.66,"durSec":0.04,"gain":0.55},{"note":72,"atSec":0.86,"durSec":0.04,"gain":0.55},{"note":73,"atSec":1.06,"durSec":0.04,"gain":1},{"note":72,"atSec":1.26,"durSec":0.04,"gain":0.55},{"note":73,"atSec":1.46,"durSec":0.04,"gain":0.55},{"note":72,"atSec":1.66,"durSec":0.04,"gain":0.55},{"note":73,"atSec":1.86,"durSec":0.04,"gain":0.55},{"note":72,"atSec":2.06,"durSec":0.04,"gain":1},{"note":73,"atSec":2.26,"durSec":0.04,"gain":0.55},{"note":72,"atSec":2.46,"durSec":0.04,"gain":0.55},{"note":73,"atSec":2.66,"durSec":0.04,"gain":0.55},{"note":72,"atSec":2.86,"durSec":0.04,"gain":0.55},{"note":73,"atSec":3.06,"durSec":0.04,"gain":1},{"note":72,"atSec":3.26,"durSec":0.04,"gain":0.55},{"note":73,"atSec":3.46,"durSec":0.04,"gain":0.55},{"note":72,"atSec":3.66,"durSec":0.04,"gain":0.55},{"note":73,"atSec":3.86,"durSec":0.04,"gain":0.55},{"note":72,"atSec":4.06,"durSec":0.04,"gain":1},{"note":73,"atSec":4.26,"durSec":0.04,"gain":0.55},{"note":72,"atSec":4.46,"durSec":0.04,"gain":0.55},{"note":73,"atSec":4.66,"durSec":0.04,"gain":0.55},{"note":72,"atSec":4.86,"durSec":0.04,"gain":0.55},{"note":73,"atSec":5.06,"durSec":0.04,"gain":1},{"note":72,"atSec":5.26,"durSec":0.04,"gain":0.55},{"note":73,"atSec":5.46,"durSec":0.04,"gain":0.55},{"note":72,"atSec":5.66,"durSec":0.04,"gain":0.55},{"note":73,"atSec":5.86,"durSec":0.04,"gain":0.55},{"note":72,"atSec":6.06,"durSec":0.04,"gain":1},{"note":73,"atSec":6.26,"durSec":0.04,"gain":0.55},{"note":72,"atSec":6.46,"durSec":0.04,"gain":0.55},{"note":73,"atSec":6.66,"durSec":0.04,"gain":0.55},{"note":72,"atSec":6.86,"durSec":0.04,"gain":0.55},{"note":73,"atSec":7.06,"durSec":0.04,"gain":1},{"note":72,"atSec":7.26,"durSec":0.04,"gain":0.55},{"note":73,"atSec":7.46,"durSec":0.04,"gain":0.55},{"note":72,"atSec":7.66,"durSec":0.04,"gain":0.55},{"note":73,"atSec":7.86,"durSec":0.04,"gain":0.55}],"durationSec":4,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.12,"midDecay":1,"lowDecay":1,"damping":11000,"preDelay":20}}]},"as":"tick"},
+      {"call":"create_sound","args":{"name":"Stopwatch, knock","instrument":{"deviceId":"struck-filters","preset":"Heartbeat","params":{"play":0,"ring":0.3}},"notes":[{"note":52,"atSec":0.06,"durSec":0.1,"gain":1},{"note":52,"atSec":1.06,"durSec":0.1,"gain":0.8},{"note":52,"atSec":2.06,"durSec":0.1,"gain":0.9},{"note":52,"atSec":3.06,"durSec":0.1,"gain":0.8},{"note":52,"atSec":4.06,"durSec":0.1,"gain":1},{"note":52,"atSec":5.06,"durSec":0.1,"gain":0.8},{"note":52,"atSec":6.06,"durSec":0.1,"gain":0.9},{"note":52,"atSec":7.06,"durSec":0.1,"gain":0.8}],"durationSec":4,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.2,"midDecay":1.5,"lowDecay":1.5,"damping":5000,"preDelay":20}}]},"as":"knock"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$tick","startSec":0,"row":0,"gainDb":-0.8,"durationSec":4,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$knock","startSec":0,"row":0,"gainDb":-3.8,"durationSec":4,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "heartbeat",
+    "name": "Heartbeat",
+    "family": "clock",
+    "line": "A heart at sixty-four beats a minute, heard from the inside.",
+    "when": "Fear, love, surgery, a close-up with no other sound.",
+    "words": ["heart","body","fear","close-up","life"],
+    "see": "Scale one percent on the first beat, half of that on the second.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": 64,
+    "beats": 4,
+    "row": 0,
+    "measured": {"seconds":3.75,"landSec":0,"riseSec":0,"fallSec":0.037,"lufs":-24,"momentary":-21.2,"truePeak":-4.9,"centerHz":66,"subShare":0.6,"width":0,"lead":"Heartbeat, heart","channels":{"level":[0.34,0.81],"peak":[0,0.89],"sub":[0.43,0.71],"bass":[0.38,0.74],"low":[0.16,0.57],"mid":[0,0.05],"bright":[0.17,0.7],"noise":[0,0.39],"flux":[0,1]}},
+    "settings": [
+      {"id":"tone","does":"felt at -1, heard at 1","least":-1,"moves":[{"as":"skin","at":"strokes.gainDb","down":-20,"up":8,"mid":0},{"as":"heart","at":"instrument.params.harmonics","down":0.1,"up":0.9,"mid":0.45}],"trimDb":[0,0],"landSec":null},
+      {"id":"weight","does":"lighter at -1, heavier at 1","least":-1,"moves":[{"as":"heart","at":"strokes.gainDb","down":-10,"up":4,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"a fourth lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"heart","at":"notes.note","down":-5,"up":7,"mid":0},{"as":"skin","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Heartbeat, heart","instrument":{"deviceId":"sub-bass","preset":"Soft pulse","params":{"decay":0.16,"drop":9,"fall":35,"harmonics":0.45,"attack":0.003,"drive":0.3}},"notes":[{"note":33,"atSec":0.06,"durSec":0.1406,"gain":1},{"note":30,"atSec":0.36,"durSec":0.1406,"gain":0.62},{"note":33,"atSec":0.9975,"durSec":0.1406,"gain":1},{"note":30,"atSec":1.2975,"durSec":0.1406,"gain":0.62},{"note":33,"atSec":1.935,"durSec":0.1406,"gain":1},{"note":30,"atSec":2.235,"durSec":0.1406,"gain":0.62},{"note":33,"atSec":2.8725,"durSec":0.1406,"gain":1},{"note":30,"atSec":3.1725,"durSec":0.1406,"gain":0.62},{"note":33,"atSec":3.81,"durSec":0.1406,"gain":1},{"note":30,"atSec":4.11,"durSec":0.1406,"gain":0.62},{"note":33,"atSec":4.7475,"durSec":0.1406,"gain":1},{"note":30,"atSec":5.0475,"durSec":0.1406,"gain":0.62},{"note":33,"atSec":5.685,"durSec":0.1406,"gain":1},{"note":30,"atSec":5.985,"durSec":0.1406,"gain":0.62},{"note":33,"atSec":6.6225,"durSec":0.1406,"gain":1},{"note":30,"atSec":6.9225,"durSec":0.1406,"gain":0.62}],"durationSec":3.75,"loop":true,"loopCrossfadeSec":0.05,"skipSec":3.75},"as":"heart"},
+      {"call":"create_sound","args":{"name":"Heartbeat, skin","instrument":{"deviceId":"night-drum","preset":"Slow palm","params":{"roll":0,"ring":0.35,"touch":0.35}},"notes":[{"note":45,"atSec":0.06,"durSec":0.1406,"gain":0.9},{"note":42,"atSec":0.36,"durSec":0.1406,"gain":0.55},{"note":45,"atSec":0.9975,"durSec":0.1406,"gain":0.9},{"note":42,"atSec":1.2975,"durSec":0.1406,"gain":0.55},{"note":45,"atSec":1.935,"durSec":0.1406,"gain":0.9},{"note":42,"atSec":2.235,"durSec":0.1406,"gain":0.55},{"note":45,"atSec":2.8725,"durSec":0.1406,"gain":0.9},{"note":42,"atSec":3.1725,"durSec":0.1406,"gain":0.55},{"note":45,"atSec":3.81,"durSec":0.1406,"gain":0.9},{"note":42,"atSec":4.11,"durSec":0.1406,"gain":0.55},{"note":45,"atSec":4.7475,"durSec":0.1406,"gain":0.9},{"note":42,"atSec":5.0475,"durSec":0.1406,"gain":0.55},{"note":45,"atSec":5.685,"durSec":0.1406,"gain":0.9},{"note":42,"atSec":5.985,"durSec":0.1406,"gain":0.55},{"note":45,"atSec":6.6225,"durSec":0.1406,"gain":0.9},{"note":42,"atSec":6.9225,"durSec":0.1406,"gain":0.55}],"durationSec":3.75,"loop":true,"loopCrossfadeSec":0.05,"skipSec":3.75,"effects":[{"deviceId":"ambient-eq","params":{"presence":-9,"air":-9}}]},"as":"skin"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$heart","startSec":0,"row":0,"gainDb":-0.6,"durationSec":3.75,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$skin","startSec":0,"row":0,"gainDb":-4.6,"durationSec":3.75,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "clock-wall",
+    "name": "Clock wall",
+    "family": "clock",
+    "line": "A shop full of clocks that nearly agree.",
+    "when": "Time travel, memory, an obsession, a montage of years.",
+    "words": ["clocks","time","montage","years","memory"],
+    "see": "Multiply the picture: one more copy for each clock.",
+    "role": "bed",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": true,
+    "bpm": 60,
+    "beats": 12,
+    "row": 4,
+    "measured": {"seconds":12,"landSec":0,"riseSec":1.49,"fallSec":0.117,"lufs":-32,"momentary":-30.5,"truePeak":-13.8,"centerHz":2056,"subShare":0,"width":0.03,"lead":"Clock wall, wall","channels":{"level":[0.13,0.51],"peak":[0.29,0.71],"mid":[0.04,0.46],"high":[0.06,0.51],"air":[0,0.21],"bright":[0.76,0.82],"noise":[0.5,0.69],"width":[0,0.56],"flux":[0,0.99]}},
+    "settings": [
+      {"id":"chime","does":"ticks alone at -1, chimes in front at 1","least":-1,"moves":[{"as":"chime","at":"strokes.gainDb","down":-22,"up":11,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"dry at -1, in a great hall at 1","least":-1,"moves":[{"as":"wall","at":"effects.0.params.mix","down":0,"up":0.75,"mid":0.3}],"trimDb":[0,0],"landSec":null},
+      {"id":"register","does":"a fourth lower at -1, a fifth higher at 1","least":-1,"moves":[{"as":"wall","at":"notes.note","down":-5,"up":7,"mid":0},{"as":"chime","at":"notes.note","down":-5,"up":7,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Clock wall, wall","instrument":{"deviceId":"clock-room","preset":"Tick texture","params":{"strikes":0,"tick":0.9,"learn":0.2}},"notes":[{"note":64,"atSec":0.06,"durSec":11.9,"gain":0.9},{"note":69,"atSec":0.06,"durSec":11.9,"gain":0.8},{"note":73,"atSec":0.06,"durSec":11.9,"gain":0.7},{"note":64,"atSec":12.06,"durSec":11.9,"gain":0.9},{"note":69,"atSec":12.06,"durSec":11.9,"gain":0.8},{"note":73,"atSec":12.06,"durSec":11.9,"gain":0.7}],"durationSec":12,"loop":true,"loopCrossfadeSec":0.05,"skipSec":12,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":2,"lowDecay":2,"damping":9000,"preDelay":20}}]},"as":"wall"},
+      {"call":"create_sound","args":{"name":"Clock wall, chime","instrument":{"deviceId":"clock-room","preset":"Tube bells","params":{"tick":0,"decay":5}},"notes":[{"note":59,"atSec":0.06,"durSec":4,"gain":0.8},{"note":55,"atSec":6.06,"durSec":4,"gain":0.7},{"note":59,"atSec":12.06,"durSec":4,"gain":0.8},{"note":55,"atSec":18.06,"durSec":4,"gain":0.7}],"durationSec":12,"loop":true,"loopCrossfadeSec":0.05,"skipSec":12,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.45,"midDecay":4,"lowDecay":3,"damping":8000,"preDelay":20}}]},"as":"chime"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$wall","startSec":0,"row":0,"gainDb":-7.9,"durationSec":12,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$chime","startSec":0,"row":0,"gainDb":-15.9,"durationSec":12,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "perc-ensemble",
+    "name": "War drums",
+    "family": "percussion",
+    "line": "Six players on the largest drums there are, in four, with the answer in the second bar.",
+    "when": "Armies, sport, storms, launches: the picture is already big and needs legs.",
+    "words": ["drums","epic","war","taiko","battle","sport"],
+    "see": "Shake on the ones; cut on the answer in the second bar.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": false,
+    "mode": null,
+    "fixed": ["low","mid","rim"],
+    "loop": true,
+    "bpm": 100,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":4.8,"landSec":0,"riseSec":0.08,"fallSec":2.052,"lufs":-20,"momentary":-17.9,"truePeak":-8.8,"centerHz":223,"subShare":0.09,"width":0.43,"lead":"War drums, low","channels":{"level":[0.59,0.68],"peak":[0.71,0.83],"sub":[0.36,0.54],"bass":[0.39,0.5],"low":[0.58,0.67],"mid":[0,0.35],"high":[0,0.34],"air":[0,0.18],"bright":[0.28,0.67],"noise":[0,0.31],"width":[0.26,0.72],"flux":[0.04,0.98]}},
+    "settings": [
+      {"id":"small","does":"big drums alone at -1, busier small drums at 1","least":-1,"moves":[{"as":"mid","at":"strokes.gainDb","down":-22,"up":5,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"dry at -1, in a stadium at 1","least":-1,"moves":[{"as":"low","at":"effects.1.params.mix","down":0.02,"up":0.7,"mid":0.3},{"as":"mid","at":"effects.0.params.mix","down":0.02,"up":0.7,"mid":0.25}],"trimDb":[0,0],"landSec":null},
+      {"id":"grit","does":"more distortion on the big drums","least":0,"moves":[{"as":"low","at":"effects.0.params.driveDb","up":26,"mid":8}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"War drums, low","instrument":{"deviceId":"night-drum","preset":"Bare thunder","params":{"roll":0,"hand":3,"ring":0.9,"touch":0.9,"bend":4,"fall":0.06}},"notes":[{"note":40,"atSec":0.06,"durSec":0.24,"gain":1},{"note":40,"atSec":0.36,"durSec":0.12,"gain":0.5},{"note":40,"atSec":0.66,"durSec":0.24,"gain":0.8},{"note":40,"atSec":1.11,"durSec":0.12,"gain":0.55},{"note":40,"atSec":1.26,"durSec":0.24,"gain":1},{"note":40,"atSec":1.86,"durSec":0.24,"gain":0.85},{"note":40,"atSec":2.16,"durSec":0.12,"gain":0.6},{"note":40,"atSec":2.46,"durSec":0.24,"gain":1},{"note":40,"atSec":2.76,"durSec":0.12,"gain":0.55},{"note":40,"atSec":3.06,"durSec":0.24,"gain":0.85},{"note":40,"atSec":3.66,"durSec":0.18,"gain":0.95},{"note":40,"atSec":3.96,"durSec":0.18,"gain":0.95},{"note":40,"atSec":4.26,"durSec":0.18,"gain":1},{"note":40,"atSec":4.458,"durSec":0.18,"gain":0.9},{"note":40,"atSec":4.662,"durSec":0.18,"gain":0.95},{"note":40,"atSec":4.86,"durSec":0.24,"gain":1},{"note":40,"atSec":5.16,"durSec":0.12,"gain":0.5},{"note":40,"atSec":5.46,"durSec":0.24,"gain":0.8},{"note":40,"atSec":5.91,"durSec":0.12,"gain":0.55},{"note":40,"atSec":6.06,"durSec":0.24,"gain":1},{"note":40,"atSec":6.66,"durSec":0.24,"gain":0.85},{"note":40,"atSec":6.96,"durSec":0.12,"gain":0.6},{"note":40,"atSec":7.26,"durSec":0.24,"gain":1},{"note":40,"atSec":7.56,"durSec":0.12,"gain":0.55},{"note":40,"atSec":7.86,"durSec":0.24,"gain":0.85},{"note":40,"atSec":8.46,"durSec":0.18,"gain":0.95},{"note":40,"atSec":8.76,"durSec":0.18,"gain":0.95},{"note":40,"atSec":9.06,"durSec":0.18,"gain":1},{"note":40,"atSec":9.258,"durSec":0.18,"gain":0.9},{"note":40,"atSec":9.462,"durSec":0.18,"gain":0.95}],"durationSec":4.8,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4.8,"effects":[{"deviceId":"saturator","params":{"curve":3,"driveDb":8,"outputDb":-3}},{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":3,"lowDecay":4,"damping":7000,"preDelay":20}}]},"as":"low"},
+      {"call":"create_sound","args":{"name":"War drums, mid","instrument":{"deviceId":"night-drum","preset":"Dry hand keys","params":{"hand":3,"ring":0.4,"touch":0.8,"roll":0}},"notes":[{"note":50,"atSec":0.06,"durSec":0.06,"gain":0.9},{"note":50,"atSec":0.21,"durSec":0.06,"gain":0.4},{"note":50,"atSec":0.36,"durSec":0.06,"gain":0.4},{"note":50,"atSec":0.51,"durSec":0.06,"gain":0.9},{"note":54,"atSec":0.66,"durSec":0.06,"gain":0.4},{"note":54,"atSec":0.81,"durSec":0.06,"gain":0.4},{"note":54,"atSec":0.96,"durSec":0.06,"gain":0.9},{"note":54,"atSec":1.11,"durSec":0.06,"gain":0.4},{"note":50,"atSec":1.26,"durSec":0.06,"gain":0.9},{"note":50,"atSec":1.41,"durSec":0.06,"gain":0.4},{"note":50,"atSec":1.56,"durSec":0.06,"gain":0.4},{"note":50,"atSec":1.71,"durSec":0.06,"gain":0.9},{"note":54,"atSec":1.86,"durSec":0.06,"gain":0.4},{"note":54,"atSec":2.01,"durSec":0.06,"gain":0.4},{"note":54,"atSec":2.16,"durSec":0.06,"gain":0.9},{"note":54,"atSec":2.31,"durSec":0.06,"gain":0.4},{"note":50,"atSec":2.46,"durSec":0.06,"gain":0.9},{"note":50,"atSec":2.61,"durSec":0.06,"gain":0.4},{"note":50,"atSec":2.76,"durSec":0.06,"gain":0.4},{"note":50,"atSec":2.91,"durSec":0.06,"gain":0.9},{"note":54,"atSec":3.06,"durSec":0.06,"gain":0.4},{"note":54,"atSec":3.21,"durSec":0.06,"gain":0.4},{"note":54,"atSec":3.36,"durSec":0.06,"gain":0.9},{"note":54,"atSec":3.51,"durSec":0.06,"gain":0.4},{"note":50,"atSec":3.66,"durSec":0.06,"gain":0.9},{"note":50,"atSec":3.81,"durSec":0.06,"gain":0.4},{"note":50,"atSec":3.96,"durSec":0.06,"gain":0.4},{"note":50,"atSec":4.11,"durSec":0.06,"gain":0.9},{"note":54,"atSec":4.26,"durSec":0.06,"gain":0.4},{"note":54,"atSec":4.41,"durSec":0.06,"gain":0.4},{"note":54,"atSec":4.56,"durSec":0.06,"gain":0.9},{"note":54,"atSec":4.71,"durSec":0.06,"gain":0.4},{"note":50,"atSec":4.86,"durSec":0.06,"gain":0.9},{"note":50,"atSec":5.01,"durSec":0.06,"gain":0.4},{"note":50,"atSec":5.16,"durSec":0.06,"gain":0.4},{"note":50,"atSec":5.31,"durSec":0.06,"gain":0.9},{"note":54,"atSec":5.46,"durSec":0.06,"gain":0.4},{"note":54,"atSec":5.61,"durSec":0.06,"gain":0.4},{"note":54,"atSec":5.76,"durSec":0.06,"gain":0.9},{"note":54,"atSec":5.91,"durSec":0.06,"gain":0.4},{"note":50,"atSec":6.06,"durSec":0.06,"gain":0.9},{"note":50,"atSec":6.21,"durSec":0.06,"gain":0.4},{"note":50,"atSec":6.36,"durSec":0.06,"gain":0.4},{"note":50,"atSec":6.51,"durSec":0.06,"gain":0.9},{"note":54,"atSec":6.66,"durSec":0.06,"gain":0.4},{"note":54,"atSec":6.81,"durSec":0.06,"gain":0.4},{"note":54,"atSec":6.96,"durSec":0.06,"gain":0.9},{"note":54,"atSec":7.11,"durSec":0.06,"gain":0.4},{"note":50,"atSec":7.26,"durSec":0.06,"gain":0.9},{"note":50,"atSec":7.41,"durSec":0.06,"gain":0.4},{"note":50,"atSec":7.56,"durSec":0.06,"gain":0.4},{"note":50,"atSec":7.71,"durSec":0.06,"gain":0.9},{"note":54,"atSec":7.86,"durSec":0.06,"gain":0.4},{"note":54,"atSec":8.01,"durSec":0.06,"gain":0.4},{"note":54,"atSec":8.16,"durSec":0.06,"gain":0.9},{"note":54,"atSec":8.31,"durSec":0.06,"gain":0.4},{"note":50,"atSec":8.46,"durSec":0.06,"gain":0.9},{"note":50,"atSec":8.61,"durSec":0.06,"gain":0.4},{"note":50,"atSec":8.76,"durSec":0.06,"gain":0.4},{"note":50,"atSec":8.91,"durSec":0.06,"gain":0.9},{"note":54,"atSec":9.06,"durSec":0.06,"gain":0.4},{"note":54,"atSec":9.21,"durSec":0.06,"gain":0.4},{"note":54,"atSec":9.36,"durSec":0.06,"gain":0.9},{"note":54,"atSec":9.51,"durSec":0.06,"gain":0.4}],"durationSec":4.8,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4.8,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":2.5,"lowDecay":3.5,"damping":7000,"preDelay":20}}]},"as":"mid"},
+      {"call":"create_sound","args":{"name":"War drums, rim","instrument":{"deviceId":"struck-filters","preset":"Wooden clave","params":{"ring":0.06,"noise":0.6}},"notes":[{"note":64,"atSec":0.96,"durSec":0.06,"gain":0.7},{"note":64,"atSec":1.71,"durSec":0.06,"gain":0.5},{"note":64,"atSec":3.36,"durSec":0.06,"gain":0.7},{"note":66,"atSec":3.81,"durSec":0.06,"gain":0.6},{"note":66,"atSec":4.11,"durSec":0.06,"gain":0.7},{"note":64,"atSec":5.76,"durSec":0.06,"gain":0.7},{"note":64,"atSec":6.51,"durSec":0.06,"gain":0.5},{"note":64,"atSec":8.16,"durSec":0.06,"gain":0.7},{"note":66,"atSec":8.61,"durSec":0.06,"gain":0.6},{"note":66,"atSec":8.91,"durSec":0.06,"gain":0.7}],"durationSec":4.8,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4.8,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":2,"lowDecay":3,"damping":7000,"preDelay":20}}]},"as":"rim"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$low","startSec":0,"row":0,"gainDb":-2.9,"durationSec":4.8,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$mid","startSec":0,"row":0,"gainDb":-6.9,"durationSec":4.8,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$rim","startSec":0,"row":0,"gainDb":-12.9,"durationSec":4.8,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "perc-toms",
+    "name": "Tom pattern",
+    "family": "percussion",
+    "line": "Four toms tumble over a bar in sixteenths with the low one on the beat.",
+    "when": "Action, chase, a build under a trailer voice.",
+    "words": ["toms","action","chase","drive","drums"],
+    "see": "Short cuts, one per beat; the low tom carries them.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": false,
+    "mode": null,
+    "fixed": ["toms","kick"],
+    "loop": true,
+    "bpm": 120,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":4,"landSec":0,"riseSec":2.525,"fallSec":0.641,"lufs":-20,"momentary":-19.3,"truePeak":-8.8,"centerHz":86,"subShare":0.36,"width":0.04,"lead":"Tom pattern, toms","channels":{"level":[0.57,0.74],"peak":[0.66,0.8],"sub":[0.28,0.67],"bass":[0.5,0.69],"low":[0.21,0.65],"mid":[0,0.31],"bright":[0.18,0.37],"width":[0.02,0.11],"flux":[0.01,1]}},
+    "settings": [
+      {"id":"kick","does":"toms alone at -1, more low drum at 1","least":-1,"moves":[{"as":"kick","at":"strokes.gainDb","down":-26,"up":4,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"room","does":"dry at -1, in a hangar at 1","least":-1,"moves":[{"as":"toms","at":"effects.1.params.mix","down":0,"up":0.7,"mid":0.25}],"trimDb":[0,0],"landSec":null},
+      {"id":"grit","does":"more distortion","least":0,"moves":[{"as":"toms","at":"effects.0.params.driveDb","up":26,"mid":8}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Tom pattern, toms","instrument":{"deviceId":"drum-kit","preset":"Long toms","params":{"drive":0.25,"kit":2}},"notes":[{"note":57,"atSec":0.06,"durSec":0.075,"gain":1},{"note":59,"atSec":0.185,"durSec":0.075,"gain":0.7},{"note":69,"atSec":0.31,"durSec":0.075,"gain":0.6},{"note":59,"atSec":0.435,"durSec":0.075,"gain":0.5},{"note":57,"atSec":0.56,"durSec":0.075,"gain":1},{"note":69,"atSec":0.685,"durSec":0.075,"gain":0.6},{"note":71,"atSec":0.81,"durSec":0.075,"gain":0.5},{"note":69,"atSec":0.935,"durSec":0.075,"gain":0.7},{"note":57,"atSec":1.06,"durSec":0.075,"gain":1},{"note":59,"atSec":1.185,"durSec":0.075,"gain":0.5},{"note":69,"atSec":1.31,"durSec":0.075,"gain":0.7},{"note":71,"atSec":1.435,"durSec":0.075,"gain":0.6},{"note":57,"atSec":1.56,"durSec":0.075,"gain":1},{"note":71,"atSec":1.685,"durSec":0.075,"gain":0.7},{"note":69,"atSec":1.81,"durSec":0.075,"gain":0.6},{"note":59,"atSec":1.935,"durSec":0.075,"gain":0.5},{"note":57,"atSec":2.06,"durSec":0.075,"gain":1},{"note":59,"atSec":2.185,"durSec":0.075,"gain":0.6},{"note":69,"atSec":2.31,"durSec":0.075,"gain":0.5},{"note":59,"atSec":2.435,"durSec":0.075,"gain":0.7},{"note":57,"atSec":2.56,"durSec":0.075,"gain":1},{"note":69,"atSec":2.685,"durSec":0.075,"gain":0.5},{"note":71,"atSec":2.81,"durSec":0.075,"gain":0.7},{"note":69,"atSec":2.935,"durSec":0.075,"gain":0.6},{"note":57,"atSec":3.06,"durSec":0.075,"gain":1},{"note":59,"atSec":3.185,"durSec":0.075,"gain":0.7},{"note":69,"atSec":3.31,"durSec":0.075,"gain":0.6},{"note":71,"atSec":3.435,"durSec":0.075,"gain":0.5},{"note":57,"atSec":3.56,"durSec":0.075,"gain":1},{"note":71,"atSec":3.685,"durSec":0.075,"gain":0.6},{"note":69,"atSec":3.81,"durSec":0.075,"gain":0.5},{"note":59,"atSec":3.935,"durSec":0.075,"gain":0.7},{"note":57,"atSec":4.06,"durSec":0.075,"gain":1},{"note":59,"atSec":4.185,"durSec":0.075,"gain":0.7},{"note":69,"atSec":4.31,"durSec":0.075,"gain":0.6},{"note":59,"atSec":4.435,"durSec":0.075,"gain":0.5},{"note":57,"atSec":4.56,"durSec":0.075,"gain":1},{"note":69,"atSec":4.685,"durSec":0.075,"gain":0.6},{"note":71,"atSec":4.81,"durSec":0.075,"gain":0.5},{"note":69,"atSec":4.935,"durSec":0.075,"gain":0.7},{"note":57,"atSec":5.06,"durSec":0.075,"gain":1},{"note":59,"atSec":5.185,"durSec":0.075,"gain":0.5},{"note":69,"atSec":5.31,"durSec":0.075,"gain":0.7},{"note":71,"atSec":5.435,"durSec":0.075,"gain":0.6},{"note":57,"atSec":5.56,"durSec":0.075,"gain":1},{"note":71,"atSec":5.685,"durSec":0.075,"gain":0.7},{"note":69,"atSec":5.81,"durSec":0.075,"gain":0.6},{"note":59,"atSec":5.935,"durSec":0.075,"gain":0.5},{"note":57,"atSec":6.06,"durSec":0.075,"gain":1},{"note":59,"atSec":6.185,"durSec":0.075,"gain":0.6},{"note":69,"atSec":6.31,"durSec":0.075,"gain":0.5},{"note":59,"atSec":6.435,"durSec":0.075,"gain":0.7},{"note":57,"atSec":6.56,"durSec":0.075,"gain":1},{"note":69,"atSec":6.685,"durSec":0.075,"gain":0.5},{"note":71,"atSec":6.81,"durSec":0.075,"gain":0.7},{"note":69,"atSec":6.935,"durSec":0.075,"gain":0.6},{"note":57,"atSec":7.06,"durSec":0.075,"gain":1},{"note":59,"atSec":7.185,"durSec":0.075,"gain":0.7},{"note":69,"atSec":7.31,"durSec":0.075,"gain":0.6},{"note":71,"atSec":7.435,"durSec":0.075,"gain":0.5},{"note":57,"atSec":7.56,"durSec":0.075,"gain":1},{"note":71,"atSec":7.685,"durSec":0.075,"gain":0.6},{"note":69,"atSec":7.81,"durSec":0.075,"gain":0.5},{"note":59,"atSec":7.935,"durSec":0.075,"gain":0.7}],"durationSec":4,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4,"effects":[{"deviceId":"saturator","params":{"curve":3,"driveDb":8,"outputDb":-3}},{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":2,"lowDecay":3,"damping":7000,"preDelay":20}}]},"as":"toms"},
+      {"call":"create_sound","args":{"name":"Tom pattern, kick","instrument":{"deviceId":"club-kit","preset":"Peak time"},"notes":[{"note":60,"atSec":0.06,"durSec":0.1,"gain":1},{"note":60,"atSec":1.06,"durSec":0.1,"gain":1},{"note":60,"atSec":2.06,"durSec":0.1,"gain":1},{"note":60,"atSec":3.06,"durSec":0.1,"gain":1},{"note":60,"atSec":3.56,"durSec":0.1,"gain":1},{"note":60,"atSec":4.06,"durSec":0.1,"gain":1},{"note":60,"atSec":5.06,"durSec":0.1,"gain":1},{"note":60,"atSec":6.06,"durSec":0.1,"gain":1},{"note":60,"atSec":7.06,"durSec":0.1,"gain":1},{"note":60,"atSec":7.56,"durSec":0.1,"gain":1}],"durationSec":4,"loop":true,"loopCrossfadeSec":0.05,"skipSec":4,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.15,"midDecay":2,"lowDecay":3,"damping":7000,"preDelay":20}}]},"as":"kick"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$toms","startSec":0,"row":0,"gainDb":-5.7,"durationSec":4,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$kick","startSec":0,"row":0,"gainDb":-5.7,"durationSec":4,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  },
+  {
+    "id": "perc-roll",
+    "name": "Timpani roll",
+    "family": "percussion",
+    "line": "A rolled kettle drum grows from nothing and ends on one blow.",
+    "when": "A curtain, a verdict, a winner, the last step onto the stage.",
+    "words": ["roll","timpani","drum","announce","stage","winner"],
+    "see": "Exposure climbs through the roll; land the reveal on the blow.",
+    "role": "hit",
+    "lands": "peak",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":8,"landSec":3.025,"riseSec":1.9,"fallSec":1.941,"lufs":-16,"momentary":-11.6,"truePeak":-1.5,"centerHz":333,"subShare":0.03,"width":0.5,"lead":"Timpani roll, blow","channels":{"level":[0.53,0.78],"peak":[0.68,0.93],"bass":[0,0.38],"low":[0.53,0.78],"mid":[0,0.19],"bright":[0.26,0.32],"width":[0.36,0.72],"flux":[0.04,0.62]}},
+    "settings": [
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"blow","at":"instrument.params.ring","down":1,"up":7,"mid":3},{"as":"blow","at":"effects.0.params.midDecay","down":1.2,"up":8,"mid":4},{"as":"blow","at":"durationSec","down":2.5,"up":8,"mid":5}],"trimDb":[0,0],"landSec":null},
+      {"id":"roll","does":"softer roll at -1, louder at 1","least":-1,"moves":[{"as":"roll","at":"strokes.gainDb","down":-9,"up":5,"mid":0}],"trimDb":[0,-0.2],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"sub","at":"strokes.gainDb","down":-20,"up":10,"mid":0}],"trimDb":[0,-3.4],"landSec":[3.085,3.025]}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Timpani roll, roll","instrument":{"deviceId":"night-drum","preset":"Kettle bells","params":{"hand":3,"roll":17,"swell":2.6,"scatter":0.15,"ring":1.4,"touch":0.7,"cavity":2}},"notes":[{"note":40,"atSec":0,"durSec":3,"gain":1}],"durationSec":3.1,"fadeOutSec":0.1,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":3,"lowDecay":4,"damping":7000,"preDelay":20}}]},"as":"roll"},
+      {"call":"create_sound","args":{"name":"Timpani roll, blow","instrument":{"deviceId":"night-drum","preset":"Kettle bells","params":{"hand":3,"roll":0,"ring":3,"touch":1,"cavity":2,"swell":0.01}},"notes":[{"note":40,"atSec":0,"durSec":1,"gain":1},{"note":40.05,"atSec":0,"durSec":1,"gain":1}],"durationSec":5,"fadeOutSec":2,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.3,"midDecay":4,"lowDecay":5,"damping":7000,"preDelay":20}}]},"as":"blow"},
+      {"call":"create_sound","args":{"name":"Timpani roll, sub","instrument":{"deviceId":"sub-bass","preset":"Long boom","params":{"decay":1.2,"drop":12,"fall":60,"harmonics":0.2,"drive":0.15}},"notes":[{"note":28,"atSec":0,"durSec":3,"gain":1}],"durationSec":3,"fadeOutSec":1},"as":"sub"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$roll","startSec":0,"row":0,"gainDb":-2.4,"automation":[[0,0.08],[0.125,0.113],[0.25,0.18],[0.375,0.272],[0.5,0.383],[0.625,0.514],[0.75,0.661],[0.875,0.823],[1,1]]},{"soundId":"$blow","startSec":3,"row":0,"gainDb":2.6},{"soundId":"$sub","startSec":3,"row":0,"gainDb":-7.4}]}}
+    ]
+  },
+  {
+    "id": "perc-snare-build",
+    "name": "Snare build",
+    "family": "percussion",
+    "line": "A field snare rolls in, tightens, and stops dead.",
+    "when": "Execution, parade, a magician, a count into the drop.",
+    "words": ["snare","military","parade","build","stop"],
+    "see": "Quickening cuts, then black on the stop.",
+    "role": "rise",
+    "lands": "end",
+    "pitched": false,
+    "mode": null,
+    "fixed": ["snare"],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":4,"landSec":3.995,"riseSec":1.065,"fallSec":0.026,"lufs":-19.4,"momentary":-13,"truePeak":-1.9,"centerHz":2131,"subShare":0.01,"width":0,"lead":"Snare build","channels":{"level":[0.32,0.74],"peak":[0.5,0.95],"sub":[0.01,0.33],"bass":[0.11,0.44],"low":[0.3,0.61],"mid":[0.12,0.57],"high":[0.23,0.66],"air":[0.2,0.68],"bright":[0.86,0.93],"noise":[0.84,0.98],"width":[0,0.2],"flux":[0,1]}},
+    "settings": [
+      {"id":"room","does":"dry at -1, in a square at 1","least":-1,"moves":[{"as":"snare","at":"effects.1.params.mix","down":0,"up":0.8,"mid":0.2},{"as":"snare","at":"effects.1.params.midDecay","down":1,"up":4,"mid":1.3}],"trimDb":[0,0],"landSec":null},
+      {"id":"snap","does":"more skin at -1, more wire at 1","least":-1,"moves":[{"as":"snare","at":"instrument.params.snap","down":0.2,"up":1,"mid":0.9},{"as":"snare","at":"instrument.params.tone","down":0.25,"up":0.9,"mid":0.6}],"trimDb":[0,0],"landSec":null},
+      {"id":"color","does":"duller at -1, brighter at 1","least":-1,"moves":[{"as":"snare","at":"effects.2.params.highCut","down":1000,"up":20000,"mid":20000},{"as":"snare","at":"effects.2.params.low","down":5,"up":-9,"mid":0},{"as":"snare","at":"effects.2.params.air","down":-12,"up":10,"mid":0},{"as":"snare","at":"effects.2.params.presence","down":-12,"up":10,"mid":0}],"trimDb":[0,0],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Snare build","instrument":{"deviceId":"drum-kit","preset":"Pushed hard","params":{"snap":0.9,"length":0.8,"drive":0.2,"tone":0.6}},"notes":[{"note":62,"atSec":0,"durSec":0.08,"gain":0.35},{"note":62,"atSec":0.103,"durSec":0.08,"gain":0.35},{"note":62,"atSec":0.206,"durSec":0.08,"gain":0.36},{"note":62,"atSec":0.308,"durSec":0.08,"gain":0.37},{"note":62,"atSec":0.41,"durSec":0.08,"gain":0.37},{"note":62,"atSec":0.51,"durSec":0.08,"gain":0.38},{"note":62,"atSec":0.61,"durSec":0.08,"gain":0.39},{"note":62,"atSec":0.709,"durSec":0.08,"gain":0.4},{"note":62,"atSec":0.808,"durSec":0.08,"gain":0.41},{"note":62,"atSec":0.905,"durSec":0.08,"gain":0.42},{"note":62,"atSec":1.002,"durSec":0.08,"gain":0.43},{"note":62,"atSec":1.098,"durSec":0.08,"gain":0.44},{"note":62,"atSec":1.193,"durSec":0.08,"gain":0.45},{"note":62,"atSec":1.287,"durSec":0.08,"gain":0.46},{"note":62,"atSec":1.381,"durSec":0.08,"gain":0.47},{"note":62,"atSec":1.473,"durSec":0.08,"gain":0.48},{"note":62,"atSec":1.565,"durSec":0.08,"gain":0.49},{"note":62,"atSec":1.656,"durSec":0.08,"gain":0.5},{"note":62,"atSec":1.746,"durSec":0.08,"gain":0.51},{"note":62,"atSec":1.835,"durSec":0.08,"gain":0.53},{"note":62,"atSec":1.923,"durSec":0.08,"gain":0.54},{"note":62,"atSec":2.01,"durSec":0.08,"gain":0.55},{"note":62,"atSec":2.096,"durSec":0.08,"gain":0.56},{"note":62,"atSec":2.182,"durSec":0.08,"gain":0.58},{"note":62,"atSec":2.266,"durSec":0.08,"gain":0.59},{"note":62,"atSec":2.349,"durSec":0.08,"gain":0.6},{"note":62,"atSec":2.431,"durSec":0.08,"gain":0.61},{"note":62,"atSec":2.512,"durSec":0.08,"gain":0.63},{"note":62,"atSec":2.592,"durSec":0.08,"gain":0.64},{"note":62,"atSec":2.67,"durSec":0.08,"gain":0.65},{"note":62,"atSec":2.748,"durSec":0.08,"gain":0.67},{"note":62,"atSec":2.824,"durSec":0.08,"gain":0.68},{"note":62,"atSec":2.899,"durSec":0.08,"gain":0.7},{"note":62,"atSec":2.973,"durSec":0.08,"gain":0.71},{"note":62,"atSec":3.045,"durSec":0.08,"gain":0.72},{"note":62,"atSec":3.116,"durSec":0.08,"gain":0.74},{"note":62,"atSec":3.185,"durSec":0.08,"gain":0.75},{"note":62,"atSec":3.253,"durSec":0.08,"gain":0.77},{"note":62,"atSec":3.32,"durSec":0.08,"gain":0.78},{"note":62,"atSec":3.384,"durSec":0.08,"gain":0.8},{"note":62,"atSec":3.447,"durSec":0.08,"gain":0.81},{"note":62,"atSec":3.509,"durSec":0.08,"gain":0.83},{"note":62,"atSec":3.568,"durSec":0.08,"gain":0.84},{"note":62,"atSec":3.625,"durSec":0.08,"gain":0.86},{"note":62,"atSec":3.68,"durSec":0.08,"gain":0.87},{"note":62,"atSec":3.733,"durSec":0.08,"gain":0.89},{"note":62,"atSec":3.783,"durSec":0.08,"gain":0.9},{"note":62,"atSec":3.831,"durSec":0.08,"gain":0.92},{"note":62,"atSec":3.875,"durSec":0.08,"gain":0.94},{"note":62,"atSec":3.915,"durSec":0.08,"gain":0.95},{"note":62,"atSec":3.951,"durSec":0.08,"gain":0.97},{"note":62,"atSec":3.981,"durSec":0.08,"gain":0.98}],"durationSec":4,"fadeOutSec":0.015,"effects":[{"deviceId":"saturator","params":{"curve":3,"driveDb":5,"outputDb":-2}},{"deviceId":"hall-reverb","params":{"mix":0.2,"midDecay":1.3,"lowDecay":1.3,"damping":10000,"preDelay":20}},{"deviceId":"ambient-eq","params":{"highCut":20000,"low":0,"presence":0,"air":0}}]},"as":"snare"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$snare","startSec":0,"row":0,"gainDb":4.3,"automation":[[0,0.25],[0.125,0.3],[0.25,0.374],[0.375,0.46],[0.5,0.555],[0.625,0.657],[0.75,0.766],[0.875,0.88],[1,1]]}]}}
+    ]
+  },
+  {
+    "id": "perc-fill",
+    "name": "Drum fall",
+    "family": "percussion",
+    "line": "Eight drums run down from high to low and end on the floor.",
+    "when": "The bar before a new scene, or the way out of one.",
+    "words": ["fill","drums","run","transition","fall"],
+    "see": "Three fast cuts down, then the wide shot on the last drum.",
+    "role": "hit",
+    "lands": "peak",
+    "pitched": true,
+    "mode": null,
+    "fixed": [],
+    "loop": false,
+    "bpm": null,
+    "beats": null,
+    "row": 0,
+    "measured": {"seconds":3.72,"landSec":1.025,"riseSec":0.05,"fallSec":0.189,"lufs":-20.7,"momentary":-16.9,"truePeak":-1.5,"centerHz":112,"subShare":0.53,"width":0.04,"lead":"Drum fall, floor","channels":{"level":[0.3,0.73],"peak":[0.42,0.87],"sub":[0,0.49],"bass":[0.24,0.7],"low":[0.16,0.67],"mid":[0,0.41],"high":[0,0.36],"air":[0,0.23],"bright":[0.47,0.63],"noise":[0,0.23],"width":[0.08,0.8],"flux":[0.22,1]}},
+    "settings": [
+      {"id":"tail","does":"shorter at -1, longer at 1","least":-1,"moves":[{"as":"floor","at":"effects.1.params.midDecay","down":1,"up":8,"mid":3.5},{"as":"floor","at":"durationSec","down":2,"up":7,"mid":4}],"trimDb":[0,0],"landSec":null},
+      {"id":"run","does":"the last drum alone at -1, a louder run at 1","least":-1,"moves":[{"as":"run","at":"strokes.gainDb","down":-24,"up":5,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"sub","at":"strokes.gainDb","down":-20,"up":9,"mid":0}],"trimDb":[0,-2.7],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Drum fall, run","instrument":{"deviceId":"night-drum","preset":"Dry hand keys","params":{"hand":3,"ring":0.6,"touch":0.9,"roll":0}},"notes":[{"note":59,"atSec":0,"durSec":0.1,"gain":0.6},{"note":57,"atSec":0.125,"durSec":0.1,"gain":0.65},{"note":54,"atSec":0.25,"durSec":0.1,"gain":0.7},{"note":52,"atSec":0.375,"durSec":0.1,"gain":0.75},{"note":50,"atSec":0.5,"durSec":0.1,"gain":0.8},{"note":47,"atSec":0.625,"durSec":0.1,"gain":0.85},{"note":45,"atSec":0.75,"durSec":0.1,"gain":0.9},{"note":42,"atSec":0.875,"durSec":0.1,"gain":0.95}],"durationSec":3,"fadeOutSec":1,"effects":[{"deviceId":"hall-reverb","params":{"mix":0.25,"midDecay":2.5,"lowDecay":3.5,"damping":7000,"preDelay":20}}]},"as":"run"},
+      {"call":"create_sound","args":{"name":"Drum fall, floor","instrument":{"deviceId":"struck-filters","preset":"Three barrels","params":{"tune":0,"ring":0.8,"hit":1,"noise":0.7,"noiseTime":0.15,"grit":0.5}},"notes":[{"note":40,"atSec":0,"durSec":0.3,"gain":1},{"note":45,"atSec":0,"durSec":0.3,"gain":1}],"durationSec":4,"fadeOutSec":1.5,"effects":[{"deviceId":"saturator","params":{"curve":2,"driveDb":8,"outputDb":-3}},{"deviceId":"hall-reverb","params":{"mix":0.35,"midDecay":3.5,"lowDecay":4.5,"damping":7000,"preDelay":20}}]},"as":"floor"},
+      {"call":"create_sound","args":{"name":"Drum fall, sub","instrument":{"deviceId":"sub-bass","preset":"Long boom","params":{"decay":1.4,"drop":12,"fall":60,"harmonics":0.2,"drive":0.15}},"notes":[{"note":28,"atSec":0,"durSec":3,"gain":1}],"durationSec":3,"fadeOutSec":1},"as":"sub"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$run","startSec":0,"row":0,"gainDb":-0.1},{"soundId":"$floor","startSec":1,"row":0,"gainDb":3.9},{"soundId":"$sub","startSec":1,"row":0,"gainDb":-4.1}]}}
+    ]
+  },
+  {
+    "id": "perc-hybrid",
+    "name": "Hybrid beat",
+    "family": "percussion",
+    "line": "Drums with machines inside them: a broken low beat, a clap like a door, and ticking air.",
+    "when": "Modern trailers, tech, sport, night cities.",
+    "words": ["hybrid","beat","modern","electronic","trailer"],
+    "see": "Glitch on the clap; push on the low beat.",
+    "role": "pulse",
+    "lands": "start",
+    "pitched": true,
+    "mode": null,
+    "fixed": ["kit","air"],
+    "loop": true,
+    "bpm": 90,
+    "beats": 8,
+    "row": 0,
+    "measured": {"seconds":5.33,"landSec":0,"riseSec":0,"fallSec":0.107,"lufs":-20,"momentary":-15.7,"truePeak":-3.7,"centerHz":76,"subShare":0.55,"width":0.01,"lead":"Hybrid beat, kit","channels":{"level":[0.36,0.81],"peak":[0.47,0.86],"sub":[0.12,0.76],"bass":[0.06,0.78],"low":[0,0.6],"mid":[0,0.41],"high":[0,0.63],"air":[0,0.36],"bright":[0.39,0.85],"noise":[0,0.35],"width":[0,0.66],"flux":[0,1]}},
+    "settings": [
+      {"id":"air","does":"drums alone at -1, busier air at 1","least":-1,"moves":[{"as":"air","at":"strokes.gainDb","down":-20,"up":8,"mid":0}],"trimDb":[0,0],"landSec":null},
+      {"id":"grit","does":"more distortion","least":0,"moves":[{"as":"kit","at":"effects.0.params.driveDb","up":24,"mid":8}],"trimDb":[0,0],"landSec":null},
+      {"id":"sub","does":"less at -1, more at 1","least":-1,"moves":[{"as":"boom","at":"strokes.gainDb","down":-22,"up":12,"mid":0}],"trimDb":[0,-2.8],"landSec":null}
+    ],
+    "steps": [
+      {"call":"create_sound","args":{"name":"Hybrid beat, kit","instrument":{"deviceId":"club-kit","preset":"Driven floor","params":{"drive":0.5,"kit":1}},"notes":[{"note":60,"atSec":0.06,"durSec":0.1333,"gain":1},{"note":60,"atSec":0.56,"durSec":0.1333,"gain":0.7},{"note":63,"atSec":1.3933,"durSec":0.1333,"gain":1},{"note":60,"atSec":1.8933,"durSec":0.1333,"gain":0.8},{"note":60,"atSec":2.3933,"durSec":0.1333,"gain":0.9},{"note":60,"atSec":2.7267,"durSec":0.1333,"gain":1},{"note":60,"atSec":3.56,"durSec":0.1333,"gain":0.75},{"note":63,"atSec":4.06,"durSec":0.1333,"gain":1},{"note":60,"atSec":4.7267,"durSec":0.1333,"gain":0.8},{"note":60,"atSec":5.06,"durSec":0.0667,"gain":0.6},{"note":60,"atSec":5.3933,"durSec":0.1333,"gain":1},{"note":60,"atSec":5.8933,"durSec":0.1333,"gain":0.7},{"note":63,"atSec":6.7267,"durSec":0.1333,"gain":1},{"note":60,"atSec":7.2267,"durSec":0.1333,"gain":0.8},{"note":60,"atSec":7.7267,"durSec":0.1333,"gain":0.9},{"note":60,"atSec":8.06,"durSec":0.1333,"gain":1},{"note":60,"atSec":8.8933,"durSec":0.1333,"gain":0.75},{"note":63,"atSec":9.3933,"durSec":0.1333,"gain":1},{"note":60,"atSec":10.06,"durSec":0.1333,"gain":0.8},{"note":60,"atSec":10.3933,"durSec":0.0667,"gain":0.6}],"durationSec":5.333333333333333,"loop":true,"loopCrossfadeSec":0.05,"skipSec":5.333333333333333,"effects":[{"deviceId":"saturator","params":{"curve":1,"driveDb":8,"outputDb":-4}},{"deviceId":"hall-reverb","params":{"mix":0.22,"midDecay":2,"lowDecay":3,"damping":7000,"preDelay":20}}]},"as":"kit"},
+      {"call":"create_sound","args":{"name":"Hybrid beat, air","instrument":{"deviceId":"glitch-kit","preset":"Hard cuts"},"notes":[{"note":60,"atSec":0.06,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":0.2267,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":0.3933,"durSec":0.0333,"gain":0.9},{"note":62,"atSec":0.56,"durSec":0.0333,"gain":0.35},{"note":60,"atSec":0.7267,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":0.8933,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":1.06,"durSec":0.0333,"gain":0.35},{"note":62,"atSec":1.2267,"durSec":0.0333,"gain":0.9},{"note":60,"atSec":1.3933,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":1.56,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":1.7267,"durSec":0.0333,"gain":0.9},{"note":62,"atSec":1.8933,"durSec":0.0333,"gain":0.35},{"note":60,"atSec":2.06,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":2.2267,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":2.3933,"durSec":0.0333,"gain":0.35},{"note":62,"atSec":2.56,"durSec":0.0333,"gain":0.9},{"note":60,"atSec":2.7267,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":2.8933,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":3.06,"durSec":0.0333,"gain":0.9},{"note":62,"atSec":3.2267,"durSec":0.0333,"gain":0.35},{"note":60,"atSec":3.3933,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":3.56,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":3.7267,"durSec":0.0333,"gain":0.35},{"note":62,"atSec":3.8933,"durSec":0.0333,"gain":0.9},{"note":60,"atSec":4.06,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":4.2267,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":4.3933,"durSec":0.0333,"gain":0.35},{"note":62,"atSec":4.56,"durSec":0.0333,"gain":0.9},{"note":60,"atSec":4.7267,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":4.8933,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":5.06,"durSec":0.0333,"gain":0.35},{"note":62,"atSec":5.2267,"durSec":0.0333,"gain":0.9},{"note":60,"atSec":5.3933,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":5.56,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":5.7267,"durSec":0.0333,"gain":0.9},{"note":62,"atSec":5.8933,"durSec":0.0333,"gain":0.35},{"note":60,"atSec":6.06,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":6.2267,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":6.3933,"durSec":0.0333,"gain":0.35},{"note":62,"atSec":6.56,"durSec":0.0333,"gain":0.9},{"note":60,"atSec":6.7267,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":6.8933,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":7.06,"durSec":0.0333,"gain":0.9},{"note":62,"atSec":7.2267,"durSec":0.0333,"gain":0.35},{"note":60,"atSec":7.3933,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":7.56,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":7.7267,"durSec":0.0333,"gain":0.35},{"note":62,"atSec":7.8933,"durSec":0.0333,"gain":0.9},{"note":60,"atSec":8.06,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":8.2267,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":8.3933,"durSec":0.0333,"gain":0.9},{"note":62,"atSec":8.56,"durSec":0.0333,"gain":0.35},{"note":60,"atSec":8.7267,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":8.8933,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":9.06,"durSec":0.0333,"gain":0.35},{"note":62,"atSec":9.2267,"durSec":0.0333,"gain":0.9},{"note":60,"atSec":9.3933,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":9.56,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":9.7267,"durSec":0.0333,"gain":0.35},{"note":62,"atSec":9.8933,"durSec":0.0333,"gain":0.9},{"note":60,"atSec":10.06,"durSec":0.0333,"gain":0.35},{"note":64,"atSec":10.2267,"durSec":0.0333,"gain":0.35},{"note":67,"atSec":10.3933,"durSec":0.0333,"gain":0.35},{"note":62,"atSec":10.56,"durSec":0.0333,"gain":0.9}],"durationSec":5.333333333333333,"loop":true,"loopCrossfadeSec":0.05,"skipSec":5.333333333333333,"effects":[{"deviceId":"spread","params":{"high":1.8}},{"deviceId":"hall-reverb","params":{"mix":0.12,"midDecay":1,"lowDecay":1,"damping":12000,"preDelay":20}}]},"as":"air"},
+      {"call":"create_sound","args":{"name":"Hybrid beat, boom","instrument":{"deviceId":"sub-bass","preset":"Hard knock","params":{"decay":0.8,"harmonics":0.35}},"notes":[{"note":28,"atSec":0.06,"durSec":0.3333,"gain":1},{"note":28,"atSec":2.7267,"durSec":0.3333,"gain":1},{"note":31,"atSec":3.56,"durSec":0.3333,"gain":0.8},{"note":28,"atSec":5.3933,"durSec":0.3333,"gain":1},{"note":28,"atSec":8.06,"durSec":0.3333,"gain":1},{"note":31,"atSec":8.8933,"durSec":0.3333,"gain":0.8}],"durationSec":5.333333333333333,"loop":true,"loopCrossfadeSec":0.05,"skipSec":5.333333333333333},"as":"boom"},
+      {"call":"add_strokes","args":{"strokes":[{"soundId":"$kit","startSec":0,"row":0,"gainDb":-1,"durationSec":5.3333,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$air","startSec":0,"row":0,"gainDb":-13,"durationSec":5.3333,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03},{"soundId":"$boom","startSec":0,"row":0,"gainDb":-7,"durationSec":5.3333,"phaseSec":0.06,"fadeInSec":0.004,"fadeOutSec":0.03}]}}
+    ]
+  }
+]

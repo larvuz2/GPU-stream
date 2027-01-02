@@ -12,6 +12,10 @@ and signed distance fields, attributes a shader reads, local extensions, and wha
 on Blender 5.2.4 with no window (`blender -b`) on a 4-core machine with no GPU; nothing was run in the
 Blender on the Screen, so what an operator does there is not claimed here.
 
+**A person's script, or a slow one, is not rewritten first**: `selkies-modal-blender-tool run SCRIPT
+--glimpse` (the `blender` skill) does the slow operators through the data API itself and stops at 60 s
+with what was made saved and the slowest step named.
+
 ## What an older script gets wrong
 
 Most Blender Python you remember is 4.x. Each line was probed on 5.2.4: the old form on the left raises an

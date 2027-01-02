@@ -9,7 +9,10 @@
  * the Screen, then Environment (engines, repositories, and what the agent works with) right under
  * it, then Socials (where this project's agent posts, each connected in this project alone:
  * `SocialsPanel.tsx`, `useSocials.ts`, with the ad accounts its agent manages under them: `useAds.ts`),
- * then Ads, the plan and the figures of those accounts, which opens a dashboard over the window (`ads/AdsPanel.tsx`),
+ * then Scheduled tasks, those Moody runs at their times (`schedule/SchedulePanel.tsx`), which stand
+ * right under the Screen instead in a project that has any, since they are work going on, then Ads,
+ * the plan and the figures of those accounts, which opens a dashboard over the window
+ * (`ads/AdsPanel.tsx`),
  * then the Subagents while one works, then the Latest (the newest version of
  * the piece, once the session has shown one and while the Screen shows something else) and the
  * Library, which starts folded.
@@ -66,9 +69,10 @@
  * work. The starter nobody changed is that only until the first message: what the project makes
  * after it is, whatever it is. What the agent asks of the game arrives as it does for an app in the
  * tab, and puts it on screen for as long as the turn goes on without newer work. The person can put
- * it there too, until newer work arrives. The welcome of a project with no conversation yet
- * leads to it with one button, which on a narrow screen opens the Screen's view and on a wide one
- * enters focus mode with the keys in the game.
+ * it there too, until newer work arrives. A project that became an Unreal one keeps its browser
+ * game on screen until an engine runs or newer work arrives. The welcome of a project with no
+ * conversation yet leads to it with one button, which on a narrow screen opens the Screen's view and
+ * on a wide one enters focus mode with the keys in the game.
  *
  * While subagents work, the tag over the composer that counts them leads to the Subagents panel the
  * same way, unfolding it and showing the right column (on a narrow screen, its view).
@@ -89,11 +93,13 @@ import {
   isActive,
   type AgentModels,
   type ControlPlane,
+  type Run,
   type Project,
   type Session,
   type TurnLimit,
 } from '../lib/api';
-import { AUTO_REGION, asksKind, brand, findDiscipline, projectGame } from '../lib/catalog';
+import { AUTO_REGION, asksKind, brand, catalog, findDiscipline, projectGame, startsFor } from '../lib/catalog';
+import { askFor, firstSend, unfinished } from '../lib/starts';
 import { ENGINE_PARAMETER, engineInAddress } from '../lib/engineHost';
 import { adWaysFor } from './adConnect';
 import { AdsPanel } from './ads/AdsPanel';
@@ -103,7 +109,8 @@ import { useDepartment } from './ads/useDepartment';
 import { ArtifactViewer } from './ArtifactViewer';
 import { pageAddress, pageInAddress, withoutPage } from './artifactTab';
 import { useCreditsWay } from './billing/credits';
-import { Composer } from './Composer';
+import { DraftComposer } from './Composer';
+import { draftStore } from './draft';
 import { Conversation } from './Conversation';
 import { AgentEnvironment } from './EnvironmentAgent';
 import { EngineSection, GitHubSection, type EpicReturn, type GitHubReturn } from './EnvironmentPanel';
@@ -139,7 +146,9 @@ import {
   type Reveal,
 } from './transcript';
 import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
+import type { PageShareCalls } from './pageShare';
 import type { WebLinkCalls } from './webLink';
+import type { LibraryWrites } from './browserEngine';
 import { useBrowserEngines } from './useBrowserEngine';
 import { useGameEngine, type GameView } from './useGameEngine';
 import { useReadyMade } from './useReadyMade';
@@ -147,12 +156,18 @@ import { useAttachments } from './useAttachments';
 import { boardPictures, useHandover, type HandoverCalls } from './unrealEditor';
 import { useNaming } from './useNaming';
 import { useProject } from './useProject';
+import { ScheduleContext } from './schedule/context';
+import { ScheduleDialog } from './schedule/ScheduleDialog';
+import { SchedulePanel, type ScheduleView } from './schedule/SchedulePanel';
+import { hasTasks, useSchedule } from './schedule/useSchedule';
 import { useSocials } from './useSocials';
+import { openViewer } from './viewer/context';
+import { viewerItem } from './viewer/items';
 import { takeServices } from './take/context';
 import { workNow, workPage, workPlace } from './work';
 
 /** A module of the right column, by the id it folds under. */
-type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'ads' | 'library';
+type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'schedule' | 'ads' | 'library';
 
 /** A picture of an engine, as the person or the agent put it on screen. */
 interface Picked {
@@ -174,6 +189,8 @@ export interface FirstMessage {
   send: boolean;
   /** The files attached there, which the composer attaches. */
   files: readonly File[];
+  /** Whether the words are sent only where no turn runs, and dropped where one does. */
+  idleOnly?: boolean;
 }
 
 /** Props of {@link Workspace}. */
@@ -200,6 +217,12 @@ interface WorkspaceProps {
   socialReturned: SocialReturn;
   /** Called once the Socials panel has taken that return, so no other project shows it again. */
   onSocialReturnTaken: () => void;
+  /** A scheduled run to show in the conversation, asked for from another project, or `null`. */
+  openRun: string | null;
+  /** Opens another project, on a scheduled run of it where one is named. */
+  onOpenRun: (projectId: string, runId: string | null) => void;
+  /** What the scheduled tasks' dialog opens on as the project does, which only the demo asks for. */
+  scheduleStart?: ScheduleView | null;
   /** Whether focus mode is on. */
   focus: boolean;
   /** Turns focus mode on or off. */
@@ -230,6 +253,8 @@ interface WorkspaceProps {
   onConnections: () => void;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
   onLimits: ((reached: TurnLimit) => void) | null;
+  /** Opens a session left unfinished and goes on with it. */
+  onContinue: (project: Project) => void;
   /** Opens Settings on the Memory tab. */
   onMemory: () => void;
   /** Opens Settings on the Agent tab, where work done while the person is away is turned off, or `null`. */
@@ -326,6 +351,24 @@ export function Workspace(props: WorkspaceProps) {
     },
     [onRunning],
   );
+  // The newest `schedule` event, by which the list is read again.
+  const scheduleMark = String(data.events.findLast((event) => event.kind === 'schedule')?.id ?? '');
+  // The health is read once, as the studio opens; a task in the log says as much to a page open since before.
+  const scheduling = account.health?.schedule === true || scheduleMark !== '';
+  const scheduled = useSchedule(client, project.id, scheduling, scheduleMark, data.readNow);
+  const schedules = scheduling && !scheduled.missing;
+  const [scheduleView, setScheduleView] = useState<ScheduleView | null>(props.scheduleStart ?? null);
+  const scheduleLink = schedules
+    ? {
+        tasks: scheduled.schedule?.tasks ?? [],
+        open: (id: string) => {
+          setScheduleView({ view: 'task', id });
+        },
+        openList: () => {
+          setScheduleView({ view: 'list' });
+        },
+      }
+    : null;
   const game = useGameEngine(project, client, data.events);
   const playable = game !== null;
   const shelf = useReadyMade(client);
@@ -337,6 +380,15 @@ export function Workspace(props: WorkspaceProps) {
       publish: () => connected(client).publishWeb(projectId),
       share: () => connected(client).shareGame(projectId),
       stop: () => connected(client).stopSharingGame(projectId),
+    }),
+    [client, projectId],
+  );
+  // And for who may open the project's published pages.
+  const pageShareCalls = useMemo<PageShareCalls>(
+    () => ({
+      read: (name) => connected(client).readPageShare(projectId, name),
+      share: (name) => connected(client).sharePage(projectId, name),
+      stop: (name) => connected(client).stopSharingPage(projectId, name),
     }),
     [client, projectId],
   );
@@ -365,8 +417,8 @@ export function Workspace(props: WorkspaceProps) {
   const asking = project.format === '' && discipline !== undefined && asksKind(discipline);
   // A first message waits here where it is not to be sent at once: the kind is asked first, or the
   // person picked a kind or attached files before sending anything.
-  const [draft, setDraft] = useState(() =>
-    props.firstMessage !== null && (asking || !props.firstMessage.send) ? props.firstMessage.text : '',
+  const [draft] = useState(() =>
+    draftStore(props.firstMessage !== null && (asking || !props.firstMessage.send) ? props.firstMessage.text : ''),
   );
   const [screenId, setScreenId] = useState<string | null>(takenOver === null ? null : browserEngineId(takenOver));
   // When the person last put an engine on screen, which one that had already ended is shown from.
@@ -376,6 +428,10 @@ export function Workspace(props: WorkspaceProps) {
   const [adding, setAdding] = useState(false);
   const [ledTo, setLedTo] = useState<Reveal | null>(null);
   const items = useMemo(() => buildTranscript(data.events), [data.events]);
+  const sketch = useMemo(() => items.findLast((item) => item.type === 'sketch') ?? null, [items]);
+  // A run asked for from another project is led to once its line is read.
+  const runKey = items.find((item) => item.type === 'scheduled' && item.runId === props.openRun)?.key;
+  const runLed = useMemo((): Reveal | null => (runKey === undefined ? null : { key: runKey, agentId: null, seq: 1 }), [runKey]);
   const artifacts = useMemo(() => newestArtifacts(data.events), [data.events]);
   // The page open beside the conversation, by name, whether the person opened it, and whether it is sliding closed.
   const [viewing, setViewing] = useState<{ name: string; takeFocus: boolean; leaving: boolean } | null>(() => {
@@ -406,8 +462,6 @@ export function Workspace(props: WorkspaceProps) {
   const socialsRef = useRef<HTMLDivElement>(null);
   const libraryRef = useRef<HTMLDivElement>(null);
   const workingRef = useRef<HTMLDivElement>(null);
-  // Each time the person types in the composer, which stops a question counting down to its recommendation.
-  const [typed, setTyped] = useState(0);
   const firstTaken = useRef(false);
 
   const work = useMemo(() => workNow(data.events, running, playable), [data.events, running, playable]);
@@ -440,7 +494,7 @@ export function Workspace(props: WorkspaceProps) {
   const now = useNow(true, 60_000);
   const screen =
     (gameHeld ? game?.session : undefined) ??
-    pickScreen(machines, screenId, screenAt, agentShown?.engineId ?? null, now, gameWorked ? (game?.session ?? null) : null);
+    pickScreen(machines, screenId, screenAt, agentShown?.engineId ?? null, now, gameWorked ? game : null);
   // The work has the screen while no engine is at work on it, and over the one engine the person
   // chose it over, so another engine put on screen shows itself.
   const [workOver, setWorkOver] = useState<string | null>(null);
@@ -481,6 +535,23 @@ export function Workspace(props: WorkspaceProps) {
     blocked = 'This server does not run the studio’s agent yet.';
   }
 
+  // What an app in the tab delivers is followed by a message of the person's, while one can be sent.
+  useEffect(() => {
+    const ask =
+      blocked === null
+        ? (text: string, attachments: string[]) => data.send(text, undefined, undefined, attachments)
+        : null;
+    const writes: LibraryWrites = {
+      attach: (_project, file, progress, signal) =>
+        data.attach(file, progress ?? (() => undefined), signal ?? new AbortController().signal),
+      createAsset: (_project, fields) => data.createAsset(fields, null),
+      uploadMedia: (_project, id, file) => data.uploadMedia(id, file),
+    };
+    for (const local of locals) {
+      local.engine.speaks(ask, writes);
+    }
+  });
+  const scoreRoom = locals.find((local) => local.engine.app.id === 'scoreroom');
   const attaching = useAttachments(data.attach, data.deleteAsset, account.health?.media_limit_bytes ?? null);
   const [dropping, setDropping] = useState(false);
   const { onPaneCollapsed } = props;
@@ -489,7 +560,6 @@ export function Workspace(props: WorkspaceProps) {
     running,
     canSend: blocked === null && (props.onHeld ?? null) === null,
     draft,
-    onDraft: setDraft,
     onShow: () => {
       if (narrow) {
         onPaneCollapsed(true);
@@ -519,24 +589,30 @@ export function Workspace(props: WorkspaceProps) {
     if (firstMessage === null || firstTaken.current || blocked !== null || data.eventsStatus !== 'ready') {
       return;
     }
+    const sending = firstSend(firstMessage, data.runningRead ? data.running : null);
+    if (sending === 'wait') {
+      return;
+    }
     firstTaken.current = true;
     onFirstMessageTaken();
     if (firstMessage.files.length > 0) {
       attach(firstMessage.files);
     }
-    if (asking || !firstMessage.send) {
+    if (asking || sending === 'keep') {
       return;
     }
     send(firstMessage.text).catch(() => {
       // Refused (a turn already running, say): the message waits in the composer instead.
-      setDraft(firstMessage.text);
+      draft.write(firstMessage.text);
     });
-  }, [firstMessage, onFirstMessageTaken, send, attach, blocked, data.eventsStatus, asking]);
+  }, [firstMessage, onFirstMessageTaken, send, attach, blocked, data.eventsStatus, data.running, data.runningRead, asking, draft]);
 
   useNaming(
     client,
     project,
-    data.events.some((event) => event.kind === 'user_message' && event.data.text.trim() !== ''),
+    data.events.some(
+      (event) => event.kind === 'user_message' && event.data.scheduled === undefined && event.data.text.trim() !== '',
+    ),
     projects.accept,
   );
 
@@ -606,6 +682,21 @@ export function Workspace(props: WorkspaceProps) {
   function showEngine(id: string, switchView = true): void {
     pickEngine(id);
     unfoldScreen(switchView);
+  }
+
+  /**
+   * Puts an app of this tab on screen as the person opens it themselves, and on a wide screen in
+   * focus mode: it is a place to work in, which the right column is too small for. What the agent
+   * starts, and an engine opened again after a reload, stay in the column.
+   *
+   * @param id The engine.
+   */
+  function openLocal(id: string): void {
+    setWorkOver(null);
+    showEngine(id);
+    if (!narrow) {
+      onFocus(true);
+    }
   }
 
   /**
@@ -697,12 +788,71 @@ export function Workspace(props: WorkspaceProps) {
 
   const takes = useMemo(() => takeServices(client, project.id), [client, project.id]);
 
+  /**
+   * Opens the file a scheduled run made: in the media viewer, else in the library of its project.
+   *
+   * @param projectId The run's project.
+   * @param assetId The library entry.
+   */
+  async function openRunFile(projectId: string, assetId: string): Promise<void> {
+    // A library that cannot be read sends the person to the run's project instead.
+    const library =
+      projectId === project.id
+        ? data.library
+        : await connected(client)
+            .getLibrary(projectId)
+            .catch(() => null);
+    const asset = library?.assets.find((candidate) => candidate.id === assetId);
+    const media = asset?.media.at(-1);
+    const item = media === undefined ? null : viewerItem(media, asset?.name);
+    if (item !== null) {
+      openViewer({ items: [item] });
+    } else if (projectId === project.id) {
+      setScheduleView(null);
+      openAsset(assetId);
+    } else {
+      props.onOpenRun(projectId, null);
+    }
+  }
+
+  /**
+   * Shows the turn a scheduled run was, in its project's conversation.
+   *
+   * @param run The run.
+   */
+  function openInChat(run: Run): void {
+    if (run.project_id !== project.id) {
+      props.onOpenRun(run.project_id, run.id);
+      return;
+    }
+    setScheduleView(null);
+    const line = items.find((item) => item.type === 'scheduled' && item.runId === run.id);
+    if (line !== undefined) {
+      showInConversation({ itemKey: line.key });
+    }
+  }
+
   const toggle = (name: Module) => () => {
     folds.toggle(name);
   };
 
+  // Its place waits for the first reading, so that the panel does not jump from one to the other.
+  const atWork = schedules ? hasTasks(scheduled) : null;
+  const schedulePanel = (
+    <SchedulePanel
+      scheduled={scheduled}
+      open={unfolded('schedule')}
+      onToggle={toggle('schedule')}
+      onOpen={setScheduleView}
+      onFile={(projectId, assetId) => {
+        void openRunFile(projectId, assetId);
+      }}
+    />
+  );
+
   return (
     <FoldsContext value={folds}>
+      <ScheduleContext value={scheduleLink}>
       <FileLinks client={client} projectId={project.id}>
         <MadeWithViews client={client} projectId={project.id}>
           <ViewerHost />
@@ -723,7 +873,11 @@ export function Workspace(props: WorkspaceProps) {
             }}
             onDrop={(event) => {
               if (takesFiles(event)) {
-                attaching.add(Array.from(event.dataTransfer.files));
+                const files = Array.from(event.dataTransfer.files);
+                attaching.add(files);
+                if (items.length === 0 && draft.text() === '') {
+                  draft.write(askFor(files, startsFor(project.discipline, project.format)));
+                }
               }
               setDropping(false);
             }}
@@ -796,7 +950,7 @@ export function Workspace(props: WorkspaceProps) {
               styleId={props.styleId}
               data={data}
               items={items}
-              reveal={ledTo}
+              reveal={ledTo ?? runLed}
               onStale={data.refreshLinks}
               tags={tags}
               canSend={blocked === null && (props.onHeld ?? null) === null}
@@ -840,21 +994,27 @@ export function Workspace(props: WorkspaceProps) {
               }}
               onUpload={upload}
               attachments={attaching}
-              onSuggest={setDraft}
+              onStart={(ask) => {
+                data.send(ask).catch(() => {
+                  // Refused (a turn already running, say): the words wait in the composer instead.
+                  draft.write(ask);
+                });
+              }}
+              onStartFiles={(files, ask) => {
+                attaching.add(files);
+                draft.write(ask);
+              }}
+              left={unfinished(projects.list, project.id, catalog.untitled)}
+              onContinue={props.onContinue}
+              me={account.me}
               onPlay={game === null ? null : playGame}
               agent={props.agent}
-              typed={typed}
+              draft={draft}
             />
             <AskNote note={adsAsks.note} />
-            <Composer
-              value={draft}
-              onChange={(value) => {
-                setDraft(value);
-                if (value !== '') {
-                  setTyped((count) => count + 1);
-                  data.warm();
-                }
-              }}
+            <DraftComposer
+              draft={draft}
+              onTyped={data.warm}
               running={data.running}
               blocked={blocked}
               onHeld={props.onHeld ?? null}
@@ -863,10 +1023,6 @@ export function Workspace(props: WorkspaceProps) {
               pointer={pointer}
               onStop={data.stop}
               attachments={attaching}
-              subagents={working.length}
-              onSubagents={() => {
-                reveal('working', workingRef);
-              }}
               autoFocus={props.arrived === true}
             />
             {props.arrived === true ? (
@@ -921,6 +1077,7 @@ export function Workspace(props: WorkspaceProps) {
               versions: played,
               movie,
               pointer,
+              sketch,
               onPick: (one) => {
                 setPickedPiece({ key: one.key, newest: newest?.key ?? null });
                 setGameOver(null);
@@ -945,6 +1102,7 @@ export function Workspace(props: WorkspaceProps) {
           />
 
           <aside className="studio-pane thin-scroll" aria-label="Project panels" inert={covered}>
+            {atWork === true ? schedulePanel : null}
             <div ref={environmentRef}>
               <Panel
                 title="Environment"
@@ -966,8 +1124,7 @@ export function Workspace(props: WorkspaceProps) {
                       const local = tier === BROWSER_TIER ? locals.find((one) => one.engine.app.id === app) : undefined;
                       if (local !== undefined) {
                         local.engine.start();
-                        setWorkOver(null);
-                        showEngine(local.engine.id);
+                        openLocal(local.engine.id);
                         return;
                       }
                       const engine = await data.startEngine({ app, tier, region: AUTO_REGION });
@@ -1026,6 +1183,7 @@ export function Workspace(props: WorkspaceProps) {
                 }}
               />
             </div>
+            {atWork === false ? schedulePanel : null}
             <AdsPanel
               department={department}
               ads={ads}
@@ -1077,6 +1235,14 @@ export function Workspace(props: WorkspaceProps) {
                   onShowInConversation={showInConversation}
                   shelf={shelf}
                   inGame={projectGame(project) !== undefined}
+                  onScore={
+                    scoreRoom === undefined
+                      ? null
+                      : (assetId) => {
+                          scoreRoom.engine.openWith(assetId);
+                          openLocal(scoreRoom.engine.id);
+                        }
+                  }
                 />
               </Panel>
             </div>
@@ -1084,6 +1250,7 @@ export function Workspace(props: WorkspaceProps) {
           {viewed === undefined || viewing === null ? null : (
             <ArtifactViewer
               version={viewed}
+              shareCalls={pageShareCalls}
               expanded={expanded}
               tabAddress={
                 pageInAddress(window.location.href, project.id) === viewing.name
@@ -1104,6 +1271,36 @@ export function Workspace(props: WorkspaceProps) {
           )}
         </MadeWithViews>
       </FileLinks>
+      </ScheduleContext>
+      {schedules ? (
+        <ScheduleDialog
+          view={scheduleView}
+          onView={setScheduleView}
+          client={client}
+          project={project}
+          own={scheduled}
+          socials={socials.list}
+          tags={tags}
+          onTag={(tag) => {
+            const asset = data.library?.assets.find(
+              (candidate) => candidate.tag !== null && normalizeTag(candidate.tag) === normalizeTag(tag),
+            );
+            if (asset !== undefined) {
+              setScheduleView(null);
+              openAsset(asset.id);
+            }
+          }}
+          onFile={(projectId, assetId) => {
+            void openRunFile(projectId, assetId);
+          }}
+          onOpenInChat={openInChat}
+          onOpenProject={(projectId) => {
+            props.onOpenRun(projectId, null);
+          }}
+          mark={scheduleMark}
+          onChanged={data.readNow}
+        />
+      ) : null}
     </FoldsContext>
   );
 }
@@ -1142,7 +1339,8 @@ const RECENT_END_MS = 10 * 60 * 1000;
  * The engine the screen shows: the one chosen while it is active, else the project's game where
  * that is what the project works on, else the newest running one, else the newest coming up. The
  * game is shown whatever its status, so a game that could not start says why where it would have
- * played.
+ * played. The browser game of a project that became a cloud kind gives way to an engine that runs,
+ * and is there to play until one does.
  *
  * With none active, an ended engine shows for `RECENT_END_MS` after it ended, or after the person
  * put it on screen in this page where that was later, and only where they or the agent chose it.
@@ -1164,16 +1362,18 @@ function pickScreen(
   pickedAt: number,
   asked: string | null,
   now: number,
-  game: Session | null,
+  game: GameView | null,
 ): Session | null {
   const active = engines.filter(isActive).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const chosen = picked ?? asked;
   const lingers = (engine: Session, since = 0): boolean =>
     engine.ended_at !== null && now - Math.max(Date.parse(engine.ended_at), since) < RECENT_END_MS;
+  const running = active.find((engine) => engine.status === 'running');
   return (
-    active.find((engine) => engine.id === chosen) ??
-    game ??
-    active.find((engine) => engine.status === 'running') ??
+    active.find((engine) => engine.id === chosen && (game?.former !== true || engine.status === 'running' || engine.id === picked)) ??
+    (game?.former === true ? running : undefined) ??
+    game?.session ??
+    running ??
     active[0] ??
     engines.find((engine) => engine.id === picked && lingers(engine, pickedAt)) ??
     engines.find((engine) => engine.id === asked && lingers(engine)) ??

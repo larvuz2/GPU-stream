@@ -99,10 +99,11 @@ const TEST_SHOT: MadeWith = {
 
 /** Spire City's lights failing, from its reference to the graded frame. */
 const LIGHTS_FAIL: MadeWith = {
-  tool: 'fal_run',
+  tool: 'generate_video',
   call: 'image-to-video',
-  endpoint: 'alibaba/happy-wan/image-to-video',
-  model: 'Happy Wan Image to Video',
+  endpoint: 'kling/v4.5-preview/image-to-video',
+  model: 'Kling 4.5 draft',
+  preset: 'kling-draft',
   prompt:
     'The beacon line along the spires fails block by block, top to bottom; fog rises from below as each block goes dark. The camera cranes down slowly. End on the last lit window.',
   references: [
@@ -130,7 +131,7 @@ const LIGHTS_FAIL: MadeWith = {
     },
   ],
   frames: { first: 0, last: 1 },
-  settings: { aspect_ratio: '16:9', resolution: '1080p', duration: 5, audio: false },
+  settings: { aspect_ratio: '16:9', resolution: '480p', duration: 5 },
   other: [],
   seed_out: 90211,
   cut: false,
@@ -140,9 +141,9 @@ const LIGHTS_FAIL: MadeWith = {
 const PROPS: MadeWith = {
   tool: 'generate_image',
   call: 'image-to-image',
-  endpoint: 'fal-ai/nano-banana-pro/edit',
-  model: 'Nano Banana Pro',
-  preset: 'best',
+  endpoint: 'fal-ai/nano-banana-2/edit',
+  model: 'Nano Banana 2',
+  preset: 'nano-banana-2',
   prompt:
     'Hero props for the film: the beacon, a heart-shaped lattice around living light, and Pip’s patched runners laced with copper wire. Scale them to @pip’s hands and light them as @spire-city at dusk.',
   sent_prompt:

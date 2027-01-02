@@ -392,7 +392,9 @@ The leg's lowest point at frame 12 then sat where the source's did (y 0.163), wi
 
 ## Sound
 
-This script adds the project's `sounds/beat.wav` as a strip and keys its loudness, frame by frame, in two
+One object, light, or material that follows a drum, a section, or a cue of a song is a `moody-sound bake --to blender`
+(the `sound-and-image` skill's `references/programs.md`): smoothed keys on whatever it names. For a whole rig driven from
+one empty, this script adds the project's `sounds/beat.wav` as a strip and keys its loudness, frame by frame, in two
 bands on an empty `Beat`:
 
 ```python

@@ -5,8 +5,8 @@
 
 Pipeboard is `FakePipeboard`, reached through the real client
 (`pipeboard.Pipeboard`) over a transport that answers as its Partner API does
-and as its MCP servers are read to (`pipeboard.py`'s docblock says which of it
-is not yet observed), so what is checked is the requests the control plane
+and as its MCP servers do (`pipeboard.py`'s docblock says which of it is not yet
+observed), so what is checked is the requests the control plane
 builds: the hosts, the partner key, the project's own Pipeboard user on every
 MCP request, and what is relayed.
 Nothing here reaches Pipeboard itself.
@@ -26,7 +26,8 @@ from fastapi.testclient import TestClient
 
 import pipeboard
 from api import create_app
-from service import MAX_AD_ACCOUNTS, Refused, Sessions
+from service import Refused, Sessions
+from service_ads import MAX_AD_ACCOUNTS
 from test_api import ALICE, BOB, CATALOG, SITE, FakeLauncher, FakeStore, InlineJobs, auth, config, new_project, studio
 
 # The backend a test runs on, which pytest finds by name in this module
@@ -57,6 +58,8 @@ class FakePipeboard:
     platform missing answers as an error); `tools` each server's list. Every
     request is kept (`requests`), every MCP tool call (`calls`), and
     `refusing` answers the next request with that status and body, once.
+    A listing is answered as Pipeboard answers one: its JSON as text, and the
+    same text again as the structured content's `result`.
     """
 
     def __init__(self) -> None:
@@ -117,7 +120,8 @@ class FakePipeboard:
             listed = self.accounts.get((user, platform))
             if listed is None:
                 return self.reply(sent, {"content": [{"type": "text", "text": "No account authorized."}], "isError": True})
-            return self.reply(sent, {"content": [{"type": "text", "text": json.dumps(listed)}]})
+            text = json.dumps(listed)
+            return self.reply(sent, {"content": [{"type": "text", "text": text}], "structuredContent": {"result": text}, "isError": False})
         if name == "nonexistent":
             return self.reply(sent, None, error={"code": -32602, "message": "Unknown tool: nonexistent"})
         self.calls.append((platform, user, name, arguments))
@@ -273,6 +277,33 @@ def test_sync_adds_updates_and_forgets_the_projects_ad_accounts_and_never_anothe
     listed(ads, film)
     assert len(fake.requests) == requests, "listing reads the database alone"
     assert sync(ads, film, "bob-token").status_code == 404
+
+
+def test_a_real_listing_of_metas_connects_the_account_it_names_once(ads):
+    film = new_project(ads.client)["id"]
+    account = {"id": "act_123", "account_id": "123", "account_status": 1, "currency": "USD", "name": "Moody Tools",
+               "account_status_label": "ACTIVE"}
+    (found,) = connected(ads, film, "meta", {
+        "summary": {"total_accounts": 1, "total_connections": 1},
+        "connections": [{"connection_id": "c-1", "facebook_user_name": "Moody Tools", "accounts": [account]}],
+        "data": [account],
+    })
+    assert (found["external_id"], found["name"], found["currency"], found["needs_reconnect"]) == ("act_123", "Moody Tools", "USD", False)
+
+
+@pytest.mark.parametrize("result", [
+    {"structuredContent": {"result": '[{"id": "act_1"}]'}},
+    {"structuredContent": {"result": [{"id": "act_1"}]}},
+    {"structuredContent": {"data": [{"id": "act_1"}]}},
+    {"content": [{"type": "text", "text": '{"data": [{"id": "act_1"}]}'}]},
+], ids=["wrapped text", "wrapped list", "structured", "text alone"])
+def test_a_listing_is_read_however_its_server_carries_it(result):
+    def answer(request: httpx.Request) -> httpx.Response:
+        sent = json.loads(request.content)
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": sent.get("id"), "result": result})
+
+    (account,) = pipeboard.Pipeboard(KEY, httpx.MockTransport(answer)).accounts("pbu_1", "meta")
+    assert account.external_id == "act_1"
 
 
 def test_a_sync_after_connecting_asks_that_platform_alone_and_a_quiet_one_only_platforms_with_accounts(ads):
@@ -515,14 +546,14 @@ def test_an_answer_past_its_bound_is_refused(monkeypatch):
 
 @pytest.fixture
 def team_ads(ads: SimpleNamespace) -> SimpleNamespace:
-    """The same studio with who ads are for left unset, and Alice, not Bob, on the team."""
-    ads.sessions.config = replace(ads.sessions.config, ads_for=config().ads_for, team_emails=frozenset({ALICE.email}))
+    """The same studio with ads kept to the team, and Alice, not Bob, on it."""
+    ads.sessions.config = replace(ads.sessions.config, ads_for="team", team_emails=frozenset({ALICE.email}))
     return ads
 
 
-def test_an_account_off_the_team_is_not_offered_ads_by_the_key_alone(studio):
+def test_an_account_off_the_team_is_not_offered_ads_where_they_are_kept_to_the_team(studio):
     fake = FakePipeboard()
-    studio.sessions.config = replace(studio.sessions.config, pipeboard_key=KEY)
+    studio.sessions.config = replace(studio.sessions.config, pipeboard_key=KEY, ads_for="team")
     studio.sessions.pipeboard = pipeboard.Pipeboard(KEY, httpx.MockTransport(fake.answer))
     film = new_project(studio.client)["id"]
     refused = connect(studio, film, "meta")
@@ -530,7 +561,7 @@ def test_an_account_off_the_team_is_not_offered_ads_by_the_key_alone(studio):
     assert fake.requests == [], "nothing is asked of Pipeboard for them"
 
 
-def test_with_the_key_ads_are_the_teams_until_the_deployment_says_everyone(team_ads):
+def test_ads_kept_to_the_team_are_the_teams_until_the_deployment_says_everyone(team_ads):
     def opened() -> list[bool]:
         return [team_ads.client.get("/v1/me", headers=auth(token)).json()["ads_open"] for token in ("alice-token", "bob-token")]
 
@@ -576,9 +607,9 @@ def test_who_ads_are_for_is_read_from_the_environment_and_a_word_of_neither_kind
 
     monkeypatch.setattr(app, "own_address", lambda function="api": "")  # else it asks Modal
     monkeypatch.delenv("MOODY_ADS_FOR", raising=False)
-    assert app.config().ads_for == "team"
-    monkeypatch.setenv("MOODY_ADS_FOR", "everyone")
     assert app.config().ads_for == "everyone"
+    monkeypatch.setenv("MOODY_ADS_FOR", "team")
+    assert app.config().ads_for == "team"
     monkeypatch.setenv("MOODY_ADS_FOR", "all")
     with pytest.raises(ValueError, match="MOODY_ADS_FOR is 'all'; it is team or everyone"):
         app.config()

@@ -1,0 +1,520 @@
+[
+  {
+    "id": "sci-fi-trailer",
+    "name": "Sci-fi trailer",
+    "line": "Machines, scale, and a threat from above.",
+    "words": ["scifi", "sci", "fi", "science", "fiction", "space", "future", "alien", "robot", "trailer", "teaser"],
+    "mood": "techno-thriller",
+    "key": "D minor",
+    "bpm": 90,
+    "order": "Drone alone, one braam, pulse in, riser, silence of half a second, impact, glitching cuts, power down, title.",
+    "sounds": [
+      {"id": "drone-cosmic", "use": "under the first shots, alone"},
+      {"id": "scifi-machine", "use": "inside the ship"},
+      {"id": "scifi-scan", "use": "on a screen or a beam of light"},
+      {"id": "braam-dark", "use": "the first sight of the threat"},
+      {"id": "pulse-low", "use": "from the turn, under the cutting"},
+      {"id": "pulse-analog", "use": "over the low pulse in the second half"},
+      {"id": "riser-8", "use": "ending on the peak"},
+      {"id": "impact-suck", "use": "the peak itself, where no riser fits"},
+      {"id": "impact-metal", "use": "hull, door, or weapon"},
+      {"id": "scifi-glitch", "use": "on a hard cut"},
+      {"id": "trans-powerdown", "use": "everything stops before the title"},
+      {"id": "logo-epic", "use": "the title"}
+    ],
+    "chains": [
+      {"id": "grit-heavy", "on": "the braam"},
+      {"id": "space-endless", "on": "one impact, so its tail covers the next shot"},
+      {"id": "trailer-bus", "on": "the master, near the end"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "action-trailer",
+    "name": "Action trailer",
+    "line": "Speed, metal, and three acts in ninety seconds.",
+    "words": ["action", "trailer", "chase", "fight", "war", "blockbuster", "hero", "teaser", "car", "race"],
+    "mood": "trailer",
+    "key": "D minor",
+    "bpm": 120,
+    "order": "Count, hit, strings, riser, drums with whooshes on the cuts, silence, double hit, title.",
+    "sounds": [
+      {"id": "clock-fast", "use": "the opening, to set the count"},
+      {"id": "braam-classic", "use": "each of the two largest shots"},
+      {"id": "pulse-strings", "use": "from the turn"},
+      {"id": "perc-ensemble", "use": "the peak"},
+      {"id": "perc-toms", "use": "between the big drums"},
+      {"id": "whoosh-heavy", "use": "vehicles and passes"},
+      {"id": "whoosh-fast", "use": "fast cuts"},
+      {"id": "riser-4", "use": "into each act"},
+      {"id": "impact-trailer", "use": "the first frame of each act"},
+      {"id": "impact-double", "use": "the last cut"},
+      {"id": "sub-drop", "use": "slow motion"},
+      {"id": "logo-epic", "use": "the title"}
+    ],
+    "chains": [
+      {"id": "grit-parallel", "on": "the drums"},
+      {"id": "trailer-bus", "on": "the master, near the end"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "horror-trailer",
+    "name": "Horror trailer",
+    "line": "Less and less sound, then too much.",
+    "words": ["horror", "scary", "fear", "ghost", "haunted", "thriller", "dread", "slasher", "trailer"],
+    "mood": "horror",
+    "key": "C minor",
+    "bpm": 60,
+    "order": "Room, creak, music box far away, heart, silence of a full second, stinger, cluster to the title.",
+    "sounds": [
+      {"id": "room-tone", "use": "the empty house"},
+      {"id": "horror-creak", "use": "before anyone moves"},
+      {"id": "horror-musicbox", "use": "the child’s room, or the title"},
+      {"id": "heartbeat", "use": "the point of view of who hides"},
+      {"id": "horror-whisper", "use": "behind someone"},
+      {"id": "tension-high", "use": "from the moment they know"},
+      {"id": "tension-scrape", "use": "a slow turn of the head"},
+      {"id": "reverse-choir", "use": "into the scare"},
+      {"id": "horror-stinger", "use": "the scare, on its first frame"},
+      {"id": "drone-dark", "use": "under all of it"},
+      {"id": "tension-cluster", "use": "the last ten seconds"}
+    ],
+    "chains": [
+      {"id": "far-away", "on": "the music box"},
+      {"id": "nervous", "on": "the high string"},
+      {"id": "backwards", "on": "the whisper"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "thriller",
+    "name": "Thriller and crime",
+    "line": "A clock, a question, and nobody telling the truth.",
+    "words": ["thriller", "crime", "suspense", "detective", "investigation", "mystery", "spy", "police", "heist"],
+    "mood": "heist",
+    "key": "A minor",
+    "bpm": 100,
+    "order": "Clock, pizzicato, the stab on the clue, low pulse, heart, and a cut to room tone.",
+    "sounds": [
+      {"id": "clock-tick", "use": "the opening"},
+      {"id": "pulse-low", "use": "once something is known"},
+      {"id": "tension-pizz", "use": "looking, hiding, following"},
+      {"id": "bass-noir", "use": "the detective"},
+      {"id": "tension-sting", "use": "the clue"},
+      {"id": "drone-industrial", "use": "the building at night"},
+      {"id": "riser-heart", "use": "the decision"},
+      {"id": "sub-hit", "use": "a door, a car, a phone put down"},
+      {"id": "tension-bowed-metal", "use": "what was found"},
+      {"id": "trans-breath", "use": "between places"}
+    ],
+    "chains": [
+      {"id": "voice-pocket", "on": "the score, under dialog"},
+      {"id": "telephone", "on": "the voice on the line"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "drama",
+    "name": "Drama",
+    "line": "A face, and a little music that waits for it.",
+    "words": ["drama", "emotional", "family", "loss", "grief", "sad", "relationship", "tears", "story", "tender"],
+    "mood": "grief",
+    "key": "C minor",
+    "bpm": 66,
+    "order": "Room, piano, nothing, strings once, room.",
+    "sounds": [
+      {"id": "emo-piano", "use": "the quiet scene"},
+      {"id": "emo-cello", "use": "alone with it"},
+      {"id": "emo-strings", "use": "the scene the film is for"},
+      {"id": "pad-tape", "use": "what is remembered"},
+      {"id": "sub-swell", "use": "before the turn"},
+      {"id": "bell-single", "use": "the moment after"},
+      {"id": "room-tone", "use": "where the music stops"},
+      {"id": "reverse-piano", "use": "into a memory"},
+      {"id": "nature-rain", "use": "outside"}
+    ],
+    "chains": [
+      {"id": "space-hall", "on": "strings and piano"},
+      {"id": "memory", "on": "the piano in a flashback"},
+      {"id": "voice-pocket", "on": "the score, under dialog"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "romance",
+    "name": "Romance",
+    "line": "Two people and the evening around them.",
+    "words": ["romance", "love", "wedding", "kiss", "tender", "couple", "valentine", "warm"],
+    "mood": "romance",
+    "key": "F major",
+    "bpm": 72,
+    "order": "Night air, harp, piano, shimmer, strings, and back to the air.",
+    "sounds": [
+      {"id": "emo-harp", "use": "the first look"},
+      {"id": "pad-warm", "use": "the evening"},
+      {"id": "emo-piano", "use": "two hands"},
+      {"id": "emo-strings", "use": "the kiss, or leaving"},
+      {"id": "bell-celeste", "use": "a detail, a ring, a letter"},
+      {"id": "nature-night", "use": "outdoors"},
+      {"id": "riser-shimmer", "use": "into the big shot"},
+      {"id": "emo-swell", "use": "the wide shot"}
+    ],
+    "chains": [
+      {"id": "tape-warm", "on": "the whole score"},
+      {"id": "space-plate", "on": "the harp"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "epic-fantasy",
+    "name": "Epic and fantasy",
+    "line": "Banners, mountains, and choirs.",
+    "words": ["epic", "fantasy", "battle", "kingdom", "medieval", "dragon", "myth", "legend", "war", "sword", "quest"],
+    "mood": "epic-nature",
+    "key": "D minor",
+    "bpm": 90,
+    "order": "Mist, far horn, march, roll, choir over drums, one thunder, title.",
+    "sounds": [
+      {"id": "drone-strings", "use": "the map, the mist"},
+      {"id": "emo-choir", "use": "the city, the army"},
+      {"id": "perc-ensemble", "use": "the march"},
+      {"id": "perc-roll", "use": "before the charge"},
+      {"id": "brass-stab", "use": "each banner"},
+      {"id": "whoosh-blade", "use": "swords"},
+      {"id": "braam-far", "use": "the horn across the valley"},
+      {"id": "impact-wood", "use": "gates and shields"},
+      {"id": "impact-thunder", "use": "magic and weather"},
+      {"id": "whoosh-magic", "use": "a spell"},
+      {"id": "emo-swell", "use": "the sun on the field"},
+      {"id": "logo-epic", "use": "the title"}
+    ],
+    "chains": [
+      {"id": "space-cathedral", "on": "choir"},
+      {"id": "open-air", "on": "the far horn"},
+      {"id": "trailer-bus", "on": "the master, near the end"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "documentary",
+    "name": "Documentary",
+    "line": "Music that leaves room for a voice.",
+    "words": ["documentary", "interview", "facts", "history", "journalism", "report", "explainer", "education", "voice", "narration"],
+    "mood": "documentary",
+    "key": "A minor",
+    "bpm": 96,
+    "order": "Place, pulse under the voice, a breath between chapters, cello alone with the face.",
+    "sounds": [
+      {"id": "pulse-soft", "use": "under the facts"},
+      {"id": "bass-pedal", "use": "the long thought"},
+      {"id": "emo-cello", "use": "the witness"},
+      {"id": "drone-hopeful", "use": "the landscape"},
+      {"id": "trans-breath", "use": "between chapters"},
+      {"id": "bell-single", "use": "a date on screen"},
+      {"id": "nature-wind", "use": "the place itself"},
+      {"id": "tension-high", "use": "the question"},
+      {"id": "ui-type", "use": "words typed on screen"},
+      {"id": "pad-evolving", "use": "archive pictures"}
+    ],
+    "chains": [
+      {"id": "voice-pocket", "on": "the whole score, while someone speaks"},
+      {"id": "tape-worn", "on": "archive pictures"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "nature-film",
+    "name": "Nature film",
+    "line": "The place first, then the wonder at it.",
+    "words": ["nature", "wildlife", "animals", "ocean", "forest", "mountain", "earth", "planet", "landscape", "bird"],
+    "mood": "epic-nature",
+    "key": "E major",
+    "bpm": 60,
+    "order": "Real air for five seconds, drone, harp, drums for the chase, swell on the widest shot.",
+    "sounds": [
+      {"id": "nature-forest", "use": "dawn"},
+      {"id": "nature-sea", "use": "the coast"},
+      {"id": "nature-wind", "use": "height"},
+      {"id": "nature-night", "use": "after dark"},
+      {"id": "drone-hopeful", "use": "the first wide shot"},
+      {"id": "pad-air", "use": "small things close up"},
+      {"id": "emo-harp", "use": "young animals"},
+      {"id": "pulse-tribal", "use": "the hunt"},
+      {"id": "emo-swell", "use": "the herd, the peak, the breach"},
+      {"id": "impact-thunder", "use": "weather"},
+      {"id": "bell-rain", "use": "water, ice, insects"}
+    ],
+    "chains": [
+      {"id": "wide", "on": "the pads"},
+      {"id": "space-hall", "on": "harp and strings"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "product",
+    "name": "Product reveal",
+    "line": "Clean, exact, and bright.",
+    "words": ["product", "launch", "reveal", "tech", "technology", "device", "phone", "app", "startup", "keynote", "commercial", "ad", "brand", "clean"],
+    "mood": "product-reveal",
+    "key": "F major",
+    "bpm": 120,
+    "order": "Soft pulse, taps on the details, shimmer, soft hit on the whole object, name.",
+    "sounds": [
+      {"id": "pulse-soft", "use": "from the first frame"},
+      {"id": "trans-breath", "use": "the object turns"},
+      {"id": "whoosh-medium", "use": "camera moves"},
+      {"id": "whoosh-fast", "use": "between details"},
+      {"id": "ui-tap", "use": "each feature that appears"},
+      {"id": "ui-confirm", "use": "a thing done on screen"},
+      {"id": "pad-air", "use": "behind the object"},
+      {"id": "riser-shimmer", "use": "into the reveal"},
+      {"id": "impact-soft", "use": "the reveal"},
+      {"id": "bell-sparkle", "use": "light on an edge"},
+      {"id": "logo-warm", "use": "the name"},
+      {"id": "logo-tech", "use": "the name, colder"}
+    ],
+    "chains": [
+      {"id": "wide", "on": "pads and bells"},
+      {"id": "low-clear", "on": "everything but the bass and the soft hit"},
+      {"id": "master-social", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "social",
+    "name": "Short social film",
+    "line": "A hook in the first second and a beat to cut on.",
+    "words": ["social", "short", "reel", "tiktok", "instagram", "youtube", "vertical", "fast", "hook", "viral", "vlog", "influencer"],
+    "mood": "action-pulse",
+    "key": "G minor",
+    "bpm": 120,
+    "order": "Hook, beat at once, swipe on each cut, tape stop, payoff.",
+    "sounds": [
+      {"id": "impact-suck", "use": "the hook: land it at one second"},
+      {"id": "perc-hybrid", "use": "the beat to cut on"},
+      {"id": "bass-wobble", "use": "the turn"},
+      {"id": "whoosh-fast", "use": "every swipe"},
+      {"id": "trans-stutter", "use": "a repeat or a zoom"},
+      {"id": "trans-rewind", "use": "again, from the start"},
+      {"id": "riser-2", "use": "into the payoff"},
+      {"id": "trans-tapestop", "use": "the joke"},
+      {"id": "ui-pop", "use": "words that pop up"},
+      {"id": "ui-notify", "use": "messages"},
+      {"id": "logo-minimal", "use": "the handle at the end"}
+    ],
+    "chains": [
+      {"id": "grit-parallel", "on": "the beat"},
+      {"id": "glitch", "on": "one layer, on the turn"},
+      {"id": "master-social", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "cyberpunk",
+    "name": "Cyberpunk and night city",
+    "line": "Neon, rain, and machines that want something.",
+    "words": ["cyberpunk", "neon", "city", "synthwave", "retro", "eighties", "hacker", "night", "future", "gaming", "game"],
+    "mood": "cyberpunk",
+    "key": "F# minor",
+    "bpm": 105,
+    "order": "Rain, pad, bass on the first cut, arpeggio in the car, glitch, silence, metal.",
+    "sounds": [
+      {"id": "pad-night", "use": "the skyline"},
+      {"id": "bass-synthwave", "use": "the street"},
+      {"id": "bass-reese", "use": "under the street"},
+      {"id": "pulse-analog", "use": "driving"},
+      {"id": "scifi-data", "use": "screens"},
+      {"id": "scifi-radio", "use": "the voice in the ear"},
+      {"id": "scifi-glitch", "use": "the hack"},
+      {"id": "whoosh-jet", "use": "traffic overhead"},
+      {"id": "impact-metal", "use": "the door"},
+      {"id": "nature-rain", "use": "rain on all of it"},
+      {"id": "scifi-teleport", "use": "gone"}
+    ],
+    "chains": [
+      {"id": "tape-warm", "on": "pads"},
+      {"id": "grit-digital", "on": "data and voices"},
+      {"id": "radio-night", "on": "the voice in the ear"},
+      {"id": "master-social", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "noir",
+    "name": "Noir",
+    "line": "Smoke, rain, and a lie.",
+    "words": ["noir", "detective", "jazz", "smoke", "bar", "rain", "forties", "black", "white"],
+    "mood": "noir",
+    "key": "C minor",
+    "bpm": 84,
+    "order": "Rain, bass, piano, the stab, and only rain again.",
+    "sounds": [
+      {"id": "bass-noir", "use": "walking"},
+      {"id": "nature-rain", "use": "the window"},
+      {"id": "emo-piano", "use": "the bar"},
+      {"id": "tension-sting", "use": "the body"},
+      {"id": "clock-wall", "use": "the office"},
+      {"id": "reverse-piano", "use": "the memory"},
+      {"id": "tension-pizz", "use": "following someone"},
+      {"id": "bell-single", "use": "midnight"}
+    ],
+    "chains": [
+      {"id": "vinyl-old", "on": "the piano"},
+      {"id": "space-room", "on": "the bass"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "sacred",
+    "name": "Sacred and solemn",
+    "line": "Stone, breath, and time.",
+    "words": ["sacred", "church", "religious", "spiritual", "temple", "monk", "prayer", "memorial", "solemn", "ritual", "meditation"],
+    "mood": "sacred",
+    "key": "D dorian",
+    "bpm": 60,
+    "order": "Drone, one bell, long nothing, choir once.",
+    "sounds": [
+      {"id": "drone-sacred", "use": "the whole piece"},
+      {"id": "bell-bowls", "use": "each opening of a door or a book"},
+      {"id": "bell-single", "use": "the hour"},
+      {"id": "emo-choir", "use": "light through a window"},
+      {"id": "reverse-choir", "use": "into the light"},
+      {"id": "pad-evolving", "use": "candles"},
+      {"id": "nature-wind", "use": "outside"}
+    ],
+    "chains": [
+      {"id": "space-cathedral", "on": "choir and bells, each on its own"},
+      {"id": "slow-turn", "on": "the bowl, on headphones"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "desert",
+    "name": "Desert and road",
+    "line": "Heat, distance, and two people who will meet.",
+    "words": ["desert", "western", "road", "heat", "canyon", "cowboy", "sand", "journey", "travel", "car"],
+    "mood": "desert",
+    "key": "E mixolydian",
+    "bpm": 72,
+    "order": "Wind, drone, drums for the road, wind alone for the standoff, one wooden hit.",
+    "sounds": [
+      {"id": "nature-wind", "use": "all of it, low"},
+      {"id": "drone-hopeful", "use": "the horizon"},
+      {"id": "pulse-tribal", "use": "the ride"},
+      {"id": "bass-pedal", "use": "the standoff"},
+      {"id": "impact-wood", "use": "the saloon door, the lid"},
+      {"id": "braam-far", "use": "what comes over the ridge"},
+      {"id": "whoosh-heavy", "use": "the truck"},
+      {"id": "bell-single", "use": "noon"}
+    ],
+    "chains": [
+      {"id": "open-air", "on": "every hit"},
+      {"id": "echo-dark", "on": "one guitar or bell"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "underwater",
+    "name": "Underwater",
+    "line": "Weight, slow light, and something below.",
+    "words": ["underwater", "sea", "ocean", "dive", "submarine", "deep", "diver", "whale", "water"],
+    "mood": "underwater",
+    "key": "C# minor",
+    "bpm": 60,
+    "order": "Surface, the underwater chain on the cut that goes under, heart, boom, choir, and the chain off at the surface.",
+    "sounds": [
+      {"id": "nature-sea", "use": "the surface"},
+      {"id": "sub-swell", "use": "going down"},
+      {"id": "bell-rain", "use": "light from above"},
+      {"id": "drone-cosmic", "use": "the depth"},
+      {"id": "scifi-radio", "use": "the voice from the boat"},
+      {"id": "heartbeat", "use": "the air is running out"},
+      {"id": "boom-deep", "use": "the thing below"},
+      {"id": "bell-single", "use": "sonar: turn its tone down"},
+      {"id": "emo-choir", "use": "the wonder of it"}
+    ],
+    "chains": [
+      {"id": "underwater", "on": "every layer that is not the sub"},
+      {"id": "space-endless", "on": "bells"},
+      {"id": "master-film", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "sport-triumph",
+    "name": "Sport and triumph",
+    "line": "Effort, doubt, and the line.",
+    "words": ["sport", "triumph", "win", "victory", "champion", "football", "run", "olympic", "training", "motivation", "inspiring"],
+    "mood": "triumph",
+    "key": "Bb major",
+    "bpm": 120,
+    "order": "Heart, drums, strings, snare, a second of nothing, hit, swell.",
+    "sounds": [
+      {"id": "heartbeat", "use": "the tunnel"},
+      {"id": "perc-toms", "use": "training"},
+      {"id": "pulse-strings", "use": "the race"},
+      {"id": "perc-snare-build", "use": "the last meters"},
+      {"id": "whoosh-fast", "use": "passes"},
+      {"id": "sub-drop", "use": "slow motion"},
+      {"id": "riser-shimmer", "use": "into the line"},
+      {"id": "impact-trailer", "use": "the line"},
+      {"id": "emo-swell", "use": "the arms go up"},
+      {"id": "logo-epic", "use": "the mark"}
+    ],
+    "chains": [
+      {"id": "grit-parallel", "on": "drums"},
+      {"id": "trailer-bus", "on": "the master, near the end"},
+      {"id": "master-social", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "comedy",
+    "name": "Comedy",
+    "line": "Small, dry, and a little late.",
+    "words": ["comedy", "funny", "joke", "silly", "cartoon", "playful", "kids", "child", "animation", "mishap"],
+    "mood": "comedy",
+    "key": "F major",
+    "bpm": 112,
+    "order": "Pizzicato, a stop on the mishap, silence one beat longer than is comfortable, pop.",
+    "sounds": [
+      {"id": "tension-pizz", "use": "the plan"},
+      {"id": "ui-pop", "use": "a thought, a blink"},
+      {"id": "trans-tapestop", "use": "the plan stops"},
+      {"id": "trans-rewind", "use": "again"},
+      {"id": "downer-sigh", "use": "the sad trombone, in strings"},
+      {"id": "whoosh-fast", "use": "arms, legs, and exits"},
+      {"id": "impact-wood", "use": "the fall"},
+      {"id": "ui-deny", "use": "no"},
+      {"id": "bell-sparkle", "use": "a very bad idea"},
+      {"id": "brass-stab", "use": "the punchline"}
+    ],
+    "chains": [
+      {"id": "space-room", "on": "everything, so it sits in the room"},
+      {"id": "narrow-center", "on": "pizzicato, before it opens up"},
+      {"id": "master-social", "on": "the master, last"}
+    ]
+  },
+  {
+    "id": "fashion",
+    "name": "Fashion and beauty",
+    "line": "Slow, wide, and sure of itself.",
+    "words": ["fashion", "beauty", "luxury", "perfume", "model", "runway", "jewelry", "elegant", "slow"],
+    "mood": "romance",
+    "key": "G minor",
+    "bpm": 100,
+    "order": "Bass alone, pad, a breath on each look, freeze, name.",
+    "sounds": [
+      {"id": "bass-reese", "use": "the walk"},
+      {"id": "pulse-analog", "use": "the lights"},
+      {"id": "pad-evolving", "use": "fabric"},
+      {"id": "whoosh-medium", "use": "a turn"},
+      {"id": "reverse-suck", "use": "into a freeze"},
+      {"id": "bell-sparkle", "use": "metal and stones"},
+      {"id": "trans-breath", "use": "between looks"},
+      {"id": "sub-drop", "use": "slow motion"},
+      {"id": "logo-minimal", "use": "the name"}
+    ],
+    "chains": [
+      {"id": "wide", "on": "pad and bells"},
+      {"id": "echo-dark", "on": "one stab"},
+      {"id": "master-social", "on": "the master, last"}
+    ]
+  }
+]

@@ -1,0 +1,108 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  Strand: a title and three strands of light across the lower part of a film. The page has no ground of its
+  own, so the film shows through it everywhere else. The title is the text of #words, which the stage can set
+  (data-stage-words) and may be empty. All of it is worked out from the second of the music and the knobs.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Strand</title>
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; color: #f2f0e8; }
+      #shade { position: fixed; inset: 45% 0 0; background: linear-gradient(transparent, rgb(8 8 8 / 0.85)); opacity: 0; }
+      canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+      #words {
+        position: fixed;
+        left: 6vw;
+        right: 6vw;
+        bottom: 23vh;
+        margin: 0;
+        font: 600 min(6.4vw, 11vh)/1 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        letter-spacing: -0.04em;
+        white-space: pre-line;
+        opacity: 0;
+      }
+    </style>
+    <script src="soundmap.js"></script>
+  </head>
+  <body>
+    <div id="shade"></div>
+    <canvas aria-hidden="true"></canvas>
+    <h1 id="words" data-stage-words="Title">Over the film</h1>
+    <script>
+      const words = document.querySelector('#words');
+      const shade = document.querySelector('#shade');
+      const canvas = document.querySelector('canvas');
+      const pen = canvas.getContext('2d');
+      const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      const mix = (one, other, share) => one.map((part, index) => Math.round(part + (other[index] - part) * share));
+      const BONE = [242, 240, 232];
+      /** A bright color of a hue, in degrees. */
+      const bright = (hue) => [0, 8, 4].map((turn) => {
+        const at = (turn + hue / 30) % 12;
+        return 255 * (0.68 - 0.3 * Math.max(-1, Math.min(at - 3, 9 - at, 1)));
+      });
+      /** Draws the strands: each a sum of slow waves, held still at both edges of the picture. */
+      const strands = (second, v) => {
+        const scale = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.max(1, Math.round(innerWidth * scale));
+        const height = Math.max(1, Math.round(innerHeight * scale));
+        if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+        pen.clearRect(0, 0, width, height);
+        pen.lineCap = 'round';
+        const reach = height * 0.075 * (calm.matches ? 0.35 : 1);
+        for (let strand = 0; strand < 3; strand += 1) {
+          pen.beginPath();
+          for (let step = 0; step <= 160; step += 1) {
+            const along = step / 160;
+            const held = Math.sin(Math.PI * along);
+            const slow = Math.sin(along * (7 + strand * 2) - second * (0.9 + strand * 0.23) + strand * 2);
+            const fine = Math.sin(along * (41 + strand * 6) + second * (2.3 - strand * 0.4)) * v.shimmer;
+            pen.lineTo(along * width, height * 0.86 + reach * held * (v.swell * slow + 0.3 * fine));
+          }
+          const tint = mix(BONE, bright(v.hue), v.color * (strand === 0 ? v.strike : v.strike * 0.4)).join(' ');
+          const light = v.light * [1, 0.5, 0.3][strand];
+          // A wide faint pass is the glow: a blur costs far more.
+          for (const [wide, share] of [[9 + 16 * v.strike, 0.1], [4, 0.2], [1.4 + v.strike, 1]]) {
+            pen.lineWidth = wide * (height / 720);
+            pen.strokeStyle = `rgb(${tint} / ${(light * share).toFixed(4)})`;
+            pen.stroke();
+          }
+        }
+      };
+      (async () => {
+        const sm = await SoundMap.open({ live: 'parent' });
+        sm.expose(
+          {
+            light: { min: 0, max: 1, value: 0.8, label: 'Strands' },
+            swell: { min: 0, max: 1, value: 0.35, label: 'Swell' },
+            shimmer: { min: 0, max: 1, value: 0.1, label: 'Shimmer' },
+            strike: { min: 0, max: 1, value: 0, label: 'Flare on a hit' },
+            hue: { min: 0, max: 360, value: 205, label: 'Hue of the flare' },
+            color: { min: 0, max: 1, value: 0, label: 'Color of the flare' },
+            title: { min: 0, max: 1, value: 1, label: 'Title' },
+            shade: { min: 0, max: 1, value: 0.45, label: 'Shade under it' },
+          },
+          {
+            light: { from: 'level', low: 0.2, high: 0.8, attack: 0.08, release: 0.6, to: [0.25, 1] },
+            swell: { from: 'bass', low: 0.2, high: 0.9, attack: 0.08, release: 0.7, curve: 'smooth', to: [0.15, 1] },
+            shimmer: { from: 'high', low: 0.15, high: 0.6, attack: 0.04, release: 0.35, to: [0, 1] },
+            strike: { from: 'onset', attack: 0.02, release: 0.6, to: [0, 1] },
+          },
+        );
+        sm.onFrame((t, v) => {
+          strands(t, v);
+          words.style.opacity = v.title.toFixed(4);
+          words.style.transform = `translateY(${((1 - v.title) * 0.25).toFixed(4)}em)`;
+          shade.style.opacity = v.shade.toFixed(4);
+        });
+      })();
+    </script>
+  </body>
+</html>

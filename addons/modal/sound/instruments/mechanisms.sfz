@@ -1,0 +1,28 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: mechanisms
+// category: fx
+// range: 36-71
+// key: 36
+// about: what a door, a lock, a winch, and a tomb are made of: ratchet clicks, ratchets turning slowly, chains pulled and dragged, stone sliding on stone, and a bowed brake drum that groans
+// sounds: click 36, click-2 38, ratchet 40, ratchet-2 41, chain-pulled 43, chain-dragged 45, stone-slide 47, stone-slide-2 48, groan 50, deep-groan 60
+//
+// Each key plays one recording to its end, whatever the length of its note.
+
+<control> set_cc1=90
+<global> loop_mode=one_shot pitch_keytrack=0 amp_veltrack=70 fil_type=lpf_2p cutoff=900 cutoff_cc1=6600
+
+<region> key=36 sample=samples/ratchet-click-1.flac // C2
+<region> key=38 sample=samples/ratchet-click-2.flac // D2
+<region> key=40 sample=samples/ratchet-slow.flac volume=5 // E2
+<region> key=41 sample=samples/ratchet-wheel.flac // F2
+<region> key=43 sample=samples/chain-pulled.flac volume=13 // G2
+<region> key=45 sample=samples/chain-dragged.flac // A2
+<region> key=47 sample=samples/stone-slide-1.flac // B2
+<region> key=48 sample=samples/stone-slide-2.flac // C3
+<region> key=50 sample=samples/brake-drum-bowed-2.flac volume=5 // D3
+
+// C4 to B4: the bowed drum, slower and lower the lower the key
+<region> lokey=60 hikey=71 pitch_keytrack=100 pitch_keycenter=71 sample=samples/brake-drum-bowed-2.flac volume=5

@@ -1,0 +1,30 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: glass chimes
+// category: bells
+// range: 48-100
+// key: 78
+// about: pure struck chimes with a glint of plucked wire at the start: light on water, a memory, a screen waking
+//
+// cc1 brings the glint up.
+
+<control> set_cc1=64
+<global> loop_mode=one_shot amp_veltrack=80
+
+<group> // hand chimes, which are nearly a sine
+<region> sample=samples/hand-chime-c3.flac lokey=48 hikey=63 pitch_keycenter=60 tune=-14
+<region> sample=samples/hand-chime-fs3.flac lokey=64 hikey=69 pitch_keycenter=66 tune=-12
+<region> sample=samples/hand-chime-c4.flac lokey=70 hikey=75 pitch_keycenter=72 tune=-1
+<region> sample=samples/hand-chime-fs4.flac lokey=76 hikey=81 pitch_keycenter=78 tune=-5
+<region> sample=samples/hand-chime-c5.flac lokey=82 hikey=87 pitch_keycenter=84 tune=-1
+<region> sample=samples/hand-chime-fs5.flac lokey=88 hikey=93 pitch_keycenter=90 tune=-2
+<region> sample=samples/hand-chime-c6.flac lokey=94 hikey=100 pitch_keycenter=96 tune=2
+
+<group> // a psaltery's plucked string, for the glint at the start
+group_volume=-11 volume_cc1=6 ampeg_decay=1.2 ampeg_sustain=0 fil_type=hpf_2p cutoff=1200
+<region> sample=samples/psaltery-plucked-as3.flac lokey=48 hikey=72 pitch_keycenter=70
+<region> sample=samples/psaltery-plucked-d4.flac lokey=73 hikey=78 pitch_keycenter=74
+<region> sample=samples/psaltery-plucked-as4.flac lokey=79 hikey=86 pitch_keycenter=82
+<region> sample=samples/psaltery-plucked-fs5.flac lokey=87 hikey=100 pitch_keycenter=90 tune=1

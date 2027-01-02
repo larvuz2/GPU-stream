@@ -1,6 +1,6 @@
 ---
 name: vectorcraft
-description: Design a logo, a visual identity, an icon set, an illustration, or a repeat pattern with the person as creative director, in VectorCraft through its command channel. Take the brief, explore directions in one color, refine the chosen mark with real geometry (shapes, Pathfinder, the pen, type set and outlined), build the system around it (lockups, one-color and reversed versions, palette, type), and deliver named files for web, apps, and print, with hand-offs to PhotoCraft and Blender. Use for every Design and Fashion project, and whenever someone wants a logo, brand mark, wordmark, icon, badge, monogram, pattern, or any artwork that must stay sharp at every size.
+description: Logos, identities, icons, illustrations, and patterns as vector art in VectorCraft. Every Design and Fashion project.
 ---
 
 <!--
@@ -46,6 +46,8 @@ render is Blender's. Draw the vector part here and hand it over (see [Hand-offs]
 
 ## The loop: propose, decide, draw, look
 
+In the first turn, show rough marks of your recommendation before you ask anything.
+
 1. **Propose.** Two to four options, your recommendation first, each
    with one line of why, in the language of the brief ("reads at 16 px", "owns the letter M", "no
    competitor uses green"), never in adjectives.
@@ -82,7 +84,8 @@ and role (`metadata`); each typeface with its styles and where it is used.
 
 ## The questions to ask first
 
-A logo answers a brief. Ask these, one at a time, with options where options help, and skip what
+Show first: from what they said, draw two or three rough marks and show them, your reading of the brief in a line. A
+logo answers a brief: ask these, one at a time and with your answer recommended, with options where options help, and skip what
 the conversation already answered. The full interview and how to turn answers into design
 criteria are in identity-design.md.
 
@@ -270,7 +273,7 @@ to a machine only for what the tab cannot do, and say why before you do.
 1. Make sure the working document is in front, and let the page save it (it does after your
    last call).
 2. Start VectorCraft on a machine (`engine_start("vectorcraft", "cpu")`).
-3. `engine_send(from_engine_id="browser:vectorcraft", to_engine_id=<the machine's engine>)`,
+3. `engine_files(action="send", from_engine_id="browser:vectorcraft", to_engine_id=<the machine's engine>)`,
    with no path. It puts the kept document at
    `<project folder>/browser/vectorcraft/<name>.vectorcraft` and says so. Other documents open in
    the tab were never kept and do not travel.
@@ -288,7 +291,7 @@ library: export it, `library_keep` it, and `engine_import` it into the tab.
 - A command takes about 0.3 seconds; a whole mark, 60 to 80 commands, under half a minute; an
   export 0.3 to 0.5 seconds. The time goes to looking and deciding, not to drawing: a logo
   session is 30 to 60 minutes of engine time; say so before starting.
-- `engine_stop(engine_id)` when a stage ends and the person is not working in the window, after
+- `engines(action="stop", engine_id)` when a stage ends and the person is not working in the window, after
   `file.saveAs` and after `ui.inspect` shows `dirty: false`. Unsaved changes do survive a stop (a
   recovery copy is written within 10 seconds of a change), but a saved file is the clean way.
 - `generate_image` for mood boards or sketches is asked about first. A generated picture is
@@ -313,7 +316,7 @@ library: export it, `library_keep` it, and `engine_import` it into the tab.
   each.
 - **Two engines running at once do not see each other's new files.** A file VectorCraft writes
   is seen by an engine started afterwards, not by one already running (checked for five minutes,
-  both ways), until `engine_send` carries it there. See Hand-offs.
+  both ways), until `engine_files.send` carries it there. See Hand-offs.
 - **Type on a path, a repeat, or a symbol is live in VectorCraft only.** `object.expand` or
   `type.createOutlines` it before a hand-off.
 - **Colors on screen are sRGB.** A CMYK document converts for press (`file.documentColorMode`);
@@ -334,7 +337,7 @@ VectorCraft takes back SVG, PDF, `.ai`, EPS, and pictures (`app.open` as a docum
 into one).
 
 Order, always: export, `engine_files` on the VectorCraft engine, **then** get it to the receiving
-engine: `engine_send(vectorcraft_engine, path, receiving_engine)` if that engine is already
+engine: `engine_files(action="send", vectorcraft_engine, path, receiving_engine)` if that engine is already
 running, or start it now. `engine_files` there, and only then open the file.
 
 An app in the person's browser has no folder, so work reaches it and leaves it through the

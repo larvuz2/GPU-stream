@@ -1,0 +1,155 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  Product light: a flacon on a dark table, in a studio whose lamps follow the music. The object is drawn
+  from distances in the shader; `flacon` is where another shape goes.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Product light</title>
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; background: #080808; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+    </style>
+    <script src="soundmap.js"></script>
+  </head>
+  <body>
+    <canvas aria-label="Product light, a picture that moves with the music" role="img"></canvas>
+    <script>
+      const canvas = document.querySelector('canvas');
+      /** Compiles the picture's program. */
+      const program = (gl, vertex, fragment) => {
+        const made = gl.createProgram();
+        for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+          const shader = gl.createShader(kind);
+          gl.shaderSource(shader, `#version 300 es\nprecision highp float;\n${text}`);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+          gl.attachShader(made, shader);
+        }
+        gl.linkProgram(made);
+        gl.useProgram(made);
+        return new Proxy({}, { get: (known, name) => (known[name] ??= gl.getUniformLocation(made, name)) });
+      };
+      /** Sizes the canvas to the window, to at most this many pixels in all. */
+      const fit = (gl, most) => {
+        const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(most / Math.max(1, innerWidth * innerHeight)));
+        const width = Math.max(1, Math.round(innerWidth * scale));
+        const height = Math.max(1, Math.round(innerHeight * scale));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        gl.viewport(0, 0, width, height);
+      };
+      /** Someone who asked for less motion sees it at a third of its pace, and hits do not jolt it. */
+      const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      const gl = canvas.getContext('webgl2', { antialias: false });
+      const at = program(gl, 'void main() { vec2 at = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(at * 2. - 1., 0., 1.); }', `
+        uniform vec2 size; uniform float time, key, rim, edge, turn, haze;
+        out vec4 color;
+        const vec3 bone = vec3(.949, .941, .910), lilac = vec3(.776, .753, .961), lime = vec3(.839, .980, .447);
+        float box(vec3 p, vec3 b, float r) { vec3 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - r; }
+        float can(vec3 p, float r, float h, float e) { vec2 d = vec2(length(p.xz) - r, abs(p.y) - h) + e; return min(max(d.x, d.y), 0.) + length(max(d, 0.)) - e; }
+        mat2 spin(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
+        /** What is where: x the distance, y the matter: 1 glass, 2 cap, 3 table. */
+        vec2 flacon(vec3 p) {
+          float table = p.y + 1.;
+          p.xz = spin(turn * 1.1 + .42 + .18 * sin(time * .11)) * p.xz;
+          float glass = box(p + vec3(0, .22, 0), vec3(.56, .78, .27), .13);
+          glass = max(glass, -box(p + vec3(0, .18, -.30), vec3(.40, .56, .035), .03));
+          float neck = can(p - vec3(0, .62, 0), .15, .09, .02);
+          float cap = can(p - vec3(0, .92, 0), .25, .22, .035);
+          cap += .004 * smoothstep(.2, .8, sin(atan(p.z, p.x) * 48.)) * step(.24, length(p.xz));
+          vec2 near = vec2(glass, 1.);
+          if (min(neck, cap) < near.x) near = vec2(min(neck, cap), 2.);
+          if (table < near.x) near = vec2(table, 3.);
+          return near;
+        }
+        float lamp(vec3 from, vec3 way, vec3 c, vec3 u, vec3 v, vec2 half_, float soft) {
+          vec3 n = normalize(cross(u, v)); float k = dot(c - from, n) / dot(way, n);
+          if (k < 0.) return 0.;
+          vec3 at = from + way * k - c; vec2 q = abs(vec2(dot(at, u), dot(at, v))) - half_;
+          return smoothstep(soft, 0., max(q.x, q.y));
+        }
+        /** The studio as a surface mirrors it: a soft box to the left, a strip to the right, a line of green behind. */
+        vec3 studio(vec3 p, vec3 way) {
+          vec3 seen = vec3(.012) + vec3(.02) * smoothstep(-.1, 1., way.y);
+          seen += bone * lamp(p, way, vec3(-3.0, 1.5, 2.6), normalize(vec3(.62, 0, .78)), vec3(0, 1, 0), vec2(1.1, 1.7), .8) * (.10 + key * 1.9);
+          seen += lilac * lamp(p, way, vec3(3., 1.2, -.6), normalize(vec3(.2, 0, 1)), vec3(0, 1, 0), vec2(.22, 1.9), .3) * (.08 + rim * 2.2);
+          seen += lime * lamp(p, way, vec3(.4, -.15, -3.2), vec3(1, 0, 0), vec3(0, 1, 0), vec2(2.1, .035), .09) * edge * 2.2;
+          return seen;
+        }
+        void main() {
+          vec2 uv = (gl_FragCoord.xy * 2. - size) / min(size.x, size.y * 1.25);
+          vec3 eye = vec3(0., .32, 5.2), way = normalize(vec3(uv * .36 + vec2(0., -.045), -1.));
+          vec3 p = eye; float k = 0.; vec2 hit = vec2(0);
+          for (int i = 0; i < 64; i++) { p = eye + way * k; hit = flacon(p); if (hit.x < .0015 * k || k > 14.) break; k += hit.x * .92; }
+          vec3 shown = vec3(.031);
+          float back = exp(-3.2 * length(uv * vec2(.75, .9) - vec2(-.1, .12)));
+          vec3 wall = vec3(.031) + mix(lilac, bone, .5) * back * (.05 + .26 * haze * (.3 + key));
+          shown = wall;
+          if (k < 14.) {
+            vec2 e = vec2(.0012, -.0012);
+            vec3 n = normalize(e.xyy * flacon(p + e.xyy).x + e.yyx * flacon(p + e.yyx).x + e.yxy * flacon(p + e.yxy).x + e.xxx * flacon(p + e.xxx).x);
+            vec3 back2 = reflect(way, n); float graze = pow(1. - max(dot(n, -way), 0.), 5.);
+            float close = clamp(flacon(p + n * .12).x / .12, 0., 1.) * .6 + .4;
+            vec3 soft = bone * max(dot(n, normalize(vec3(-.8, .45, .5))), 0.) * (.05 + key * .62) + lilac * max(dot(n, normalize(vec3(.95, .25, -.25))), 0.) * (.02 + rim * .42);
+            if (hit.y == 1.) {
+              vec3 bent = refract(way, n, .68);
+              vec3 through = studio(p, normalize(bent + vec3(0, .15, 0))) * .42 + lime * edge * .10 * smoothstep(.1, -.9, p.y);
+              shown = vec3(.018, .020, .018) + soft * .35 + through * vec3(.74, .80, .62) + studio(p, back2) * (.10 + .9 * graze);
+            } else if (hit.y == 2.) {
+              shown = vec3(.02) + soft * .28 + studio(p, back2) * vec3(.62, .60, .57) * (.55 + .45 * graze);
+            } else {
+              float shade = 1.; float s = .08;
+              vec3 to = normalize(vec3(-2.4, 2.1, 1.3));
+              for (int i = 0; i < 16; i++) { float d = flacon(p + n * .01 + to * s).x; shade = min(shade, 7. * d / s); s += clamp(d, .05, .3); if (shade < .02 || s > 4.) break; }
+              float pool = exp(-.30 * dot(p.xz - vec2(-.3, .2), p.xz - vec2(-.3, .2)));
+              shown = vec3(.020) + bone * pool * (.05 + key * .46) * max(shade, 0.);
+              vec3 q = p + n * .02; float m = 0.; vec2 found = vec2(9., 0.);
+              for (int i = 0; i < 22; i++) { found = flacon(q + back2 * m); if (found.x < .006 || m > 3.2) break; m += max(found.x, .02); }
+              if (found.x < .02 && found.y < 2.5) shown += (studio(q + back2 * m, vec3(back2.x, -back2.y, back2.z)) * .12 + bone * key * .014) * exp(-m * 1.1);
+              shown = mix(wall, shown, exp(-.10 * max(k - 5., 0.) * max(k - 5., 0.)));
+            }
+            shown *= close;
+          }
+          shown *= 1. - .22 * dot(uv, uv) * .5;
+          shown = shown * 1.25 / (1. + shown * .6);
+          shown = pow(max(shown, 0.), vec3(.80));
+          shown += (fract(sin(dot(gl_FragCoord.xy + fract(time) * 91., vec2(12.9898, 78.233))) * 43758.5453) - .5) * .012;
+          color = vec4(shown, 1.);
+        }`);
+      (async () => {
+        const sm = await SoundMap.open({ live: 'parent' });
+        sm.expose(
+          {
+            key: { min: 0, max: 1, value: 0.45, label: 'Main light' },
+            rim: { min: 0, max: 1, value: 0.35, label: 'Side light' },
+            edge: { min: 0, max: 1, value: 0.25, label: 'Green light' },
+            haze: { min: 0, max: 1, value: 0.4, label: 'Haze' },
+            turn: { min: -1, max: 1, value: 0, label: 'Turn' },
+          },
+          {
+            key: { from: 'level', low: 0.35, high: 0.9, attack: 0.1, release: 0.6, curve: 'smooth', to: [0.28, 0.95] },
+            rim: { from: 'high', low: 0.15, high: 0.65, attack: 0.06, release: 0.4, to: [0.15, 1] },
+            edge: { from: 'onset', attack: 0.04, release: 0.5, to: [0.1, 0.9] },
+            haze: { from: 'bass', low: 0.25, high: 0.85, attack: 0.15, release: 0.9, to: [0.2, 1] },
+          },
+        );
+        sm.onFrame((t, v) => {
+          fit(gl, 420000);
+          gl.uniform2f(at.size, canvas.width, canvas.height);
+          gl.uniform1f(at.time, t * (calm.matches ? 0.33 : 1));
+          for (const name of ['key', 'rim', 'edge', 'haze', 'turn']) gl.uniform1f(at[name], v[name]);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        });
+      })();
+    </script>
+  </body>
+</html>

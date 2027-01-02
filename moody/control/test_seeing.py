@@ -32,7 +32,7 @@ from scripted_loop import ScriptedLoop
 from scripted_provider import ScriptedProvider, failing
 from scripted_provider import reply as scripted
 from service import Sessions
-from agent import TOOL_NAMES
+from agent_tools import TOOL_NAMES
 from test_api import (
     CATALOG,
     SECRET,

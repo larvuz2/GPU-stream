@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="{{background}}">
+<title>{{title}}</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: {{background}}; }
+canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+canvas[hidden], #bar[hidden], #bar button[hidden], #say[hidden] { display: none; }
+#say {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center;
+    font: 400 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #e8e8ea;
+    text-shadow: 0 0 6px #000, 0 0 2px #000;
+}
+#bar {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(14, 14, 18, .55);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .1);
+    transition: opacity .35s;
+}
+#bar.gone { opacity: 0; pointer-events: none; }
+button {
+    width: 44px; height: 44px; border: 0; border-radius: 999px; padding: 0; display: flex; align-items: center;
+    justify-content: center; background: transparent; color: #f2f2f4; cursor: pointer; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+button:hover { background: rgba(255, 255, 255, .1); }
+button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#play .pause, #play.on .start { display: none; }
+#play.on .pause { display: block; }
+@media (prefers-reduced-motion: reduce) { #bar { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" role="img" aria-label="{{title}}"></canvas>
+<div id="say" role="status" hidden></div>
+<div id="bar" hidden>
+<button id="play" type="button" aria-label="Play sound" hidden>
+<svg class="start" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+<svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+</button>
+<button id="file" type="button" aria-label="Play your own file" title="Play your own file" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v11.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>
+</button>
+<button id="mic" type="button" aria-label="Listen to the microphone" title="Listen to the microphone" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+</button>
+<button id="full" type="button" aria-label="Full screen" title="Full screen" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+</button>
+<input id="pick" type="file" accept="audio/*" hidden>
+</div>
+<script type="application/json" id="moody-scene">{{config}}</script>
+<script type="application/octet-stream" id="moody-wasm">{{wasm}}</script>
+<script>{{script}}</script>
+</body>
+</html>

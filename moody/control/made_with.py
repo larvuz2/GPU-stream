@@ -40,6 +40,7 @@ import re
 from typing import Any, Callable
 from urllib.parse import unquote, urlsplit
 
+import media_models
 from generation import (
     ASPECT_FIELDS,
     COUNT_FIELDS,
@@ -53,6 +54,7 @@ from generation import (
     VIDEO_MODELS,
     VIDEO_PRESETS,
     preset_named,
+    video_preset,
 )
 
 # The shape of a record, which a reader checks before it trusts the rest
@@ -100,6 +102,8 @@ PLACED_TOOLS = frozenset({"generate_image", "generate_video", "generate_audio", 
 # How a file the page has no other name for is labeled, by its role and kind
 ROLE_LABELS = {"first_frame": "First frame", "last_frame": "Last frame", "mask": "Mask"}
 SOURCE_LABELS = {"video": "Clip", "audio": "Sound", "image": "Picture"}
+# Input fields a record leaves out: a provider's private id of a result it can finish (`Agent.tool_finish_draft`)
+PRIVATE_FIELDS = frozenset({"draft_id"})
 # The presets of each tool that has them, by every endpoint each runs, the first named where two run one (the video
 # `draft` runs `standard`'s, and is told by its own switch): what a call that named no model ran on, its tool's default
 PRESETS: dict[str, dict[str, str]] = {
@@ -146,6 +150,7 @@ def record(
     places: dict[str, int] = {}
     settings: dict[str, Any] = {}
     taken: set[str] = set()
+    arguments = {name: value for name, value in arguments.items() if name not in PRIVATE_FIELDS}
     prompt_field = next((name for name in PROMPT_FIELDS if isinstance(arguments.get(name), str)), None)
     if prompt_field:
         taken.add(prompt_field)
@@ -174,12 +179,14 @@ def record(
         "tool": tool,
         "call": category or call_of(tool, endpoint, given, references),
         "endpoint": endpoint,
-        "model": MAKERS.get(endpoint) or catalog_name or endpoint,
+        "model": MAKERS.get(endpoint) or catalog_name or media_models.name_of(endpoint),
     }
     presets = PRESETS.get(tool, {})
     preset = given.get("model")
-    if preset is None:
-        preset = presets.get(endpoint)
+    if preset is None or preset == "cinematic":
+        # Two presets run one Kling endpoint, told apart by the resolution sent
+        ran = video_preset(endpoint, arguments.get("resolution")) if tool == "generate_video" else None
+        preset = next((name for name, one in VIDEO_PRESETS.items() if one is ran), None) or presets.get(endpoint)
     elif isinstance(preset, str):
         preset = preset_named(preset)
     if isinstance(preset, str) and preset in presets.values():

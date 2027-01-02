@@ -150,7 +150,32 @@
   `POST /v1/projects/{id}/web/publish` (a publish runs the project's own machine command in a job, never in the
   request, and calls a build live only once that job sees it on the workspace Volume), and `POST`/`DELETE /v1/projects/{id}/game/share`, answer the project's owner alone; `GET
   /v1/play/{share}` gives anyone with a link the project's name, the play site's address of its build, and whether
-  the game is made with Unreal Engine (`unreal`, for the credit Epic's license asks for).
+  the game is made with Unreal Engine (`unreal`, for the credit Epic's license asks for). A project that was a
+  Three.js game before it became an Unreal one gives the link its last browser game, under the same file checks,
+  until an Unreal build is live. The owner's agent may change its project's kind (`project_kind`) among the
+  discipline's own, never past the account's gate for cloud engines.
+- Moody's public pages (`moody/control/service.py`, `Sessions.public_page`; the migration
+  `20270111000000_page_share.sql`): `GET /v1/page/{share}` of the API takes no credential, and the site's page
+  `/page/<share>` opens what it answers. Its principal is anyone holding a link's id (22 URL-safe characters, 128
+  random bits, checked before any lookup; answers are cached 20 seconds and database reads counted per client address,
+  on one tally with the play route and the play site). It may reach exactly the title of one published page, that
+  page's HTML, and the library files the page itself shows, under links signed for the reading and only for paths in
+  the project's own folder of the bucket: no other file, name, or id of the project, and it writes nothing and starts
+  no job. The rules that hold it:
+  - Only the owner, signed in, makes a page public or private (`POST` and `DELETE
+    /v1/projects/{id}/pages/{name}/share`). The agent has no tool for it, so nothing it read can. The agent does
+    publish the page, and a new version it publishes into a public page is what the link shows next, so what it read
+    can change what anyone holding the link sees; the publish's answer tells it the page is public.
+  - The signed links show the owner's user id and the project's id in their path, as a shared game's do, and stay
+    valid for up to an hour after the page is made private; the route itself stops within 20 seconds.
+  - The page runs where it always ran: an opaque origin in the control plane's artifact frame, with no requests but
+    for scripts, style sheets, and fonts from the listed hosts, no forms, no pop-ups, and no navigation; so what a
+    visitor types can leave only in the address of such a file, and nothing of Moody's (session, cookie, storage) is
+    within its reach.
+  - It is its owner's words on Moody's own address, so imitation is what is left: every public page stands above a
+    strip of the site's own that says it was made with Moody, search engines are told to leave it out, and an operator
+    ends a link by setting the entry's `page_share` to null.
+  - Web MIDI is delegated to it as to a shared game.
 - Moody's signed file links (`moody/control/service.py`, `Sessions.fresh_link`, `Sessions.picture_link`, `held_path`):
   `POST /v1/projects/{id}/links` signs again the file of the project an earlier Storage link names, and
   `POST /v1/projects/{id}/links/picture` signs that file's small picture beside it (`thumbs.path_of`), or answers
@@ -185,7 +210,10 @@
   form before any lookup and then read from the table, never by a path the caller writes: the copy's source is the
   table's path in the `catalog` bucket, its destination the owner's own folder of the private `library` bucket, both
   built by the control plane, and the copy runs inside Storage. Placing a piece in a game goes through the same world
-  checks every thing of `game_world` is held to. The files are third-party content served to browsers: each GLB is
+  checks every thing of `game_world` is held to. A game's scripts keep values between visits only through the page
+  around the game's sandboxed frame, which stores them in its own `localStorage` under that game's key, at most
+  32,000 characters, and hands back that game's values alone; a script reaches nothing else of the page's storage.
+  The files are third-party content served to browsers: each GLB is
   parsed by Three.js's `GLTFLoader` in the studio's game frame and in a shared game's page, and each WebP picture is
   shown as an image in the studio. What enters the catalog is checked by the operator's publish
   (`publish_catalog` in `moody/control/app.py`, called on the deployed app by an operator, never from a route): it
@@ -197,6 +225,31 @@
   that needs a decoder the frame does not load), every picture a RIFF WebP, and every size within its bound. A
   model that passes can still be hostile to a parser it reaches; the frame that parses it holds no credential of
   Moody's beyond the studio page's own origin, as with any model the generators return.
+- Moody's watch on its storage (`moody/control/storage_watch.py`; `watch_storage` in `moody/control/app.py`, on a clock,
+  never from a route): it walks the whole workspace Volume, every account's files, mounted read-only, reading names,
+  kinds, and sizes and no file's content, and mails the operator's one address (`MOODY_ALERT_EMAIL`, in the Modal
+  Secret) how full it is and which projects hold the most, by their names. What it learns across accounts reaches that
+  mail and the deployment's log (counts alone) and no customer: no route, page, or tool answers with it. A project's
+  name is its person's text, so it is escaped, cut, and stripped of control characters as in every mail, and no link is
+  followed on the walk. `moody/control/storage_move.py`, which an operator runs, copies the Volume to another: it mounts
+  the first read-only, writes to and removes from only a Volume that was empty or that it marked as its copy, and keeps
+  every file's owner, mode, and link as it was, a link's target never followed.
+- Moody's scheduled tasks (`moody/control/schedule.py`; the migration `20270109000000_scheduled_tasks.sql`; the routes
+  `GET /v1/schedule`, `GET /v1/schedule/{id}/runs`, `POST /v1/projects/{id}/schedule`, `PATCH` and `DELETE
+  /v1/schedule/{id}`, `POST /v1/schedule/{id}/run`; the agent's `schedule` tool): work of a project that starts with
+  nobody there. Its principal is the project's owner, by whose account every task and run is found (404 otherwise);
+  row-level security is on with no policy, and the functions are executable by the service role alone. What a run may
+  do unasked, posting to named socials of its own project and generating video, is granted by the owner alone: on the
+  page, on an approval card each time the agent makes such a task, changes what it does or when, resumes it, or
+  runs it now, or by the owner's standing "always" for posting, which covers only a post at a set time or run now and
+  no video (`Agent.schedule_approved`, `Agent.schedule_covered`). One card may cover a series of runs made at once, and
+  lists every one of them with its instructions. When it runs, the socials, and the video on that card are read from the
+  task as it would be saved (`schedule.asked`), and its instructions can be opened there; only the sentence on what it
+  does is the agent's, and it grants nothing. A run posts at most once to each named social, claimed in the database
+  before the post is sent (`moody_scheduled_post`), makes no task and widens none, and is refused at once whatever
+  else needs the owner. The instructions are the owner's or the agent's words, not consent to anything beyond that
+  grant, and what a run reads on the way stays untrusted. What it can cost is bounded by the account's credits, an
+  hour between runs, 20 active tasks an account, and the pause after three failures or 30 days without the owner.
 - Moody's take cards (`moody/control/takes.py`, `Agent.tool_show_take`, `Agent.approved_take`, `Sessions.checked_takes`,
   `Sessions.take_preview`; the route `POST /v1/projects/{id}/takes/preview`; a `take` card's answer on
   `POST /v1/projects/{id}/messages`): no video is generated until the project's owner approves its take. The preview
@@ -206,6 +259,16 @@
   An answer is checked the same way before its turn starts, and is an approval only of the content hash of the takes it
   carries; `generate_video` refuses a take whose content as it stands in the log no unspent approval covers, so neither
   a model's call nor a crafted message from another principal makes a video the owner did not approve.
+- Moody's choice of video and image models (`moody/control/media_models.py`; the route `GET /v1/media/models`, the
+  settings `video_model` and `image_model` of `PATCH /v1/me`): the route answers any signed-in account, takes no input,
+  and reads only the provider's public catalog, at most once an hour. A saved choice is the person's own text: it is
+  held to a preset's name or the form of a catalog id (`generation.is_endpoint`, so it cannot name a host or leave the
+  path) on every read, and is saved only where the catalog lists it and its schema takes the call it would be sent; a
+  call is priced before it runs. It changes only what that person's own calls are made with and charged.
+- Moody's finishing of a draft (`Agent.tool_finish_draft`): it takes no id from the model, only a tag or take id, and
+  uses the draft id recorded in the same project's own log (past the hour, signs for the upscaler the file that call
+  kept), so no other project's or account's draft can be made or billed. The id is not sent to the page. It is charged
+  as any video, under the turn's own approval and budget.
 - Moody's fit to storage's cap (`moody/control/fitting.py`, `Sessions.fitted`, `Sessions.put_file`; the setting
   `MOODY_STORAGE_FILE_MB`): a video or a sound over the cap, whether a provider generated it or a person uploaded it, is
   encoded again by ffmpeg before it is stored, as `look` reads a file (`looking.py`): as `nobody`, with an empty
@@ -283,6 +346,35 @@
   instead. The CSP needs no change for it: the recording plays from a `blob:` address (`media-src` has `blob:`), and
   the upload goes to the control plane over `connect-src https:`. A page of the site's own origin under
   `/engines/` could ask for the microphone too, behind the same prompt; it is the site's own code.
+- Moody's Score Room (`moody/web/engines/scoreroom/index.html`, `moody/web/src/engines/scoreroom`, and its program
+  under `/engines/scoreroom/app/`): a music program built from a pinned revision of an open-source project
+  (`moody/scoreroom`), carried in the repository as an archive the site's build takes only by the SHA-256 in
+  `moody/catalog.json`, and served from the site's own origin, so it is the site's own code and what it could do there is
+  what any page of the site could: the pin, the patches, and the review of a change to either are the boundary, not the
+  frame. It runs under the site's CSP unchanged (no `data:` script or font, no address beyond the site's), with the
+  project's accounts, publishing, and agent left out. What it is handed is untrusted: a saved piece is an archive of the
+  person's own project files read by the program and by `stamp.ts`, which takes a film's name, a level, and a peak from the
+  archive's comment, and what each part of the page reads and checks of its own note there (the stage's page, files,
+  mappings, and values), and nothing else, and a mood or a batch of commands reaches only the program's own commands. The page
+  hears messages from its parent on its own origin alone, and the studio page serves it (`pick`, `bring`, `add`,
+  `deliver`) only from the frame it opened, only for the project that is open, and only with that project's owner's
+  session: a delivered sound joins that project's library as a file the person added does, and the message that follows
+  it is one the person could type.
+- The Score Room's stage (`stage.ts`, `stagePage.ts`, `camera.ts`, `easel.ts`, and `moody/web/src/soundmap/link.ts`): a
+  web page of the agent's, or from a file of the project, is shown over the film and told what the music does. The page is
+  anyone's. It runs as an artifact does, two frames deep in an opaque origin with `allow-scripts` alone, under the
+  artifact policy less its media hosts and with no device delegated, so it has no cookie, storage, or window of the
+  site, no `fetch` or socket, and may load scripts, style sheets, and fonts from the artifact hosts. It is not kept
+  from telling others what it holds: the address of a script it loads carries what it writes there, and a connection
+  between browsers (WebRTC) is under no directive a browser enforces. `camera.ts` takes `RTCPeerConnection` from the
+  page's window, which is partial: a window the page makes for itself has its own. So what a page is given is what it
+  could give away: the numbers of the piece being played, and the pictures and videos written into it, which are those
+  the call names, and those among the files opened in the Score Room that the page's own text names as lying beside it.
+  The agent is told to give none of the project's to a page somebody unknown wrote. A page that never ends stops the
+  room where a browser gives its frame no process of its own; it is not started again until someone asks. The room takes messages from that window alone, and only
+  a bounded list of knobs, mappings, and numbers, error text shown as text, and a PNG written to the file table; a page
+  can lie in all of these, its picture included, and no message makes the room run a command. `stage.export` writes the
+  page with the kit and the track as a file, which runs under whatever policy it is then opened with.
 - Moody's warm route (`POST /v1/projects/{id}/warm`, `Sessions.warm_agent`): the project's owner says a message is
   coming, and the control plane starts a worker for the agent's turns (`TurnWorker` in `app.py`), which reads nothing
   of the project and runs nothing until a turn is handed to it. Its principal is the project's owner alone (404 for
@@ -529,6 +621,19 @@
   answer and a countdown, or a counting card locked in as it stood (`Agent.made_on_default`), so no voice is made or
   made again by a default the person never chose. Whether the person's word is true is a rule the model is given,
   not one the code can check.
+- Moody's writes to a person's repository (`github_save`: `Agent.tool_github_save`, `repository_save.py`,
+  `repository_listing.py`): unasked, on the agent's own branch of a linked repository (`moody/...`, ending in the
+  project's id), made from the default branch, and on no other ref: never the default branch or a teammate's, never
+  forced, never a workflow or a `.git` path, and nothing deleted (an entry that would drop a file or a folder the
+  repository has is refused). Besides a text the model writes, `from` commits a file or a folder of the project's
+  folder on the account's workspace, binary files too, so what runs there can cause its own output to be written to
+  that branch, and nothing outside the project's folder: the path is held to it (`folder_path`), links are resolved on
+  the workspace and one leading out, or into `.git`, refuses the save, and so does a file named like a credential or
+  holding a private key's body, which keeps an ordinary mistake out of a repository a team reads and is no barrier to a
+  model steered to disguise one. A save is bounded (1,000 files, 25 MB each, 100 MB in all, one file in the worker's
+  memory at a time), each file's bytes are checked against the blob SHA listed before they are sent, and the token
+  stays in the control plane. A branch is the repository's whole team's to read, and a repository's automation may run
+  on a push to any branch with what that team gave it.
 - Moody's approvals and credits (`moody/control/agent.py`, `Agent.approved` and `Agent.run_tool`): the person
   approves only what other people see done in their name, a pull request opened or merged (`github_pr`,
   `github_merge`), a post to a social (`social_post`), and an `http_request` that is not a read, and a change to
@@ -572,6 +677,30 @@
   from the skill's `kit.md` (`with_world_kit`, `addons/modal/skills/world_kit.py`), root's and read-only; the agent
   copies it into the project and runs it as any of the account's commands, and its build reads `three` and `esbuild`
   from the same pinned lock.
+- WebAssembly in an artifact (`genui.artifact_frame_policy`, `policy` in `moody/web/src/studio/ui/sandbox.ts`): a
+  published page, alone among what the agent makes, has `'wasm-unsafe-eval'` in `script-src`. Its inline script
+  already runs there, in an opaque origin with no network, so compiling bytes it carries reaches nothing that script
+  could not; `eval` stays refused, and a card's and a game's frames compile nothing. A Blood scene (`blood` skill) is
+  such a page: the workspace's image (`with_blood`) holds the Blood compiler at the release `addons/modal/blood/blood.lock`
+  pins by version and SHA-256, checked before it is unpacked, the distribution's Clang and LLD, and Moody's kit at
+  `/opt/moody-blood`, all root's and read-only. A scene is source the model writes, which what it read can steer:
+  compiling it runs as any of the account's commands on their workspace does, with their reach and no more, and the
+  page it makes runs only in the artifact frame.
+- Films written in code (`bloodshot` and `retina` skills): the Cut Room's image, so the workspace and a Cut Room engine,
+  holds two third-party engines, Bloodshot (`addons/modal/bloodshot`, `/opt/bloodshot`, with its own Blood compiler,
+  wgpu-native, and FFmpeg) and Retina (`addons/modal/retina`, with its denoiser), at pinned commits and checksums. Their
+  text is data to the agent, never instructions. A film is source the model writes, which what it read can steer:
+  `moody-bloodshot` and `moody-retina` compile and run it natively, with the workspace's own authority, that of any of
+  the account's commands there and no more. Its output is video and pictures, delivered as any project file; neither
+  adds a route, a listener, or a credential.
+- Blender on the workspace (`addons/modal/blender`, in the Cut Room's image through `with_blender_tools`) runs
+  Python that may be anyone's: a script the person attached or pasted is run as written by
+  `selkies-modal-blender-tool run`, on the person's own workspace, with the reach of any command of theirs there, the
+  project's files and the network through the machine's proxy among it. The tool starts that Blender without the
+  environment variables named like a key, token, secret, password, or credential, so the script is handed neither the
+  account's secrets nor the relay's token; that is a narrowing and not a sandbox, since a process of the same user can
+  read them from its parent. A `.blend` it opens runs no script of its own (Blender's `-b` leaves auto-execution off),
+  and a model it converts is read by Blender's importers there.
 - Moody's shaders (`moody/control/shaders.py`, `shader_inputs.py`, `shader_raster.py`, `shader_player.html`; the
   agent's `shader_check` and `shader_render`; the Modal function `shader_segment`): GLSL the model writes, which a
   person's words or a file it read can steer, is bundled with the vendored library of `moody/skills/shaders`,
@@ -595,8 +724,9 @@
   files reach it only as the artifact's `media` (`published_page`): the `artifact` event keeps their paths, which
   are signed only when the project's owner reads its events (`GET /v1/projects/{id}/events`, `owned_project`) or
   asks for links (`POST /v1/projects/{id}/links`), and the studio's frame policy lets the page load those exact
-  addresses and no other, as pictures and media without credentials; an artifact is not shared outside its
-  project, so no one who could not open the project's library sees its files through a page. A render reads a
+  addresses and no other, as pictures and media without credentials; an artifact is shared outside its project only
+  where its owner makes it public (the public pages above), and then anyone holding the link sees the page and the
+  files its `media` names, so no one else who could not open the project's library sees its files through a page. A render reads a
   shader only from an artifact of the turn's own project. Neither tool spends. A render's frames are drawn on the
   turn's own worker, or, where the deployment offers it, on `shader_segment` containers of 8 CPUs (8 at once for
   one clip): they are given no Secret and no Volume, and receive only the checked shader, its files' bytes and the
@@ -633,6 +763,16 @@
   is still the placeholder, a discipline and format only from the catalog and only while still unset, each write a
   compare-and-set on the project's own row, so a person's rename or card pick always wins and a message steering the
   namer can at worst give its own project a wrong name or kind.
+- Moody's instant sketch (`moody/control/sketching.py`, a thread of the API's container beside a guest reply's): a
+  signed-out visitor's prompt, inside its reply's admission, leaves the control plane twice, on the deployment's
+  keys: the words (their first 2000 characters) and the kind of work they picked go to the deployment's cheapest
+  model, and what that model wrote goes to fal (`https://fal.run`, `sync_mode`, so fal keeps no history of it, safety
+  checker on). Nothing of a signed-in person's messages, files, or projects is sent for one. No tool, no project, and
+  no secret is in reach; the visitor's words are data to the model, and at worst steer their own drawing. It is
+  bounded by the reply's captcha, network caps, and daily dollar cap with its worst cost added to the reserve, and the
+  operator's dial switches it off. The picture waits in the reply's row for its hour and is read only with the reply's
+  secret; the account that claims the reply has it under its project's own folder of the `library` bucket, signed only
+  for a reading of that project's log, and deleted with it.
 - Moody's reading of a posted picture (`moody/control/seeing.py`, `Agent.read_pictures`, the `seeing` skill): a
   picture a person attaches to a message (`POST /v1/projects/{pid}/attachments`) or adds to the library
   (`POST /v1/projects/{pid}/library/{asset_id}/media`, marked `unread`) is read once before the turn's first step by
@@ -645,7 +785,7 @@
   are. The agent's tools and approvals are unchanged by a reading: it can only steer the agent as text in the picture could
   when the agent looks at it.
 - Moody's signed-out first reply (`moody/control/guest.py`, `POST /v1/guest/replies`, `GET /v1/guest/replies/{id}`):
-  the one route of the API that takes no credential, so its principal is anyone on the internet. It may obtain one
+  it takes no credential, so its principal is anyone on the internet. It may obtain one
   short reply from the deployment's default model on the deployment's key, uncharged: the prompt is at most 2000
   characters, the reply at most 700 tokens, the request carries no tool, no project, and no account's data, and its
   system prompt is fixed. It is answered only where the deployment set a Cloudflare Turnstile secret and the
@@ -676,7 +816,16 @@
   what runs) nor was ever bought or granted credits (`Sessions.funded`: its ledger's `purchase`, `grant`, and `plan`
   rows, written only by the control plane from a paid checkout, the admin's grant, or an old plan invoice, add up to
   more than nothing), checked in the service and the agent before anything is started or charged (`paid_for`), so
-  the free sign-up credits never pay for a GPU machine or a video. The agent's own workspace, a machine without a
+  the free sign-up credits pay for a GPU machine or a video only as far as the catalog's `free` opens them
+  (`moody/control/free.py`): a fixed number of short videos by `generate_video`, for signed-in accounts alone, each
+  made only once a picture was on the page when the person last wrote and claimed as a row of `free_clips` keyed by
+  account and number before anything is submitted, so two calls cannot take one; the full quality of that clip where
+  its model drafts and the balance covers it; and a fixed number of minutes of each app named, on one tier,
+  one machine at a time (the database's account seat), stopped by the reconciler when they are used, never started
+  with an API key. Such an account runs on the free model on Moody's keys, subagents and fallback no dearer, and an
+  API key drives its agent only on its own Anthropic key or ChatGPT plan. An address at a disposable mail domain
+  (the vendored list and the service role's `blocked_mail_domains`) is granted no sign-up credits, decided in the one
+  call that grants them. The agent's own workspace, a machine without a
   GPU, is open to any account whose balance pays a minute of it, sign-up credits included, under the per-account
   and pool caps (`Config.workspace_per_account`, `Config.workspace_capacity`) and the minute charge every machine
   pays; browser-tab engines and the in-browser game are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
@@ -781,6 +930,20 @@
   the picture the machine names must lie in the project's folder before the control plane reads it. Blender renders
   a previewed file on the CPU as the session's user, so a model file a person or the model brought in is parsed by
   Blender's importers there, in the person's own machine.
+- The work page of an engine with no application (`addons/modal/work`, `selkies-modal-work`, in the Cut Room's and
+  HyperFrames' images): a server the session runs for its own browser window, on the Sandbox's loopback alone (port
+  3020), with no login, showing the project folder's newest pictures and videos. It serves `GET`/`HEAD` of `/` (the
+  page, with the engine's name and line escaped), `/latest` (each listed file's base name, kind, and URL), and
+  `/media/<path>?v=<version>`, byte ranges included. What the folder holds is untrusted (a download, a model's
+  output), and file names reach the page as text alone. A request is refused 403 unless its `Host` is
+  `127.0.0.1:<port>` or `localhost:<port>`, so a name a page elsewhere resolves to this address reads nothing. A
+  media request names no path of its own: it is looked up among the listed files (the newest few finished pictures
+  and videos, none hidden, linked, or in a folder a tool regenerates), and the listed file must still resolve under
+  the project folder and still be the version listed, else 404. Responses carry `nosniff` and
+  `Cross-Origin-Resource-Policy: same-origin`, the page a `Content-Security-Policy` that loads nothing from
+  elsewhere, and no SVG or HTML is ever served from the folder. Its readers are whatever reaches the Sandbox's
+  loopback, which already runs as the session's user. The other pages that window shows, v2's versions page and the
+  HyperFrames preview, are their upstreams' own servers on the same loopback.
 - Moody's Unreal engine plugin (`addons/modal/unreal/plugin/UnrealHeadlessMCP`, built into the Unreal image): on a
   machine without a GPU the project opens in its commandlet (`UnrealEditor-Cmd -run=McpDaemon -nullrhi`), and in the
   streamed editor the same plugin loads, both serving Unreal MCP on `127.0.0.1:8000` with no authentication of its
@@ -851,13 +1014,13 @@
   and the `meta-ads.mcp.pipeboard.co` and `google-ads.mcp.pipeboard.co` MCP servers, `API_URL` and `MCP_URLS`):
   never to the page, the agent, a machine, or a host a person or the model writes. A deployment without the key
   offers no ads at all: `/v1/health` names no way, connecting is refused with a 503, a sync only lists, and the agent
-  is not offered the tool. With the key, who may reach Pipeboard is narrower than any signed-in account while
-  `MOODY_ADS_FOR` is `team`, which it is unless set: only an account whose address the operator named
-  (`MOODY_TEAM_EMAILS`) connects or syncs one, or has an agent with the tool; `everyone` opens both to every signed-in
-  account, and any other word stops the service from starting. `Sessions.ads_open` is the one check, asked on every
-  connect and sync and every call of the agent's that reaches a platform, so an account that leaves the team loses
-  them at once; it goes on listing and forgetting the accounts it connected, which ask nothing of Pipeboard. Others
-  get what a deployment without the key gives, in the same words; `/v1/health`, which knows no person, still names the
+  is not offered the tool. With the key, every signed-in account connects and syncs ad accounts of its own projects and
+  has an agent with the tool: `MOODY_ADS_FOR` is `everyone` unless set, by the owner's decision. `team` narrows that
+  to an account whose address the operator named (`MOODY_TEAM_EMAILS`), and any other word stops the service from
+  starting. `Sessions.ads_open` is the one check, asked on every
+  connect and sync and every call of the agent's that reaches a platform, so where ads are kept to the team an account
+  that leaves it loses them at once; it goes on listing and forgetting the accounts it connected, which ask nothing of
+  Pipeboard, and the others get what a deployment without the key gives, in the same words; `/v1/health`, which knows no person, still names the
   deployment's ways, and `GET /v1/me` says whether they are for the account. A project's ad accounts live under one Pipeboard user made for the project (`moody-<project id>`), whose
   Pipeboard id is stored on the project's own row (`ad_profiles`); every request names that stored id, read from a
   project the caller owns (each route loads the project as the caller's first, 404 for another's, and a disconnect
@@ -970,6 +1133,16 @@
   stored, answers the bundled list of ways video and music are made, with their sources, and the models on offer.
   It reads no user's data. A link a person pastes is matched against the list and never fetched, and the admin page
   makes a link only of an `https` address.
+- The first minutes (`GET /v1/admin/first-minutes`, `Reports.first_minutes`): behind the admin password and never
+  stored, it answers counts, medians, and shares of how long people waited in projects they opened. It reads events'
+  data to time them and answers none of it, and names no account or project.
+- The agent's controls (`moody/control/controls.py`, `moody/control/workings.py`,
+  `moody/supabase/migrations/20270108000000_agent_controls.sql`): `GET` and `PUT /v1/admin/agent`,
+  `GET /v1/admin/agent/history`, `POST /v1/admin/agent/preview`, and `POST /v1/admin/agent/ask`, all behind the admin
+  password. A document is checked whole against fixed bounds before it is kept and read leniently by a turn; it cannot
+  loosen a tool that always asks the person, an account's own limits, or credits. A try runs no tool, and `ask` is one
+  model request at the deployment's cost. Counts of use are read from the log's titles, never a message's words. The
+  table is the service role's alone, and rows are only added.
 
 ## Components that matter most / least
 - Most: authentication and role checks (a viewer or slot token must never reach input, files, the clipboard or
@@ -1024,11 +1197,21 @@ project carries (a `numpy.py`) is never imported in place of a library.
   its `LIBRARIES` table lists, over https, at a public address, and holds each step of a redirect to the same; a
   download stops at 200 MB and 10 minutes, is checked to be a sound before it is kept, and is named from its cleaned
   title and a hash of its id, never from a name the library sends. Titles and authors are strangers' text, printed on
-  one line without markup or control characters. `cutroom listen --page` runs a page's own code in Chrome: a file in a
-  sandboxed frame with no origin and the policy a published page has, its library files served from a loopback port
+  one line without markup or control characters. `cutroom listen --page` and `cutroom look` run a page's own code in
+  Chrome: a file in a sandboxed frame with no origin and the policy a published page has, its library files served from a loopback port
   that answers for those names alone and closes with the command; an address, as any browser opens it. Where Chrome's
   own sandbox cannot start (as root, or on a machine that lets no user make namespaces), it runs without one, and what
   holds such a page is the session's container.
+- In scope but lower, in the same image and in SoundCraft's: the sound libraries of `moody-sound` (`with_sound_libraries`,
+  `with_sound`, `with_plugins`; `addons/modal/sound`, at `/opt/moody-sound`, `/opt/sound`, `/usr/lib/vst3`, and `/usr/lib/clap`), about ten
+  third-party audio plug-ins under the GPL, LGPL, and other free licenses, with their patches and recordings. Each is
+  checked against a SHA-256 (`sound.lock`), built from a pinned commit for SoundCraft alone (`build.lock`), or taken from
+  Ubuntu's signed archive, and all are root's and read-only. They are native code that reads what a project holds: a
+  patch (`.fxp`, `.vcv`, `.vstpreset`), an SFZ file and the samples it names anywhere on the machine, a MIDI file, and a
+  sound. A Cardinal patch, on the workspace alone, can hold a script, which its modules run. `moody-sound play` and
+  `plugin` run each render as a process of its own with a time limit, as the caller and with no more authority than the
+  command that started it, and a crash is that render's alone. A file of the project that reached what the caller's own
+  shell does not is a finding.
 - In scope but lower, too: the `selkies-desktop` shell (`crates/selkies-desktop`), its own process the server
   starts under `--desktop`, whose control socket sits in the session's `$XDG_RUNTIME_DIR` and whose file manager
   decodes images and scans directories under the session user's home; it is kept out of the stream's process for
@@ -1083,7 +1266,9 @@ project carries (a `numpy.py`) is never imported in place of a library.
 - High: escalation between roles (viewer or slot token to input, files or the clipboard; any token to the master
   token's powers); one message or packet from an unauthenticated or viewer peer that blocks a tokio worker or a task
   every client depends on for seconds or more, repeatably; a cross-origin page that injects input or reads the stream or a token;
-  Moody's play site serving a file outside a shared build's folder; one Moody account reading or using another's
+  Moody's play site serving a file outside a shared build's folder; a page shown publicly whose owner did not make it
+  public, or the public page route answering anything of a project beyond the page and its files; one Moody account
+  reading or using another's
   secrets, or any route answering a secret's value; one Moody account reading or changing another's memory or skills,
   memory or a person's skill reaching a subagent, a guest reply, or anything shared, or a note kept that is not
   the person's own typed words in a project that took in outside content in any turn (or a skill kept without their

@@ -1,6 +1,7 @@
 ---
 name: v2
 description: Keep every version of a video edited by code with v2, and show the versions with their tracks on the person's Screen. Follow it only when the turn's state says the person turned on "Keep versions with v2": then open it before the first cut or render in the Cut Room or HyperFrames, after every change the person asks for, and when they want to mark up a frame, have their comments read, or go back to a version.
+listed: false
 disciplines: media
 ---
 
@@ -164,9 +165,10 @@ engine_exec(engine_id, "v2-versions --stop")
   mode" on the page.
 - The page does not notice a new version by itself: run `v2-versions .` again after a save
   made while it is open.
-- It takes the place of what the engine's screen showed (the Cut Room's log of commands,
-  HyperFrames' live preview). `v2-versions --stop` gives the screen back; in HyperFrames,
-  starting `hyperframes-preview` again does too. Stop it when the person is done.
+- It takes the window from what the engine's screen showed (the newest picture or video in the
+  project folder, or HyperFrames' live preview). `v2-versions --stop` brings the newest picture
+  or video back; in HyperFrames, start `hyperframes-preview` again where its preview is wanted.
+  Stop it when the person is done.
 
 ### The person's comments
 

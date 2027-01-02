@@ -1,0 +1,203 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// Seamless loop: a twisting ring of light beads that turns in space and joins its last frame to its first.
+///
+/// Every moving quantity is a whole number of cycles of the loop's phase, or a turn by a whole
+/// number of bead spacings with color fixed in space, so frame `FRAMES` would be frame 0.
+namespace bloodshot.loop
+
+// ── Edit here ──────────────────────────────────────────────────────────────────────────────────
+priv const GROUND: ui.Color = ui.Color.srgb(10u8, 10u8, 22u8, 1.0)
+// The beads run through these three around the ring.
+priv const FIRST: ui.Color = ui.Color.srgb(255u8, 92u8, 72u8, 1.0)
+priv const SECOND: ui.Color = ui.Color.srgb(255u8, 201u8, 128u8, 1.0)
+priv const THIRD: ui.Color = ui.Color.srgb(96u8, 116u8, 255u8, 1.0)
+// Leave empty for a clean background plate.
+priv const CAPTION: str = ""
+priv const INK: ui.Color = ui.Color.srgb(244u8, 240u8, 232u8, 1.0)
+// One cycle, in seconds.
+priv const DURATION_MS: u64 = 6000
+// Sections around the ring and beads around each section; their product stays under 4000.
+priv const SECTIONS: u64 = 120
+priv const BEADS: u64 = 26
+// How many sections the ring turns by in one cycle.
+priv const TURN_SECTIONS: u64 = 15
+
+priv const FONT: u8 = 16u8
+priv const FONT_PATH: str = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
+
+/// One bead as projected: where it lands, how near it is, and the color of its section.
+@derive(Copy)
+priv struct Bead {
+    x: f32
+    y: f32
+    near: f32
+    size: f32
+    ink: ui.Color
+    /// Which bead it is, whatever its place in the drawing order.
+    id: u64
+}
+
+/// What the painter measures once.
+pub struct Ring {
+    priv caption_w: f32
+}
+
+/// The color at `u` turns around the ring: the three inks in order, and back to the first.
+priv fn palette(u: f32) -> ui.Color {
+    let s = (u - u.floor()) * 3.0
+    if s < 1.0 { bloodshot.mix_color(FIRST, SECOND, bloodshot.smoother(s)) }
+    else if s < 2.0 { bloodshot.mix_color(SECOND, THIRD, bloodshot.smoother(s - 1.0)) }
+    else { bloodshot.mix_color(THIRD, FIRST, bloodshot.smoother(s - 2.0)) }
+}
+
+/// Projects every bead at `phase` (0..1 of a cycle) and sorts them far to near.
+priv fn beads(phase: f32, w: f32, h: f32) -> Vec<Bead> {
+    let tau = std.f32.PI * 2.0
+    let upright = h > w * 1.2
+    // An upright frame stands the ring on end, so it fills the height.
+    let long = std.f32.max(w, h)
+    let short = std.f32.min(w, h)
+    let radius = std.f32.min(long * 0.295, short * 0.40)
+    let tilt: f32 = 0.98
+    let lean: f32 = -0.21
+    let out: Vec<Bead> = []
+    for i in 0..SECTIONS {
+        let turn = (i.to_f32() + phase * TURN_SECTIONS.to_f32()) / SECTIONS.to_f32()
+        let a = turn * tau
+        let swell = 1.0 + 0.34 * std.f32.sin(a * 3.0 - phase * tau) + 0.16 * std.f32.sin(a * 2.0 + phase * tau * 2.0)
+        let tube = radius * 0.21 * swell
+        let twist = a * 2.0 + phase * tau
+        // Color belongs to the place, not the bead, so the turn closes with no jump in hue.
+        let ink = palette(turn + 0.04)
+        for j in 0..BEADS {
+            let b = j.to_f32() / BEADS.to_f32() * tau + twist
+            let reach = radius + std.f32.cos(b) * tube
+            let x = std.f32.cos(a) * reach
+            let y = std.f32.sin(a) * reach
+            let z = std.f32.sin(b) * tube * 1.25 + radius * 0.10 * std.f32.sin(a * 2.0 - phase * tau)
+            // Tip the ring away from the viewer, then lean it in the picture plane.
+            let ty = y * std.f32.cos(tilt) - z * std.f32.sin(tilt)
+            let tz = y * std.f32.sin(tilt) + z * std.f32.cos(tilt)
+            let rx = x * std.f32.cos(lean) - ty * std.f32.sin(lean)
+            let ry = x * std.f32.sin(lean) + ty * std.f32.cos(lean)
+            let scale = 3.2 * radius / (3.2 * radius - tz)
+            let near = ui.clamp01(0.5 + tz / (radius * 2.1))
+            let px = if upright { ry } else { rx }
+            let py = if upright { -rx } else { ry }
+            out.push(Bead {
+                // The near side is larger than the far one, so the ring's middle is set off toward the far one.
+                x: w * 0.5 + px * scale - (if upright { short * 0.07 } else { 0.0 })
+                y: h * 0.5 + py * scale - (if upright { 0.0 } else { short * 0.050 }), near
+                size: short * (0.0032 + 0.0092 * near * near) * scale, ink, id: i * BEADS + j
+            })
+        }
+    }
+    nearest_last(out)
+}
+
+/// The beads far to near, so near ones cover far ones: a counting pass into depth slices, finer
+/// than the eye can tell apart.
+priv fn nearest_last(all: Vec<Bead>) -> Vec<Bead> {
+    let slices: u64 = 96
+    let start = Vec.filled<u64>(slices + 1, 0u64)
+    for i in 0..all.len() {
+        start[slice_of(all[i].near, slices) + 1] += 1
+    }
+    for k in 1..=slices {
+        start[k] += start[k - 1]
+    }
+    let sorted = Vec.filled<Bead>(all.len(), Bead { x: 0.0, y: 0.0, near: 0.0, size: 0.0, ink: GROUND, id: 0u64 })
+    for i in 0..all.len() {
+        let k = slice_of(all[i].near, slices)
+        sorted[start[k]] = all[i]
+        start[k] += 1
+    }
+    sorted
+}
+
+priv fn slice_of(near: f32, slices: u64) -> u64 { std.num.min<u64>((near * slices.to_f32()).to_u64(), slices - 1) }
+
+/// A soft pool of light at `(x, y)`, as wide and tall as the frame allows: a quad past the frame's
+/// edge is a defect to the verifier.
+priv fn pool(mut stage: bloodshot.Stage, x: f32, y: f32, ink: ui.Color, alpha: f32) {
+    let full = stage.canvas
+    let rx = std.f32.min(x, full.w - x)
+    let ry = std.f32.min(y, full.h - y)
+    stage.under(ui.engine.glow_quad(x, y, rx, ry, full, 0u32, ink, 0.45, alpha))
+}
+
+impl bloodshot.Painter for Ring {
+    fn draw(r: Ring, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let length = bloodshot.ms(DURATION_MS)
+        // The phase is taken from the time inside the cycle, so a time past the end is the same picture.
+        let phase = bloodshot.secs(sample.t_ns % length) / bloodshot.secs(length)
+        let w = stage.canvas.w
+        let h = stage.canvas.h
+        let short = std.f32.min(w, h)
+        let tau = std.f32.PI * 2.0
+
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            // The ground and two slow pools of color go beneath every bead, so neither is a panel.
+            let sway = std.f32.sin(phase * tau)
+            let full = stage.canvas
+            stage.under(ui.engine.gradient_quad(full, full, 0u32, 0.0, GROUND, GROUND, false, 0.0, 0.0, 1.0))
+            pool(mut stage, w * (0.34 + 0.05 * sway), h * 0.44, FIRST, 0.065)
+            pool(mut stage, w * (0.66 - 0.05 * sway), h * 0.58, THIRD, 0.12)
+
+            let all = beads(phase, w, h)
+            for i in 0..all.len() {
+                let b = all[i]
+                // Far beads sink into the ground; near ones keep their color and catch some white.
+                let body = bloodshot.mix_color(GROUND, b.ink, 0.16 + 0.84 * bloodshot.smoother(b.near))
+                let ink = bloodshot.mix_color(body, INK, 0.6 * ui.clamp01((b.near - 0.80) * 3.5))
+                let rect = ui.Rect.new(b.x - b.size * 0.5, b.y - b.size * 0.5, b.size, b.size)
+                let _ = bloodshot.draw_panel(mut v, "b${b.id}", rect, bloodshot.PanelSpec { radius: b.size * 0.5, fill: ink })
+            }
+
+            if CAPTION.len() > 0 {
+                let size = std.f32.min(short * 0.05, (w * 0.84) / (r.caption_w / 100.0))
+                bloodshot.draw_text(mut v, mut stage, "caption", CAPTION, bloodshot.TextSpec {
+                    x: (w - r.caption_w * size / 100.0) * 0.5, y: h - short * 0.11, size_pt: size, face: FONT, ink: INK
+                })
+            }
+        }
+    }
+}
+
+priv fn build_scene() -> bloodshot.Scene<Ring> needs { bloodshot.TextHost } fails { bloodshot.Error } {
+    let _ = bloodshot.register_font_file(FONT_PATH, FONT)
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Loop")
+    seq.seek(bloodshot.ms(DURATION_MS))
+    bloodshot.Scene<Ring> {
+        title: "Loop", duration_ns: bloodshot.ms(DURATION_MS), tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec.hd1080p60()
+        rig: Ring { caption_w: bloodshot.exact_advance(CAPTION, 100.0, FONT) }
+        audio: []
+        fonts: [bloodshot.FontSpec { slot: FONT, spec: FONT_PATH }]
+    }
+}
+
+/// Runs the film's command line.
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        bloodshot.run_scene_cli(build_scene()?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("loop: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

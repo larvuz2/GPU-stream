@@ -51,7 +51,7 @@ generate_audio(prompt="<what it is, in a sentence>", kind="music", lyrics="<the 
 - `kind` is `music`, `sound`, or `speech`. What each kind takes (`lyrics` or `instrumental` for
   music, `voice` and `style` for speech, `seconds`) and the lengths it makes are in the tool's
   parameters, and a call outside them is refused with the reason. Fix the call once; if it is
-  refused again, make the sound another way: `fal_models` with the category `text-to-audio` or
+  refused again, make the sound another way: `fal.search` with the category `text-to-audio` or
   `text-to-speech` finds another model, and its id goes in `model`.
 - `count` makes several takes of one input into one entry. Use it only where the brief asks for
   takes of the same thing that need not be told apart later.
@@ -78,15 +78,16 @@ not name an artist, a band, or a song to imitate; describe the qualities instead
 
 **A sound effect.** The prompt says what is heard, in the order it is heard, in plain words:
 the source, the action, the space ("a heavy wooden door slams in a stone hall, one short
-echo"). Give the length the brief gives.
+echo"). Give the length the brief gives. A hit, a riser, a drone, or an instrument that has to land on a
+second or move with a picture is not yours: say so, and the agent that has the workspace makes it with `moody-sound`.
 
 **A voice audition.** The same words in every call, one voice per call, the same `style`. Name
 each entry for its voice. The voices to choose from are the tool's `voice` values: take the
 ones the brief lists, or, where it lists none, as many as it asks for that differ from each
 other.
 
-**Lines.** One call a line, in the voice and the `style` the brief gives for that speaker, each
-saved into the entry the brief names for that line. The prompt is the exact words to say and
+**Lines.** One call a line, in the voice and the `style` the brief gives, its own for that line
+where the brief directs line by line, each saved into the entry the brief names for that line. The prompt is the exact words to say and
 nothing else: direction goes in `style`, and it is not spoken.
 
 - Write the words in normal case, as they are said. A word in capitals may be spelled out letter

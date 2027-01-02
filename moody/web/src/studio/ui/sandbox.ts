@@ -31,8 +31,8 @@
  * protection for the page itself. So with a control plane connected, the shell is a document it
  * serves (`cardFrameUrl`, the control plane's `genui.CARD_FRAME`): it arrives with headers of its
  * own, answers to those and not to the page, and its policy is the one above. It holds nothing.
- * The page hands it the card's document by a message once it says it is ready, and it takes one
- * document, from the window that frames it alone. With no control plane (the demo in
+ * The page hands it the card's document by a message once it says it is ready ({@link handShell}),
+ * and it takes one document, from the window that frames it alone. With no control plane (the demo in
  * development), the page writes the shell itself ({@link shellDocument}), which runs wherever
  * the page has no policy to pass down.
  *
@@ -40,10 +40,12 @@
  * the document ahead of the agent's own, with the card's value and files. The page reaches the
  * card's window as the shell's only child frame, and takes messages from that window alone.
  *
- * A page the agent publishes for the project (`ArtifactViewer.tsx`) runs in the same two documents
+ * A page the agent publishes for the project (`ArtifactViewer.tsx`, and `page/main.ts` for one made
+ * public) runs in the same two documents
  * under a policy of its own, {@link policy} given the hosts the catalog lets such a page load
- * scripts, style sheets, and fonts from ({@link ArtifactHosts}), and its shell, where the control
- * plane serves it, is that policy's (`artifactFrameUrl`). Its document is the page as a browser
+ * scripts, style sheets, and fonts from ({@link ArtifactHosts}) and letting it compile WebAssembly
+ * it carries (`genui.artifact_frame_policy` says why that reaches nothing new), and its shell, where the
+ * control plane serves it, is that policy's (`artifactFrameUrl`). Its document is the page as a browser
  * would show it ({@link pageDocument}): no theme, no font, and no bridge, white until it styles
  * itself, with each of its files' references (`moody-media://<name>`) written as the file's address.
  * The same page drawn small on the Screen (`WorkPage.tsx`) runs one script more ahead of its own,
@@ -68,6 +70,7 @@
  * card's own surface shows through and the frame has no edge.
  * @module
  */
+import { isRecord } from '../../lib/narrow';
 import { bridge, type BridgeInit } from './bridge';
 import type { ArtifactHosts } from './catalog';
 import type { UiMedia } from './tree';
@@ -89,6 +92,8 @@ export const THEME: Readonly<Record<string, string>> = {
   '--moody-warn': '--color-warn',
   '--moody-bad': '--color-bad',
   '--moody-info': '--color-info',
+  '--moody-link': '--color-link',
+  '--moody-link-hover': '--color-link-hover',
   '--moody-font': '--font-sans',
   '--moody-mono': '--font-mono',
 };
@@ -116,6 +121,9 @@ button:disabled{opacity:.5;cursor:default}
 input:not([type]),input[type=text],input[type=number],select,textarea{min-height:2.1rem;padding:0 .6rem;border:1px solid var(--moody-line-strong);border-radius:.5rem;background:var(--moody-surface);color:var(--moody-fg);font:inherit}
 textarea{padding:.5rem .6rem}
 label{color:var(--moody-soft);font-size:.8125rem}
+a{color:var(--moody-link);text-decoration:none}
+a:hover{color:var(--moody-link-hover)}
+a:focus-visible{outline:2px solid var(--moody-link);outline-offset:2px}
 input[type=checkbox],input[type=radio]{accent-color:var(--moody-lime)}
 input[type=range]{width:100%;height:1.25rem;margin:0;background:transparent;cursor:pointer;-webkit-appearance:none;appearance:none}
 input[type=range]::-webkit-slider-runnable-track{height:.25rem;background:linear-gradient(to right,var(--moody-lime) var(--moody-fill,0%),var(--moody-line-strong) var(--moody-fill,0%))}
@@ -189,8 +197,9 @@ function hostSources(hosts: readonly string[]): string {
  *
  * @param media The files, the only addresses pictures and sound may load from, and their small
  *   pictures, which a video is given as its poster (`givePosters`).
- * @param hosts For a published page, where it may also load scripts, style sheets, and fonts;
- *   `null` for a card, which loads none.
+ * @param hosts For a published page, where it may also load scripts, style sheets, and fonts, and
+ *   with them `'wasm-unsafe-eval'`, so WebAssembly it carries compiles; `null` for a card, which
+ *   loads none and compiles none.
  * @returns The content security policy.
  */
 export function policy(media: readonly UiMedia[], hosts: ArtifactHosts | null = null): string {
@@ -202,7 +211,7 @@ export function policy(media: readonly UiMedia[], hosts: ArtifactHosts | null = 
     .join(' ');
   return [
     "default-src 'none'",
-    `script-src 'unsafe-inline'${hostSources(hosts?.scripts ?? [])}`,
+    `script-src 'unsafe-inline'${hosts === null ? '' : ` 'wasm-unsafe-eval'`}${hostSources(hosts?.scripts ?? [])}`,
     `style-src 'unsafe-inline'${hostSources(hosts?.styles ?? [])}`,
     `img-src data: blob: ${pictures}`.trim(),
     `media-src data: blob: ${files}`.trim(),
@@ -658,6 +667,31 @@ export function shellDocument(card: string, csp: string, title: string): string 
     `<iframe sandbox="allow-scripts" allow="${PAGE_ALLOW}" title="${attribute(title)}" srcdoc="${attribute(card)}"></iframe>`,
     '</body></html>',
   ].join('');
+}
+
+/**
+ * Hands a shell the control plane serves its document when the shell's own window says it is ready,
+ * and at no other window's word.
+ *
+ * The shell has no origin to name, so the document goes to whatever stands in the frame, which
+ * only the page and the shell itself could have changed.
+ *
+ * @param event A message the page received.
+ * @param shell The shell's frame element.
+ * @param page The document, or `null` while it is not built.
+ * @param title What the document is, for the inner frame's accessible name.
+ * @returns Whether the message was the shell's word that it is ready, which asks nothing more.
+ */
+export function handShell(event: MessageEvent<unknown>, shell: HTMLIFrameElement | null, page: string | null, title: string): boolean {
+  const message = event.data;
+  const frame = shell?.contentWindow ?? null;
+  if (!isRecord(message) || message.moodyFrame !== 'ready' || frame === null || event.source !== frame) {
+    return false;
+  }
+  if (page !== null) {
+    frame.postMessage({ moodyFrame: 'open', document: page, title }, '*');
+  }
+  return true;
 }
 
 /** The page's font as the frame takes it, read once. */

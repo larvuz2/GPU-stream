@@ -27,13 +27,16 @@ from typing import Any
 import pytest
 
 import agent as agent_module
+import agent_games
 import game
 import service as service_module
-from agent import TOOLS, artifact_description
+from agent import TOOLS
+from agent_tools import artifact_description
 from genui import catalog as ui_catalog
 from scripted_fal import PROP
 from service import BUILD_STOPPED, GAME_UNSHARED, Refused
 from test_api import (
+    unmerged,
     SITE,
     Tab,
     auth,
@@ -122,6 +125,35 @@ def test_each_type_of_the_vocabulary_takes_its_values_and_refuses_others_in_the_
     assert odd.status == 500, "a type outside the vocabulary is the table's mistake, not the agent's"
 
 
+def test_a_game_dresses_its_people_and_writes_its_words_and_takes_an_amount_of_blood_by_name():
+    world, _ = game.world_changed(
+        None, [], add=[{"id": "guard", "shape": "animal", "species": "person", "outfit": "soldier", "label": "Guardia"}],
+        play={"action": "rifle", "gore": "much", "outfit": "robot", "downText": "{name} cayó"},
+    )
+    assert world["play"]["gore"] == "much" and world["play"]["downText"] == "{name} cayó"
+    assert refusal(lambda: game.world_changed(world, [], play={"gore": 3})).status == 400
+    assert refusal(lambda: game.world_changed(world, [], play={"outfit": "pirate"})).status == 400
+
+
+def test_a_game_speaks_a_language_holds_a_board_both_ways_and_is_played_as_an_animal():
+    world, _ = game.world_changed(
+        None, [], add=[{"id": "menu", "shape": "sign", "text": "TACOS"}, {"id": "perro", "shape": "animal", "species": "dog"}],
+        play={"language": "es", "span": [9, 14], "ride": "cat"},
+    )
+    assert world["play"]["language"] == "es" and world["play"]["span"] == [9, 14] and world["play"]["ride"] == "cat"
+    assert game.world_changed(world, [], play={"span": 12})[0]["play"]["span"] == 12, "one number still holds"
+    for wrong in ({"language": "xx"}, {"span": [9]}, {"span": [9, 14, 2]}, {"span": [9, "14"]}):
+        assert refusal(lambda wrong=wrong: game.world_changed(world, [], play=wrong)).status == 400, wrong
+
+
+def test_a_thing_tips_and_poses_a_player_carries_a_torch_and_an_empty_hint_is_kept():
+    kid = {"id": "kid", "shape": "animal", "species": "person", "tilt": 30, "lean": -10, "pose": "dive"}
+    world, _ = game.world_changed(None, [], add=[kid], play={"torch": True, "hintText": "", "ambience": "room"})
+    assert world["things"][-1] == {**world["things"][-1], "tilt": 30, "lean": -10, "pose": "dive"}
+    assert world["play"] == {"torch": True, "hintText": "", "ambience": "room"}
+    assert refusal(lambda: game.world_changed(world, [], change=[{"id": "kid", "pose": "fly"}])).status == 400
+
+
 def test_the_look_keeps_only_what_differs_and_refuses_a_setting_the_table_lacks(tables):
     assert game.looked({}, {"tint": "#FF0000", "haze": 5}) == {"tint": "#ff0000"}, "a default is not kept"
     assert game.looked({"tint": "#ff0000", "night": True}, {"tint": None}) == {"night": True}
@@ -170,6 +202,59 @@ def test_a_change_the_tables_do_not_allow_is_refused_whole_and_changes_nothing(t
     assert world == before
 
 
+def test_every_problem_of_a_call_is_named_at_once_a_line_each(tables):
+    world = game.base_world()
+    refused = refusal(lambda: game.world_changed(
+        world, [], look={"haze": 11, "fog": 1}, add=[{"id": "x", "shape": "ball", "hollow": True, "weight": 9}, {"id": "ball", "shape": "ball"}],
+        change=[{"id": "ghost", "paint": "#000000"}, {"id": "all", "weight": 9}], remove=["spook"],
+    ))
+    lines = refused.message.split("\n")
+    for words in ("no thing spook", "no thing ghost", "weight is a number", "hollow is for cube only, and x is a ball",
+                  "x's weight is a number", "already has ball", "no setting fog", "haze is a number"):
+        assert sum(words in line for line in lines) >= 1, (words, lines)
+    assert len(lines) == 8, "one line each, and a change of every thing says its fault once"
+    assert refused.status == 400 and world == game.base_world()
+
+
+def test_the_plain_forms_a_call_is_written_in_are_taken():
+    world, said = game.world_changed(
+        None, [], play={"action": "rifle", "gore": True, "blood": True, "zoom": True},
+        add=[{"shape": "animal", "kind": "boar", "count": 5, "spread": 20, "at": [0, 0, 4]},
+             {"shape": "scenery", "species": "pine", "count": 9, "spread": 40}],
+    )
+    assert world["play"] == {"action": "rifle", "gore": "much"}, "the default red, and the weapon's own zoom, are not kept"
+    boars = [thing for thing in world["things"] if thing["shape"] == "animal"]
+    assert [thing["id"] for thing in boars] == [f"boar-{n}" for n in range(1, 6)] and "added boar-1…boar-5 (5)" in "; ".join(said)
+    assert all(thing["species"] == "boar" and "count" not in thing and "spread" not in thing for thing in boars)
+    assert len({tuple(thing["at"]) for thing in boars}) == 5
+    assert all(abs(thing["at"][0]) <= 20 and (thing["at"][0] ** 2 + thing["at"][2] ** 2) ** 0.5 >= game.HERD_CLEAR - 0.02 for thing in boars)
+    (pines,) = [thing for thing in world["things"] if thing["shape"] == "scenery"]
+    assert (pines["kind"], pines["count"], pines["spread"]) == ("pine", 9, [40, 40])
+    bloodless, _ = game.world_changed(world, [], play={"blood": False})
+    assert bloodless["play"]["gore"] == "none"
+    again, _ = game.world_changed(bloodless, [], play={"blood": True}, add=[{"shape": "animal", "count": 2}])
+    assert "gore" not in again["play"] and [thing["id"] for thing in again["things"][-2:]] == ["deer-1", "deer-2"]
+    crowd = refusal(lambda: game.world_changed(world, [], add=[{"shape": "animal", "count": 300}]))
+    assert crowd.status == 413 and "at most 250 things" in crowd.message
+
+
+def test_a_playground_given_an_action_or_its_own_ground_loses_its_blocks_unless_the_call_changes_them():
+    block = game.world_tables()["base"][0]["id"]
+
+    def ids(**asked: Any) -> list[str]:
+        world, _ = game.world_changed(None, [], **asked)
+        return [thing["id"] for thing in world["things"]]
+
+    hunt, said = game.world_changed(None, [], play={"action": "rifle"}, add=[{"shape": "animal"}])
+    assert [thing["id"] for thing in hunt["things"]] == ["animal-1"] and any("blocks out" in line for line in said)
+    assert block not in ids(look={"ground": "grass"})
+    assert block in ids(look={"sky": "#000000"}, add=[{"shape": "box"}]), "a jumping game keeps its blocks"
+    assert block in ids(play={"action": "rifle"}, change=[{"id": "all", "color": "#808080"}])
+    kept, _ = game.world_changed(None, [], play={"action": "rifle"}, change=[{"id": "all", "color": "#808080"}])
+    later, _ = game.world_changed(kept, [], look={"ground": "snow"})
+    assert [thing["id"] for thing in later["things"]] == [thing["id"] for thing in kept["things"]], "blocks a game kept stay"
+
+
 def test_a_manifest_keeps_the_files_its_things_and_scripts_name_each_under_one_unique_name(tables):
     files, first = game.file_added([], "cat.glb", "u/p/a/1-cat.glb")
     files, same = game.file_added(files, "other.glb", "u/p/a/1-cat.glb")
@@ -186,7 +271,7 @@ def test_a_manifest_keeps_the_files_its_things_and_scripts_name_each_under_one_u
 
 def test_the_field_reference_the_agent_reads_is_drawn_from_the_tables_alone(tables):
     reference = game.world_reference()
-    for line in ("- cube: A cube.", "- tint: a color as \"#rrggbb\", \"#112233\" by default. The tint.",
+    for line in ("- cube: A cube.", game.FIELDS_READ, "- tint: color (#112233). The tint.",
                  "- hollow (cube only): true or false. Whether it is hollow.", "- mesh (statue only): the name of one of the game's files (.glb)",
                  "A world holds at most 4 things."):
         assert line in reference, line
@@ -283,7 +368,7 @@ def test_a_change_with_no_page_open_is_saved_and_said_unseen_and_a_thing_with_no
     crate = written["world"]["things"][-1]
     assert crate["at"] == [0.0, 0.0, game.PLACE_AHEAD], "no page: ahead of the world's middle"
     text = tool_results(model.requests[1])[add["id"]]["content"]
-    assert agent_module.GAME_UNSEEN in text and json.loads(text.splitlines()[-1])["seen"] is False
+    assert agent_games.GAME_UNSEEN in text and json.loads(text.splitlines()[-1])["seen"] is False
 
     tab = settled_tab(studio, quest["id"], position=[3.0, 1.25, -2.0])
     two = use("game_world", add=[{"id": "a", "shape": "sphere"}, {"id": "b", "shape": "sphere"}])
@@ -297,7 +382,7 @@ def test_a_change_with_no_page_open_is_saved_and_said_unseen_and_a_thing_with_no
 
 
 def test_a_page_that_takes_the_change_and_does_not_answer_in_time_leaves_it_saved(studio, monkeypatch):
-    monkeypatch.setattr(agent_module, "SETTLE_SECONDS", 0.2)
+    monkeypatch.setattr(agent_games, "SETTLE_SECONDS", 0.2)
     client, model = studio.client, studio.model
     quest = new_project(client, **THREE)
     tab = settled_tab(studio, quest["id"])
@@ -333,6 +418,19 @@ def test_game_world_refusals_write_nothing_and_a_change_to_what_already_is_write
     model.script(reply(use("game_world", look={"sunStrength": 0})), reply(say("No game.")))
     message(client, film["id"], "night")
     assert not ended(client, film["id"])[-1]["ok"] and log_of(studio, film["id"], "game") == []
+
+
+def test_the_tool_answers_every_problem_of_a_call_and_writes_nothing(studio):
+    client, model = studio.client, studio.model
+    quest = new_project(client, **THREE)
+    wrong = use("game_world", add=[{"id": "x", "shape": "teapot"}, {"id": "p", "shape": "picture", "image": "@nope"}],
+                play={"action": "laser"}, remove=["ghost"])
+    model.script(reply(wrong), reply(say("No.")))
+    message(client, quest["id"], "change things")
+    (end,) = ended(client, quest["id"])
+    lines = end["summary"].split("\n")
+    assert not end["ok"] and all(any(words in line for line in lines) for words in ("@nope", "action is one of", "no thing ghost", "x: shape is one of"))
+    assert log_of(studio, quest["id"], "game") == []
 
 
 def test_a_library_picture_comes_into_the_game_by_its_tag_and_goes_with_the_thing_that_named_it(studio):
@@ -555,7 +653,7 @@ def test_the_play_route_signs_only_files_the_manifest_names_in_the_projects_own_
 
 
 def test_the_skill_and_every_text_the_agent_reads_say_the_game_on_the_screen_is_the_game():
-    skill = (game.HERE.parent / "skills" / "games" / "SKILL.md").read_text()
+    skill = unmerged((game.HERE.parent / "skills" / "games" / "SKILL.md").read_text())
     for held in ("game_world", "game_prop", "game_script", "references/game-scripts.md", "Share"):
         assert held in skill, held
     assert "can't change" not in skill and "has one character and one world" not in skill
@@ -597,7 +695,7 @@ def test_the_route_serves_the_newest_game_whole_even_when_a_newer_one_lands_whil
     quest, share = shared_game(studio)
     real = sessions.newest_game
 
-    def racing(project: dict[str, Any]) -> list[dict[str, Any]]:
+    def racing(project: dict[str, Any], earlier: bool = False) -> list[dict[str, Any]]:
         found = real(project)
         current = log_of(studio, quest["id"], "game")[-1]
         sessions.add_event(quest["id"], None, "game", game.changed(current, tuning={"runSpeed": 7}))
@@ -662,7 +760,7 @@ def test_a_page_that_answers_without_the_revision_leaves_the_change_saved_and_un
     assert isinstance(text, str), "no picture of a game that did not take the change"
     assert "the person does not see it yet" in text and json.loads(text.splitlines()[-1])["seen"] is False
     assert [one["op"] for one in tab.requests] == ["call"]
-    assert agent_module.SETTLE_SECONDS > 30, "longer than the page's own 30 s bound"
+    assert agent_games.SETTLE_SECONDS > 30, "longer than the page's own 30 s bound"
 
 
 def test_a_world_holds_no_more_lights_than_the_table_allows(tables):
@@ -712,8 +810,8 @@ def test_things_with_no_place_stand_ahead_along_the_way_the_player_faces_and_spr
     content = tool_results(model.requests[1])[two["id"]]["content"]
     facts = json.loads((content if isinstance(content, str) else content[0]["text"]).splitlines()[-1])
     assert facts["facing"] == [1.0, 0, 0.0] and facts["player_at"] == [2.0, 0.0, 2.0]
-    assert agent_module.facing_of({"facing": [0, 0, float("nan")]}) is None and agent_module.facing_of({"facing": [0, 1, 0]}) is None
-    assert agent_module.facing_of(None) is None
+    assert agent_games.facing_of({"facing": [0, 0, float("nan")]}) is None and agent_games.facing_of({"facing": [0, 1, 0]}) is None
+    assert agent_games.facing_of(None) is None
 
 
 def test_a_scripts_files_are_named_as_it_reads_them_and_a_renamed_one_is_said(studio):
@@ -760,3 +858,157 @@ def test_scripts_two_builders_write_at_the_same_moment_are_both_in_the_game(stud
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(lambda name: agent.tool_game_script(turn, name, "game.onFrame(() => 1);\n"), ("north-gate", "south-gate")))
     assert {script["name"] for script in reading(turn)["scripts"]} == {"north-gate", "south-gate"}
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+
+
+def playing_tab(studio: Any, project_id: str, facts: dict[str, Any]) -> Tab:
+    """A tab with the game open that answers `game.play` with `facts` and a picture, as the studio does."""
+    tab = settled_tab(studio, project_id)
+
+    def answer(asked: dict[str, Any]) -> dict[str, Any]:
+        if asked["method"] != "game.play":
+            return Tab.do_call(tab, asked)
+        tab.calls.append((asked["method"], asked["params"]))
+        return {"result": {"result": facts}, "files": [tab.upload(f"result-{asked['request']}-play.png", PNG, "image/png")]}
+
+    tab.do_call = answer
+    return tab
+
+
+def test_a_game_is_given_a_weapon_and_played_through_the_page_which_answers_with_what_happened_and_a_picture(studio):
+    client, model = studio.client, studio.model
+    quest = new_project(client, **THREE)
+    facts = {"seconds": 7, "shots": 3, "hits": 2, "down": 2, "left": 0, "ammo": 3, "won": True, "problems": [], "frameMs": 9}
+    tab = playing_tab(studio, quest["id"], facts)
+    armed = use("game_world", add=[{"id": "deer-1", "shape": "animal", "species": "deer", "at": [0, 0, 8]}], play={"action": "rifle", "goal": "clear"})
+    check = use("game_play")
+    model.script(reply(armed), reply(check), reply(say("Two deer down.")))
+    message(client, quest["id"], "build a hunting game")
+
+    (written,) = log_of(studio, quest["id"], "game")
+    assert written["world"]["play"] == {"action": "rifle", "goal": "clear"}
+    assert tab.calls[-1] == ("game.play", {"steps": [{"seconds": game.PLAY_SECONDS, "aim": "nearest", "fire": True}]})
+    result = tool_results(model.requests[2])[check["id"]]["content"]
+    assert json.loads(result[0]["text"].splitlines()[-1]) == facts and result[1]["type"] == "image"
+    end = ended(client, quest["id"])[-1]
+    assert end["ok"] and end["summary"] == "Played it: 2 hits from 3 shots, 2 down, won"
+
+
+def test_one_game_world_call_builds_a_whole_game_with_its_scripts_and_refuses_it_whole_for_a_bad_one(studio):
+    client, model = studio.client, studio.model
+    quest = new_project(client, **THREE)
+    bad = use("game_world", play={"view": "top", "move": "none"}, scripts=[{"name": "rules", "code": " "}])
+    good = use(
+        "game_world",
+        add=[{"id": "card-a1", "shape": "tile", "at": [0, 0, 0], "size": [1, 0.2, 1.4], "icon": "star", "down": True}],
+        play={"view": "top", "move": "none"},
+        scripts=[{"name": "rules", "code": "game.onTap((thing) => thing && thing.set({ down: false }))"}],
+    )
+    again = use("game_world", scripts=[{"name": "rules", "code": "game.onTap((thing) => thing && thing.set({ down: false }))"}])
+    model.script(reply(bad), reply(good), reply(again), reply(say("Flip the cards.")))
+    message(client, quest["id"], "a memory card game")
+
+    assert "whole code" in tool_results(model.requests[1])[bad["id"]]["content"]
+    (written,) = log_of(studio, quest["id"], "game")
+    assert written["world"]["play"] == {"view": "top", "move": "none"}
+    assert [script["name"] for script in written["scripts"]] == ["rules"]
+    assert [file["name"] for file in written["files"]] == ["rules.js"]
+    assert "The script rules is written" in tool_results(model.requests[2])[good["id"]]["content"]
+    assert "Nothing changed" in tool_results(model.requests[3])[again["id"]]["content"]
+
+
+def test_a_game_no_page_has_open_is_said_to_be_untried_and_bad_steps_reach_no_page(studio):
+    client, model = studio.client, studio.model
+    quest = new_project(client, **THREE)
+    closed = use("game_play")
+    model.script(reply(closed), reply(say("Saved, not tried.")))
+    message(client, quest["id"], "test it")
+    assert "cannot be played now" in tool_results(model.requests[1])[closed["id"]]["content"]
+
+    tab = settled_tab(studio, quest["id"])
+    bad = use("game_play", steps=[])
+    model.script(reply(bad), reply(say("Fixed.")))
+    message(client, quest["id"], "test it again")
+    assert "steps is a list" in tool_results(model.requests[3])[bad["id"]]["content"] and tab.calls == []
+
+
+def test_a_browser_game_becomes_an_unreal_one_in_place_and_keeps_what_it_holds_and_its_link(studio):
+    client, model = studio.client, studio.model
+    quest, share = shared_game(studio)
+    held = client.get(f"/v1/projects/{quest['id']}/library", headers=auth("alice-token")).json()["assets"]
+    switch = use("project_kind", kind="Unreal Engine game")
+    model.script(reply(switch), reply(say("Now building it in Unreal.")))
+    message(client, quest["id"], "like full 3d unreal engine")
+
+    project = client.get(f"/v1/projects/{quest['id']}", headers=auth("alice-token")).json()["project"]
+    assert project["format"] == "Unreal Engine game" and project["id"] == quest["id"]
+    assert client.get(f"/v1/projects/{quest['id']}/library", headers=auth("alice-token")).json()["assets"] == held
+    said_of = tool_results(model.requests[1])[switch["id"]]["content"]
+    assert "unreal skill" in said_of and "kept" in said_of
+    assert 'call unreal_project.new at once with template "third-person"' in said_of and "no card of templates" in said_of
+    assert log_of(studio, quest["id"], "library")[-1]["format"] == "Unreal Engine game"
+    held_game = client.get(f"/v1/projects/{quest['id']}/game", headers=auth("alice-token")).json()
+    assert held_game["game"]["world"] is not None and held_game["share"] == share, "its page still has the browser game to play"
+    played = client.get(f"/v1/play/{share}").json()
+    assert played["unreal"] is False and played["game"]["world"] is not None, "the link plays the browser game until a build is published"
+
+    back = use("project_kind", kind="Three.js game")
+    model.script(reply(back), reply(say("Back in the browser.")))
+    message(client, quest["id"], "go back to the browser one")
+    assert client.get(f"/v1/projects/{quest['id']}", headers=auth("alice-token")).json()["project"]["format"] == "Three.js game"
+    assert client.get(f"/v1/projects/{quest['id']}/game", headers=auth("alice-token")).json()["game"]["world"] is not None
+
+
+def test_a_hunt_seen_through_the_eyes_goes_to_unreal_as_the_first_person_shooter(studio):
+    client, model = studio.client, studio.model
+    quest = new_project(client, **THREE)
+    hunt = use("game_world", play={"action": "rifle", "view": "first"}, add=[{"shape": "animal"}])
+    switch = use("project_kind", kind="Unreal Engine game")
+    model.script(reply(hunt), reply(switch), reply(say("Now in Unreal.")))
+    message(client, quest["id"], "a hunting game, like full unreal")
+    assert 'call unreal_project.new at once with template "shooter"' in tool_results(model.requests[2])[switch["id"]]["content"]
+
+
+def test_a_browser_game_stays_one_where_cloud_engines_are_closed_and_a_kind_the_discipline_lacks_is_refused(studio, monkeypatch):
+    client, model = studio.client, studio.model
+    quest = new_project(client, **THREE)
+    monkeypatch.setattr(studio.sessions, "paid_for", lambda profile: False)
+    unreal, unknown = use("project_kind", kind="Unreal Engine game"), use("project_kind", kind="Board game")
+    model.script(reply(unreal), reply(unknown), reply(say("Making the browser game better first.")))
+    message(client, quest["id"], "full unreal please")
+    results = tool_results(model.requests[1])[unreal["id"]]["content"]
+    assert "cloud engines and video like this need a plan" in results and "what you will do instead" in results
+    assert "kinds are" in tool_results(model.requests[2])[unknown["id"]]["content"]
+    assert client.get(f"/v1/projects/{quest['id']}", headers=auth("alice-token")).json()["project"]["format"] == "Three.js game"
+
+
+def test_a_flat_view_or_a_way_of_moving_takes_the_base_worlds_blocks_out():
+    for play in ({"view": "side"}, {"view": "top", "move": "none"}, {"move": "drive"}):
+        world, said = game.world_changed(None, [], play=play)
+        assert world["things"] == []
+        assert any("base world's blocks" in line for line in said)
+    world, _ = game.world_changed(None, [], play={"move": "walk"})
+    assert world["things"] == game.base_world()["things"]
+
+
+def test_a_path_takes_places_in_the_worlds_meters_and_a_wrong_one_is_refused_in_plain_words():
+    road = {"id": "road", "shape": "path", "points": [[0, 0], [20, 0, 5]], "width": 6, "style": "road", "ink": "#ffffff"}
+    world, _ = game.world_changed(None, [], add=[road], remove=[one["id"] for one in game.base_world()["things"]])
+    (made,) = world["things"]
+    assert made["points"] == [[0, 0], [20, 0, 5]] and "at" not in made, "a path is where its points are"
+    assert game.placed([road], (0, 0, 0), (0, 1)) == [road], "and is given no place in front of the player"
+    for points, wanted in [
+        (None, "a path needs points"),
+        ("north", "points is a list of 2 to 64 places"),
+        ([[1, 2]], "points has 1; it takes 2 to 64 places."),
+        ([[0, 0]] * 65, "points has 65"),
+        ([[0, 0], [1]], "points: place 2 is [1], not [x, z] or [x, y, z] from -500 to 500 m."),
+        ([[0, 0], [1, "2"]], "points: place 2"),
+        ([[0, 0], [0, 900]], "points: place 2"),
+    ]:
+        asked = {name: value for name, value in {**road, "points": points}.items() if value is not None}
+        refused = refusal(lambda asked=asked: game.world_changed(None, [], add=[asked]))
+        assert refused.status == 400 and wanted in refused.message, (points, refused.message)
+    assert "points (path only): 2 to 64 [x,z]." in game.field_line("points", game.world_tables()["thing"]["points"])

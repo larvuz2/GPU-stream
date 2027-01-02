@@ -1,6 +1,6 @@
 ---
 name: seeing
-description: How a picture is read with a cinematographer's and a designer's eyes - what it is and why it was posted, its composition, light, palette, people, words, interface, and what must stay the same. Every picture a person posts is already read this way for you; open it to read one again more closely or to compare two, or hand that to the picture-reader agent.
+description: Read a picture with a cinematographer's and designer's eye. Posted pictures are already read; open it to look again or compare.
 disciplines: all
 ---
 

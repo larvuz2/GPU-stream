@@ -22,7 +22,7 @@ TEXT = "\n".join(path.read_text(encoding="utf-8") for path in sorted(FOLDER.rglo
 def test_the_skill_is_read_for_every_discipline_and_says_when_it_applies() -> None:
     skills = read_skills(skills_directory())
     skill = next(one for one in skills if one.name == "previs-film")
-    for words in ("30-second film scene", "control of the camera", "previs", "animatic", "block it out first"):
+    for words in ("control of the camera", "3D draft", "previs", "animatic", "block it out first"):
         assert words in skill.description
     assert all("previs-film" in [one.name for one in skills_for(skills, CATALOG, discipline)]
                for discipline in CATALOG.disciplines)

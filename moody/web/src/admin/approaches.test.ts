@@ -37,6 +37,7 @@ function expect(condition: boolean, message: string): void {
 
 expect(viewOf('') === 'figures' && viewOf('?view=nothing') === 'figures', 'an address with no view it knows shows the figures');
 expect(viewOf(searchFor('', 'video')) === 'video', 'the view written in the address is the one read back');
+expect(viewOf(searchFor('?demo', 'agent')) === 'agent', 'the agent has a view of its own');
 expect(searchFor('?demo', 'video') === '?demo&view=video', 'turning to a view keeps the demo');
 expect(searchFor('?demo&view=video', 'figures') === '?demo', 'turning back leaves only what else was asked');
 expect(searchFor('?view=video', 'figures') === '', 'the figures need no query at all');

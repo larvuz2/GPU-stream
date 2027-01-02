@@ -24,7 +24,7 @@
  * A failure throws, so the run exits with an error.
  * @module
  */
-import { countdownText, spokenText, SAY_AGAIN_SECONDS } from '../decide';
+import { countdownText, picksLook, spokenText, SAY_AGAIN_SECONDS } from '../decide';
 import { describeAnswer, inputNames } from './answer';
 import { readTree } from './tree';
 
@@ -64,6 +64,11 @@ function expect(condition: boolean, message: string): asserts condition {
 function slot(id: string): Record<string, unknown> {
   return { type: 'upload', id, accept: 'audio', record: true };
 }
+
+check('a card that asks a look never counts down, whatever an old event carries', () => {
+  expect(picksLook(['stack', 'text', 'look_picker']) && picksLook(['style_picker']), 'a look or style picker asks a look');
+  expect(!picksLook(['stack', 'pick', 'field']), 'a simple question is no look');
+});
 
 check('an unlabeled input takes the heading of the section it alone fills', () => {
   const root = readTree({
@@ -110,10 +115,11 @@ check('a look locked in reads as its question and its parts, with no name of the
 
 check('the countdown’s live region is emptied between sayings', () => {
   const first = 60;
-  expect(spokenText(first, first) === countdownText(first), 'the count is said as it starts');
-  expect(spokenText(first - 5, first) === '', 'the said count does not stay beside the one on screen');
-  expect(spokenText(SAY_AGAIN_SECONDS, first) === countdownText(SAY_AGAIN_SECONDS), 'the count is said again near the end');
-  expect(spokenText(SAY_AGAIN_SECONDS - 5, first) === '', 'and then emptied again');
+  expect(countdownText('Cut to black', 42) === 'Using “Cut to black” in 42 s', 'the count names exactly what will be used');
+  expect(spokenText('the end card', first, first) === countdownText('the end card', first), 'the count is said as it starts');
+  expect(spokenText('the end card', first - 5, first) === '', 'the said count does not stay beside the one on screen');
+  expect(spokenText('the end card', SAY_AGAIN_SECONDS, first) === countdownText('the end card', SAY_AGAIN_SECONDS), 'the count is said again near the end');
+  expect(spokenText('the end card', SAY_AGAIN_SECONDS - 5, first) === '', 'and then emptied again');
 });
 
 console.log(`${String(passed.length)} checks passed:\n${passed.map((name) => `  ${name}`).join('\n')}`);

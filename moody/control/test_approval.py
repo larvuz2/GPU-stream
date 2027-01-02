@@ -5,10 +5,14 @@
 
 from __future__ import annotations
 
+import copy
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
+
 import approval
+from agent import REDRAW
 from test_api import auth, ended, events, message, new_project, picture_entry, reply, said, say, studio, tool_results, use
 
 __all__ = ["studio"]
@@ -137,6 +141,32 @@ def test_a_film_card_locked_in_approves_the_picture_and_every_face_on_it_unless_
         assert shown == {"@style": status, "@edda": status, "@dog": status, "@boat": None}
         told = said(studio.model.requests[-1])[0]
         assert ("this approved @style, @edda, @dog]" in told) is (status is not None), told
+
+
+@pytest.mark.parametrize(("look", "same"), [
+    ({"style": {"id": "mf-hyperreal", "name": "Hyper-realistic"}}, True),
+    ({"style": {"id": "mf-3d", "name": "3D animated"}}, False),
+    ({"own": {"line": "like an old home video"}}, False),
+])
+def test_a_film_card_approves_its_pictures_only_with_the_look_they_were_drawn_in(studio, look, same):
+    client = studio.client
+    film = new_project(client)["id"]
+    for tag, name in (("@style", "Style"), ("@edda", "Edda"), ("@dog", "The dog")):
+        picture_entry(studio, film, tag, name)
+    asked = copy.deepcopy(FILM_CARD)
+    asked["components"]["children"].append({"type": "look_picker", "id": "look", "styles": ["mf-hyperreal", "mf-3d"]})
+    studio.model.script(reply(use("show_ui", **asked)), reply(say("On it.")))
+    message(client, film, "A film about a lighthouse")
+    (card,) = [e["data"] for e in events(client, film)["events"] if e["kind"] == "ui"]
+    sent = client.post(f"/v1/projects/{film}/messages", headers=auth("alice-token"),
+                       json={"text": "", "ui": {"ui_id": card["ui_id"], "value": {"look": look}}})
+    assert sent.status_code == 202, sent.text
+    entries = library(studio, film)
+    shown = {entries[tag]["metadata"].get("status") for tag in ("@style", "@edda", "@dog")}
+    assert shown == ({"approved"} if same else {None}), entries
+    told = said(studio.model.requests[-1])[0]
+    assert ("this approved @style, @edda, @dog]" in told) is same, told
+    assert (REDRAW in told) is not same, told
 
 
 def test_what_a_card_approves_is_read_with_its_picks_and_with_the_words_its_fields_opened_with():

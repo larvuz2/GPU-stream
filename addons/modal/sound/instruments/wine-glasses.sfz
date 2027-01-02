@@ -1,0 +1,19 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: wine glasses
+// category: atmosphere
+// range: 55-98
+// key: 78
+// about: the rims of wine glasses, rubbed: almost one frequency, slowly beating, fragile
+//
+// Four glasses held in a loop. High clusters are ice; one note alone is a thought.
+
+<control> set_cc1=64
+<global> loop_mode=loop_continuous ampeg_attack=1.2 ampeg_release=3 amp_veltrack=60 amplfo_freq=0.23 amplfo_depth=1.5
+
+<region> sample=samples/wine-glass-ds4.flac lokey=55 hikey=76 pitch_keycenter=75 tune=-30
+<region> sample=samples/wine-glass-fs4.flac lokey=77 hikey=80 pitch_keycenter=78 tune=11
+<region> sample=samples/wine-glass-as4.flac lokey=81 hikey=84 pitch_keycenter=82 tune=-57
+<region> sample=samples/wine-glass-d5.flac lokey=85 hikey=98 pitch_keycenter=86 tune=-8

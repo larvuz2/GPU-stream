@@ -1,0 +1,14 @@
+bass-noir bass-pedal bass-reese bass-synthwave bass-wobble bell-bowls bell-celeste bell-rain bell-single
+bell-sparkle boom-deep braam-classic braam-dark braam-far braam-metal braam-rise brass-stab clock-fast
+clock-tick clock-wall downer-dive downer-long downer-night downer-sigh drone-cosmic drone-dark drone-hopeful
+drone-industrial drone-sacred drone-strings emo-cello emo-choir emo-harp emo-piano emo-strings emo-swell
+heartbeat horror-bed horror-creak horror-musicbox horror-stinger horror-whisper impact-double impact-glass
+impact-metal impact-soft impact-suck impact-thunder impact-trailer impact-wood logo-epic logo-minimal
+logo-tech logo-warm nature-forest nature-night nature-rain nature-sea nature-wind pad-air pad-evolving
+pad-night pad-tape pad-warm perc-ensemble perc-fill perc-hybrid perc-roll perc-snare-build perc-toms
+pulse-analog pulse-industrial pulse-low pulse-soft pulse-strings pulse-tribal reverse-choir reverse-crash
+reverse-piano reverse-suck riser-16 riser-2 riser-4 riser-8 riser-heart riser-shimmer riser-strings room-tone
+scifi-data scifi-glitch scifi-machine scifi-powerup scifi-radio scifi-scan scifi-teleport sub-drop sub-hit
+sub-pulse-down sub-swell tension-bowed-metal tension-cluster tension-high tension-pizz tension-scrape
+tension-sting trans-breath trans-powerdown trans-rewind trans-stutter trans-tapestop ui-confirm ui-deny
+ui-notify ui-pop ui-tap ui-type whoosh-blade whoosh-fast whoosh-heavy whoosh-jet whoosh-magic whoosh-medium

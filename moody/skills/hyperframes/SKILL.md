@@ -1,6 +1,7 @@
 ---
 name: hyperframes
 description: Make video in HyperFrames, an engine with no application to click, where a video is written as HTML, CSS, and animation and rendered frame by frame to MP4: titles, captions, charts, and motion design composed in code, with the library's footage, sound, and pictures as layers. Open it only when the turn's state names HyperFrames as where video edited by code is made, which is the person's setting and never a question; a motion-graphics video is still the motion skill's, and a film's takes are cut in the Cut Room.
+listed: false
 ---
 
 <!--
@@ -15,7 +16,11 @@ HyperFrames is HeyGen's open-source video framework (Apache 2.0): a video is a w
 elements carry their times, a browser is stepped through its frames, and FFmpeg encodes them.
 The engine is a machine with its command line, `hyperframes`, and nothing to click. You write
 files and run commands with `engine_exec`; the person watches the composition play in a live
-preview on the engine's Screen.
+preview on the engine's Screen. With no preview open, the Screen shows the work itself: the
+newest picture or video in the project folder, or a waiting page under the engine's name before
+there is one. It never shows commands, so what the person should look at has to be the preview
+or a picture or video in the project folder. Tell progress in the conversation, and never open,
+start, or ask for a terminal window on any engine's screen.
 
 This skill is short on purpose. **How to write a good composition is upstream's own
 knowledge, and it is on the machine**, in the skills that ship with the release the engine
@@ -50,11 +55,12 @@ say so in a line, name the setting, and do what was asked with this engine.
 ## The loop
 
 1. **Read upstream's skill for the job** on the machine (below), before the first line of HTML.
-2. **Propose** the piece in the person's words: its beats, its look, its length, and its voice,
+2. **Show and propose:** draft its first screen, look at it and show it, then say the piece in the person's words: its beats, its look, its length, and its voice,
    music, effects, and ambience, as the `studio` skill's `references/sound.md` plans them. Ask only what
    is theirs, with `ask_user(question, options, recommended)`.
 3. **Write, lint, check, look.** Write the composition, `lint` it, run `check`, and look at
-   `snapshot` frames yourself with `preview` and `look: true`.
+   `snapshot` frames yourself with `preview` and `look: true`. What moves with the music takes its
+   keyframes from the song itself: the `sound-and-image` skill's `references/programs.md`.
 4. **Put the live preview on the Screen** and tell the person to press play.
 5. **Render** when they have seen it, read the file's facts back (with no audio stream, or a
    silent one, it is not finished), and deliver it on a card
@@ -183,8 +189,9 @@ cd "$(selkies-modal-project)" && hyperframes render first-video --quality draft 
 - **`hyperframes-preview DIR`** starts the live preview of that project and opens it on the
   engine's Screen, where it reloads as you change the files. It prints the address and returns.
   One project is shown at a time: starting it for another project moves the Screen to that
-  one. `hyperframes-preview --stop` closes it. Use this command, not `hyperframes preview`,
-  which starts the preview and shows it nowhere.
+  one. `hyperframes-preview --stop` closes it, and the Screen goes back to the newest picture
+  or video. Use this command, not `hyperframes preview`, which starts the preview and shows it
+  nowhere.
 - **`render`** writes the MP4. `--quality draft` while working, the default (`looks`) to judge
   the look, `delivery` for the final file. With `--quiet` it prints two lines about the machine
   and nothing else when it worked, so the `ffprobe` after it is what says the file is there:
@@ -227,7 +234,7 @@ and `captions.md` for the piece you are making. What holds whatever they say:
 ## Time
 
 The engine runs on the `cpu` tier for every minute it is open. Start it when there is something
-to write, and stop it (`engine_stop`) when the render is approved or you are waiting on the
+to write, and stop it (`engines.stop`) when the render is approved or you are waiting on the
 person for more than a few minutes; the project folder keeps the project.
 
 Measured on the `cpu` tier:
@@ -275,7 +282,7 @@ selkies-modal-job wait render-01 --timeout 240
 
 **In.** Footage, sound, and pictures arrive as library entries: `engine_import(engine_id, tags)`
 copies each to `library/<tag>/NN-<name>` and answers with the paths. From another running
-engine, `engine_send(from_engine_id, path, engine_id)` carries a file across. A clip the Cut
+engine, `engine_files(action="send", from_engine_id, path, engine_id)` carries a file across. A clip the Cut
 Room cut is an MP4 in the project folder and is used like any other.
 
 **Out.** A render is an H.264 MP4. Confirm it with `engine_files(engine_id, "renders")`.
@@ -288,7 +295,7 @@ Room cut is an MP4 in the project folder and is used like any other.
 cd "$(selkies-modal-project)" && mkdir -p handoff/hyperframes-to-filmcraft && cp renders/first-video.mp4 handoff/hyperframes-to-filmcraft/first-video-v1.mp4
 ```
 
-  then start FilmCraft, which opens on the folder, or `engine_send` the file to one that is
+  then start FilmCraft, which opens on the folder, or `engine_files.send` the file to one that is
   already running.
 - To the Cut Room, for captions burned from speech, a swear check, or a copy fitted to a size:
   the render is a source there like any footage.

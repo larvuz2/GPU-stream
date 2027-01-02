@@ -21,7 +21,9 @@ from typing import Any
 import pytest
 
 from ads_plan import CHANGE_MOST
-from agent import SPECS, TOOL_NAMES, ads_money, change_said, money_said
+from agent import SPECS
+from agent_ads import ads_money, change_said, money_said
+from agent_tools import TOOL_NAMES
 from definitions import read_skills, skills_directory, skills_for
 from loop import PREFIX
 from service import Refused
@@ -246,8 +248,8 @@ def test_the_ads_skill_is_read_in_every_project_and_names_only_tools_the_agent_h
         assert rule in body, rule
 
 
-def test_the_agent_of_an_account_off_the_team_has_no_ads_tool_by_the_key_alone(studio):
-    with_config(studio, pipeboard_key=KEY)
+def test_the_agent_of_an_account_off_the_team_has_no_ads_tool_where_ads_are_kept_to_the_team(studio):
+    with_config(studio, pipeboard_key=KEY, ads_for="team")
     film = new_project(studio.client, asks=True)
     studio.model.script(reply(say("Hello.")))
     message(studio.client, film["id"], "Hi")

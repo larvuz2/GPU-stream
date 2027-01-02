@@ -1,0 +1,10 @@
+/// The scene of this project.
+Package {
+    name: "scene"
+    src: "."
+    entry: "scene.root"
+    deps: [Dep { name: "moody", caps: [] }]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["moody_*"] }
+}

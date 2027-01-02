@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""A generated video's look is chosen before a take of it is shown: the card that asks, and everything that settles it.
+"""A generated video's look is chosen on the card that approves it: what names it, and everything that settles it.
 
 The first tests read `video_look.py` alone. The rest run a project's agent on
 the fakes of `test_api.py`, from a first message whose project has no
@@ -22,7 +22,8 @@ import media_route
 import styles
 import takes
 import video_look
-from agent import LOOK_HELD, picked_style_line, system_prompt
+from agent import SPECS, picked_style_line, system_prompt
+from gates import LOOK_HELD
 from definitions import kind_reference, opening_card, read_skills, skills_directory
 from test_api import (
     ALICE, CATALOG, attached, auth, ended, events, fal_catalog, message, new_project, picture_entry, reply, said, say, studio,
@@ -73,8 +74,8 @@ def show(studio: SimpleNamespace, project: str, words: str, *references: tuple[s
 
 
 def offered(told: str) -> dict[str, Any]:
-    """The `show_ui` call a refusal writes out, read from its text as the agent reads it."""
-    return json.JSONDecoder().raw_decode(told, told.index("show_ui with ") + len("show_ui with "))[0]
+    """The picker a first turn's state writes out for a film card, read from its text as the agent reads it."""
+    return json.JSONDecoder().raw_decode(told, told.index("beside the story: ") + len("beside the story: "))[0]
 
 
 def cards(studio: SimpleNamespace, project: str) -> list[dict[str, Any]]:
@@ -167,44 +168,69 @@ def test_a_reference_nobody_chose_or_that_says_nothing_of_the_look_leaves_it_ope
 # A project's first message
 
 
-def test_a_plan_for_a_clip_whose_look_is_open_hands_the_style_card_and_then_its_own_next_step(studio):
+def test_a_plan_for_a_clip_whose_look_is_open_says_the_take_card_carries_it_and_stops_nowhere_before(studio):
     project = blank(studio)
     call = use("media_route", intent="clip", seconds=8)
-    studio.model.script(reply(call), reply(say("How should your harbor look?")))
+    studio.model.script(reply(call), reply(say("Writing it.")))
     message(studio.client, project, HARBOR)
     plan = json.loads(tool_results(studio.model.requests[-1])[call["id"]]["content"])
-    assert (plan["next"], plan["then"], plan["route"], plan["model"]) == ("show_ui", "generate_video", "clip", "standard")
-    assert plan["first"]["show_ui"] == video_look.card("place") and styles.looks_line() in plan["first"]["fit"]
-    assert list(plan)[:4] == ["intent", "next", "first", "then"], "the card is what the answer opens with"
+    assert (plan["next"], plan["route"]) == ("show_take", "clip") and "model" not in plan and "first" not in plan
+    assert plan["look"] == {"where": media_route.TAKE_LOOK} and "no card asks for it" in plan["look"]["where"]
     (trace,) = [end["media_route"] for end in ended(studio.client, project)]
-    assert (trace["look"], trace["next"], trace["then"]) == ("open", "show_ui", "generate_video")
+    assert (trace["look"], trace["next"]) == ("open", "show_take")
 
 
-def test_a_take_is_never_shown_before_the_look_and_is_shown_once_a_style_is_picked(studio):
+def test_a_take_with_no_look_to_show_is_refused_and_then_shows_the_recommended_one_chosen(studio):
     project = blank(studio)
     told = show(studio, project, HARBOR)
     assert not cards(studio, project), "nothing was shown to approve"
-    assert offered(told) == video_look.card("place") and styles.looks_line() in told
-    assert "a subject, a mood, a time of day, or a length is not a look" in told
+    assert styles.looks_line() in told and "Ask the person nothing" in told and "show_ui" not in told
     assert show(studio, project, "Go on"), "the refusal holds, in a later turn as in the first"
 
-    studio.model.script(reply(say("How should your harbor look?"), use("show_ui", **offered(told))))
-    message(studio.client, project, "What do you need?")
+    assert show(studio, project, "Go on", style="mf-hyperreal") == ""
+    card = card_of(studio, {"id": project})
+    assert card["look"] == {"id": "mf-hyperreal", "name": "Hyper-realistic", "source": "recommended", "scene": "place"}
+    assert card["takes"][0]["standing"]["look"].startswith(styles.by_id("mf-hyperreal")["look"]), "sent as it is shown"
+
+
+def test_another_look_picked_on_the_take_card_goes_back_to_be_written_again_and_becomes_the_projects(studio):
+    project = blank(studio)
+    assert show(studio, project, HARBOR, style="mf-hyperreal") == ""
+    card = card_of(studio, {"id": project})
+    pick = {"id": "mf-3d", "name": "3D animated"}
+    refused = lock(studio, {"id": project}, card, {**generate(harbor()), "look": pick})
+    assert refused.status_code == 400, "a look nothing was written in is never generated"
+
+    studio.model.script(reply(say("Writing it again.")))
+    asked = {"action": "revise", "takes": [harbor()], "approve": [], "note": "", "look": pick}
+    assert lock(studio, {"id": project}, card, asked).status_code == 202
+    words, state = said(studio.model.requests[-1])
+    assert "pass style=mf-3d" in words and styles.by_id("mf-3d")["look"] in words.replace('\\', '')
+    assert studio.store.tables["projects"][project]["video_style"] == "mf-3d" and "Video style: mf-3d" in state
+    assert show(studio, project, "Go on", style="mf-hyperreal"), "the old look is not shown over their pick"
+
+
+def test_the_card_shows_the_look_on_a_person_where_the_take_has_a_character(studio):
+    project = blank(studio)
+    picture_entry(studio, project, "@mara", "Mara")
+    assert show(studio, project, "Mara at the harbor", ("@mara", "character"), style="mf-3d") == ""
+    assert card_of(studio, {"id": project})["look"]["scene"] == "person"
+
+
+def test_a_look_card_the_person_asked_for_still_settles_the_look(studio):
+    project = blank(studio)
+    studio.model.script(reply(say("Compare them."), use("show_ui", **video_look.card())))
+    message(studio.client, project, "Show me some looks to compare")
     (card,) = cards(studio, project)
+    assert "decide_seconds" not in card, "a look never goes ahead by itself"
     picked = {"look": {"style": {"id": "mf-hyperreal", "name": "Hyper-realistic"}}}
     studio.model.script(reply(use("show_take", title="The harbor", takes=[harbor()])))
     assert lock(studio, {"id": project}, card, picked, "Hyper-realistic").status_code == 202
     words, state = said(studio.model.requests[-1])
     look = styles.by_id("mf-hyperreal")["look"]
-    assert "a look any generated video can take, not a road" in words and look in words and "no further question about the look" in words
+    assert look in words and "no further question about the look" in words
     assert f"Video style: mf-hyperreal (its look line, for every prompt: {json.dumps(look)})" in state
-    assert card_of(studio, {"id": project})["title"] == "The harbor" and ended(studio.client, project)[-1]["ok"]
-
-    plain = use("media_route", intent="clip", seconds=8)
-    studio.model.script(reply(plain), reply(say("Ready.")))
-    message(studio.client, project, "And one more, of the lighthouse")
-    plan = json.loads(tool_results(studio.model.requests[-1])[plain["id"]]["content"])
-    assert plan["next"] == "generate_video" and "first" not in plan
+    assert card_of(studio, {"id": project})["look"]["source"] == "saved" and ended(studio.client, project)[-1]["ok"]
 
 
 def test_a_take_after_a_style_card_nobody_answered_is_shown(studio):
@@ -217,12 +243,6 @@ def test_a_take_after_a_style_card_nobody_answered_is_shown(studio):
 @pytest.mark.parametrize("discipline", [{"discipline": "media", "format": "Film & TV"}, {"discipline": "music"}, {}])
 def test_a_take_waits_for_its_look_in_every_discipline(studio, discipline):
     assert show(studio, blank(studio, **discipline), HARBOR)
-
-
-def test_the_card_a_refusal_hands_shows_each_look_on_a_person_where_the_take_has_a_character(studio):
-    project = blank(studio)
-    picture_entry(studio, project, "@mara", "Mara")
-    assert offered(show(studio, project, "Mara at the harbor", ("@mara", "character")))["components"]["scene"] == "person"
 
 
 # What settles a look besides the card
@@ -269,13 +289,13 @@ def test_a_film_whose_style_was_picked_in_pictures_has_its_look(studio):
     assert show(studio, project, "The first take") == ""
 
 
-def test_an_approved_take_settles_the_look_of_the_ones_after_it(studio):
+def test_a_take_shown_again_goes_on_in_the_look_its_card_showed_and_an_approved_one_settles_the_next(studio):
     project = blank(studio)
     assert show(studio, project, "The harbor at dawn. You choose the look", look="You choose the look") == ""
     card = card_of(studio, {"id": project})
     row = next(row for row in studio.store.tables["project_events"].values() if row["data"].get("ui_id") == card["ui_id"])
     del row["data"][video_look.WORDS_KEY]
-    assert show(studio, project, "Again"), "shown and not approved, it settles nothing by itself"
+    assert show(studio, project, "Again") == "", "a revision goes on in the look the card showed"
     studio.model.script(reply(say("Making it.")))
     assert lock(studio, {"id": project}, card, generate(harbor())).status_code == 202
     assert show(studio, project, "Now the lighthouse") == ""
@@ -291,7 +311,7 @@ def test_a_project_with_a_video_style_is_let_through_without_a_read(studio, monk
 # What the agent is told before it asks
 
 
-def test_a_first_turn_whose_kind_asks_a_generated_videos_look_carries_the_card_and_every_art_style(studio):
+def test_a_first_turn_of_a_film_kind_carries_the_film_cards_picker_and_every_art_style(studio):
     studio.agent.skills = read_skills(skills_directory())
     video = next(skill for skill in studio.agent.skills if skill.name == "video")
     for kind in CATALOG.disciplines["media"]["formats"]:
@@ -301,17 +321,18 @@ def test_a_first_turn_whose_kind_asks_a_generated_videos_look_carries_the_card_a
         state = said(studio.model.requests[-1])[1]
         card = opening_card(video, kind)
         assert card in state, kind
-        if kind == "Education":
-            assert styles.looks_line() not in state, "a video drawn in code is offered none of them"
+        if kind in ("Education", "Other"):
+            assert styles.looks_line() not in state, "drawn in code, or one clip whose take card carries the look"
             continue
-        assert offered(state)["components"]["styles"][:2] == list(styles.leaders()) and styles.looks_line() in state, kind
-        assert f'"scene": "{offered(state)["components"]["scene"]}"' in card, (kind_reference(kind), "the call agrees with the card's text")
+        assert offered(state)["styles"][:2] == list(styles.leaders()) and styles.looks_line() in state, kind
+        assert f'"scene": "{offered(state)["scene"]}"' in card, (kind_reference(kind), "the picker agrees with the card's text")
 
 
-def test_a_first_turn_with_no_discipline_known_is_told_that_the_look_comes_before_the_take():
+def test_a_first_turn_with_no_discipline_known_leaves_the_look_to_the_take_card_that_shows_it_chosen():
     prompt = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": "", "format": ""}, frozenset({"cpu"}), ["studio", "video"]).split())
-    assert prompt.count("a video's look is chosen first, on `media_route`'s look card, then it waits on a `show_take` card for Generate") == 1
-    assert len(prompt) < 12000
+    assert "look_picker" not in prompt and "choose the look" not in prompt
+    assert "The card shows its look chosen" in SPECS["show_take"]["description"]
+    assert len(prompt) < 6000
 
 
 def test_the_agent_looks_up_one_set_of_styles_by_its_kind_and_a_kind_there_is_not_is_refused(studio):

@@ -1,0 +1,138 @@
+diff --git a/src/motor/bufer.blood b/src/motor/bufer.blood
+index 113c751..797cf2e 100644
+--- a/src/motor/bufer.blood
++++ b/src/motor/bufer.blood
+@@ -75,6 +75,12 @@ priv const WINDOWS: bool = std.os.target() is .Windows
+ priv const TIPO_ASA: u32 = if WINDOWS { motor.vk.EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_BIT } else { 1 }
+ priv const ST_MEMORY_GET_FD_INFO_KHR: u32 = 1000074002
+ 
++/// `VK_VENDOR_ID_MESA`: el fabricante que anuncia llvmpipe, el Vulkan por software de Mesa.
++priv const FABRICANTE_MESA: u32 = 0x10005
++
++/// Si la "gráfica" es el procesador. Su memoria es la del programa: el limpiador la lee en su sitio y no hay nada que exportar.
++pub fn Gpu.por_software(g: Gpu) -> bool { g.identidad.fabricante == FABRICANTE_MESA }
++
+ /// El primer tipo de memoria que cumple `quiero` o, si no hay, el primero que cumple `o_si_no`.
+ priv fn tipo_memoria(g: Gpu, validos: u32, quiero: u32, o_si_no: u32) -> Option<u32> {
+     for pide in [quiero, o_si_no] {
+@@ -95,7 +101,8 @@ needs { std.Unsafe, motor.nativo.Win, motor.nativo.Llama } fails { Error } {
+     g.z.vacia()
+     let bytes = (std.num.max(tam, 16) + 15) / 16 * 16
+     let sal = g.z.ceros(8)
+-    let exporta = lugar == .Exportable
++    let en_sitio = lugar == .Exportable && g.por_software()
++    let exporta = lugar == .Exportable && !en_sitio
+     let ext = if exporta {
+         let p = g.z.st(motor.vk.ST_EXTERNAL_MEMORY_BUFFER_CREATE_INFO, 0)
+         g.z.u32(TIPO_ASA)
+@@ -106,7 +113,7 @@ needs { std.Unsafe, motor.nativo.Win, motor.nativo.Llama } fails { Error } {
+     g.z.u64(bytes)
+     let uso = motor.vk.BUFFER_USAGE_TRANSFER_SRC_BIT | motor.vk.BUFFER_USAGE_TRANSFER_DST_BIT | motor.vk.BUFFER_USAGE_STORAGE_BUFFER_BIT | motor.vk.BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
+     let uso_as = motor.vk.BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR | motor.vk.BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR
+-    g.z.u32(if exporta || lugar == .Lectura { uso } else if tabla { uso | USO_TABLA_RAYOS } else { uso | uso_as | 256 })
++    g.z.u32(if lugar == .Exportable || lugar == .Lectura { uso } else if tabla { uso | USO_TABLA_RAYOS } else { uso | uso_as | 256 })
+     g.z.u32(0)
+     g.z.u32(0)
+     g.z.u64(0)
+@@ -121,7 +128,8 @@ needs { std.Unsafe, motor.nativo.Win, motor.nativo.Llama } fails { Error } {
+     let loc = motor.vk.MEMORY_PROPERTY_DEVICE_LOCAL_BIT
+     let vis = motor.vk.MEMORY_PROPERTY_HOST_VISIBLE_BIT | motor.vk.MEMORY_PROPERTY_HOST_COHERENT_BIT
+     let tipo = match lugar {
+-        .Grafica | .Exportable => tipo_memoria(g, validos, loc, loc)
++        .Grafica => tipo_memoria(g, validos, loc, loc)
++        .Exportable => if en_sitio { tipo_memoria(g, validos, vis, vis) } else { tipo_memoria(g, validos, loc, loc) }
+         .Subida => tipo_memoria(g, validos, vis, vis)
+         .Lectura => tipo_memoria(g, validos, vis | motor.vk.MEMORY_PROPERTY_HOST_CACHED_BIT, vis)
+     }
+@@ -149,7 +157,7 @@ needs { std.Unsafe, motor.nativo.Win, motor.nativo.Llama } fails { Error } {
+     g.z.u64(id)
+     let dir = motor.nativo.Llama.r2(g.f.direccion, g.disp, di)
+     let mapa: u64 = 0
+-    if lugar == .Subida || lugar == .Lectura {
++    if lugar == .Subida || lugar == .Lectura || en_sitio {
+         mira("vkMapMemory", motor.nativo.Llama.a6(g.f.mapea, g.disp, mem, 0, bytes, 0, sal))?
+         mapa = motor.nativo.lee_u64(sal)
+     }
+diff --git a/src/motor/limpia.blood b/src/motor/limpia.blood
+index f8ce839..cd953de 100644
+--- a/src/motor/limpia.blood
++++ b/src/motor/limpia.blood
+@@ -32,20 +32,23 @@ needs { std.Unsafe, motor.nativo.Win, motor.nativo.Llama } fails { motor.gpu.Err
+     let bool_f = motor.nativo.Win.busca(dll, c"oidnSetFilterBool")
+     let int_f = motor.nativo.Win.busca(dll, c"oidnSetFilterInt")
+     let listo = motor.nativo.Win.busca(dll, c"oidnCommitFilter")
+-    let disp = motor.nativo.Llama.r1(nuevo, 3)
+-    if disp == 0 { fail motor.gpu.Error { donde: "el limpiador no encuentra CUDA", codigo: 0 } }
++    // Con Vulkan por software los planos ya están en la memoria del programa: limpia el procesador (1) y no CUDA (3).
++    let en_sitio = g.por_software()
++    let disp = motor.nativo.Llama.r1(nuevo, if en_sitio { 1 } else { 3 })
++    if disp == 0 { fail motor.gpu.Error { donde: if en_sitio { "el limpiador no encuentra el procesador" } else { "el limpiador no encuentra CUDA" }, codigo: 0 } }
+     g.apunta_ajeno(motor.nativo.Win.busca(dll, c"oidnReleaseDevice"), disp)
+     let suelta_filtro = motor.nativo.Win.busca(dll, c"oidnReleaseFilter")
+     let _ = motor.nativo.Llama.a1(motor.nativo.Win.busca(dll, c"oidnCommitDevice"), disp)
+     let l = Limpiador { disp, pre_albedo: 0, pre_normal: 0, filtro: 0, ejecuta: motor.nativo.Win.busca(dll, c"oidnExecuteFilter"), error }
+     mira(l, "abrir")?
+-    let asa = g.asa(b)?
++    let asa: u64 = if en_sitio { 0 } else { g.asa(b)? }
+     // Con memoria dedicada (`1 << 3`) o sin ella, OIDN admite el asa opaca de Windows (`1 << 2`).
+     // En Linux es un descriptor de archivo (`1 << 0`) y la función no lleva nombre: el último argumento sobra.
+-    let mem = if windows { motor.nativo.Llama.r5(motor.nativo.Win.busca(dll, c"oidnNewSharedBufferFromWin32Handle"), disp, 4, asa, 0, b.tam) }
++    let mem = if en_sitio { motor.nativo.Llama.r3(motor.nativo.Win.busca(dll, c"oidnNewSharedBuffer"), disp, b.mapa, b.tam) }
++        else if windows { motor.nativo.Llama.r5(motor.nativo.Win.busca(dll, c"oidnNewSharedBufferFromWin32Handle"), disp, 4, asa, 0, b.tam) }
+         else { motor.nativo.Llama.r5(motor.nativo.Win.busca(dll, c"oidnNewSharedBufferFromFD"), disp, 1, asa, b.tam, 0) }
+     // El descriptor de Linux se lo queda OIDN. El asa de Windows sigue siendo nuestra y ya no hace falta.
+-    if windows { let _ = motor.nativo.Win.cierra(asa) }
++    if windows && !en_sitio { let _ = motor.nativo.Win.cierra(asa) }
+     if mem != 0 { g.apunta_ajeno(motor.nativo.Win.busca(dll, c"oidnReleaseBuffer"), mem) }
+     mira(l, "compartir memoria")?
+     let w = ancho.to_u64()
+diff --git a/src/motor/nativo.blood b/src/motor/nativo.blood
+index 2dd6132..27fa236 100644
+--- a/src/motor/nativo.blood
++++ b/src/motor/nativo.blood
+@@ -36,6 +36,7 @@ pub extern service Llama {
+     @indirect fn a10(f: u64, a: u64, b: u64, c: u64, d: u64, e: u64, g: u64, h: u64, i: u64, j: u64, k: u64) -> i32;
+     @indirect fn r1(f: u64, a: u64) -> u64;
+     @indirect fn r2(f: u64, a: u64, b: u64) -> u64;
++    @indirect fn r3(f: u64, a: u64, b: u64, c: u64) -> u64;
+     @indirect fn r5(f: u64, a: u64, b: u64, c: u64, d: u64, e: u64) -> u64;
+ }
+ 
+diff --git a/src/motor/instante.blood b/src/motor/instante.blood
+--- a/src/motor/instante.blood
++++ b/src/motor/instante.blood
+@@ -381,17 +381,21 @@
+         let cara = caras[e.objetos[i].malla]
+         let malla = r.mallas[e.objetos[i].malla]
+         let farol = inicio[i] == FAROL
+-        escribe_filas(mut zv, if farol { e.objetos[i].t.mul(math.Transform.from_scale(math.Vec3.splat(FAROL_MAYOR))) } else { e.objetos[i].t })
++        // Una pieza invisible va a parar donde no llega ningún rayo, con un bit de máscara que la cámara y las sombras no
++        // miran: con máscara cero y una malla con huesos en la escena, Mesa (lavapipe) se cae.
++        let oculta = !e.objetos[i].visible
++        let lejos = math.Transform.from_translation(math.Vec3.new(0.0, -1.0e8, 0.0))
++        escribe_filas(mut zv, if oculta { lejos.mul(e.objetos[i].t) } else if farol { e.objetos[i].t.mul(math.Transform.from_scale(math.Vec3.splat(FAROL_MAYOR))) } else { e.objetos[i].t })
+         // 1 para los rayos normales, 2 para el paseo por la piel y 4 para la
+         // córnea que solo ven la cámara y los reflejos o refracciones. 8 para los
+         // faroles, que solo ven los reflejos y las refracciones.
+         let material = e.materiales[e.objetos[i].material.to_u64()]
+         let cornea = malla.mats == 0 && material.sin_sombra && material.cristal > 0.0
+         let vista = if farol { 8u32 } else if cornea { 4u32 } else { 1u32 }
+-        let mascara: u32 = if !e.objetos[i].visible { 0 } else if farol { vista } else if cara.translucido || material.translucido > 0.0 { vista | 2 } else { vista }
++        let mascara: u32 = if oculta { 64 } else if farol { vista } else if cara.translucido || material.translucido > 0.0 { vista | 2 } else { vista }
+         // Los rayos secundarios siguen usando 1, 2, 4 y 8. Estos dos bits dicen
+         // qué ve la cámara y qué puede tapar una luz directa.
+-        if mascara != 0 && !farol {
++        if !oculta && !farol {
+             if e.objetos[i].en_camara { mascara = mascara | 16 }
+             if e.objetos[i].da_sombra && !cornea { mascara = mascara | 32 }
+         }
+@@ -405,8 +409,7 @@
+             fail motor.gpu.Error { donde: "la postura de la hebra ha cambiado de tamaño", codigo: 0 }
+         }
+         zv.u32((if pelo && !r.g.barridas { 0u32 } else if transparente { 9u32 } else { 1u32 }) << 24)
+-        // Con máscara cero la pieza no se ve: una referencia 0 marca la instancia como inactiva en Vulkan.
+-        zv.u64(if mascara == 0 { 0u64 } else { g.acel.dir })
++        zv.u64(g.acel.dir)
+         zi.u64(if g.dobla { g.doblada } else { malla.vertices.dir })
+         zi.u64(malla.vertices.dir)
+         zi.u64(malla.indices.dir)

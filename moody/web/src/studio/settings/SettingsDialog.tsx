@@ -10,8 +10,8 @@
  * It is a dialog that is a page of its own (`Dialog`'s `page`): the tabs down the side, the open
  * tab's content beside them, scrolling by itself. Below 768 pixels the tabs run across the top,
  * and on a phone the dialog fills the screen. The tabs and their order are `settingsTabs`
- * (`tabs.ts`): Profile, Billing, Agent, the catalog's own (Video editing), Memory, Connections,
- * Secrets, and API keys, each left out where it would hold nothing real.
+ * (`tabs.ts`): Profile, Billing, Agent, the catalog's own (Video editing and Models), Memory,
+ * Connections, Secrets, and API keys, each left out where it would hold nothing real.
  *
  * The tabs are a tab list as assistive technology knows one: one stop for the Tab key, the arrow
  * keys, Home, and End move between them and open the one they land on, and the panel names the
@@ -24,6 +24,7 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import {
+  Boxes,
   Brain,
   Coins,
   Gauge,
@@ -38,7 +39,7 @@ import { Dialog } from '../../components/Dialog';
 import type { ControlPlane, SettingValue } from '../../lib/api';
 import type { EpicReturn, GitHubReturn } from '../EnvironmentPanel';
 import { useMediaQuery } from '../hooks';
-import { connected, type Account, type AgentChoices, type Epic, type GitHub } from '../useAccount';
+import { connected, type Account, type AgentChoices, type Epic, type GitHub, type MediaChoices } from '../useAccount';
 import { LimitsForm } from './Agent';
 import { ChatGPTPlanBlock } from './ChatGPTPlan';
 import { OwnKeyBlock } from './OwnKey';
@@ -74,6 +75,7 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   [CONNECTIONS.id]: Plug,
   [SECRETS.id]: LockKeyhole,
   [KEYS.id]: KeyRound,
+  models: Boxes,
 };
 
 /** The icon of a tab that holds the catalog's settings alone. */
@@ -90,6 +92,8 @@ interface SettingsContent {
   account: Account;
   /** The loops and models the agent can run on, which the Agent tab offers. */
   agent: AgentChoices;
+  /** The models videos and pictures can be made with, which the Models tab offers. */
+  media: MediaChoices;
   /** The email address the person signed in with. */
   email: string;
   /** The GitHub connection. */
@@ -155,6 +159,7 @@ function SettingsView({ titleId, target, onTarget, client, account, ...rest }: S
     connected: client !== null,
     limits: me === null || me.limits !== undefined,
     settings: me === null || me.settings !== undefined,
+    values: me?.settings,
   });
   const open = tabs.find((tab) => tab.id === target.tab) ?? PROFILE;
 
@@ -271,6 +276,7 @@ function TabContent({
   client,
   account,
   agent,
+  media,
   email,
   github,
   epic,
@@ -329,7 +335,7 @@ function TabContent({
       exportMemory: () => plane().exportMemory(),
     };
   }, [client]);
-  const settings = settingsOn(tab);
+  const settings = settingsOn(tab, me?.settings);
   const catalogSettings =
     settings.length === 0 ? null : (
       <CatalogSettings
@@ -337,6 +343,7 @@ function TabContent({
         values={me?.settings}
         onChange={(values: Readonly<Record<string, SettingValue>>) => change({ settings: { ...values } })}
         agent={tab.id === AGENT.id ? agent : null}
+        media={media}
       />
     );
 

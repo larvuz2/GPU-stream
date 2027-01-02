@@ -164,7 +164,7 @@ def test_an_approved_take_on_long_is_shown_with_its_price_and_sent_as_its_writte
     message(studio.client, project, "Film it")
     card = [e["data"] for e in events(studio.client, project)["events"] if e["kind"] == "ui"][-1]
     (shown,) = card["takes"]
-    assert shown["headline"] == "An 18-second video on Muse Video 2 (long), 16:9 at 720p" and shown["family"] == "timed"
+    assert shown["headline"] == "An 18-second video on Muse Video 2, 16:9 at 720p" and shown["family"] == "timed"
     studio.model.script(reply(use("generate_video", take="film")), reply(say("Made.")))
     answered = studio.client.post(f"/v1/projects/{project}/messages", headers=auth("alice-token"), json={
         "text": "", "ui": {"ui_id": card["ui_id"], "value": {"action": "generate", "takes": [take], "approve": ["film"]}}})

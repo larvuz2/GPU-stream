@@ -14,8 +14,9 @@
  * when they are ready and nothing they asked is lost.
  * @module
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { brand } from '../../lib/catalog';
+import type { DraftStore } from '../draft';
 import { describeError } from '../messages';
 
 /** What asking needs of the workspace. */
@@ -27,9 +28,7 @@ interface AskWay {
   /** Whether the agent can take a message at all. */
   canSend: boolean;
   /** What is written in the message box. */
-  draft: string;
-  /** Changes it from what it is. */
-  onDraft: (change: (draft: string) => string) => void;
+  draft: DraftStore;
   /** Shows the conversation, where the request and its answer are. */
   onShow: () => void;
 }
@@ -48,13 +47,13 @@ export interface Asking {
  * @param way What asking needs of the workspace.
  * @returns The way to ask, and the line to show.
  */
-export function useAsking({ send, running, canSend, draft, onDraft, onShow }: AskWay): Asking {
+export function useAsking({ send, running, canSend, draft, onShow }: AskWay): Asking {
   const [note, setNote] = useState<string | null>(null);
   const ask = useCallback(
     (text: string): void => {
       /** Puts the request in the message box, saying why. */
       const hold = (why: string): void => {
-        onDraft((written) => (written.trim() === '' ? text : `${written}\n\n${text}`));
+        draft.write((written) => (written.trim() === '' ? text : `${written}\n\n${text}`));
         setNote(why);
       };
       onShow();
@@ -69,11 +68,18 @@ export function useAsking({ send, running, canSend, draft, onDraft, onShow }: As
         });
       }
     },
-    [send, running, canSend, onDraft, onShow],
+    [send, running, canSend, draft, onShow],
   );
   // The line is about what waits in the box, so it goes once the box is empty.
-  if (note !== null && draft === '') {
-    setNote(null);
-  }
+  useEffect(() => {
+    if (note === null) {
+      return undefined;
+    }
+    return draft.subscribe(() => {
+      if (draft.text() === '') {
+        setNote(null);
+      }
+    });
+  }, [note, draft]);
   return { ask, note };
 }

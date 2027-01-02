@@ -1,0 +1,108 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[texture-embers]
+name = "Embers"
+line = "Small crackles of broken glass and wood, an octave and more below themselves, over a breath of warm air."
+when = "Fire, paper, autumn, a hand on a stone wall; to lay over a bed that is too clean."
+instead = "Over nature sounds where it should be heard as detail and not as a place."
+mood = ["warm", "intimate", "organic", "calm"]
+words = ["fire", "crackle", "warm", "dust", "wood", "loop", "detail"]
+see = "Sparks, dust in light, or the grain of a paper."
+seconds = 20
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = { moves = { "low.gain" = 8 } }, space = true, air = true }
+layers = [
+  { as = "body-crackle", sample = "glass-breaking-1", make = ["speed -14", "grain 27 size=0.02 density=14 at=1 speed=0 spray=1.5 scatter=9 spread=0.9"], gain = 0, fx = ["low 5000", "high 200", "sway 8 1.2"], space = "room -10" },
+  { as = "body-snaps", play = "percussion", notes = "E5 0.3 f", make = ["grain 27 size=0.03 density=3 at=0.02 speed=0 spray=0.03 scatter=8 pitch=-9 spread=0.8"], gain = -4, fx = ["sway 10 0.8", "low 4000"], space = "room -8" },
+  { as = "low-air", noise = "brown", fx = ["high 90", "low 420", "sway 6 0.8"], gain = -5 },
+  { as = "air", noise = "pink", fx = ["high 1500", "low 7000", "sway 6 2"], gain = -14 },
+]
+
+[texture-first-snow]
+name = "First snow"
+line = "Plucked wire and rubbed glass in a cloud of short grains that fall slowly and never on a beat."
+when = "Snow, magic that is quiet, a lens that finds its focus, numbers that are beautiful."
+instead = "Over bell-sparkle where it has to last; over bell-rain where there should be no notes to count."
+mood = ["pure", "wonder", "cold", "soft"]
+words = ["snow", "sparkle", "magic", "glitter", "stars", "glass", "loop"]
+see = "Particles that fall: as many as it has grains."
+root = "D"
+seconds = 20
+lands = "start"
+at = 0
+loop = true
+bounds = { max_harsh = 7, max_brittle = 6 }
+settings = { tone = true, weight = { moves = { "low.gain" = 8 } }, space = true, air = true }
+layers = [
+  { as = "body-wire", play = "glass chimes", notes = "0s D5 1 mf; 1s A5 1 mf; 2s F#5 1 mf; 3s E5 1 mf; 4s B5 1 mf", make = ["grain 27 size=0.16 density=9 spray=2.2 at=2.5 speed=0 spread=1"], ring = 0.5, gain = 0, fx = ["sway 5 0.5", "low 9000"], space = "hall -6, halo -10" },
+  { as = "body-glasses", play = "wine glasses", notes = "D5,A5,E5 6 mp", make = ["grain 27 size=0.3 density=7 spray=2 at=3 speed=0 spread=1"], gain = -5, fx = ["sway 6 0.3"], space = "hall -6" },
+  { as = "air", play = "glass chimes", notes = "0s D6 0.5 mf; 0.5s A6 0.5 mf; 1s F#6 0.5 mf", make = ["grain 27 size=0.06 density=5 spray=0.8 at=0.8 speed=0 spread=1"], ring = 0.5, gain = -9, space = "halo -5" },
+  { as = "low-strings", play = "frozen strings", notes = "D3,A3 27 p", gain = -7, fx = ["low 1200", "sway 5 0.2"], space = "hall -6" },
+]
+
+[texture-silver-halide]
+name = "Silver halide"
+line = "Film through a gate: the flutter of a mechanism, dust on the sound track, and mains hum behind a wall."
+when = "Archive pictures, chapter cards, anything that should look as if it had been kept in a tin."
+instead = "Over pad-tape where there should be no music in it."
+mood = ["memory", "nostalgic", "intimate", "still"]
+words = ["film", "projector", "archive", "tape", "dust", "vintage", "loop", "noise"]
+see = "Gate weave, scratches, and a flicker at the mechanism's rate."
+seconds = 20
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = { moves = { "low.gain" = 8 } }, space = true, air = true }
+layers = [
+  { as = "body-gate", play = "prepared piano", notes = "C6,F#6,A#6 0.2 mf", fixed = true, make = ["cut 0 0.05", "grain 27 size=0.014 density=36 at=0.01 speed=0 spray=0.008 scatter=3 spread=0.15"], gain = 0, fx = ["throb 11 18 shape=2", "low 4500", "sway 6 1.5"], space = "room -6" },
+  { as = "body-belt", noise = "pink", fx = ["bell 340 9 q=2", "high 160", "low 1600", "throb 6 9", "sway 3 0.6", "width 0.5"], gain = -4, space = "room -8" },
+  { as = "body-dust", sample = "glass-breaking-2", make = ["speed -6", "grain 27 size=0.006 density=7 at=1 speed=0 spray=1.5 scatter=12 spread=0.6"], gain = 1, fx = ["low 6000", "sway 9 0.7"] },
+  { as = "low-hum", tone = 50, fixed = true, fx = ["drive 9", "low 400", "sway 3 0.4"], gain = -17 },
+  { as = "air", noise = "pink", fx = ["high 2000", "low 8000", "sway 3 1", "width 0.6"], gain = -13 },
+]
+
+[texture-hive]
+name = "Hive"
+line = "Hundreds of bows at once, each a few hundredths of a second long, that turn from a murmur to a shimmer and back."
+when = "Crowds, data in mass, birds that turn together, a city from so high that it moves."
+instead = "Over horror-insects where it should fascinate and not disgust; over scifi-data where there should be more than anyone could read."
+mood = ["curious", "tension", "modern", "organic"]
+words = ["swarm", "crowd", "birds", "mass", "granular", "strings", "loop"]
+see = "A flock: direction from its width, density from its flux."
+root = "D"
+seconds = 24
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = { moves = { "low.gain" = 8 } }, space = true, air = true }
+layers = [
+  { as = "body-bows", play = "strings staccato", notes = "0s D3 0.5 f; 0.6s A3 0.5 f; 1.2s D4 0.5 f; 1.8s E4 0.5 f; 2.4s A4 0.5 f; 3s F4 0.5 f", make = ["grain 31 size=0.055 density=0:30 9:80 18:34 27:84 31:50 spray=1.6 at=1.7 speed=0 spread=1"], ring = 0.5, gain = 0, fx = ["sway 5 0.4", "pan 0:-0.4 9:0.5 18:-0.5 27:0.4 31:0"], space = "stage -7, hall -9" },
+  { as = "body-plucks", play = "strings pizzicato", notes = "0s D4 0.5 f; 0.6s A4 0.5 f; 1.2s E5 0.5 f; 1.8s F5 0.5 f", make = ["grain 31 size=0.05 density=0:14 13:40 22:10 31:18 spray=1.1 at=1.1 speed=0 spread=1"], ring = 0.5, gain = -4, fx = ["pan 0:0.4 13:-0.5 22:0.5 31:0.2"], space = "stage -6, hall -8" },
+  { as = "low-cellos", play = "cellos tremolo", notes = "D2,A2 31 mp", gain = -7, fx = ["low 900", "sway 7 0.2"], space = "hall -7" },
+  { as = "air", play = "violins tremolo", notes = "D5,A5 5 mf", make = ["grain 31 size=0.04 density=24 spray=2 at=2.5 speed=0 pitch=12 spread=1"], gain = -13, fx = ["sway 9 0.35", "low 9000"], space = "halo -7, hall -5" },
+]
+
+[texture-glacier]
+name = "Glacier"
+line = "Ice that works: slow cracks of glass and metal far below, each in its own place, in a hall without walls."
+when = "Ice, deep water, tectonics, a hull, the silence after an explosion."
+instead = "Over metal-leviathan where it should go on, quietly."
+mood = ["cold", "deep", "uneasy", "still"]
+words = ["ice", "cracks", "water", "deep", "glacier", "geology", "loop"]
+see = "Hairlines that run a little way, and wait."
+seconds = 24
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-cracks", sample = "glass-breaking-2", make = ["speed -24", "grain 31 size=0.16 density=1.4 at=2 speed=0 spray=3 scatter=7 spread=1"], gain = 0, fx = ["low 3500", "drive 4"], space = "cathedral -4, canyon -8" },
+  { as = "body-groans", sample = "brake-drum-bowed", make = ["speed -17", "grain 31 size=0.9 density=0.8 at=2 speed=0 spray=2 scatter=5 spread=1"], gain = -3, fx = ["low 1800", "sway 8 0.3"], space = "cathedral -3" },
+  { as = "body-water", noise = "brown", fx = ["high 120", "low 600", "sway 7 0.3"], gain = -8, space = "hall -7" },
+  { as = "air", sample = "cymbal-bowed-3", make = ["speed -7", "stretch seconds=31 window=0.3"], gain = -12, fx = ["high 600", "low 5000", "sway 12 0.2"], space = "cathedral -3" },
+  { as = "sub", noise = "brown", fx = ["low 65 order=6", "sway 9 0.25"], gain = -6 },
+]

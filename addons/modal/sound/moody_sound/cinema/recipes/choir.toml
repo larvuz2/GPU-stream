@@ -1,0 +1,95 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[choir-halo]
+name = "Halo"
+line = "Women and men on a slow major chord in a cathedral, a shimmer of their own voices an octave above."
+when = "Light through a window, a birth, a cure, a planet from above."
+instead = "Over emo-choir where it should hold and glow and not say a phrase."
+mood = ["awe", "sacred", "hopeful", "warm"]
+words = ["voices", "heaven", "light", "angel", "major", "bed"]
+see = "Bloom, and dust in the beam."
+root = "D"
+seconds = 26
+lands = "start"
+at = 0
+loop = true
+lufs = -23
+settings = { tone = true, weight = { moves = { "low.gain" = 8 } }, space = true, air = true }
+layers = [
+  { as = "body-women", play = "gm choir aahs", notes = "0s A3,D4,F#4 8.5 mp; 8s B3,D4,F#4 7.5 mf; 15s A3,C#4,E4 7.5 mp; 22s A3,D4,F#4 11 mp", loose = true, gain = 0, fx = ["double 18 mix=0.8", "low 4500", "sway 3 0.25"], space = "stage -8, cathedral -5" },
+  { as = "low-men", play = "gm voice oohs", notes = "0s D3,A3 8.5 mp; 8s G2,D3 7.5 mf; 15s A2,E3 7.5 mp; 22s D3,A3 11 mp", loose = true, gain = -3, fx = ["double 16 mix=0.8", "low 2500"], space = "stage -8, cathedral -6" },
+  { as = "body-frozen", play = "frozen choir", notes = "0s D4,A4 16 mp; 15s C#4,A4 8 mp; 22s D4,A4 11 mp", gain = -7, fx = ["sway 6 0.15"], space = "cathedral -4, halo -7" },
+  { as = "air", play = "frozen choir", notes = "4s D5,A5 10 mp; 17s E5,A5 10 mp", gain = -12, fx = ["high 500", "sway 6 0.3"], space = "halo -3" },
+  { as = "low-organ", play = "gm church organ", notes = "0s D2 8.5 p; 8s G1 7.5 p; 15s A1 7.5 p; 22s D2 11 p", gain = -11, fx = ["low 600"], space = "cathedral -8" },
+]
+
+[choir-catacomb]
+name = "Catacomb"
+line = "Low voices on two notes a half step apart, slowed until the breath between them is a wind."
+when = "Cults, curses, a tomb, the thing that was worshipped here."
+instead = "Over horror-bed where people made it; over choir-halo where nobody is saved."
+mood = ["dread", "dark", "sacred", "ancient"]
+words = ["monks", "ritual", "chant", "low", "voices", "tomb", "horror", "bed"]
+see = "Torchlight on stone, from below."
+root = "D"
+seconds = 24
+lands = "start"
+at = 0
+loop = true
+lufs = -23
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-chant", play = "gm voice oohs", notes = "0s D3,A3 3 f; 3s Eb3,A3 2.5 f; 5.5s D3,A3 4 f", make = ["speed -7", "stretch seconds=31 window=0.45"], gain = 0, fx = ["low 1800", "drive 4", "double 22 mix=0.8", "sway 5 0.2"], space = "cathedral -6" },
+  { as = "body-aahs", play = "gm choir aahs", notes = "0s D3,Eb3 8 mf; 11s D3 8 mf; 20s D3,Eb3 11 mf", loose = true, gain = -4, fx = ["low 1400", "double 20 mix=0.8", "sway 5 0.3"], space = "tunnel -10, cathedral -4" },
+  { as = "sub", play = "sub drone", notes = "D1 31 f", gain = -6, fx = ["throb 6 0.13", "drive 5"] },
+  { as = "air", noise = "pink", fx = ["bell 500 9 q=2", "high 250", "low 2500", "sway 10 0.25"], gain = -16, space = "cathedral -3" },
+  { as = "body-stone", sample = "gong-scrape-2", make = ["speed -14", "stretch seconds=31 window=0.4"], gain = -12, fx = ["sway 9 0.15", "low 1500"], space = "cathedral -3" },
+]
+
+[choir-ascension]
+name = "Ascension"
+line = "A choir that grows out of a hum into an open chord, peaks, and leaves its echo."
+when = "Faith, sacrifice, scale with a human in it; the soul leaves, or the ship does."
+instead = "Over emo-choir where the chord should be one long breath with brass under it."
+mood = ["awe", "epic", "sacred", "emotional"]
+words = ["swell", "voices", "crescendo", "sacrifice", "chord", "peak"]
+see = "Lift the camera at the peak, and let it float in the tail."
+root = "D"
+seconds = 10
+lands = "peak"
+at = 5
+lufs = -18
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-oohs", play = "gm voice oohs", notes = "0s D3,A3 8 mf; 1.5s D4 6.5 mf", loose = true, gain = -2, fx = ["double 16 mix=0.8"], level = "0:-14 3:0 5:-3 8:-12", space = "stage -7, cathedral -5" },
+  { as = "body-aahs", play = "gm choir aahs", notes = "2s A3,D4 6.2 f; 3.2s F4,A4,D5 5 ff", loose = true, gain = 0, fx = ["double 20 mix=0.9", "low 0:1500 5:10000 8:2500"], level = "2:-24 5:0 6:-1 8.2:-10", space = "stage -6, cathedral -5" },
+  { as = "body-horns", play = "french horn", notes = "3s D3,A3 5 f", loose = true, gain = -6, fx = ["low 0:600 5:3500 8:900"], level = "3:-24 5:0 8:-10", space = "stage -4, cathedral -7" },
+  { as = "air", play = "frozen choir", notes = "3.5s A4,D5,A5 5 f", gain = -9, level = "3.5:-24 5.2:0 8:-10", space = "halo -4, cathedral -4" },
+  { as = "sub", play = "gm contrabass", notes = "1.5s D1,D2 6.5 f", loose = true, gain = -6, fx = ["low 800"], level = "1.5:-24 5:0 8:-9", space = "stage -8" },
+]
+
+[choir-verdict]
+arc = "0:-3 0.35:-5 0.58:-13 0.6:-2 0.95:-5 1.18:-15 1.2:0 2.4:-2 3.8:-18"
+name = "Verdict"
+line = "Three shouts of a choir doubled by brass and big drums, the last one held."
+when = "Trailers with swords in them, a boss, a final whistle."
+instead = "Over braam-cathedral where the human voice should strike and not glow."
+mood = ["epic", "threat", "huge", "violent"]
+words = ["shout", "latin", "battle", "stab", "trailer", "chorus", "omen"]
+see = "Three cuts, 0.6 s apart, and the third one holds."
+root = "D"
+seconds = 6
+lands = "attack"
+at = 1.2
+lufs = -15
+bounds = { max_rise_ms = 110 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "front-drums", play = "big drum ensemble", notes = "0s C2 0.5 ff; 0.6s C2 0.5 ff; 1.2s C2 2 fff", gain = -3, fixed = true, fx = ["snap 4", "drive 5"], space = "stage -6, hall -9" },
+  { as = "body-choir", play = "gm choir aahs", notes = "0s D3,A3,D4,F4 0.35 fff; 0.6s D3,Bb3,D4,G4 0.35 fff; 1.2s D3,A3,D4,F4,A4 2.6 fff", loose = true, gain = 1, fx = ["drive 7", "snap 3", "double 24 mix=0.9", "bell 1200 3 q=0.7"], space = "stage -6, cathedral -8" },
+  { as = "body-brass", play = "brass stabs", notes = "0s D2,A2,D3 0.4 fff; 0.6s Bb1,F2,Bb2 0.4 fff; 1.2s D2,A2,D3 1 fff", gain = -2, fx = ["drive 7"], space = "stage -5, hall -9" },
+  { as = "low-brass", play = "trombone", notes = "1.2s D2,A2 2.6 fff", loose = true, gain = -5, fx = ["drive 9", "low 1.2:5000 3.8:900"], level = "1.2:0 3.8:-9", space = "stage -5, hall -9" },
+  { as = "sub", tone = "0:60 0.05:46 0.4:36.7 0.58:36.7 0.6:60 0.65:46 1.18:36.7 1.2:70 1.27:48 2:36.7 4:33", fx = ["drive 6"], level = "0:0 0.4:-20 0.59:-40 0.605:0 1:-20 1.19:-40 1.205:0 2.2:-7 3.8:-60", gain = -3 },
+]

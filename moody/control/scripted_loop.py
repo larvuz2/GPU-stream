@@ -63,7 +63,7 @@ import copy
 import itertools
 import json
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable
 
@@ -88,6 +88,8 @@ from claude_agent_sdk import (
     project_key_for_directory,
 )
 from claude_agent_sdk._internal.sdk_mcp_bridge import SdkMcpBridge
+
+import merged
 
 PREFIX = "mcp__"
 # What one request of the scripted model is counted as, which a turn's `usage` adds up
@@ -188,6 +190,8 @@ class ScriptedClient:
             options.resume or options.session_id or str(uuid.uuid4())
         )
         self.interrupted = False
+        # The effort asked for since the session began, where one was set
+        self.effort: str | None = None
         self.bridges = {
             name: SdkMcpBridge(name, config["instance"])
             for name, config in (options.mcp_servers or {}).items()
@@ -278,6 +282,9 @@ class ScriptedClient:
     async def interrupt(self) -> None:
         self.interrupted = True
 
+    async def lower_effort(self, effort: str) -> None:
+        self.effort = effort
+
     async def spent(self) -> tuple[float, dict[str, Any]]:
         """What the process has spent, as the program answers `get_usage`: every request asked so far, across its turns."""
         return self.cost, copy.deepcopy(self.usage)
@@ -324,6 +331,7 @@ class ScriptedClient:
                 "tools": self.offered(None),
             },
         )
+        self.interrupted = False
         stop_reason, terminal, subtype, text = "end_turn", "completed", "success", ""
         nudged = False
         failed = False
@@ -348,6 +356,9 @@ class ScriptedClient:
                 break
             async for message in self.spoken(reply, message_id, None):
                 yield message
+            if self.interrupted:
+                subtype, terminal, failed = "error_during_execution", "aborted_streaming", True
+                break
             await self.remember("assistant", reply.content)
             stop_reason = reply.stop_reason or (
                 "tool_use" if self.calls(reply) else "end_turn"
@@ -523,7 +534,25 @@ class ScriptedClient:
             counted[name] += amount
         counted["costUSD"] += REQUEST_COST
         self.cost += REQUEST_COST
-        return reply, f"msg_{next(loop.ids):04d}"
+        return replace(reply, content=[self.as_offered(block, agent) for block in reply.content]), f"msg_{next(loop.ids):04d}"
+
+    def as_offered(self, block: dict[str, Any], agent: str | None) -> dict[str, Any]:
+        """A scripted call of an operation as a model makes it: of the merged tool that offers it, with its action.
+
+        A script names what it has the agent do (`github_merge`), and the
+        program only ever offers the tool that does it (`merged.py`), so the
+        call goes through the hooks and the permission rules as one a model
+        wrote would.
+        """
+        moody = f"{PREFIX}moody__"
+        if block["type"] != "tool_use" or not block["name"].startswith(moody):
+            return block
+        op = block["name"].removeprefix(moody)
+        name, action = merged.offered(op), merged.action_of(op)
+        if block["name"] in self.offered(agent) or f"{moody}{name}" not in self.offered(agent):
+            return block
+        given = {**block["input"], **({"action": action} if action else {})}
+        return {**block, "name": f"{moody}{name}", "input": given}
 
     @staticmethod
     def calls(reply: Reply) -> list[dict[str, Any]]:
@@ -566,9 +595,19 @@ class ScriptedClient:
                         if kind == "text"
                         else {"type": "thinking_delta", "thinking": words}
                     )
-                    yield stream(
-                        {"type": "content_block_delta", "index": index, "delta": delta}
-                    )
+                    if reply.delay:
+                        key = "text" if kind == "text" else "thinking"
+                        for piece in words.split(" "):
+                            await anyio.sleep(reply.delay)
+                            if self.interrupted:
+                                return
+                            yield stream(
+                                {"type": "content_block_delta", "index": index, "delta": {**delta, key: piece + " "}}
+                            )
+                    else:
+                        yield stream(
+                            {"type": "content_block_delta", "index": index, "delta": delta}
+                        )
                 if words:
                     yield whole(
                         TextBlock(words)
@@ -578,6 +617,24 @@ class ScriptedClient:
                 if parent is None:
                     yield stream({"type": "content_block_stop", "index": index})
             elif kind == "tool_use":
+                if parent is None:
+                    yield stream(
+                        {"type": "content_block_start", "index": index, "content_block": {"type": "tool_use", "name": block["name"]}}
+                    )
+                    written = json.dumps(block["input"])
+                    for start in range(0, len(written), 200):
+                        if reply.delay:
+                            await anyio.sleep(reply.delay)
+                            if self.interrupted:
+                                return
+                        yield stream(
+                            {
+                                "type": "content_block_delta",
+                                "index": index,
+                                "delta": {"type": "input_json_delta", "partial_json": written[start : start + 200]},
+                            }
+                        )
+                    yield stream({"type": "content_block_stop", "index": index})
                 yield whole(ToolUseBlock(block["id"], block["name"], block["input"]))
         if parent is None:
             yield stream({"type": "message_stop"})

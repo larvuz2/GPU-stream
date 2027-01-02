@@ -1,0 +1,104 @@
+/// A perfume bottle on a stone plinth under soft boxes, the camera drifting round it.
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+namespace retina.product
+
+fn film() -> kit.film.Film { kit.film.Film { seconds: 5.0, aspect: 16.0 / 9.0, images: ["assets/label.png"] } }
+
+/// What `pose` moves: nothing but the camera and the small ball that rolls into place.
+@derive(Copy)
+struct Cast {
+    ball: u64
+}
+
+fn v3(x: f32, y: f32, z: f32) -> math.Vec3 { kit.film.v3(x, y, z) }
+fn xy(x: f32, y: f32) -> math.Vec2 { kit.film.xy(x, y) }
+
+/// The bottle's glass: a thick foot, a round shoulder, a neck, and a wall that goes back down on the inside.
+fn bottle() -> motor.Malla {
+    kit.film.lathe([
+        xy(0.0, 0.0), xy(0.46, 0.0), xy(0.52, 0.025), xy(0.545, 0.09), xy(0.545, 0.93), xy(0.525, 1.05), xy(0.45, 1.14)
+        xy(0.30, 1.20), xy(0.19, 1.23), xy(0.165, 1.28), xy(0.165, 1.40), xy(0.13, 1.41), xy(0.125, 1.26), xy(0.15, 1.19)
+        xy(0.30, 1.15), xy(0.42, 1.08), xy(0.48, 0.98), xy(0.49, 0.90), xy(0.49, 0.20), xy(0.455, 0.15), xy(0.0, 0.145)
+    ], 192, 8)
+}
+
+/// The scent inside, a hair off the glass.
+fn liquid() -> motor.Malla {
+    kit.film.lathe([xy(0.0, 0.147), xy(0.45, 0.152), xy(0.486, 0.205), xy(0.486, 0.78), xy(0.475, 0.792), xy(0.0, 0.785)], 192, 6)
+}
+
+/// A paper label round the front of the bottle: a strip of the cylinder, its image upright and centred on +Z.
+fn label() -> motor.Malla {
+    let m = motor.Malla.vacia()
+    let across: u32 = 72
+    for j in 0..2 {
+        for i in 0..=across {
+            let u = i.to_f32() / across.to_f32()
+            let a = (u - 0.5) * 2.25
+            let out = v3(std.f32.sin(a), 0.0, std.f32.cos(a))
+            motor.formas.vertice(mut m, v3(out.x * 0.549, if j == 0 { 0.70 } else { 0.30 }, out.z * 0.549), out, u, j.to_f32())
+        }
+    }
+    for i in 0..across {
+        let a = i
+        let b = i + across + 1
+        for q in [a, b, a + 1, a + 1, b, b + 1] { m.indices.push(q) }
+    }
+    m
+}
+
+fn monta(mut e: motor.Escena) -> Cast {
+    let glass = motor.Material { base: v3(0.97, 0.985, 0.98), cristal: 1.0, rugosidad: 0.012, ior: 1.5 }
+    let scent = motor.Material { base: kit.film.rgb(0xffb25c), cristal: 1.0, rugosidad: 0.01, ior: 1.36 }
+    let gold = motor.Material { base: kit.film.rgb(0xe8c181), metal: 1.0, rugosidad: 0.16 }
+    let brushed = motor.Material { base: kit.film.rgb(0xd9b171), base2: kit.film.rgb(0xb98d52), metal: 1.0, rugosidad: 0.3, patron: .MetalUsado, escala: 5.0 }
+    let stone = motor.Material { base: kit.film.rgb(0xd9ccb8), base2: kit.film.rgb(0xbfae97), patron: .Manchas, escala: 3.2, rugosidad: 0.82, relieve: 0.012 }
+    let paper = motor.Material { base: kit.film.rgb(0x2c5a5c), rugosidad: 0.62 }
+
+    // Set: a seamless sweep and two stone plinths
+    let _ = kit.film.add(mut e, kit.film.sweep(30.0, 9.0, 3.2, 2.4, 9.0), paper, kit.film.at(0.0, -0.62, 0.0))
+    let _ = kit.film.add(mut e, kit.film.lathe([xy(0.0, 0.0), xy(0.98, 0.0), xy(1.0, 0.02), xy(1.0, 0.60), xy(0.98, 0.62), xy(0.0, 0.62)], 160, 4), stone, kit.film.at(0.0, -0.62, 0.0))
+    let _ = kit.film.add(mut e, motor.formas.caja(v3(1.0, 0.30, 1.0), 0.02, 4), stone, kit.film.at(1.22, -0.47, 0.55).mul(kit.film.yaw(0.5)))
+
+    // The bottle
+    let _ = kit.film.add(mut e, bottle(), glass, math.Transform.IDENTITY)
+    let _ = kit.film.add(mut e, liquid(), scent, math.Transform.IDENTITY)
+    let _ = kit.film.add(mut e, kit.film.lathe([xy(0.0, 1.38), xy(0.17, 1.38), xy(0.18, 1.39), xy(0.18, 1.435), xy(0.17, 1.445), xy(0.0, 1.445)], 160, 4), gold, math.Transform.IDENTITY)
+    let _ = kit.film.add(mut e, kit.film.lathe([
+        xy(0.0, 1.445), xy(0.222, 1.445), xy(0.235, 1.458), xy(0.235, 1.75), xy(0.222, 1.772), xy(0.19, 1.785), xy(0.0, 1.79)
+    ], 160, 6), brushed, math.Transform.IDENTITY)
+
+    let printed = motor.Material { base: math.Vec3.ONE, mapa_base: kit.film.picture(0), rugosidad: 0.55 }
+    let _ = kit.film.add(mut e, label(), printed, math.Transform.IDENTITY)
+
+    // Company: a brass ball on the low plinth
+    let ball = kit.film.add(mut e, motor.formas.esfera(96, 48), gold, math.Transform.IDENTITY)
+
+    // Lights: a large key high on the left, a tall strip behind on the right for the glass's edge, a low warm fill,
+    // and a pool on the sweep behind the bottle
+    let _ = kit.film.softbox(mut e, v3(-3.6, 3.4, 2.6), v3(0.0, 0.6, 0.0), 2.6, 2.2, v3(4.6, 4.4, 4.1))
+    let _ = kit.film.softbox(mut e, v3(2.7, 1.5, -0.9), v3(0.0, 0.7, 0.0), 0.35, 3.0, v3(8.0, 8.4, 9.0))
+    let _ = kit.film.softbox(mut e, v3(3.8, 1.0, 3.4), v3(0.0, 0.5, 0.0), 2.0, 1.4, v3(0.55, 0.45, 0.36))
+    let _ = kit.film.softbox(mut e, v3(-0.6, 4.4, -1.0), v3(0.3, 0.4, -3.2), 2.0, 1.6, v3(5.0, 3.9, 2.7))
+    // behind the bottle and low, out of sight: what makes the scent glow
+    let _ = kit.film.softbox(mut e, v3(0.9, 0.3, -1.7), v3(0.0, 0.45, 0.0), 1.1, 0.9, v3(4.6, 3.0, 1.5))
+    e.cielo = motor.Cielo { cenit: v3(0.09, 0.10, 0.12), horizonte: v3(0.16, 0.16, 0.16), suelo: v3(0.05, 0.045, 0.04) }
+    e.revelado = motor.Revelado { exposicion: 0.05, contraste: 1.12, saturacion: 1.12, resplandor: 0.04, vineta: 0.5, grano: 0.0 }
+    Cast { ball }
+}
+
+fn pose(t: f32, c: Cast, mut e: motor.Escena) {
+    let u = kit.film.ease(t, -0.6, 5.6)
+    let roll = kit.film.ease(t, 0.4, 2.6)
+    let r: f32 = 0.19
+    let x = 1.45 - 0.33 * roll
+    e.objetos[c.ball].t = kit.film.at(x, -0.32 + r, 0.62).mul(kit.film.roll((1.45 - x) / r)).mul(kit.film.sized(r, r, r))
+    let target = v3(0.22, 0.58, 0.0)
+    let eye = kit.film.orbit(target, 8.1 - 0.9 * u, -17.0 + 30.0 * u, 1.65 - 0.35 * u)
+    e.camara = kit.film.camera(eye, target, 20.0, 0.07)
+    // focus on the front of the glass rather than its axis
+    e.camara.foco = eye.distance(v3(0.0, 0.75, 0.45))
+    e.revelado.fundido = kit.film.ease(t, 0.0, 0.5)
+}

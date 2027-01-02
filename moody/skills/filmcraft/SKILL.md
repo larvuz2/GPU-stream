@@ -1,6 +1,6 @@
 ---
 name: filmcraft
-description: Cut, grade, mix, title, caption, and export on a timeline in FilmCraft, a non-linear editor driven through its command channel, in the person's browser tab or on a machine. Open it before any call to a FilmCraft engine, when the person asks to edit by hand or to open the editor, and when a cut needs what only a timeline does: a grade or one look over the film, shots matched to each other, picture laid over picture, captions on a film that is not vertical, a mix on tracks, or a ProRes master. Otherwise a film's takes are cut in the Cut Room (the cutroom skill).
+description: A timeline editor (FilmCraft): cut, grade, mix, title, and export by hand. Open it before any FilmCraft call, or when a cut needs a timeline.
 ---
 
 <!--
@@ -20,7 +20,7 @@ The detail lives in two references; read the one a stage needs before you start 
 | Reference | Read it before |
 |---|---|
 | [references/editing.md](references/editing.md) | the first cut, sound, color, titles, captions, delivery |
-| [references/filmcraft-commands.md](references/filmcraft-commands.md) | any `filmcraft` call: ids, parameters, units, traps |
+| [references/filmcraft-commands.md](references/filmcraft-commands.md) | any FilmCraft call: ids, parameters, units, traps |
 
 ## What it can do
 
@@ -59,8 +59,9 @@ measured as the `studio` skill's `references/sound.md` says.
 
 ## The loop: propose, decide, execute
 
-1. **Propose.** Two to four options, your recommendation first, each
-   with one line of why. Say how long it takes when it is more than a few minutes.
+Show first: cut a rough version of your recommendation from what they gave and show it in motion; then offer the rest.
+
+1. **Propose.** Two to four options, your recommendation first, each with one line of why. Say how long it takes when it is more than a few minutes.
 2. **Ask.** `ask_user(question, options, recommended)` ends your turn. `recommended` is the
    option you would choose, in its own words: the page marks it, so no option's text says it is
    recommended. One decision per question; the last
@@ -91,10 +92,9 @@ Color, Titles and captions, Delivery.
    ([Where FilmCraft runs](#where-filmcraft-runs)). Then `engine_screenshot` to see it is up.
 2. **Media.** `engine_import(engine_id, tags)` copies the selected takes, music, and stills into
    the project folder and returns their paths; import them with `file.import {paths, bin}`.
-3. **Commands.** Every edit is `filmcraft(engine_id, "engine.execute", {command, params})`,
-   replying `{ok, result}` or `{ok: false, error}`. `engine_call(engine_id, method, params)` is
-   the same call, for whoever has that tool and not this one. Find a command and its parameter
-   doc with `filmcraft(engine_id, "engine.commands", {})`; the ones you need are in
+3. **Commands.** Every edit is `engine_call(engine_id, "engine.execute", {command, params})`,
+   replying `{ok, result}` or `{ok: false, error}`. Find a command and its parameter
+   doc with `engine_call(engine_id, "engine.commands", {})`; the ones you need are in
    filmcraft-commands.md with their units.
 4. **Ground rules** (each one verified; details in filmcraft-commands.md):
    - Time is integer ticks, **254,016,000,000 per second**, under `time`, or `seconds`, `frame`,
@@ -146,11 +146,11 @@ A cut is judged in motion and a grade on a frame, so show both as you go, with `
 studio skill has the tool's rules). Export into `<project folder>/previews/` with full paths:
 
 ```text
-filmcraft(engine_id, "engine.execute", {"command": "file.exportFrame", "params":
+engine_call(engine_id, "engine.execute", {"command": "file.exportFrame", "params":
   {"path": "<project folder>/previews/shot04-graded.png", "time": 508032000000, "target": "program"}})
 preview(engine_id, path="previews/shot04-graded.png", caption="Shot 4 after the grade, at 0:02")
 
-filmcraft(engine_id, "engine.execute", {"command": "file.exportMedia", "params":
+engine_call(engine_id, "engine.execute", {"command": "file.exportMedia", "params":
   {"path": "<project folder>/previews/scene2-cut-v3.mp4", "format": "h264", "width": 960, "height": 540,
    "range": "custom", "startSeconds": 31, "endSeconds": 44, "wait": true}})
 preview(engine_id, path="previews/scene2-cut-v3.mp4", caption="Scene 2 with the split edits, 0:31 to 0:44")
@@ -181,7 +181,8 @@ preview(engine_id, path="previews/scene2-cut-v3.mp4", caption="Scene 2 with the 
 **Cutting.** Cut on action, on a look, or when the shot has told its information. Hold a reaction
 long enough to land. A straight cut is the default; a dissolve says time passed; a dip to black
 ends a chapter; skip novelty transitions unless the style asks for them. Hear the next line
-before you see its speaker (a J cut). Cut music at its phrase changes, not on every beat.
+before you see its speaker (a J cut). Cut music at its phrase changes, not on every beat
+(`moody-sound map` on your workspace has their seconds, the `sound-and-image` skill the rest).
 
 **Sound.** Dialogue first and always intelligible; music ducked under it; never dead silence
 under picture. One loudness target per delivery.
@@ -223,7 +224,7 @@ a machine only for what the tab cannot do, and say why before you do.
 
 1. `file.save` in the browser engine.
 2. Start FilmCraft on a machine (`engine_start("filmcraft", tier)`).
-3. `engine_send(from_engine_id="browser:filmcraft", to_engine_id=<the machine's engine>)`, with
+3. `engine_files(action="send", from_engine_id="browser:filmcraft", to_engine_id=<the machine's engine>)`, with
    no path. It puts the saved project and the library media it uses in
    `<project folder>/browser/filmcraft/`, the media under `files/`, and answers with each path
    and with any media the library no longer has.
@@ -243,7 +244,7 @@ in the project folder.
 A machine runs every minute until it is stopped, on its tier; your instructions list the tiers.
 Say about how long the work takes before you start it. In the person's browser no machine runs.
 
-- Start the engine when there is something to cut, and stop it (`engine_stop(engine_id)`, after
+- Start the engine when there is something to cut, and stop it (`engines(action="stop", engine_id)`, after
   `file.save`) when the person goes away to decide or the stage's work is done. A new engine
   opens on the same project folder.
 - A retake or a missing shot is generated without the editor. When that wait is long, save,

@@ -339,18 +339,20 @@ export function VideoLanding({ site }: VideoLandingProps) {
           </div>
         </section>
 
-        <section className="vl-proof" aria-label={`${brand} in numbers`}>
-          <div className="shell">
-            <dl className="vl-proof-grid">
-              {PROOF.map((figure) => (
-                <div key={figure.label} className="vl-proof-figure">
-                  <dt className="mt-1.5 text-sm text-muted">{figure.label}</dt>
-                  <dd className="vl-proof-value">{figure.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
+        {PROOF.length === 0 ? null : (
+          <section className="vl-proof" aria-label={`${brand} in numbers`}>
+            <div className="shell">
+              <dl className="vl-proof-grid">
+                {PROOF.map((figure) => (
+                  <div key={figure.label} className="vl-proof-figure">
+                    <dt className="mt-1.5 text-sm text-muted">{figure.label}</dt>
+                    <dd className="vl-proof-value">{figure.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        )}
 
         <section className="vl-powered" aria-labelledby="vl-powered-title">
           <div className="shell vl-powered-row">

@@ -128,22 +128,44 @@ export interface RememberedAccount {
   plan: string | null;
 }
 
+/** The key the open project is kept under beside it, for the return to open the work the person paid to go on with. */
+const PROJECT_KEY = 'moody.checkout-project';
+
 /** The key the account before a checkout is kept under in this tab's session storage. */
 const BEFORE_CHECKOUT_KEY = 'moody.before-checkout';
 
 /**
- * Remembers the balance and the plan as the browser leaves for a checkout or a change of plan, for
- * the return to compare with and count up from. Storage that is refused (a private window, a
- * blocked site) loses the celebration, never the payment.
+ * Remembers the balance, the plan, and the open project as the browser leaves for a checkout or a
+ * change of plan, for the return to compare with, count up from, and open. Storage that is refused
+ * (a private window, a blocked site) loses the celebration and the place, never the payment.
  *
  * @param me The account now.
+ * @param project The open project's identifier, or `null` for none.
  */
-export function rememberBeforeCheckout(me: Me): void {
+export function rememberBeforeCheckout(me: Me, project: string | null): void {
   const kept: RememberedAccount = { credits: me.credits, plan: me.plan?.id ?? null };
   try {
     window.sessionStorage.setItem(BEFORE_CHECKOUT_KEY, JSON.stringify(kept));
+    if (project === null) {
+      window.sessionStorage.removeItem(PROJECT_KEY);
+    } else {
+      window.sessionStorage.setItem(PROJECT_KEY, project);
+    }
   } catch {
     // Without storage the return settles the account and shows nothing.
+  }
+}
+
+/**
+ * The project that was open as this tab left for a checkout.
+ *
+ * @returns The project's identifier, or `null` where none was remembered or storage is refused.
+ */
+export function projectBeforeCheckout(): string | null {
+  try {
+    return window.sessionStorage.getItem(PROJECT_KEY);
+  } catch {
+    return null;
   }
 }
 

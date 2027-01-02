@@ -18,6 +18,7 @@ import os
 import re
 import socket
 import ssl
+import struct
 import subprocess
 import sys
 import threading
@@ -198,6 +199,40 @@ def test_another_host_is_tunneled_blind_and_a_plain_http_request_goes_as_it_is(m
     assert StandIn.seen == []
     logged = logged_once(machine, f"tunnel 127.0.0.1:{port}:")
     assert "PLAINTEXT" not in logged and "/secret" not in logged
+
+
+def tunneled(machine: Machine) -> tuple[socket.socket, socket.socket]:
+    """The two ends of a tunnel through the proxy: a program's connection, and the one its site was reached on."""
+    with socket.create_server(("127.0.0.1", 0)) as listening:
+        listening.settimeout(10)
+        program = socket.create_connection(("127.0.0.1", machine.port), timeout=10)
+        program.sendall(f"CONNECT 127.0.0.1:{listening.getsockname()[1]} HTTP/1.1\r\n\r\n".encode())
+        assert program.recv(39) == b"HTTP/1.1 200 Connection established\r\n\r\n"
+        site, _ = listening.accept()
+    site.settimeout(10)
+    return program, site
+
+
+@pytest.mark.parametrize("cut", ["program", "site"])
+def test_a_tunnel_with_one_end_cut_off_closes_the_other_at_once(machine: Machine, cut: str) -> None:
+    program, site = tunneled(machine)
+    gone, left = (program, site) if cut == "program" else (site, program)
+    # Closing without lingering resets the connection, as a program that closes on bytes it has not read does
+    gone.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+    gone.close()
+    with left:
+        assert left.recv(1) == b"", "the other end hears of it well before the tunnel's idle limit"
+
+
+def test_a_program_that_has_sent_its_whole_request_still_gets_the_answer(machine: Machine) -> None:
+    program, site = tunneled(machine)
+    with program, site, site.makefile("rb") as asked, program.makefile("rb") as answered:
+        program.sendall(b"the whole request")
+        program.shutdown(socket.SHUT_WR)
+        assert asked.read() == b"the whole request", "its end is passed on"
+        site.sendall(b"the whole answer")
+        site.shutdown(socket.SHUT_WR)
+        assert answered.read() == b"the whole answer"
 
 
 class FarSite(BaseHTTPRequestHandler):

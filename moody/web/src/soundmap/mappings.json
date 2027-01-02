@@ -1,0 +1,2304 @@
+{
+  "format": "moody.mappings/1",
+  "about": "The 78 ways a sound tool is a picture tool. match: same, for one equation; model, where both follow one model with parts of their own; role, where they only do the same job. fn names the functions of SoundMap.maps that do it. In use.js sm is an open scene, maps is SoundMap.maps, sound a list of samples, row a list of values from 0 to 1, and image a small gray picture. use.glsl is a line for a fragment shader made by SoundMap.shader(names, body): color is the pixel's vec4, uv its place from 0 to 1, pixel the same in pixels, uNow the picture, uOther a second one, uBefore the last frame, uTable a tone curve, uFrames kept frames, uSize the size in pixels, uDelta the seconds since the last frame, and the rest the kit's own uniforms.",
+  "families": [
+    {
+      "slug": "sampling",
+      "title": "Sampling and resolution",
+      "first": 1,
+      "last": 6
+    },
+    {
+      "slug": "oscillators",
+      "title": "Oscillators and drawn textures",
+      "first": 7,
+      "last": 12
+    },
+    {
+      "slug": "filters",
+      "title": "EQ, blur, and convolution",
+      "first": 13,
+      "last": 18
+    },
+    {
+      "slug": "spectrum",
+      "title": "Spectrum, phase, and repair",
+      "first": 19,
+      "last": 24
+    },
+    {
+      "slug": "gain",
+      "title": "Gain, distortion, and tone curves",
+      "first": 25,
+      "last": 30
+    },
+    {
+      "slug": "mixing",
+      "title": "Mixing, channels, and layers",
+      "first": 31,
+      "last": 36
+    },
+    {
+      "slug": "dynamics",
+      "title": "Dynamics, keys, and adaptation",
+      "first": 37,
+      "last": 42
+    },
+    {
+      "slug": "editing",
+      "title": "Editing, speed, and exposure time",
+      "first": 43,
+      "last": 48
+    },
+    {
+      "slug": "delay",
+      "title": "Delay, echoes, and feedback",
+      "first": 49,
+      "last": 54
+    },
+    {
+      "slug": "automation",
+      "title": "Automation and modulation",
+      "first": 55,
+      "last": 60
+    },
+    {
+      "slug": "performance",
+      "title": "Clip launching and live performance",
+      "first": 61,
+      "last": 66
+    },
+    {
+      "slug": "routing",
+      "title": "Routing, groups, and rendering",
+      "first": 67,
+      "last": 72
+    },
+    {
+      "slug": "measurement",
+      "title": "Measurement and delivery",
+      "first": 73,
+      "last": 78
+    }
+  ],
+  "mappings": [
+    {
+      "id": 1,
+      "slug": "rate-reduction",
+      "family": "sampling",
+      "sound": "Rate reduction",
+      "picture": "Image decimation",
+      "match": "same",
+      "axis": "space",
+      "soundDoes": "Keeps one sample in M and drops the rest, so that high tones come back as wrong, lower ones.",
+      "pictureDoes": "Keeps one pixel in M along each side, so that fine stripes come back as wide ones.",
+      "formula": "y[n] = x[M n]; the limit is 1 / (2 M) cycles a sample",
+      "when": "For a broken, digital look and sound that are meant to be wrong, pushed by a hit.",
+      "breaks": "Nothing is filtered: a tone at 18 kHz lands at 6 kHz once the rate is 24 kHz, and a fine cloth turns into moire.",
+      "knobs": [
+        {
+          "name": "M",
+          "typical": "2 to 32",
+          "does": "How many values one stands for"
+        }
+      ],
+      "use": {
+        "js": "const few = maps.decimate(sound, 4); const alias = maps.folded(18000, 24000);",
+        "glsl": "color = texture(uNow, decimate(uv, mix(uSize / 2.0, vec2(48.0, 27.0), uSnare)));"
+      },
+      "fn": "decimate folded"
+    },
+    {
+      "id": 2,
+      "slug": "sample-rate-conversion",
+      "family": "sampling",
+      "sound": "Sample-rate conversion",
+      "picture": "Filtered resize",
+      "match": "same",
+      "axis": "space",
+      "soundDoes": "Moves a sound to another rate through a filter made for the slower of the two.",
+      "pictureDoes": "Resizes a picture through a filter made for the coarser of the two grids.",
+      "formula": "y[n] = sum of x[k] h((n + 1/2) r - 1/2 - k), h cut off at half the coarser rate",
+      "when": "Whenever a size or a rate changes and the change is not to be noticed.",
+      "breaks": "The filter has to come before values are dropped. Detail that has folded cannot be told from real detail afterward.",
+      "knobs": [
+        {
+          "name": "lobes",
+          "typical": "3 to 16",
+          "does": "The length of the filter: sharper, and with more ringing at an edge"
+        }
+      ],
+      "use": {
+        "js": "const half = maps.resample(sound, sound.length / 2); const small = maps.alongRows(image, (line) => maps.resample(line, 12));"
+      },
+      "fn": "resample alongRows alongColumns"
+    },
+    {
+      "id": 3,
+      "slug": "sample-and-hold",
+      "family": "sampling",
+      "sound": "Sample and hold",
+      "picture": "Held frames",
+      "match": "same",
+      "axis": "time",
+      "soundDoes": "Repeats one value over M samples.",
+      "pictureDoes": "Shows one frame for M frames, as a film on twos or fours.",
+      "formula": "y[n] = x[M floor(n / M)]",
+      "when": "For stop-motion, a stutter on a fill, or movement that steps with the beat.",
+      "breaks": "It holds places in time. Fewer colors at each place is another tool, by nearly the same name.",
+      "knobs": [
+        {
+          "name": "frames a second",
+          "typical": "6 to 15",
+          "does": "How often a new frame comes"
+        },
+        {
+          "name": "M",
+          "typical": "2 to 4 frames",
+          "does": "The same, counted"
+        }
+      ],
+      "use": {
+        "js": "const t = maps.heldTime(sm.time, 12); const steps = maps.hold(sound, 4);",
+        "glsl": "color.rgb *= 0.8 + 0.2 * sin(6.2831853 * holdTime(uTime, 12.0));"
+      },
+      "fn": "hold heldTime"
+    },
+    {
+      "id": 4,
+      "slug": "oversampling",
+      "family": "sampling",
+      "sound": "Oversampling a distortion",
+      "picture": "Supersampling a shader",
+      "match": "model",
+      "axis": "space",
+      "soundDoes": "Bends the sound on a grid some times finer and filters it on the way down, so that the overtones it makes do not fold.",
+      "pictureDoes": "Runs the shader at several places inside each pixel and averages them, so that its edges are smooth.",
+      "formula": "y = down(h * F(up(x)))",
+      "when": "Where a hard distortion whistles, or a procedural pattern crawls and flickers.",
+      "breaks": "It helps only where the bending itself runs on the finer grid. Enlarging the finished picture adds nothing.",
+      "knobs": [
+        {
+          "name": "factor",
+          "typical": "2 to 8",
+          "does": "Places read for each that is kept"
+        }
+      ],
+      "use": {
+        "js": "const clean = maps.oversample(sound, (x) => Math.tanh(4 * x), 4); const disk = maps.supersample(32, 32, (x, y) => Number(Math.hypot(x - 16, y - 16) < 10));"
+      },
+      "fn": "oversample supersample"
+    },
+    {
+      "id": 5,
+      "slug": "bit-depth",
+      "family": "sampling",
+      "sound": "Bit-depth reduction",
+      "picture": "Posterized channels",
+      "match": "same",
+      "axis": "value",
+      "soundDoes": "Rounds each sample to one of a few values.",
+      "pictureDoes": "Rounds each color channel to one of a few values.",
+      "formula": "L = 2^b; y = round((L - 1) u) / (L - 1)",
+      "when": "For flat, printed color and a gritty low level, both of them on the same hit.",
+      "breaks": "The ends and the rounding have to be the same on both sides. A palette of chosen colors ties the channels together and is another thing.",
+      "knobs": [
+        {
+          "name": "bits",
+          "typical": "1 to 5",
+          "does": "Steps double with each bit: 4 bits are 16 values"
+        }
+      ],
+      "use": {
+        "js": "const crushed = maps.each(row, (u) => maps.quantize(u, 3));",
+        "glsl": "color.rgb = posterize(color.rgb, mix(6.0, 2.0, uKick));"
+      },
+      "fn": "quantize"
+    },
+    {
+      "id": 6,
+      "slug": "dither",
+      "family": "sampling",
+      "sound": "Dither at export",
+      "picture": "Dithered gradient",
+      "match": "model",
+      "axis": "value",
+      "soundDoes": "Adds a little noise before rounding, so that a quiet fade dissolves into hiss and not into steps.",
+      "pictureDoes": "Adds a little noise, a pattern, or the error of the last pixel before rounding, so that a sky has grain and not bands.",
+      "formula": "y = Q(x + d)",
+      "when": "Last of all, whenever a gradient or a long fade goes to fewer bits. As a look, with one or two bits.",
+      "breaks": "The kinds leave other traces: triangular noise an even grain, an ordered pattern a weave, carried errors worms.",
+      "knobs": [
+        {
+          "name": "noise",
+          "typical": "one step, triangular",
+          "does": "How much is added"
+        },
+        {
+          "name": "bits",
+          "typical": "8 to deliver, 1 or 2 as a look",
+          "does": "What it is rounded to"
+        }
+      ],
+      "use": {
+        "js": "const grain = maps.alongRows(image, (line) => maps.dither(line, 2)); const weave = maps.dither(row, 1, 'ordered');",
+        "glsl": "color.rgb = dither(color.rgb, 2.0, pixel + floor(uTime * 24.0));"
+      },
+      "fn": "dither"
+    },
+    {
+      "id": 7,
+      "slug": "sine-bands",
+      "family": "oscillators",
+      "sound": "Sine oscillator",
+      "picture": "Wave texture bands",
+      "match": "same",
+      "axis": "space",
+      "soundDoes": "Swings evenly in time: a pure tone.",
+      "pictureDoes": "Swings evenly across a surface: soft bands.",
+      "formula": "cos(2 pi f p + phi), p in seconds or in pixels across the bands",
+      "when": "As the plainest pattern there is, to set a picture beside one tone or to test any other tool with.",
+      "breaks": "Mind the unit: 1/16 cycle a pixel is a band every 16 pixels, and the Scale of a shader node is often something else.",
+      "knobs": [
+        {
+          "name": "period",
+          "typical": "8 to 200 pixels",
+          "does": "One over the frequency"
+        },
+        {
+          "name": "phase",
+          "typical": "turns with the time",
+          "does": "Moves the bands"
+        }
+      ],
+      "use": {
+        "js": "const bands = maps.picture(64, 36, 1, (x, y) => maps.gray(maps.wave(maps.across(x, y, 0.3), 1 / 16, sm.time)));",
+        "glsl": "color.rgb = vec3(0.5 + 0.5 * bands(pixel, 1.0 / 16.0, 0.3, uTime));"
+      },
+      "fn": "wave across gray"
+    },
+    {
+      "id": 8,
+      "slug": "additive",
+      "family": "oscillators",
+      "sound": "Additive synthesis",
+      "picture": "Sum of gratings",
+      "match": "same",
+      "axis": "space",
+      "soundDoes": "Builds a tone from partials, each with its own pitch, level, and phase.",
+      "pictureDoes": "Builds a pattern from bands, each with its own width, strength, phase, and direction.",
+      "formula": "sum of a_k cos(2 pi f_k . p + phi_k)",
+      "when": "For water, cloth, and interference, where each partial may be given its own band of the sound.",
+      "breaks": "Keep every term signed until the sum is done. Clamping a layer on the way makes patterns nobody asked for.",
+      "knobs": [
+        {
+          "name": "partials",
+          "typical": "3 to 12",
+          "does": "How many"
+        },
+        {
+          "name": "gain",
+          "typical": "1 / k",
+          "does": "The weight of each"
+        }
+      ],
+      "use": {
+        "js": "const levels = SoundMap.bands(sm, 5); const value = maps.additive(levels.map((band, k) => ({ frequency: (k + 1) / 64, gain: band.level, angle: k })), 20, 9);",
+        "glsl": "float sum = 0.0; for (int k = 1; k < 5; k++) { sum += bands(pixel, float(k) / 64.0, float(k), uTime) / float(k); } color.rgb = vec3(0.5 + 0.25 * sum);"
+      },
+      "fn": "additive"
+    },
+    {
+      "id": 9,
+      "slug": "wavetable",
+      "family": "oscillators",
+      "sound": "Wavetable oscillator",
+      "picture": "Repeating texture",
+      "match": "same",
+      "axis": "space",
+      "soundDoes": "Reads one cycle kept in a table over and over, as fast as the pitch asks.",
+      "pictureDoes": "Reads one tile over and over along a surface.",
+      "formula": "y = T(frac(f p))",
+      "when": "To draw with the very waveform that sounds, or to wrap any row of numbers around a shape.",
+      "breaks": "Both have to agree on what lies between two values, and on whether the last value repeats the first: if so, a seam ticks.",
+      "knobs": [
+        {
+          "name": "table",
+          "typical": "256 to 2048 values",
+          "does": "One cycle"
+        }
+      ],
+      "use": {
+        "js": "const cycle = sm.wave(new Float32Array(256)); const ring = maps.wavetable(cycle, 3.25);",
+        "glsl": "color.rgb = texture(uNow, fract(uv * 3.0 + vec2(uBeat * 0.25, 0.0))).rgb;"
+      },
+      "fn": "wavetable"
+    },
+    {
+      "id": 10,
+      "slug": "phase-modulation",
+      "family": "oscillators",
+      "sound": "Phase modulation",
+      "picture": "Warped stripes",
+      "match": "same",
+      "axis": "space",
+      "soundDoes": "Lets one oscillator push the phase of another, which adds the clang of a bell.",
+      "pictureDoes": "Lets one wave push the coordinates of another, which makes straight stripes wavy.",
+      "formula": "cos(2 pi f p + beta sin(2 pi m p)); as a shift, beta sin(2 pi m p) / (2 pi f)",
+      "when": "To bend a calm pattern with the energy of the sound: the depth on `mid`, or on a hit.",
+      "breaks": "Where a knob gives a change of frequency and not of phase, it has to be summed up over the way first.",
+      "knobs": [
+        {
+          "name": "beta",
+          "typical": "0 to 8 radians",
+          "does": "How far the phase goes"
+        },
+        {
+          "name": "m",
+          "typical": "under f",
+          "does": "How many waves"
+        }
+      ],
+      "use": {
+        "js": "const shift = maps.warp(0.2, { carrier: 8, modulator: 1, depth: sm.value({ from: 'mid', to: [0, 6] }) });",
+        "glsl": "color.rgb = vec3(0.5 + 0.5 * warpBands(uv.x, 24.0, 3.0, 6.0 * uMid));"
+      },
+      "fn": "phaseModulated warp"
+    },
+    {
+      "id": 11,
+      "slug": "ring-modulation",
+      "family": "oscillators",
+      "sound": "Ring modulation",
+      "picture": "Multiplied gratings",
+      "match": "same",
+      "axis": "frequency",
+      "soundDoes": "Multiplies two signals: their pitches vanish, and the sum and the difference of them are heard.",
+      "pictureDoes": "Multiplies two patterns: fine ones give a broad beat that was in neither.",
+      "formula": "cos a cos b = (cos(a - b) + cos(a + b)) / 2",
+      "when": "For a slow moire out of two fine line screens, moved against each other by the sound.",
+      "breaks": "Gray values have to be centered first. Otherwise both patterns and a constant stay in the product.",
+      "knobs": [
+        {
+          "name": "the two frequencies",
+          "typical": "40 and 44 over the width",
+          "does": "Their difference, 4, is what is seen first"
+        }
+      ],
+      "use": {
+        "js": "const product = maps.ringModulate(row, maps.reverse(row)); const one = maps.ringGray(0.3, 0.9);",
+        "glsl": "color.rgb = vec3(ringGray(0.5 + 0.5 * bands(pixel, 40.0 / uSize.x, 0.0, 0.0), 0.5 + 0.5 * bands(pixel, 44.0 / uSize.x, 0.0, uTime)));"
+      },
+      "fn": "ringModulate ringGray"
+    },
+    {
+      "id": 12,
+      "slug": "grains",
+      "family": "oscillators",
+      "sound": "Granular synthesis",
+      "picture": "Particle emitter",
+      "match": "role",
+      "axis": "time",
+      "soundDoes": "Lays down many short pieces of a sound, each with its own start, pitch, and window.",
+      "pictureDoes": "Gives birth to many short-lived things, each with its own place, speed, and fade.",
+      "formula": "alive on average = births a second x seconds of life",
+      "when": "For dust on hats, a cloud that thickens with a pad, or a burst at a drop.",
+      "breaks": "A grain reads from a place in a sound and only adds to the others. A particle has a depth and may hide another.",
+      "knobs": [
+        {
+          "name": "rate",
+          "typical": "10 to 200 a second",
+          "does": "Births"
+        },
+        {
+          "name": "life",
+          "typical": "0.03 to 0.1 s in sound, 0.5 to 3 s in a picture",
+          "does": "How long each lasts"
+        }
+      ],
+      "use": {
+        "js": "const cloud = maps.grains(40, 1.2, 30, 7); const alive = cloud.filter((grain) => maps.grainLevel(grain, sm.time) > 0);",
+        "glsl": "vec2 cell = floor(uv * 40.0); float born = hash(cell); float age = fract(uTime * 0.7 + born); color.rgb += step(0.97, hash(cell + 7.0)) * (0.5 - 0.5 * cos(6.2831853 * age)) * uHat;"
+      },
+      "fn": "grains grainLevel"
+    },
+    {
+      "id": 13,
+      "slug": "convolution",
+      "family": "filters",
+      "sound": "Convolution reverb",
+      "picture": "Point spread of a lens",
+      "match": "same",
+      "axis": "space",
+      "soundDoes": "Lets every sample ring out as a room did when a balloon burst in it.",
+      "pictureDoes": "Lets every bright point become the shape a lens makes of a point.",
+      "formula": "y[p] = sum of h[k] x[p - k]",
+      "when": "To give a dry sound a place, and a clean picture a lens: a star, a ring, a smear.",
+      "breaks": "Turn off any normalizing of the response. A blur that changes with depth, or a glow that only bright parts get, is not one fixed kernel.",
+      "knobs": [
+        {
+          "name": "kernel",
+          "typical": "1 to 4 s of a room, 3 to 101 pixels of a lens",
+          "does": "The response to a single 1"
+        },
+        {
+          "name": "wet",
+          "typical": "0.1 to 0.4",
+          "does": "How much of it"
+        }
+      ],
+      "use": {
+        "js": "const room = maps.convolve(sound, maps.each(sound, (_, n) => Math.exp(-n / 300))); const star = maps.convolvePicture(image, maps.picture(5, 5, 1, (x, y) => Number(x === 2 || y === 2) / 9));"
+      },
+      "fn": "convolve convolvePicture"
+    },
+    {
+      "id": 14,
+      "slug": "moving-average",
+      "family": "filters",
+      "sound": "Moving average",
+      "picture": "Box blur",
+      "match": "same",
+      "axis": "space",
+      "soundDoes": "Averages the last N samples.",
+      "pictureDoes": "Averages N pixels along a row, and then down the columns.",
+      "formula": "y[p] = (1 / N) sum of x[p - k], k from 0 to N - 1",
+      "when": "To calm a meter, or as the cheapest blur; three passes are close to a Gaussian.",
+      "breaks": "One that only looks back is (N - 1) / 2 late against the centered one. The edges need a rule on both sides.",
+      "knobs": [
+        {
+          "name": "N",
+          "typical": "3 to 31",
+          "does": "How many are averaged"
+        }
+      ],
+      "use": {
+        "js": "const calm = maps.boxBlur(sound, 9, true); const soft = maps.alongColumns(maps.alongRows(image, (line) => maps.boxBlur(line, 5)), (line) => maps.boxBlur(line, 5));",
+        "glsl": "color = shutter(uNow, uv, vec2(9.0 / uSize.x, 0.0));"
+      },
+      "fn": "boxBlur"
+    },
+    {
+      "id": 15,
+      "slug": "low-pass",
+      "family": "filters",
+      "sound": "Low-pass EQ",
+      "picture": "Gaussian blur",
+      "match": "model",
+      "axis": "frequency",
+      "soundDoes": "Takes the quick changes away and leaves the slow ones: muffled.",
+      "pictureDoes": "Takes the fine detail away and leaves the broad shapes: out of focus.",
+      "formula": "gain(f) = exp(-2 pi^2 sigma^2 f^2)",
+      "when": "To open a picture out of a blur as a filter opens, at a drop.",
+      "breaks": "A cutoff in hertz is no radius in pixels. A filter with resonance lifts what is near its cutoff, which no blur does.",
+      "knobs": [
+        {
+          "name": "sigma",
+          "typical": "0 to 30 pixels",
+          "does": "The blur"
+        },
+        {
+          "name": "cutoff",
+          "typical": "200 Hz to 20 kHz",
+          "does": "The filter, turned by ratio and not by equal steps"
+        }
+      ],
+      "use": {
+        "js": "const sigma = sm.value({ from: 'since:drop', over: 2, to: [24, 0] }); const soft = maps.gaussianBlur(row, 2); const left = maps.gaussianGain(2, 1 / 16);",
+        "glsl": "color = blur(uNow, uv, vec2(1.0 / uSize.x, 0.0), 4.0 * (1.0 - uHigh));"
+      },
+      "fn": "gaussianBlur gaussian gaussianGain"
+    },
+    {
+      "id": 16,
+      "slug": "first-difference",
+      "family": "filters",
+      "sound": "First difference",
+      "picture": "Edge filter",
+      "match": "same",
+      "axis": "space",
+      "soundDoes": "Takes the last sample from this one: only the changes are left, and the highs most of all.",
+      "pictureDoes": "Takes the pixel before from this one: only the edges are left.",
+      "formula": "y[n] = x[n] - x[n - 1]",
+      "when": "For a drawn outline that lights with the hats, or to find where something begins.",
+      "breaks": "Its sign says whether it rises or falls. Take the size alone, and a light edge and a dark one look the same.",
+      "knobs": [
+        {
+          "name": "distance",
+          "typical": "1 to 3 pixels",
+          "does": "How far back is looked"
+        },
+        {
+          "name": "gain",
+          "typical": "2 to 8",
+          "does": "How much it is lifted"
+        }
+      ],
+      "use": {
+        "js": "const outline = maps.alongRows(image, (line) => maps.difference(line));",
+        "glsl": "color.rgb += (1.0 + 6.0 * uHat) * abs(edges(uNow, uv, vec2(1.0 / uSize.x, 0.0)));"
+      },
+      "fn": "difference"
+    },
+    {
+      "id": 17,
+      "slug": "high-boost",
+      "family": "filters",
+      "sound": "Parallel high boost",
+      "picture": "Unsharp mask",
+      "match": "same",
+      "axis": "frequency",
+      "soundDoes": "Adds back what a low-pass took out, so that the highs stand out.",
+      "pictureDoes": "Adds back what a blur took out, so that the edges stand out.",
+      "formula": "y = x + a (x - B x)",
+      "when": "To let a picture snap into focus on a snare, or to bring back bite after a resize.",
+      "breaks": "The two branches have to be lined up. What the blur takes whole comes out doubled at a = 1, and hard edges pass white.",
+      "knobs": [
+        {
+          "name": "a",
+          "typical": "0.3 to 1.5",
+          "does": "How much is added"
+        },
+        {
+          "name": "sigma",
+          "typical": "0.8 to 3 pixels",
+          "does": "The size of the detail"
+        }
+      ],
+      "use": {
+        "js": "const sharp = maps.unsharp(row, 0.8, 1.5);",
+        "glsl": "color.rgb = unsharp(color.rgb, blur(uNow, uv, vec2(1.0 / uSize.x, 0.0), 2.0).rgb, 2.0 * uSnare);"
+      },
+      "fn": "unsharp"
+    },
+    {
+      "id": 18,
+      "slug": "bands-of-scale",
+      "family": "filters",
+      "sound": "Multiband crossover",
+      "picture": "Laplacian pyramid",
+      "match": "model",
+      "axis": "frequency",
+      "soundDoes": "Splits a sound into low, middle, and high parts that add up to it again.",
+      "pictureDoes": "Splits a picture into fine, middle, and coarse detail that adds up to it again.",
+      "formula": "B_k = G_k - expand(G_(k+1)); the sum of all gives it back",
+      "when": "To let each band of the sound drive the detail of its own size: bass the big shapes, hats the grain.",
+      "breaks": "The bands of a pyramid overlap, and each has its own grid, where a crossover keeps one rate for all.",
+      "knobs": [
+        {
+          "name": "levels",
+          "typical": "3 to 6",
+          "does": "How many bands"
+        },
+        {
+          "name": "gains",
+          "typical": "0.5 to 2",
+          "does": "Each band by itself"
+        }
+      ],
+      "use": {
+        "js": "const bands = maps.pyramid(row, 3); const again = maps.rebuild(bands.map((band, k) => band.map((x) => x * (1 + sm.get(['high', 'mid', 'bass', 'sub'][k])))));",
+        "glsl": "color.rgb += 2.0 * uHigh * pyramid(uNow, uv, 0.0) + 2.0 * uMid * pyramid(uNow, uv, 2.0);"
+      },
+      "fn": "pyramid rebuild"
+    },
+    {
+      "id": 19,
+      "slug": "spectrum",
+      "family": "spectrum",
+      "sound": "Spectrum analyzer",
+      "picture": "2D Fourier spectrum",
+      "match": "same",
+      "axis": "frequency",
+      "soundDoes": "Shows how much of each pitch there is.",
+      "pictureDoes": "Shows how much of each stripe width and direction there is.",
+      "formula": "bin k is k Fs / N hertz; bin (u, v) is u / W and v / H cycles a pixel",
+      "when": "To see why a texture shimmers, to find scan lines, or to draw with the bands themselves.",
+      "breaks": "A grating makes two points that face each other across the middle, along the direction it repeats in. The plot hides the phase.",
+      "knobs": [
+        {
+          "name": "N",
+          "typical": "2048",
+          "does": "Bins lie 23.4375 Hz apart at 48 kHz"
+        }
+      ],
+      "use": {
+        "js": "const levels = maps.magnitudes(sound); const plot = maps.spectrum2d(maps.picture(32, 32, 1, (x) => maps.gray(maps.wave(x, 1 / 8))));"
+      },
+      "fn": "magnitudes transform inverse spectrum2d binFrequency"
+    },
+    {
+      "id": 20,
+      "slug": "delay-and-move",
+      "family": "spectrum",
+      "sound": "Sample delay",
+      "picture": "Moved layer",
+      "match": "same",
+      "axis": "space",
+      "soundDoes": "Plays a sound a little later: nothing but the phase changes.",
+      "pictureDoes": "Draws a layer a little farther on: nothing but the phase changes.",
+      "formula": "the phase of f turns by -2 pi f d",
+      "when": "To set two tracks or two layers against each other on purpose.",
+      "breaks": "The spectrum stays the same only for whole steps that come in again at the other end. Cropping, empty edges, and reading between pixels change it.",
+      "knobs": [
+        {
+          "name": "d",
+          "typical": "0 to 20 ms, or 0 to 32 pixels",
+          "does": "How far"
+        }
+      ],
+      "use": {
+        "js": "const later = maps.shift(sound, 48); const turn = maps.shiftPhase(1 / 16, 8);",
+        "glsl": "color = texture(uNow, fract(uv - vec2(16.0 * uBass / uSize.x, 0.0)));"
+      },
+      "fn": "shift shiftPhase"
+    },
+    {
+      "id": 21,
+      "slug": "comb",
+      "family": "spectrum",
+      "sound": "Feedforward comb",
+      "picture": "Half-opaque duplicate",
+      "match": "same",
+      "axis": "space",
+      "soundDoes": "Averages a sound with a late copy of it, which cuts a row of pitches out.",
+      "pictureDoes": "Averages a picture with a moved copy of it, which cuts a row of stripe widths out.",
+      "formula": "gain = |cos(pi f D)|; nothing is left at f = 1 / (2 D), 3 / (2 D), ...",
+      "when": "For a hollow, doubled look that comes and goes as the distance moves.",
+      "breaks": "It cancels whole only where both copies weigh the same and the other axis is lined up. A whole cycle of shift changes nothing.",
+      "knobs": [
+        {
+          "name": "D",
+          "typical": "0.5 to 10 ms, or 2 to 40 pixels",
+          "does": "The distance: 1 ms cuts 500, 1500, and 2500 Hz"
+        }
+      ],
+      "use": {
+        "js": "const hollow = maps.comb(row, 8); const gone = maps.combNulls(0.001); const left = maps.combGain(1 / 16, 8);",
+        "glsl": "color = duplicate(uNow, uv, vec2(24.0 * uBass / uSize.x, 0.0));"
+      },
+      "fn": "comb combGain combNulls"
+    },
+    {
+      "id": 22,
+      "slug": "notch",
+      "family": "spectrum",
+      "sound": "Hum rejection",
+      "picture": "Scan lines removed",
+      "match": "same",
+      "axis": "frequency",
+      "soundDoes": "Cuts one pitch out, and its twin below zero with it.",
+      "pictureDoes": "Cuts one stripe pattern out, and its twin across the spectrum with it.",
+      "formula": "Y = X M, M near 0 at +f0 and -f0",
+      "when": "To clean footage of a screen, or a recording with mains hum in it.",
+      "breaks": "A mask with hard edges rings. A wide one takes real detail of the same width along.",
+      "knobs": [
+        {
+          "name": "width",
+          "typical": "1 to 3 bins",
+          "does": "How much around it goes too"
+        }
+      ],
+      "use": {
+        "js": "const clean = maps.notch(sound, 50, 2);"
+      },
+      "fn": "notch"
+    },
+    {
+      "id": 23,
+      "slug": "short-time-spectrum",
+      "family": "spectrum",
+      "sound": "Short-time Fourier transform",
+      "picture": "Windowed texture analysis",
+      "match": "model",
+      "axis": "frequency",
+      "soundDoes": "Takes the spectrum of a short, tapered piece, and then of the next.",
+      "pictureDoes": "Takes the spectrum of a small, tapered patch, and then of the next.",
+      "formula": "X[m, k] = sum of w[n] x[n + m H] e^(-2 pi i k n / N)",
+      "when": "To see pitch over time, or how a texture changes over a picture. A spectrogram is a picture already.",
+      "breaks": "A longer window tells close pitches apart and blurs when they came. More overlap adds points and no sharpness.",
+      "knobs": [
+        {
+          "name": "N",
+          "typical": "512 to 4096",
+          "does": "The window"
+        },
+        {
+          "name": "hop",
+          "typical": "N / 4",
+          "does": "The step"
+        }
+      ],
+      "use": {
+        "js": "const columns = maps.spectrogram(sound, 512, 128); const plot = maps.picture(columns.length, 257, 1, (x, y) => columns[x][256 - y]);"
+      },
+      "fn": "spectrogram"
+    },
+    {
+      "id": 24,
+      "slug": "deconvolution",
+      "family": "spectrum",
+      "sound": "Regularized inverse EQ",
+      "picture": "Stabilized deblurring",
+      "match": "same",
+      "axis": "frequency",
+      "soundDoes": "Undoes a known coloring, as far as the noise lets it.",
+      "pictureDoes": "Undoes a known blur, as far as the noise lets it.",
+      "formula": "X = Y conj(H) / (|H|^2 + lambda)",
+      "when": "For a room or a shake you have measured. As a look, with too little lambda, for its ringing.",
+      "breaks": "What the blur took whole is gone: lambda keeps the noise from blowing up there and brings nothing back.",
+      "knobs": [
+        {
+          "name": "lambda",
+          "typical": "0.0001 to 0.05",
+          "does": "How careful it is"
+        }
+      ],
+      "use": {
+        "js": "const blurred = maps.convolve(sound, [0.5, 0.3, 0.2], 0, 'wrap'); const again = maps.deconvolve(blurred, [0.5, 0.3, 0.2], 0.001);"
+      },
+      "fn": "deconvolve"
+    },
+    {
+      "id": 25,
+      "slug": "gain",
+      "family": "gain",
+      "sound": "Fader gain in dB",
+      "picture": "Exposure in stops",
+      "match": "same",
+      "axis": "value",
+      "soundDoes": "Multiplies every sample by one number.",
+      "pictureDoes": "Multiplies linear light by one number.",
+      "formula": "g = 10^(D / 20) = 2^E; a stop is 6.0206 dB",
+      "when": "To give a picture the very fade a sound has: a fader at -12 dB is two stops down.",
+      "breaks": "The number is the same, the feeling is not: loudness and brightness are heard and seen by laws of their own. Of a power, a doubling is 3.01 dB.",
+      "knobs": [
+        {
+          "name": "D",
+          "typical": "-60 to 12 dB",
+          "does": "The fader"
+        },
+        {
+          "name": "E",
+          "typical": "-10 to 2 stops",
+          "does": "The exposure"
+        }
+      ],
+      "use": {
+        "js": "const light = 0.18 * maps.gainOfStops(1); const stops = maps.stopsOfDb(-12);",
+        "glsl": "color.rgb = exposure(color.rgb, 1.5 * uKick);"
+      },
+      "fn": "gainOfDb gainOfStops stopsOfDb"
+    },
+    {
+      "id": 26,
+      "slug": "dc-offset",
+      "family": "gain",
+      "sound": "DC offset",
+      "picture": "Added to a channel",
+      "match": "same",
+      "axis": "value",
+      "soundDoes": "Moves the whole wave off its middle line.",
+      "pictureDoes": "Adds the same to every pixel of a channel: lifted blacks, or a tint.",
+      "formula": "y = x + b",
+      "when": "For a milky fade, or a tint that breathes with the bass.",
+      "breaks": "Only the average changes, until something clips. Many a lift knob holds white still while it moves black, which is not this.",
+      "knobs": [
+        {
+          "name": "b",
+          "typical": "-0.1 to 0.1",
+          "does": "How far"
+        }
+      ],
+      "use": {
+        "js": "const milky = maps.each(row, (u) => maps.offset(u, 0.06));",
+        "glsl": "color.rgb += vec3(0.0, 0.02, 0.08) * uBass;"
+      },
+      "fn": "offset"
+    },
+    {
+      "id": 27,
+      "slug": "inversion",
+      "family": "gain",
+      "sound": "Polarity inversion",
+      "picture": "Negative",
+      "match": "same",
+      "axis": "value",
+      "soundDoes": "Turns the sign of every sample over.",
+      "pictureDoes": "Turns every value over around middle gray.",
+      "formula": "x to -x is u to 1 - u, with x = 2 u - 1",
+      "when": "For a negative on a hit. As a sound it is silent alone and matters only in a sum.",
+      "breaks": "Half a cycle of delay does the same only to some waves that repeat. A full-frame negative is a flash: calm it.",
+      "knobs": [
+        {
+          "name": "amount",
+          "typical": "0 or 1",
+          "does": "Anything between passes through gray"
+        }
+      ],
+      "use": {
+        "js": "const other = maps.invert(0.2); const look = { invert: 0 }; sm.bind(look, 'invert', { from: 'kick', release: 0.12 }, { flash: true });",
+        "glsl": "color.rgb = mix(color.rgb, 1.0 - color.rgb, step(0.5, uSnare));"
+      },
+      "fn": "invert"
+    },
+    {
+      "id": 28,
+      "slug": "hard-clip",
+      "family": "gain",
+      "sound": "Hard clipping",
+      "picture": "Clamped highlights and blacks",
+      "match": "same",
+      "axis": "value",
+      "soundDoes": "Cuts off every sample past a limit: loud, and harsh.",
+      "pictureDoes": "Cuts off every value past a limit: burned whites, and crushed blacks.",
+      "formula": "y = min(H, max(L, x))",
+      "when": "For a blown-out look on the loudest part.",
+      "breaks": "A limiter looks ahead and turns down, and is not this. A viewer may show a clipped white that the file still holds whole.",
+      "knobs": [
+        {
+          "name": "H",
+          "typical": "0.5 to 1",
+          "does": "The ceiling"
+        },
+        {
+          "name": "drive",
+          "typical": "0 to 24 dB",
+          "does": "How hard it is pushed into it"
+        }
+      ],
+      "use": {
+        "js": "const burned = maps.each(row, (u) => maps.clip(2 * u, 0, 1));",
+        "glsl": "color.rgb = clamp(color.rgb * (1.0 + 2.0 * uLevel), 0.0, 1.0);"
+      },
+      "fn": "clip"
+    },
+    {
+      "id": 29,
+      "slug": "waveshaper",
+      "family": "gain",
+      "sound": "Static saturation",
+      "picture": "Curves, or a 1D lookup",
+      "match": "same",
+      "axis": "value",
+      "soundDoes": "Replaces each sample by what a curve says.",
+      "pictureDoes": "Replaces each channel's value by what a curve says.",
+      "formula": "T(u) = (1 + f(2 u - 1)) / 2",
+      "when": "To give a picture the same curve as a distortion, from one table of a few knots.",
+      "breaks": "Both have to read between the knots alike. Tape and tubes remember, and a 3D table mixes the channels: neither is one curve.",
+      "knobs": [
+        {
+          "name": "table",
+          "typical": "5 to 1024 knots",
+          "does": "The curve at even steps"
+        }
+      ],
+      "use": {
+        "js": "const table = [0, 0.1, 0.5, 0.9, 1]; const contrast = maps.lookup(table, 0.25); const sample = maps.lookupSigned(table, -0.5);",
+        "glsl": "color.rgb = lookup(uTable, color.rgb, 256.0);"
+      },
+      "fn": "toneCurve lookup lookupSigned"
+    },
+    {
+      "id": 30,
+      "slug": "soft-clip",
+      "family": "gain",
+      "sound": "Soft clipping",
+      "picture": "Highlight roll-off",
+      "match": "model",
+      "axis": "value",
+      "soundDoes": "Bends loud samples gently toward a ceiling.",
+      "pictureDoes": "Bends bright values gently toward white.",
+      "formula": "y = k + (1 - k)(1 - e^(-(x - k) / (1 - k))) above the knee k",
+      "when": "After anything that adds up: glows, trails, layers of drums.",
+      "breaks": "A sound bends at both its ends, a picture mostly at the bright one, and some film curves work on perceived lightness.",
+      "knobs": [
+        {
+          "name": "knee",
+          "typical": "0.5 to 0.8",
+          "does": "Where the bend begins"
+        }
+      ],
+      "use": {
+        "js": "const warm = maps.each(sound, (x) => maps.softClip(1.8 * x));",
+        "glsl": "color.rgb = softClip(color.rgb * (1.0 + 2.0 * uKick), 0.6);"
+      },
+      "fn": "softClip"
+    },
+    {
+      "id": 31,
+      "slug": "sum",
+      "family": "mixing",
+      "sound": "Summing bus",
+      "picture": "Unclamped Add",
+      "match": "same",
+      "axis": "channels",
+      "soundDoes": "Adds tracks together at their gains.",
+      "pictureDoes": "Adds layers of light together.",
+      "formula": "y = g1 x1 + g2 x2 + ...",
+      "when": "For glows, flames, and everything that gives off light.",
+      "breaks": "Two like inputs come out doubled: turn off normalizing and clipping. Laying one layer over another dims the one below and is another sum.",
+      "knobs": [
+        {
+          "name": "gains",
+          "typical": "0 to 1",
+          "does": "One for each"
+        }
+      ],
+      "use": {
+        "js": "const bus = maps.sum([sound, sound], [0.7, 0.3]);",
+        "glsl": "color.rgb += uLevel * texture(uOther, uv).rgb;"
+      },
+      "fn": "sum"
+    },
+    {
+      "id": 32,
+      "slug": "dry-wet",
+      "family": "mixing",
+      "sound": "Dry and wet",
+      "picture": "Opacity",
+      "match": "same",
+      "axis": "channels",
+      "soundDoes": "Blends the effect with the plain sound.",
+      "pictureDoes": "Blends a layer with the one below it.",
+      "formula": "y = (1 - a) D + a W",
+      "when": "To bring any effect in by a share, moved by a level or by a cue.",
+      "breaks": "Where the layer was multiplied by its opacity already, it must not be again, or its edges go dark. Blended as screen codes, a half is not half the light.",
+      "knobs": [
+        {
+          "name": "a",
+          "typical": "0 to 1",
+          "does": "The wet share"
+        }
+      ],
+      "use": {
+        "js": "const now = maps.mix(0.2, 0.8, sm.get('level')); const edge = maps.overPremultiplied(0.2, 0.2, 0.25);",
+        "glsl": "color.rgb = mix(color.rgb, texture(uOther, uv).rgb, uLevel);"
+      },
+      "fn": "mix overPremultiplied encodeSrgb decodeSrgb"
+    },
+    {
+      "id": 33,
+      "slug": "crossfade",
+      "family": "mixing",
+      "sound": "Equal-power crossfade",
+      "picture": "Dissolve",
+      "match": "model",
+      "axis": "time",
+      "soundDoes": "Fades one sound into another so that neither dips.",
+      "pictureDoes": "Fades one picture into another.",
+      "formula": "cos(pi u / 2) and sin(pi u / 2), or 1 - u and u",
+      "when": "Equal power for unlike glows on black and for unlike sounds; the straight one for two shots of a film.",
+      "breaks": "With equal power two like inputs come up by 3.01 dB in the middle, and a picture flashes. The straight one leaves a dip between two unlike sounds.",
+      "knobs": [
+        {
+          "name": "length",
+          "typical": "0.1 to 4 s",
+          "does": "Of the fade"
+        },
+        {
+          "name": "law",
+          "typical": "power or linear",
+          "does": "Which of the two"
+        }
+      ],
+      "use": {
+        "js": "const u = sm.value({ from: 'since:drop', over: 2 }); const [out, into] = maps.crossfade(u, 'linear');",
+        "glsl": "color = dissolve(color, texture(uOther, uv), clamp(uBar, 0.0, 1.0), 0.0);"
+      },
+      "fn": "crossfade"
+    },
+    {
+      "id": 34,
+      "slug": "gain-modulation",
+      "family": "mixing",
+      "sound": "Gain modulation",
+      "picture": "Multiplied by a matte",
+      "match": "same",
+      "axis": "value",
+      "soundDoes": "Multiplies a sound by another signal: tremolo, or a chopped pad.",
+      "pictureDoes": "Multiplies a picture by another: a matte, a vignette, a light through blinds.",
+      "formula": "y = x c",
+      "when": "To cut a layer by a shape that the sound moves.",
+      "breaks": "A control under 0 turns the picture over. A half-transparent Multiply in a layer stack is not this plain product.",
+      "knobs": [
+        {
+          "name": "c",
+          "typical": "0 to 1",
+          "does": "What is let through"
+        }
+      ],
+      "use": {
+        "js": "const cut = maps.modulate(row, maps.each(row, (_, x) => Number(x % 32 < 16)));",
+        "glsl": "color.rgb *= mix(1.0, 0.5 + 0.5 * bands(pixel, 1.0 / 32.0, 0.0, 6.2831853 * uBeat), 0.8);"
+      },
+      "fn": "modulate"
+    },
+    {
+      "id": 35,
+      "slug": "channel-matrix",
+      "family": "mixing",
+      "sound": "Channel matrix",
+      "picture": "Channel mixer",
+      "match": "same",
+      "axis": "channels",
+      "soundDoes": "Makes each output a weighted sum of the inputs: swapped sides, a fold-down.",
+      "pictureDoes": "Makes each output color a weighted sum of the three: swapped colors, a black and white of your own weights.",
+      "formula": "y = A x",
+      "when": "To trade two colors on a fill, or to make a gray that favors one of them.",
+      "breaks": "A square matrix of full rank can be undone. Folded down to mono, the difference of the sides is lost.",
+      "knobs": [
+        {
+          "name": "rows",
+          "typical": "one for each output",
+          "does": "Weights that sum to 1 keep a gray as it is"
+        }
+      ],
+      "use": {
+        "js": "const swapped = maps.channelMatrix([[0, 0, 1], [0, 1, 0], [1, 0, 0]], [0.8, 0.4, 0.1]);",
+        "glsl": "color.rgb = mix(color.rgb, color.bgr, step(0.5, uSnare));"
+      },
+      "fn": "channelMatrix"
+    },
+    {
+      "id": 36,
+      "slug": "width",
+      "family": "mixing",
+      "sound": "Mid/side width",
+      "picture": "Saturation by a matrix",
+      "match": "same",
+      "axis": "channels",
+      "soundDoes": "Keeps what both sides share and scales what sets them apart.",
+      "pictureDoes": "Keeps the gray of a color and scales what sets it apart from gray.",
+      "formula": "y = P x + w (x - P x)",
+      "when": "To let color open with the stereo image: bind the saturation to `width`.",
+      "breaks": "At w = 0 the difference is gone for good. Vibrance that spares skin, and widening by phase, are other tools.",
+      "knobs": [
+        {
+          "name": "w",
+          "typical": "0 to 2",
+          "does": "0 is gray, or mono; 1 is as it is"
+        }
+      ],
+      "use": {
+        "js": "const pair = maps.widen([0.8, 0.2], 0.5); const color = maps.widen([0.8, 0.2, 0.2], sm.value({ from: 'width', to: [0.2, 1.6] }));",
+        "glsl": "color.rgb = saturate3(color.rgb, mix(0.2, 1.6, uWidth));"
+      },
+      "fn": "widen widthMatrix"
+    },
+    {
+      "id": 37,
+      "slug": "compressor",
+      "family": "dynamics",
+      "sound": "Compressor ratio",
+      "picture": "Highlight shoulder",
+      "match": "model",
+      "axis": "value",
+      "soundDoes": "Turns down what is above a threshold: so many decibels in for one out.",
+      "pictureDoes": "Flattens the light above a knee: so many stops in for one out.",
+      "formula": "y = T + (z - T) / R above T, in decibels or in stops",
+      "when": "To hold a picture that flashes inside a range, as a drum bus is held.",
+      "breaks": "A compressor follows a level over time, and its attack is part of its sound. A curve acts on each pixel at once.",
+      "knobs": [
+        {
+          "name": "T",
+          "typical": "-20 dB, or 2 stops under white",
+          "does": "Where it begins"
+        },
+        {
+          "name": "R",
+          "typical": "2 to 8",
+          "does": "At 4, 12 dB over become 3"
+        }
+      ],
+      "use": {
+        "js": "const level = maps.compress(-8, -20, 4); const light = maps.shoulder(8, 0.5, 4);",
+        "glsl": "color.rgb = shoulder(color.rgb * 4.0, 0.5, 4.0);"
+      },
+      "fn": "compress shoulder"
+    },
+    {
+      "id": 38,
+      "slug": "gate",
+      "family": "dynamics",
+      "sound": "Noise gate",
+      "picture": "Luma key",
+      "match": "model",
+      "axis": "control",
+      "soundDoes": "Lets a sound through only while it is loud enough.",
+      "pictureDoes": "Lets a picture through only where it is bright enough.",
+      "formula": "y = x where the key is above T, and 0 elsewhere",
+      "when": "To show a layer only through the bright parts of another, or only while the drums play.",
+      "breaks": "A gate in a studio opens and shuts at two levels and holds a while, so that it does not chatter. A threshold on a picture has no memory.",
+      "knobs": [
+        {
+          "name": "T",
+          "typical": "0.3 to 0.7",
+          "does": "The threshold"
+        },
+        {
+          "name": "soft",
+          "typical": "0.02 to 0.2",
+          "does": "The edge"
+        },
+        {
+          "name": "hold",
+          "typical": "50 to 200 ms",
+          "does": "For a gate over time"
+        }
+      ],
+      "use": {
+        "js": "const open = maps.gate(sm.get('level'), 0.5, 0.05); const steady = maps.gateHeld(row, { open: 0.6, close: 0.4, hold: 6 });",
+        "glsl": "color.rgb = mix(texture(uOther, uv).rgb, color.rgb, lumaKey(color.rgb, 0.7 - 0.5 * uLevel, 0.1));"
+      },
+      "fn": "gate gateHeld"
+    },
+    {
+      "id": 39,
+      "slug": "sidechain",
+      "family": "dynamics",
+      "sound": "External sidechain",
+      "picture": "Inverted track matte",
+      "match": "model",
+      "axis": "control",
+      "soundDoes": "Lets one sound turn another down: the pad makes room for the kick.",
+      "pictureDoes": "Lets one layer cut another: the background makes room for the title.",
+      "formula": "y = x G(k), with G falling as the key k rises",
+      "when": "To dim a background by the drums. Start with a level of 20 ms, a rise of 0.02 s, and a fall of 0.18 s.",
+      "breaks": "A compressor acts on everything that plays at once. A matte also differs from place to place. A hit shorter than a frame needs the peak since the last one.",
+      "knobs": [
+        {
+          "name": "range",
+          "typical": "0.02 to 0.2 RMS",
+          "does": "Where the dimming begins and is whole"
+        },
+        {
+          "name": "depth",
+          "typical": "0.75",
+          "does": "How much goes away: 0.625 is left at 0.11"
+        }
+      ],
+      "use": {
+        "js": "const gain = maps.duck(sm.get('rms')); const look = { dim: 1 }; sm.bind(look, 'dim', { from: 'rms', low: 0.02, high: 0.2, attack: 0.0087, release: 0.078, to: [1, 0.25] });",
+        "glsl": "color.rgb *= 1.0 - 0.75 * uKick * (1.0 - lumaKey(texture(uOther, uv).rgb, 0.5, 0.1));"
+      },
+      "fn": "duck"
+    },
+    {
+      "id": 40,
+      "slug": "lag",
+      "family": "dynamics",
+      "sound": "One-pole smoothing",
+      "picture": "Temporal lag",
+      "match": "same",
+      "axis": "time",
+      "soundDoes": "Follows a level a little late, so that a meter does not flicker.",
+      "pictureDoes": "Follows a control, or every pixel, a little late, so that a move glides.",
+      "formula": "y = a y + (1 - a) x, a = e^(-dt / tau)",
+      "when": "Under nearly every mapping: fast up so that a hit is seen, slow down so that it is felt.",
+      "breaks": "A lag named by the time to nine tenths is 2.303 time constants long. Smoothing pixels leaves ghosts behind what moves.",
+      "knobs": [
+        {
+          "name": "rise",
+          "typical": "0 to 0.05 s",
+          "does": "The way up"
+        },
+        {
+          "name": "fall",
+          "typical": "0.1 to 0.6 s",
+          "does": "The way down"
+        }
+      ],
+      "use": {
+        "js": "const smooth = maps.follow(row, 1 / 60, maps.tauOf90(0.02), maps.tauOf90(0.3)); const same = sm.value({ from: 'kick', attack: 0.02, release: 0.3 });",
+        "glsl": "color = mix(color, texture(uBefore, uv), exp(-uDelta / 0.15));"
+      },
+      "fn": "follow lagKeep tauOf90"
+    },
+    {
+      "id": 41,
+      "slug": "automatic-gain",
+      "family": "dynamics",
+      "sound": "Automatic gain control",
+      "picture": "Auto exposure",
+      "match": "model",
+      "axis": "control",
+      "soundDoes": "Turns a voice slowly up or down toward one level.",
+      "pictureDoes": "Opens or closes the eye slowly toward one brightness.",
+      "formula": "aim = target - level; move toward it at v_up or v_down a second",
+      "when": "For a cut from dark to light that the eye has to get used to, or a meter that fits quiet songs too.",
+      "breaks": "Exposure meters average light with weights, a level meter samples. Too fast, and it pumps.",
+      "knobs": [
+        {
+          "name": "up",
+          "typical": "0.5 to 2 units a second",
+          "does": "Turning up"
+        },
+        {
+          "name": "down",
+          "typical": "2 to 4 units a second",
+          "does": "Turning down"
+        }
+      ],
+      "use": {
+        "js": "const stops = maps.adapt(maps.each(row, () => -3), 1 / 60, { target: 0, up: 1, down: 3 });",
+        "glsl": "color.rgb = exposure(color.rgb, clamp(2.0 * (0.5 - uLevel), -2.0, 2.0));"
+      },
+      "fn": "adapt"
+    },
+    {
+      "id": 42,
+      "slug": "parallel",
+      "family": "dynamics",
+      "sound": "Parallel processing",
+      "picture": "Processed duplicate at an opacity",
+      "match": "model",
+      "axis": "channels",
+      "soundDoes": "Lays a crushed copy under the plain drums.",
+      "pictureDoes": "Lays a processed copy over the plain layer.",
+      "formula": "y = (1 - a) x + a F(x)",
+      "when": "To take a look only so far, and to let the sound set how far.",
+      "breaks": "The two have to line up, pixel on pixel or sample on sample: a copy that comes late combs. A reverb that is already blended goes in by itself.",
+      "knobs": [
+        {
+          "name": "a",
+          "typical": "0.1 to 0.6",
+          "does": "The copy's share"
+        }
+      ],
+      "use": {
+        "js": "const half = maps.parallel(0.5, (x) => x ** 3, 0.5);",
+        "glsl": "color.rgb = mix(color.rgb, posterize(color.rgb, 2.0), 0.6 * uSnare);"
+      },
+      "fn": "parallel"
+    },
+    {
+      "id": 43,
+      "slug": "varispeed",
+      "family": "editing",
+      "sound": "Varispeed",
+      "picture": "Time remap",
+      "match": "same",
+      "axis": "time",
+      "soundDoes": "Plays faster, and so higher, or slower, and so lower.",
+      "pictureDoes": "Plays faster or slower; every flicker in the picture changes its rate too.",
+      "formula": "y(t) = x(r t): half as long and twice the frequency at r = 2",
+      "when": "For a tape stop, a dive into slow motion, or both of them together from one speed.",
+      "breaks": "An editor that keeps the pitch does another thing. Frames between frames have to be blended or invented.",
+      "knobs": [
+        {
+          "name": "r",
+          "typical": "0.25 to 4",
+          "does": "The speed"
+        }
+      ],
+      "use": {
+        "js": "const fast = maps.varispeed(sound, 1.5); const between = maps.readAt(sound, 2.5);",
+        "glsl": "color = texture(uNow, fract(uv + vec2(0.1 * uTime * 0.5, 0.0)));"
+      },
+      "fn": "varispeed readAt"
+    },
+    {
+      "id": 44,
+      "slug": "time-warp",
+      "family": "editing",
+      "sound": "Warp markers",
+      "picture": "Retiming keyframes",
+      "match": "model",
+      "axis": "time",
+      "soundDoes": "Pins moments of a recording to beats and stretches what lies between.",
+      "pictureDoes": "Pins frames of a shot to moments of the edit and speeds up or slows down what lies between.",
+      "formula": "t = s0 + (T - T0)(s1 - s0) / (T1 - T0) between two pins",
+      "when": "To land an action on a beat: pin its frame to the second of the beat.",
+      "breaks": "The map tells when, and not how it sounds: sound stretched by a warp goes through a stretcher, and a picture may ease between its pins.",
+      "knobs": [
+        {
+          "name": "pins",
+          "typical": "2 or more",
+          "does": "Moments, in order"
+        }
+      ],
+      "use": {
+        "js": "const second = maps.warpTime(sm.time, [[0, 0], [2, 4], [4, 5]]);"
+      },
+      "fn": "warpTime"
+    },
+    {
+      "id": 45,
+      "slug": "reverse",
+      "family": "editing",
+      "sound": "Reversed clip",
+      "picture": "Reversed shot",
+      "match": "same",
+      "axis": "time",
+      "soundDoes": "Plays the samples from the last to the first.",
+      "pictureDoes": "Plays the frames from the last to the first.",
+      "formula": "y[n] = x[N - 1 - n]",
+      "when": "For a swell into a hit that is its own tail turned around, and the same of a shot.",
+      "breaks": "Turn the clip before its echoes, or the echoes come first too: the order matters. A codec needs the whole stretch decoded.",
+      "knobs": [
+        {
+          "name": "length",
+          "typical": "0.3 to 2 s",
+          "does": "How much is turned"
+        }
+      ],
+      "use": {
+        "js": "const back = maps.reverse(row); const swell = sm.value({ from: 'beat', every: 4, curve: 'pow:3' });"
+      },
+      "fn": "reverse"
+    },
+    {
+      "id": 46,
+      "slug": "stretch",
+      "family": "editing",
+      "sound": "Time stretch at the same pitch",
+      "picture": "Optical-flow slow motion",
+      "match": "model",
+      "axis": "time",
+      "soundDoes": "Makes a sound longer and keeps its pitch, from small pieces laid down farther apart.",
+      "pictureDoes": "Makes a shot longer and keeps its motion smooth, from frames invented between two real ones.",
+      "formula": "sound: y(t) = sum of w(t - m Ha) x(...); picture: I_u = (1 - u) I0 along u F + u I1 along (u - 1) F",
+      "when": "To fit a shot or a sample to a tempo by a few percent, where nobody is to notice.",
+      "breaks": "Both invent. A drum hit smears or doubles, and a hand that crosses a face tears. The kit stretches sound; for pictures ask a tool with optical flow.",
+      "knobs": [
+        {
+          "name": "factor",
+          "typical": "0.8 to 1.25 clean, more as a look",
+          "does": "How much longer"
+        },
+        {
+          "name": "window",
+          "typical": "20 to 40 ms",
+          "does": "Of the sound"
+        }
+      ],
+      "use": {
+        "js": "const longer = maps.stretch(sound, 1.25, 256);"
+      },
+      "fn": "stretch"
+    },
+    {
+      "id": 47,
+      "slug": "shutter",
+      "family": "editing",
+      "sound": "Short box filter",
+      "picture": "Motion blur",
+      "match": "same",
+      "axis": "time",
+      "soundDoes": "Averages a short moment: the quickest changes cancel out.",
+      "pictureDoes": "Averages the light of a short moment: what moves smears.",
+      "formula": "T = angle / (360 fps); 180 degrees at 24 is 1/48 s, 1,000 samples at 48 kHz",
+      "when": "To let speed show. Tie the shutter to the move a hit makes, and the hit smears by itself.",
+      "breaks": "What matters is the move inside the exposure and not the frame rate: 480 pixels a second smear 10 in 1/48 s. Average linear light, not codes.",
+      "knobs": [
+        {
+          "name": "angle",
+          "typical": "90 to 360 degrees",
+          "does": "How long it is open"
+        }
+      ],
+      "use": {
+        "js": "const open = maps.shutterSeconds(24, 180); const light = maps.shutter((t) => Math.sin(40 * t), sm.time, open);",
+        "glsl": "color = shutter(uNow, uv, vec2(480.0 * 0.0208 / uSize.x, 0.0) * (1.0 + 4.0 * uKick));"
+      },
+      "fn": "shutter shutterSeconds"
+    },
+    {
+      "id": 48,
+      "slug": "freeze",
+      "family": "editing",
+      "sound": "Frozen grain",
+      "picture": "Freeze frame",
+      "match": "role",
+      "axis": "time",
+      "soundDoes": "Keeps one short piece of a sound going.",
+      "pictureDoes": "Keeps one frame standing.",
+      "formula": "sound: a loop of a short piece; picture: I(x, t) = I(x, t0)",
+      "when": "For a breath before the drop: the picture stands, the tone hangs.",
+      "breaks": "One sample held is no sound at all: a tone needs a piece of some milliseconds that is faded into itself. A picture needs one frame.",
+      "knobs": [
+        {
+          "name": "piece",
+          "typical": "20 to 200 ms",
+          "does": "What is kept"
+        },
+        {
+          "name": "hold",
+          "typical": "one beat to one bar",
+          "does": "How long"
+        }
+      ],
+      "use": {
+        "js": "const hang = maps.freeze(sound, 1000, 512, 2048); const shown = maps.freezeTime(sm.time, 2, 0.5);"
+      },
+      "fn": "freeze freezeTime"
+    },
+    {
+      "id": 49,
+      "slug": "taps",
+      "family": "delay",
+      "sound": "Multitap delay",
+      "picture": "Echo of earlier frames",
+      "match": "same",
+      "axis": "time",
+      "soundDoes": "Adds a few late copies, each weaker than the last, and then ends.",
+      "pictureDoes": "Adds a few earlier frames, each weaker than the last, and then ends.",
+      "formula": "y[n] = sum of a_k x[n - k D]",
+      "when": "For trails that count: at 120 BPM an eighth is 0.25 s, 6 frames at 24 a second.",
+      "breaks": "After Effects has the same as Echo, only in its Add mode. What was drawn before the first frame has to be there.",
+      "knobs": [
+        {
+          "name": "D",
+          "typical": "an eighth or a sixteenth",
+          "does": "Between two copies"
+        },
+        {
+          "name": "weights",
+          "typical": "0.5, 0.25, 0.125",
+          "does": "Together 0.875"
+        }
+      ],
+      "use": {
+        "js": "const trail = maps.echo(row, 6, maps.echoWeights(0.5, 0.5, 3)); const taps = [0, 1, 2].map((k) => 0.5 ** (k + 1) * sm.get('kick', sm.time - 0.25 * k));"
+      },
+      "fn": "echo echoWeights"
+    },
+    {
+      "id": 50,
+      "slug": "feedback",
+      "family": "delay",
+      "sound": "Feedback delay",
+      "picture": "Video feedback",
+      "match": "same",
+      "axis": "time",
+      "soundDoes": "Sends what comes out back in: echoes that never quite end.",
+      "pictureDoes": "Draws what was shown back into the picture: trails that never quite end.",
+      "formula": "y[n] = b x[n] + g y[n - D], with |g| under 1",
+      "when": "For tunnels, smoke, and light trails: move or turn what comes back, and the trail travels.",
+      "breaks": "With g at 1 or above it grows without end. What is moved between passes blurs each time it is read.",
+      "knobs": [
+        {
+          "name": "g",
+          "typical": "0.8 to 0.97 a frame",
+          "does": "What is kept"
+        },
+        {
+          "name": "zoom",
+          "typical": "1.0 to 1.03",
+          "does": "Growth a frame"
+        }
+      ],
+      "use": {
+        "js": "const loop = maps.feedback(row, 6, 0.5, 0.5);",
+        "glsl": "color = trail(color, texture(uBefore, zoomBack(uv, vec2(0.5), 1.02 + 0.03 * uKick, 0.01, uSize.x / uSize.y)), 0.94);"
+      },
+      "fn": "feedback"
+    },
+    {
+      "id": 51,
+      "slug": "half-life",
+      "family": "delay",
+      "sound": "Exponential release",
+      "picture": "Phosphor persistence",
+      "match": "same",
+      "axis": "time",
+      "soundDoes": "Lets a level lose half in the same time again and again.",
+      "pictureDoes": "Lets an afterglow lose half in the same time again and again.",
+      "formula": "g = 2^(-dt / half-life)",
+      "when": "To write a trail so that it is as long at 24 frames a second as at 60: 0.94387 and 0.97716 for half a second.",
+      "breaks": "A gain a frame means another length at each frame rate. Fade light, and not its codes.",
+      "knobs": [
+        {
+          "name": "half-life",
+          "typical": "0.05 to 1 s",
+          "does": "To half"
+        }
+      ],
+      "use": {
+        "js": "const keep = maps.persistence(1 / 60, sm.value({ from: 'sub', to: [0.1, 0.8] }));",
+        "glsl": "color = feedback(0.1 * color, texture(uBefore, uv), exp2(-uDelta / 0.5));"
+      },
+      "fn": "persistence"
+    },
+    {
+      "id": 52,
+      "slug": "moving-delay",
+      "family": "delay",
+      "sound": "Modulated delay",
+      "picture": "Slit scan",
+      "match": "model",
+      "axis": "time",
+      "soundDoes": "Reads the sound from a moment ago that keeps moving: vibrato, chorus.",
+      "pictureDoes": "Reads each line of the picture from a moment of its own: bodies bend like water.",
+      "formula": "y(t) = x(t - d(t)); O(x, t) = I(x, t - D(x))",
+      "when": "To let the body of a dancer ripple with the bass: the span of the delay on `bass`.",
+      "breaks": "The delay of a sound moves with time, which bends its pitch. A slit scan that stands still is uneven over the picture only.",
+      "knobs": [
+        {
+          "name": "span",
+          "typical": "3 to 60 frames",
+          "does": "From the newest line to the oldest"
+        },
+        {
+          "name": "depth",
+          "typical": "1 to 8 ms",
+          "does": "Of a chorus"
+        }
+      ],
+      "use": {
+        "js": "const wobble = maps.modulatedDelay(sound, (n) => 20 + 10 * Math.sin(n / 200)); const scan = maps.slitScan([image, image, image], (x, y) => y / 8);",
+        "glsl": "color = slitScan(uFrames, uv, uv.y * 14.0 * uBass, 0.0, 16.0);"
+      },
+      "fn": "modulatedDelay slitScan"
+    },
+    {
+      "id": 53,
+      "slug": "ping-pong",
+      "family": "delay",
+      "sound": "Ping-pong delay",
+      "picture": "Echoes between color channels",
+      "match": "same",
+      "axis": "channels",
+      "soundDoes": "Sends each echo to the other ear.",
+      "pictureDoes": "Sends each echo to another color channel.",
+      "formula": "L[n] = x_L[n] + g R[n - D]; R[n] = x_R[n] + g L[n - D]",
+      "when": "For a white flash that comes back blue, then red: dub for the eye.",
+      "breaks": "This is fringing in time. Colors pulled apart in space are another thing, and look sharper.",
+      "knobs": [
+        {
+          "name": "D",
+          "typical": "an eighth",
+          "does": "Between two echoes"
+        },
+        {
+          "name": "g",
+          "typical": "0.4 to 0.7",
+          "does": "Of each pass"
+        }
+      ],
+      "use": {
+        "js": "const [red, blue] = maps.pingPong(row, maps.each(row, () => 0), 6, 0.6);",
+        "glsl": "vec4 was = texture(uBefore, uv); color.rgb += 0.6 * vec3(was.b, 0.0, was.r);"
+      },
+      "fn": "pingPong"
+    },
+    {
+      "id": 54,
+      "slug": "flanger",
+      "family": "delay",
+      "sound": "Flanger",
+      "picture": "Swaying double image",
+      "match": "model",
+      "axis": "motion",
+      "soundDoes": "Mixes a sound with a copy a few milliseconds late that sways: a hollow sweep.",
+      "pictureDoes": "Mixes a picture with a copy a few pixels away that sways: fine stripes come and go.",
+      "formula": "nulls lie 1 / D apart and move with D",
+      "when": "Over anything with fine lines: cloth, blinds, type.",
+      "breaks": "With a long delay it is an echo, and with a wide offset a double exposure: the sweep is gone.",
+      "knobs": [
+        {
+          "name": "D",
+          "typical": "1 to 10 ms, or 2 to 20 pixels",
+          "does": "The middle"
+        },
+        {
+          "name": "rate",
+          "typical": "0.1 to 0.5 Hz",
+          "does": "Of the sway"
+        },
+        {
+          "name": "amount",
+          "typical": "0.5",
+          "does": "Equal shares cut deepest"
+        }
+      ],
+      "use": {
+        "js": "const sweep = maps.flanger(sound, { base: 24, depth: 20, rate: 0.5 / 48000 });",
+        "glsl": "color = duplicate(uNow, uv, vec2((8.0 + 6.0 * sin(1.57 * uBeat)) / uSize.x, 0.0));"
+      },
+      "fn": "flanger"
+    },
+    {
+      "id": 55,
+      "slug": "ramp",
+      "family": "automation",
+      "sound": "Linear automation",
+      "picture": "Linear keyframes",
+      "match": "same",
+      "axis": "control",
+      "soundDoes": "Draws a straight line from one value to the next.",
+      "pictureDoes": "Draws a straight line from one value to the next.",
+      "formula": "p = (1 - u) p0 + u p1",
+      "when": "For cameras, sizes, and everything that is even already.",
+      "breaks": "Straight in decibels is no straight line in gain: halfway from -60 dB to 0 is 0.0316 there, and 0.5005 in gain. Choose the unit first.",
+      "knobs": [
+        {
+          "name": "length",
+          "typical": "one beat to sixteen bars",
+          "does": "Of the move"
+        }
+      ],
+      "use": {
+        "js": "const even = maps.ramp(0, 10, sm.beat % 1); const fade = maps.rampDb(-60, 0, 0.5);",
+        "glsl": "color.rgb *= mix(0.2, 1.0, clamp(uBar / 8.0, 0.0, 1.0));"
+      },
+      "fn": "ramp rampDb"
+    },
+    {
+      "id": 56,
+      "slug": "easing",
+      "family": "automation",
+      "sound": "Curved automation",
+      "picture": "Bezier easing",
+      "match": "model",
+      "axis": "control",
+      "soundDoes": "Bends the line between two points.",
+      "pictureDoes": "Bends the line between two keyframes: slow out, slow in.",
+      "formula": "B(s), read at the time and not at s",
+      "when": "To let a move lean into the beat: ease in before it, and land on it.",
+      "breaks": "Read at s and not at the time, it is another curve. A curve that is shaped like this in a music program seldom has the same handles.",
+      "knobs": [
+        {
+          "name": "handles",
+          "typical": "0.25, 0.1, 0.25, 1",
+          "does": "As in cubic-bezier"
+        }
+      ],
+      "use": {
+        "js": "const ease = maps.bezier(0.7, 0, 0.3, 1); const way = ease(sm.beat % 1);"
+      },
+      "fn": "bezier"
+    },
+    {
+      "id": 57,
+      "slug": "lfo",
+      "family": "automation",
+      "sound": "Synced LFO",
+      "picture": "Repeating motion on the beat",
+      "match": "same",
+      "axis": "control",
+      "soundDoes": "Sways a cutoff up and down once in some beats.",
+      "pictureDoes": "Sways a place, a size, or a light once in some beats.",
+      "formula": "p = p0 + A sin(2 pi B t / (60 Q) + phi)",
+      "when": "For a calm that belongs to the music where nothing is hit: a cycle of 4 to 16 beats.",
+      "breaks": "A rate in frames drifts off the beat; one in beats does not. An LFO that starts again with each note is not in step with the song.",
+      "knobs": [
+        {
+          "name": "Q",
+          "typical": "4 to 16 beats",
+          "does": "One cycle"
+        },
+        {
+          "name": "A",
+          "typical": "small",
+          "does": "2 to 5 % of a size"
+        }
+      ],
+      "use": {
+        "js": "const sway = maps.lfo(sm.time, { bpm: 120, beats: 8, base: 1, depth: 0.03 }); const own = sm.value({ from: 'lfo', every: 8, curve: 'smooth', to: [0.97, 1.03] });",
+        "glsl": "color = texture(uNow, punch(uv, 0.03 * sin(6.2831853 * uBeat / 8.0)));"
+      },
+      "fn": "lfo lfoHertz"
+    },
+    {
+      "id": 58,
+      "slug": "adsr",
+      "family": "automation",
+      "sound": "ADSR envelope",
+      "picture": "Shape of a hit",
+      "match": "model",
+      "axis": "control",
+      "soundDoes": "Gives a note a rise, a fall, a level to stay at, and an end.",
+      "pictureDoes": "Gives a shape a rise, a fall, a size to stay at, and an end.",
+      "formula": "three times and one level",
+      "when": "For a punch: up in a frame or two, down by half, and out over a beat.",
+      "breaks": "The sustain is a level and not a time, and a held note may be let go early. The envelope comes from what starts it, not from how loud it is.",
+      "knobs": [
+        {
+          "name": "attack",
+          "typical": "0 to 0.03 s",
+          "does": "Up"
+        },
+        {
+          "name": "decay",
+          "typical": "0.08 to 0.2 s",
+          "does": "Down to the level"
+        },
+        {
+          "name": "sustain",
+          "typical": "0.3 to 0.7",
+          "does": "The level"
+        },
+        {
+          "name": "release",
+          "typical": "0.1 to 0.5 s",
+          "does": "Out"
+        }
+      ],
+      "use": {
+        "js": "let struck = -1; sm.onEvent('kick', (strength, second) => { struck = second; }); const size = 1 + 0.2 * maps.adsr(sm.time - struck, 0.1, { attack: 0.01, decay: 0.1, sustain: 0.4, release: 0.3 });"
+      },
+      "fn": "adsr"
+    },
+    {
+      "id": 59,
+      "slug": "steps",
+      "family": "automation",
+      "sound": "Stepped automation",
+      "picture": "Hold keyframes",
+      "match": "same",
+      "axis": "control",
+      "soundDoes": "Jumps to a value and stays there.",
+      "pictureDoes": "Jumps to a value and stays there.",
+      "formula": "p = p_k from t_k up to the next",
+      "when": "For cuts, palettes, and camera places that change on the beat and then stand.",
+      "breaks": "At the very moment of an event the value is the later one already. A jump in a sound's gain clicks; one in a picture is a cut.",
+      "knobs": [
+        {
+          "name": "grid",
+          "typical": "one beat to four bars",
+          "does": "Between two jumps"
+        }
+      ],
+      "use": {
+        "js": "const place = maps.stepAt([[0, 0], [0.5, 3], [1, 1]], sm.time); const palette = ['#f40', '#06f', '#fc0'][Math.floor(sm.beat / 4) % 3];",
+        "glsl": "color.rgb = mix(color.rgb, color.brg, mod(floor(uBeat / 4.0), 2.0));"
+      },
+      "fn": "stepAt"
+    },
+    {
+      "id": 60,
+      "slug": "macro",
+      "family": "automation",
+      "sound": "Macro knob",
+      "picture": "One control for a rig",
+      "match": "role",
+      "axis": "control",
+      "soundDoes": "Turns a cutoff, a reverb, and a drive by one knob, each over its own range.",
+      "pictureDoes": "Turns a size, a blur, and a light by one control, each over its own range.",
+      "formula": "p_i = p0_i + (p1_i - p0_i) g_i(u)",
+      "when": "To give a scene one value, tension, that the song or a hand can turn.",
+      "breaks": "Give a frequency, and a light, a range by ratio, or nearly all of the knob does nothing. What it touches has to be told.",
+      "knobs": [
+        {
+          "name": "destinations",
+          "typical": "3 to 6",
+          "does": "More is hard to foresee"
+        },
+        {
+          "name": "law",
+          "typical": "even or ratio",
+          "does": "How each goes"
+        }
+      ],
+      "use": {
+        "js": "const made = maps.macro(sm.get('level'), { cutoff: { from: 200, to: 12800, law: 'ratio' }, scale: { from: 1, to: 1.3 }, blur: { from: 12, to: 0 } });"
+      },
+      "fn": "macro"
+    },
+    {
+      "id": 61,
+      "slug": "beat-phase",
+      "family": "performance",
+      "sound": "Shared beat clock",
+      "picture": "Beat phase",
+      "match": "same",
+      "axis": "time",
+      "soundDoes": "Keeps machines in step by one clock.",
+      "pictureDoes": "Keeps pictures in step by the same clock.",
+      "formula": "phase = frac(beat / Q)",
+      "when": "For everything that turns with the beat whether or not something is hit.",
+      "breaks": "A phase of four beats does not say which bar it is. Sound and picture have delays of their own past the clock; move one to fit by eye.",
+      "knobs": [
+        {
+          "name": "Q",
+          "typical": "1, 4, or 16 beats",
+          "does": "The cycle"
+        }
+      ],
+      "use": {
+        "js": "const phase = maps.beatPhase(sm.beat, 4); const pulse = (1 - maps.beatPhase(sm.beat)) ** 3;",
+        "glsl": "color.rgb *= 0.6 + 0.4 * pow(1.0 - fract(uBeat), 3.0);"
+      },
+      "fn": "beatPhase"
+    },
+    {
+      "id": 62,
+      "slug": "quantized-launch",
+      "family": "performance",
+      "sound": "Quantized launch",
+      "picture": "Cut on the next bar",
+      "match": "same",
+      "axis": "control",
+      "soundDoes": "Starts a clip at the next bar, whenever it is asked for.",
+      "pictureDoes": "Starts a shot at the next bar, whenever it is asked for.",
+      "formula": "start = Q ceil(beat / Q)",
+      "when": "For scenes a hand or a sensor changes live: asked for at beat 5.3, they come at 8.",
+      "breaks": "Never answer with a bar that has passed. Load the shot before its bar comes, or it starts late.",
+      "knobs": [
+        {
+          "name": "Q",
+          "typical": "4, 8, or 16 beats",
+          "does": "The grid"
+        }
+      ],
+      "use": {
+        "js": "const due = maps.launchBeat(sm.beat, 4); let shot = 'this'; sm.onBeat((beat) => { if (beat === due) { shot = 'next'; } }, 4);"
+      },
+      "fn": "launchBeat"
+    },
+    {
+      "id": 63,
+      "slug": "legato",
+      "family": "performance",
+      "sound": "Legato launch",
+      "picture": "Jump at the same place",
+      "match": "model",
+      "axis": "time",
+      "soundDoes": "Lets the next loop go on from where the last one was.",
+      "pictureDoes": "Lets the next shot go on from where the last one was.",
+      "formula": "by the beat, d mod L2; or by the share, L2 (d mod L1) / L1",
+      "when": "To change the look of a walk or a dance without losing the step.",
+      "breaks": "The two rules part when the loops are not the same length: beat 7 of 8 is beat 3 of 4, or beat 3.5 by its share. One of them, always.",
+      "knobs": [
+        {
+          "name": "keep",
+          "typical": "beat or share",
+          "does": "Which rule"
+        }
+      ],
+      "use": {
+        "js": "const at = maps.pickUp(sm.beat, 8, 8); const share = maps.pickUp(3, 8, 100, 'share');"
+      },
+      "fn": "pickUp"
+    },
+    {
+      "id": 64,
+      "slug": "follow-action",
+      "family": "performance",
+      "sound": "Follow actions",
+      "picture": "Playlist rules",
+      "match": "role",
+      "axis": "structure",
+      "soundDoes": "Chooses the clip that comes after this one by a rule or by chance.",
+      "pictureDoes": "Chooses the shot that comes after this one by a rule or by chance.",
+      "formula": "one choice, sent to both",
+      "when": "For a wall or a stream that is to go on for hours and never in the same order.",
+      "breaks": "Choose once and give the answer to everything: two that throw their own dice part at the first chance. Fix the seed, or a render differs each time.",
+      "knobs": [
+        {
+          "name": "rule",
+          "typical": "next, previous, any, other",
+          "does": "What may follow"
+        },
+        {
+          "name": "every",
+          "typical": "4 to 16 bars",
+          "does": "How often"
+        }
+      ],
+      "use": {
+        "js": "const turn = Math.floor(sm.beat / 16); const clip = maps.followClip(1, 4, 'other', turn);"
+      },
+      "fn": "followClip"
+    },
+    {
+      "id": 65,
+      "slug": "cut-on-beat",
+      "family": "performance",
+      "sound": "Quantized cuts",
+      "picture": "Edit on the beat",
+      "match": "model",
+      "axis": "time",
+      "soundDoes": "Puts notes on a grid of beats.",
+      "pictureDoes": "Puts cuts on a grid of beats, each on the nearest frame.",
+      "formula": "n = round(60 F k / B)",
+      "when": "For every cut list, and every animation that is to land on a beat.",
+      "breaks": "Round each beat by itself. At 128 BPM and 24 frames a second a beat is 11.25 frames, and steps of 11 are 16 frames early after 64 beats.",
+      "knobs": [
+        {
+          "name": "beats",
+          "typical": "2 to 8 for a shot",
+          "does": "Between two cuts"
+        },
+        {
+          "name": "early",
+          "typical": "0 to 2 frames",
+          "does": "Some editors cut just before the beat"
+        }
+      ],
+      "use": {
+        "js": "const cuts = Array.from({ length: 16 }, (_, k) => maps.beatFrame(k * 4, 128, 24));"
+      },
+      "fn": "beatFrame"
+    },
+    {
+      "id": 66,
+      "slug": "band-control",
+      "family": "performance",
+      "sound": "Band as a control",
+      "picture": "Audio-reactive scene",
+      "match": "role",
+      "axis": "control",
+      "soundDoes": "Measures how strong one band is right now.",
+      "pictureDoes": "Moves a size, a light, or a color by that number.",
+      "formula": "e = RMS of the band; p = p0 + (p1 - p0) clamp(g e)",
+      "when": "The ground of every reactive picture. Lag it, and give each band one thing to do.",
+      "breaks": "A band is no instrument: the kick's band hears the bass too. Ask for the stems where the parts matter, or for the hits.",
+      "knobs": [
+        {
+          "name": "sub",
+          "typical": "20 to 60 Hz",
+          "does": "Breath"
+        },
+        {
+          "name": "bass",
+          "typical": "60 to 250 Hz",
+          "does": "Weight"
+        },
+        {
+          "name": "mid",
+          "typical": "500 Hz to 2 kHz",
+          "does": "Voices"
+        },
+        {
+          "name": "high",
+          "typical": "4 to 16 kHz",
+          "does": "Sparkle"
+        }
+      ],
+      "use": {
+        "js": "const low = maps.bandRms(sound, 48000, 40, 160); const look = { scale: 1 }; sm.bind(look, 'scale', { from: 'bass', release: 0.2, to: [1, 1.25] });",
+        "glsl": "color = texture(uNow, punch(uv, 0.25 * uBass));"
+      },
+      "fn": "bandRms"
+    },
+    {
+      "id": 67,
+      "slug": "chain",
+      "family": "routing",
+      "sound": "Device chain",
+      "picture": "Node chain",
+      "match": "role",
+      "axis": "structure",
+      "soundDoes": "Runs a sound through devices from left to right.",
+      "pictureDoes": "Runs a picture through nodes from left to right.",
+      "formula": "y = F_K(...F_2(F_1(x)))",
+      "when": "To plan a look as a list of steps, and to try the steps in another order.",
+      "breaks": "The order matters as soon as one step bends: a boost before a threshold opens it, and after it does not.",
+      "knobs": [
+        {
+          "name": "steps",
+          "typical": "2 to 5",
+          "does": "Each with one job"
+        }
+      ],
+      "use": {
+        "js": "const look = maps.chain((line) => maps.each(line, (u) => 2 * u), (line) => maps.each(line, (u) => maps.clip(u, 0, 1))); const out = look(row);",
+        "glsl": "color.rgb = softClip(exposure(color.rgb, 1.0), 0.6); color.rgb = dither(color.rgb, 4.0, pixel);"
+      },
+      "fn": "chain"
+    },
+    {
+      "id": 68,
+      "slug": "group",
+      "family": "routing",
+      "sound": "Group bus",
+      "picture": "Group node, or a nested composition",
+      "match": "role",
+      "axis": "structure",
+      "soundDoes": "Adds tracks up and treats the sum once.",
+      "pictureDoes": "Lays layers together and treats the result once.",
+      "formula": "y = F(x1 + x2), which is not F(x1) + F(x2) where F bends",
+      "when": "To make parts sit together: one grade, one grain, one shake over all.",
+      "breaks": "Clamped as a group, 0.7 and 0.7 are 1; clamped one by one they are 1.4. Some group nodes only tidy the screen and add nothing up.",
+      "knobs": [
+        {
+          "name": "what is shared",
+          "typical": "grade, grain, and shake",
+          "does": "What belongs on the group"
+        }
+      ],
+      "use": {
+        "js": "const bus = maps.group([row, row], (line) => maps.each(line, (u) => maps.clip(u, 0, 1)));"
+      },
+      "fn": "group"
+    },
+    {
+      "id": 69,
+      "slug": "send-return",
+      "family": "routing",
+      "sound": "Send and return",
+      "picture": "Shared glow",
+      "match": "role",
+      "axis": "structure",
+      "soundDoes": "Sends a little of many tracks to one reverb and adds it back.",
+      "pictureDoes": "Sends a little of many layers to one blur and adds it back.",
+      "formula": "y = sum of x_i + r H(sum of s_i x_i)",
+      "when": "For one room, or one glow, around everything, with a send for each part and one return for the sound to move.",
+      "breaks": "The return has to hold the effect alone. With the plain signal in it too, everything gets louder twice.",
+      "knobs": [
+        {
+          "name": "send",
+          "typical": "0 to 0.5",
+          "does": "Of each part"
+        },
+        {
+          "name": "return",
+          "typical": "on `level` or `snare`",
+          "does": "Of the whole"
+        }
+      ],
+      "use": {
+        "js": "const lit = maps.sendReturn([{ signal: row, amount: 0.5 }, { signal: row, amount: 0.1 }], (line) => maps.gaussianBlur(line, 6), sm.get('level'));",
+        "glsl": "color.rgb = glow(color.rgb, max(blur(uNow, uv, vec2(1.0 / uSize.x, 0.0), 4.0).rgb - 0.6, 0.0), 2.0 * uSnare);"
+      },
+      "fn": "sendReturn"
+    },
+    {
+      "id": 70,
+      "slug": "rack",
+      "family": "routing",
+      "sound": "Parallel rack",
+      "picture": "Parallel branches",
+      "match": "model",
+      "axis": "structure",
+      "soundDoes": "Splits a sound into chains side by side and adds them up.",
+      "pictureDoes": "Splits a picture into branches side by side and adds them up.",
+      "formula": "y = sum of g_i F_i(x)",
+      "when": "To keep a plain branch under two wild ones, each with its own gain.",
+      "breaks": "Two branches at full gain are twice as loud: scale them. A branch that comes late combs against the others.",
+      "knobs": [
+        {
+          "name": "branches",
+          "typical": "2 to 4",
+          "does": "Side by side"
+        },
+        {
+          "name": "gains",
+          "typical": "sum to 1",
+          "does": "To stay as loud"
+        }
+      ],
+      "use": {
+        "js": "const out = maps.rack(row, [{ process: (line) => line, gain: 0.5 }, { process: (line) => maps.boxBlur(line, 9), gain: 0.5 }]);",
+        "glsl": "color.rgb = 0.5 * color.rgb + 0.5 * posterize(color.rgb, 2.0);"
+      },
+      "fn": "rack"
+    },
+    {
+      "id": 71,
+      "slug": "passes",
+      "family": "routing",
+      "sound": "Stems",
+      "picture": "Render passes",
+      "match": "role",
+      "axis": "structure",
+      "soundDoes": "Keeps drums, bass, and voices apart for the mix.",
+      "pictureDoes": "Keeps direct light, bounced light, and glow apart for the comp.",
+      "formula": "diffuse light = color x (direct + indirect)",
+      "when": "To let each stem move a light of its own after the render: the drums the key light, the pad the sky.",
+      "breaks": "Passes go together by the render's own equation, and stems by plain addition. A bus that compressed the whole mix is in no stem.",
+      "knobs": [
+        {
+          "name": "passes",
+          "typical": "color, direct, indirect, emission",
+          "does": "What to keep"
+        },
+        {
+          "name": "stems",
+          "typical": "drums, bass, other, vocals",
+          "does": "What to bind them to"
+        }
+      ],
+      "use": {
+        "js": "const light = maps.rebuildPasses({ color: row, direct: row, indirect: row }, { direct: 1 + sm.get('kick'), indirect: sm.get('level') });",
+        "glsl": "color.rgb *= (1.0 + uKick) * texture(uOther, uv).rgb + uLevel * vec3(0.2, 0.3, 0.5);"
+      },
+      "fn": "rebuildPasses"
+    },
+    {
+      "id": 72,
+      "slug": "bounce",
+      "family": "routing",
+      "sound": "Freeze a track",
+      "picture": "Pre-render a composition",
+      "match": "role",
+      "axis": "structure",
+      "soundDoes": "Writes what a heavy device makes to a file and plays the file.",
+      "pictureDoes": "Writes what a heavy composition makes to a file and plays the file.",
+      "formula": "kept answers in the place of work",
+      "when": "Where a page drops frames: render once by `frame(n, fps)`, and play that.",
+      "breaks": "It stands still until it is made again. Whether what was cut off at the edges, or what rang past the end, is in it is a choice.",
+      "knobs": [
+        {
+          "name": "format",
+          "typical": "lossless, with alpha where needed",
+          "does": "What it is kept in"
+        }
+      ],
+      "use": {
+        "js": "const frames = maps.freezeTrack((n) => maps.picture(16, 9, 1, (x) => Math.sin(x + n))); const shown = frames.frame(12);"
+      },
+      "fn": "freezeTrack"
+    },
+    {
+      "id": 73,
+      "slug": "histogram",
+      "family": "measurement",
+      "sound": "Sample histogram",
+      "picture": "Image histogram",
+      "match": "same",
+      "axis": "value",
+      "soundDoes": "Counts how often each level occurs.",
+      "pictureDoes": "Counts how often each brightness occurs.",
+      "formula": "H[b] = how many values lie in bin b",
+      "when": "To see clipping as a wall at the end, and missing steps as a comb.",
+      "breaks": "It knows nothing of place or time: shuffled, a picture has the same one. Loudness is not in it.",
+      "knobs": [
+        {
+          "name": "bins",
+          "typical": "64 to 256",
+          "does": "How many"
+        }
+      ],
+      "use": {
+        "js": "const counts = maps.histogram(row, 32);"
+      },
+      "fn": "histogram"
+    },
+    {
+      "id": 74,
+      "slug": "goniometer",
+      "family": "measurement",
+      "sound": "Goniometer",
+      "picture": "Vectorscope",
+      "match": "model",
+      "axis": "channels",
+      "soundDoes": "Draws left against right: an upright line is mono, a wide cloud wide.",
+      "pictureDoes": "Draws a color's distance from gray, in two directions.",
+      "formula": "side and mid, or Cb and Cr",
+      "when": "As a picture in its own right: draw the samples of the song as a cloud that opens with the mix.",
+      "breaks": "The middle of the one is silence, and of the other gray. Brightness is not in a vectorscope.",
+      "knobs": [
+        {
+          "name": "points",
+          "typical": "512 to 4096",
+          "does": "How many samples are drawn"
+        }
+      ],
+      "use": {
+        "js": "const [side, mid] = maps.goniometer(0.8, 0.2); const [cb, cr] = maps.vectorscope(0.8, 0.2, 0.2);"
+      },
+      "fn": "goniometer vectorscope"
+    },
+    {
+      "id": 75,
+      "slug": "rms",
+      "family": "measurement",
+      "sound": "RMS meter",
+      "picture": "RMS error",
+      "match": "same",
+      "axis": "value",
+      "soundDoes": "Gives the level of a stretch of sound as one number.",
+      "pictureDoes": "Gives the distance of two pictures as one number.",
+      "formula": "sqrt(mean(x^2)), or of x - reference",
+      "when": "To move a picture by how loud it is over 20 to 400 ms, or to hold a render to a limit.",
+      "breaks": "Two pictures with the same error may look nothing alike, and a level is not yet loudness.",
+      "knobs": [
+        {
+          "name": "window",
+          "typical": "20 to 400 ms",
+          "does": "How long a stretch"
+        }
+      ],
+      "use": {
+        "js": "const level = maps.rms(sound); const off = maps.rms(row, maps.boxBlur(row, 3));"
+      },
+      "fn": "rms"
+    },
+    {
+      "id": 76,
+      "slug": "null-test",
+      "family": "measurement",
+      "sound": "Null test",
+      "picture": "Difference blend",
+      "match": "same",
+      "axis": "value",
+      "soundDoes": "Turns one version over, adds the other, and listens for what is left.",
+      "pictureDoes": "Takes one version from the other and looks for what is left.",
+      "formula": "r = a - b; zero everywhere means the same",
+      "when": "To prove that a render comes out the same twice, or to find what an export changed.",
+      "breaks": "Line both up first, to the sample and to the pixel. Black to the eye is not zero: read the largest number.",
+      "knobs": [
+        {
+          "name": "boost",
+          "typical": "8 to 64",
+          "does": "To see small ones"
+        }
+      ],
+      "use": {
+        "js": "const { distance, largest } = maps.nullTest(row, maps.each(row, (u) => u));",
+        "glsl": "color.rgb = nullTest(color.rgb, texture(uOther, uv).rgb, 16.0);"
+      },
+      "fn": "nullTest"
+    },
+    {
+      "id": 77,
+      "slug": "headroom",
+      "family": "measurement",
+      "sound": "Headroom on the mix bus",
+      "picture": "HDR working space",
+      "match": "model",
+      "axis": "value",
+      "soundDoes": "Lets levels pass full scale inside the program and turns them down before the end.",
+      "pictureDoes": "Lets light pass white inside the comp and brings it down before the end.",
+      "formula": "0.75 x 2 / 2 = 0.75 in floating point, and 0.5 where it is cut at 1 between",
+      "when": "Wherever glows, trails, or drums are added up: keep a float texture until the last step.",
+      "breaks": "Something that is clipped on the way stays clipped. More range is not more exact steps: 8 bits stretched over 10 stops are coarse.",
+      "knobs": [
+        {
+          "name": "texture",
+          "typical": "half float",
+          "does": "For every pass but the last"
+        }
+      ],
+      "use": {
+        "js": "const kept = maps.throughStages(0.75, [2, 0.5]); const cut = maps.throughStages(0.75, [2, 0.5], 1);",
+        "glsl": "color.rgb = toScreen(softClip(0.5 * (toLight(color.rgb) * (2.0 + 2.0 * uKick)), 0.7));"
+      },
+      "fn": "throughStages"
+    },
+    {
+      "id": 78,
+      "slug": "transform-coding",
+      "family": "measurement",
+      "sound": "Perceptual audio codec",
+      "picture": "Lossy image codec",
+      "match": "model",
+      "axis": "frequency",
+      "soundDoes": "Turns short blocks into weights of cosines, rounds what is hard to hear, and keeps the rest.",
+      "pictureDoes": "Turns small squares into weights of cosines, rounds what is hard to see, and keeps the rest.",
+      "formula": "q = round(X / step), and back q x step",
+      "when": "As a look: a step that grows with the sound breaks the picture into the blocks of a bad connection.",
+      "breaks": "Each kind uses what one sense misses, and has blocks of its own: overlapping ones for sound, squares for JPEG. Deliver once, from the clean master.",
+      "knobs": [
+        {
+          "name": "step",
+          "typical": "0.02 clean, 0.2 to 1 broken",
+          "does": "Of the rounding"
+        },
+        {
+          "name": "block",
+          "typical": "8 x 8, or 120 to 960 samples",
+          "does": "At once"
+        }
+      ],
+      "use": {
+        "js": "const broken = maps.codeBlock(maps.picture(8, 8, 1, (x, y) => (x + y) / 14).data, sm.value({ from: 'snare', to: [0.02, 0.8] })); const thin = maps.codeSound(maps.each(sound.subarray(0, 480), (x) => x), 120, 0.2);"
+      },
+      "fn": "codeBlock codeSound"
+    }
+  ]
+}

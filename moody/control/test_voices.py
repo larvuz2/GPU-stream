@@ -28,7 +28,7 @@ from fastapi.testclient import TestClient
 import relay
 import treg as treg_module
 import voice_prepare
-import agent as agent_module
+import agent_generation
 import service as service_module
 import voices
 from agent import SPECS, Agent
@@ -404,7 +404,7 @@ def test_a_voice_of_another_account_is_refused_by_name_and_through_treg_call_and
     assert told(voiced, 4, forget)["is_error"] and told(voiced, 8, forget_listed)["is_error"], "only its maker deletes a voice"
     for step, call in ((6, made), (7, relayed)):
         refused = told(voiced, step, call)
-        assert refused["is_error"] and "only with the agent's voice_clone" in refused["content"], "a voice is cloned with its checks alone"
+        assert refused["is_error"] and "only with the agent's voice.clone" in refused["content"], "a voice is cloned with its checks alone"
     assert not fish_calls(voiced, SPEAK) and not fish_calls(voiced, FORGET) and not fish_calls(voiced, CLONE), "none of them reached Fish"
 
 
@@ -414,7 +414,7 @@ def test_the_voice_tools_are_the_agents_own_and_say_whose_voice_it_may_be():
     assert clone["main_only"] and SPECS["voice_delete"]["main_only"], "a subagent cannot ask the person for their word"
     assert "never anyone else's, and never a public figure's" in described and "Is this your voice?" in described
     assert not any(word in described.lower() for word in ("credit", "price", "cost", "$"))
-    assert "voice_clone" in SPECS["generate_audio"]["description"]
+    assert "voice.clone" in SPECS["generate_audio"]["description"]
     assert "enum" not in SPECS["generate_audio"]["input_schema"]["properties"]["voice"]
 
 
@@ -499,7 +499,7 @@ def test_a_voice_is_not_made_on_an_answer_the_pages_countdown_could_have_sent(vo
     message(client, film["id"], "Yes")
     refused = told(voiced, 2, cloned)
     assert refused.get("is_error") and not fish_calls(voiced, CLONE), "nothing was made on the recommendation"
-    assert agent_module.VOICE_ON_DEFAULT in refused["content"]
+    assert agent_generation.VOICE_ON_DEFAULT in refused["content"]
     message(client, film["id"], "Yes")
     assert answer_of(voiced, 4, again)["voice"] == "@mara-voice" and len(fish_calls(voiced, CLONE)) == 1, (
         "the person's own answer to a question that waited for them makes it"
@@ -524,7 +524,7 @@ def test_recordings_sent_on_a_card_that_could_count_down_make_the_voice_and_its_
     assert "decide_seconds" in shown, "a card whose slots are all optional counts down"
     untouched = {"ui_id": shown["ui_id"], "value": {"para_1": None, "para_2": None, "para_3": None}}
     client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "", "ui": untouched})
-    assert agent_module.VOICE_ON_DEFAULT in told(voiced, 2, cloned)["content"], "a card locked in as it stood makes nothing"
+    assert agent_generation.VOICE_ON_DEFAULT in told(voiced, 2, cloned)["content"], "a card locked in as it stood makes nothing"
 
     again = use("voice_clone", name="Mara", samples=["@para-1", "@para-2", "@para-3"], script=SCRIPT)
     voiced.model.script(reply(card), reply(again), reply(say("Your voice is ready.")))

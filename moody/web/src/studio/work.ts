@@ -330,7 +330,7 @@ function liveTurn(events: readonly StudioEvent[]): TurnId | null {
  *
  * @param events The project's log, in order.
  * @param running Whether the agent is at work.
- * @param playable Whether the project has a game the page can draw, which one whose kind changed has no longer.
+ * @param playable Whether the project has a game the page can draw, which one whose kind is no game's has none of.
  * @returns The work now, and the newest look at it.
  */
 export function workNow(events: readonly StudioEvent[], running: boolean, playable: boolean): WorkNow {

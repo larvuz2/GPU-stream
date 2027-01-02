@@ -1,0 +1,29 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: gong swells
+// category: fx
+// range: 36-71
+// key: 43
+// about: rises into a cut: cymbals of 2, 4, and 7 s, gongs of 4 and 8 s, a gong and a cymbal backward, and scrapes
+// sounds: cymbal-2s 36, cymbal-4s 38, cymbal-7s 40, gong-4s 41, gong-8s 43, gong-reversed 45, cymbal-reversed 47, scrape-1 48, scrape-2 50, deep-gong 60
+//
+// Each key's line says when its loudest moment comes after the note starts, so a
+// cut at 20 s wants G2 at 12 s.
+
+<control> set_cc1=64
+<global> loop_mode=one_shot pitch_keytrack=0 amp_veltrack=70 fil_type=lpf_2p cutoff=1400 cutoff_cc1=5400
+
+<region> key=36 sample=samples/cymbal-rise-2s.flac // C2 a cymbal rising for 2.2 s, then ringing
+<region> key=38 sample=samples/cymbal-rise-4s.flac // D2 for 3.8 s
+<region> key=40 sample=samples/cymbal-rise-7s.flac // E2 for 6.6 s
+<region> key=41 sample=samples/gong-rise-4s.flac // F2 a gong rising for 4 s, then ringing
+<region> key=43 sample=samples/gong-rise-8s.flac // G2 for 8 s
+<region> key=45 sample=samples/gong-reversed.flac // A2 a gong backward, its stroke 6 s in
+<region> key=47 sample=samples/cymbal-reversed.flac // B2 a cymbal backward, its stroke 4 s in
+<region> key=48 sample=samples/gong-scrape-1.flac // C3 a gong scraped
+<region> key=50 sample=samples/gong-scrape-2.flac // D3 a gong scraped slowly
+
+// C4 to B4: the long gong, slower and lower the lower the key
+<region> lokey=60 hikey=71 pitch_keytrack=100 pitch_keycenter=71 sample=samples/gong-rise-8s.flac

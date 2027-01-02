@@ -11,7 +11,8 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from agent import REDOING, REDOING_LOCK
+from agent_base import REDOING_LOCK
+from agent_editing import REDOING
 from fal_queue import QueueError
 from generation import Price
 from scripted_fal import FILES

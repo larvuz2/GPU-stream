@@ -14,10 +14,17 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable
 
+import pytest
+
 import agent as agent_module
+import agent_base
+import agent_editing
 import movie
 from generation import Endpoint, GenerationStopped, Price, call_cost, schema_of, video_kilotokens
 from scripted_fal import FILES, openapi
@@ -362,12 +369,12 @@ def test_the_same_shot_made_again_by_two_calls_at_once_is_refused_to_the_second(
     client, model = studio.client, studio.model
     film = new_project(client)
     on_workspace(studio, film["id"])
-    agent_module.REDOING.add((film["id"], "movie", "c7"))
+    agent_editing.REDOING.add((film["id"], "movie", "c7"))
     try:
         model.script(reply(use("shot_redo", edit="movie", shot="c7", how="change", prompt="Rain.")), reply(say("Waiting.")))
         client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "Rain"})
     finally:
-        agent_module.REDOING.discard((film["id"], "movie", "c7"))
+        agent_editing.REDOING.discard((film["id"], "movie", "c7"))
     (end,) = ended(client, film["id"])
     assert not end["ok"] and "is being made again by another call" in end["summary"] and not ran(studio, "edit movie shot ")
 
@@ -455,12 +462,42 @@ def test_stems_fall_back_where_seed_audio_fails_and_it_is_not_charged(studio):
     assert [row["cost_usd"] for row in ledger(studio)] == [0.05], "SAM Audio's one call alone"
 
 
+@pytest.mark.skipif(shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None, reason="ffmpeg is not installed")
+def test_only_a_file_that_was_read_and_has_no_audio_stream_is_said_to_have_no_sound(tmp_path: Path):
+    picture = ["-f", "lavfi", "-i", "testsrc=size=32x32:rate=10:duration=1"]
+    for name, sound in (("loud.mp4", ["-f", "lavfi", "-i", "sine=duration=1", "-shortest"]), ("silent.mp4", [])):
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", *picture, *sound, str(tmp_path / name)], check=True)
+    (tmp_path / "words.mp4").write_text("not media")
+
+    def ran(source: str, *before: str, path: str | None = None) -> tuple[int, str]:
+        script = "\n".join([*before, *movie.extract_lines(source, "work/sound.wav")])
+        done = subprocess.run(
+            [shutil.which("bash"), "-c", script], cwd=tmp_path, capture_output=True, text=True,
+            env=None if path is None else {"PATH": path},
+        )
+        return done.returncode, done.stdout + done.stderr
+
+    failed_fetch = movie.fetch_lines((tmp_path / "gone.mp4").as_uri(), "work/fetched.mp4")
+    for strict in ((), ("set -e",)):
+        status, output = ran("./loud.mp4", *strict)
+        seconds, size = movie.measured(output)
+        assert status == 0 and seconds > 0 and size > 0, output
+        assert ran("./silent.mp4", *strict)[0] == movie.NO_SOUND
+        for source, before in (("./gone.mp4", ()), ("./words.mp4", ()), ("work/fetched.mp4", failed_fetch)):
+            status, output = ran(source, *strict, *before)
+            assert status not in (0, movie.NO_SOUND) and output.strip(), (source, strict, status)
+    (tmp_path / "work" / "bin").mkdir()
+    (tmp_path / "work" / "bin" / "mkdir").symlink_to(shutil.which("mkdir"))
+    status, output = ran("./loud.mp4", path=str(tmp_path / "work" / "bin"))
+    assert status == 127 and "ffprobe" in output
+
+
 def test_stems_of_a_file_with_no_sound_or_none_there_are_refused_and_cost_nothing(studio):
     client, model = studio.client, studio.model
     film = new_project(client)
     fal = on_workspace(studio, film["id"])
     studio.launcher.answers.insert(0, ("-i ./silent.mp4 -vn", (movie.NO_SOUND, "")))
-    studio.launcher.answers.insert(0, ("[ -e ./gone.mp4 ]", (agent_module.NO_SUCH_PATH, "")))
+    studio.launcher.answers.insert(0, ("[ -e ./gone.mp4 ]", (agent_base.NO_SUCH_PATH, "")))
     model.script(
         reply(use("audio_stems", path="silent.mp4")),
         reply(use("audio_stems", path="gone.mp4")),
@@ -529,7 +566,8 @@ def test_seedance_makes_thirty_second_clips_at_4k_on_the_standard_model(studio):
     client, model, fal = studio.client, studio.model, studio.fal
     film = new_project(client)
     studio.store.profiles[ALICE.id]["credits"] = 100_000
-    model.script(reply(use("generate_video", prompt="A coast.", duration_seconds=30, resolution="4k")), reply(say("Done.")))
+    model.script(reply(use("generate_video", prompt="A coast.", duration_seconds=30, resolution="4k", model="standard")),
+                 reply(say("Done.")))
     client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "Long"})
     (end,) = ended(client, film["id"])
     assert end["ok"], end["summary"]

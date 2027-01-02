@@ -12,6 +12,10 @@
 #     selkies-modal-job log NAME
 #     selkies-modal-job stop NAME
 #
+# A job's command finds its job's name in `SELKIES_MODAL_JOB`: nobody waits on
+# it, so a tool that stops itself where it would run long under a caller does
+# not (`selkies-modal-blender-tool`).
+#
 # `selkies-modal exec` would hold the caller for as long as the render runs, and
 # the session's idle timeout (session.sh) would end it while nobody touches the
 # page. A job is detached from the command that started it and counts as use of
@@ -206,7 +210,8 @@ case "${1-}" in
       (while kill -0 "${runner}" 2> /dev/null && touch "${SELKIES_MODAL_ACTIVITY_FILE}"; do sleep 10; done) &
       keeper=$!
     fi
-    "$@" > "${dir}/log" 2>&1
+    # A command reads it to know that nobody waits on it, so it may take as long as it takes
+    SELKIES_MODAL_JOB="${dir##*/}" "$@" > "${dir}/log" 2>&1
     status=$?
     [ -n "${keeper}" ] && kill "${keeper}" 2> /dev/null
     echo "${status}" > "${dir}/exit"

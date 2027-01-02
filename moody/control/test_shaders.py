@@ -16,19 +16,24 @@ import json
 import re
 import shutil
 import math
+import pickle
 import struct
 import subprocess
+import threading
+import time
 import wave
 from io import BytesIO
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 import shader_inputs
 import shaders
-from agent import ARTIFACT_MARK, SPECS
+from agent import SPECS
+from agent_base import ARTIFACT_MARK
 from definitions import read_skills, skills_directory, skills_for
-from test_api import CATALOG, TOOL_NAMES, events, handed, kinds, message, new_project, reply, say, studio, tool_charges, tool_results, use
+from test_api import CATALOG, TOOL_NAMES, unmerged, events, handed, kinds, message, new_project, reply, say, studio, tool_charges, tool_results, use
 
 # The backend a test runs on, which pytest finds by name in this module
 __all__ = ["studio"]
@@ -339,6 +344,46 @@ def test_a_clip_carries_its_sound_trimmed_to_its_length_and_moves_with_its_level
     assert levels[0] > levels[3] and levels[5] > levels[3], "it is loud on each thump, at 0 and half a second"
 
 
+# The most a container with no network hands back at once: past it, Modal goes through storage on the internet
+MODAL_INLINE_BYTES = 2 * 1024 * 1024
+
+
+def test_a_detailed_segment_leaves_its_renderer_in_pieces_modal_carries_without_the_internet(monkeypatch):
+    import app
+
+    parts = (b"a" * (3 * shaders.PIECE_BYTES + 7), b"", b"b" * shaders.PIECE_BYTES)
+    drawn = [shaders.Drawn(parts, (1.0, 2.0, 3.0), 0.25), shaders.Drawn((b"",), (4.0,), 0.5)]
+
+    def remote_gen(number):
+        for piece in shaders.sent(drawn[number]):
+            assert len(pickle.dumps(piece)) < MODAL_INLINE_BYTES
+            yield piece
+
+    monkeypatch.setattr(app, "shader_segment", SimpleNamespace(remote_gen=remote_gen))
+    assert app.ModalJobs().shader_segments([0, 1]) == drawn, "each segment arrives whole, in order, its empty parts too"
+
+
+def test_a_segment_that_fails_fails_the_clip_without_waiting_for_the_others(monkeypatch):
+    import app
+
+    others = threading.Event()
+
+    def remote_gen(number):
+        if number == 0:
+            raise shaders.Broken(["it does not draw"])
+        others.wait(30)
+        yield from shaders.sent(shaders.Drawn((b"",), (0.0,), 0.0))
+
+    monkeypatch.setattr(app, "shader_segment", SimpleNamespace(remote_gen=remote_gen))
+    began = time.monotonic()
+    try:
+        with pytest.raises(shaders.Broken, match="does not draw"):
+            app.ModalJobs().shader_segments([0, 1])
+        assert time.monotonic() - began < 15, "the other renderer is still drawing"
+    finally:
+        others.set()
+
+
 @draws
 def test_scenes_join_by_crossfade_or_cut_into_one_clip_and_a_black_opening_is_said(tmp_path):
     dark = shaders.check("void mainImage(out vec4 c, in vec2 p) { c = vec4(0.0, 0.0, 0.0, 1.0); }\n")
@@ -445,7 +490,7 @@ def test_the_shaders_skill_is_read_for_every_project_and_names_only_tools_the_ag
     skill = next(one for one in skills if one.name == "shaders")
     for discipline in CATALOG.disciplines:
         assert "shaders" in [one.name for one in skills_for(skills, CATALOG, discipline)], discipline
-    named = set(re.findall(r"`([a-z]+_[a-z_]+)[`(]", skill.body)) - {"glsl_tools"}
+    named = set(re.findall(r"`([a-z]+_[a-z_]+)[`(]", unmerged(skill.body))) - {"glsl_tools"}
     assert {"shader_check", "shader_render", "ask_user", "show_ui"} <= named <= set(TOOL_NAMES), named - set(TOOL_NAMES)
     for linked in re.findall(r"\]\(((?:references|templates)/[\w.-]+)\)", skill.body):
         assert (skill.directory / linked).is_file(), linked

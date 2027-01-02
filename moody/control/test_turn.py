@@ -11,13 +11,18 @@ from typing import Any
 
 import anyio
 
+from controls import AS_SHIPPED
 from turn import ANSWER_FIRST, BaseTurn, Queued
 
 
 def a_turn(line: str | None) -> tuple[BaseTurn, list[tuple[str, dict[str, Any]]]]:
     """A turn on no loop whose events are kept in a list, and whose host writes `line` for a message that arrives."""
     written: list[tuple[str, dict[str, Any]]] = []
-    world = SimpleNamespace(event=lambda kind, data: written.append((kind, data)), stopped=threading.Event(), unseen=0.0)
+    nets: list[str] = []
+    world = SimpleNamespace(
+        event=lambda kind, data: written.append((kind, data)), stopped=threading.Event(), unseen=0.0, controls=AS_SHIPPED,
+        nets=nets, netted=nets.append,
+    )
     host: Any = SimpleNamespace(quick_reply=lambda turn, words, before, running: line, generates=lambda: True)
     return BaseTurn(host, world, [], {}, turn_limit=10, budget_usd=1.0), written
 
@@ -64,12 +69,13 @@ def test_no_line_is_written_where_the_host_has_none_or_fails():
     assert written == []
 
 
-def test_the_calls_of_one_request_are_held_for_a_message_read_and_not_answered_and_those_of_the_next_run():
+def test_the_calls_of_one_request_are_held_for_a_message_read_and_not_answered_and_those_of_the_next_run_counted_once():
     turn, _ = a_turn(None)
     assert turn.hold(1) is None, "nothing is owed before a message is read"
     anyio.run(turn.record_read, Queued(7, "Why is it slow?", "next"))
     assert turn.hold(2) == turn.hold(2) == ANSWER_FIRST, "every call of the request is held"
     assert turn.hold(3) is None and turn.hold(3) is None, "once: a model that will not answer still works"
+    assert turn.turn.nets == ["answer_first"], "one firing, however many of the request's calls it held"
     anyio.run(turn.record_read, Queued(9, "And now?", "next"))
     anyio.run(turn.emit, "text", {"text": "It is the first save."})
     assert turn.hold(4) is None, "words written since the message was read are its answer"

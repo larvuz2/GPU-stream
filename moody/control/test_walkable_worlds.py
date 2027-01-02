@@ -15,7 +15,7 @@ page under the artifact frame's own policy (`genui.artifact_frame_policy`),
 without the `frame-ancestors` directive only the outer page needs, in an outer
 page with the viewport tag the studio's own page has, so its phone pass is laid
 out as a phone lays the studio out; the build
-refuses a page over the size the `artifact` tool takes (`agent.ARTIFACT_BYTES`)
+refuses a page over the size the `artifact` tool takes (`agent_preview.ARTIFACT_BYTES`)
 and says what the starter says when its packages are missing; the check is
 valid Python; and the folder and package versions the prose names are the ones
 the image has. Building and checking a page in the image is the image's own
@@ -35,7 +35,7 @@ from pathlib import Path
 
 import pytest
 
-import agent
+import agent_preview
 import genui
 
 REFERENCES = Path(__file__).resolve().parent.parent / "skills" / "walkable-worlds" / "references"
@@ -157,7 +157,7 @@ def test_the_browser_checks_outer_page_has_the_viewport_tag_the_studios_page_has
 def test_the_build_refuses_a_page_over_what_the_artifact_tool_takes():
     limit = re.search(r"^const LIMIT = (\d+);$", kit_files()["build.cjs"], re.MULTILINE)
     assert limit, "build.cjs states its limit as `const LIMIT = <bytes>;`"
-    assert int(limit.group(1)) == agent.ARTIFACT_BYTES
+    assert int(limit.group(1)) == agent_preview.ARTIFACT_BYTES
 
 
 def test_the_browser_check_is_valid_python():

@@ -7,8 +7,9 @@
 /**
  * The control plane's HTTP API: its types, the guards that check its responses, and the client.
  *
- * Every request but the health check and the read of a shared game ({@link readPlayedGame}, the
- * play page's one request, made by whoever holds the link) carries the signed-in user's Supabase access token as a
+ * Every request but the health check and the reads of what a link shares ({@link readPlayedGame}, the
+ * play page's one request, and {@link readSharedPage}, the public page's, each made by whoever holds
+ * the link) carries the signed-in user's Supabase access token as a
  * bearer token, and all of them speak JSON but a media upload, which is multipart. A file attached to
  * a message is uploaded the same way, through `XMLHttpRequest` rather than `fetch`, since only it
  * reports how much of a body has been sent ({@link ControlPlane.attach}). A failure
@@ -62,6 +63,8 @@
  * @module
  */
 import type { Arrival } from './arrival';
+import { cleanedRecord } from './citations';
+import { readSketch, type Sketch } from './sketch';
 import {
   isAdsDecisionPage,
   isAdsOverview,
@@ -354,6 +357,16 @@ export interface UnrealLicense {
   accepted: boolean;
 }
 
+/** What the free sign-up credits open to an account that is not paid for. */
+export interface FreeAccount {
+  /** The free videos still to make. */
+  clips_left: number;
+  /** The whole minutes of each app's machine still open, by app. */
+  engine_minutes: Record<string, number>;
+  /** Whether its address is at a throwaway mail domain, so it was granted no credits. */
+  throwaway_mail: boolean;
+}
+
 /** The signed-in account. */
 export interface Me {
   /** The account's identifier. */
@@ -362,6 +375,11 @@ export interface Me {
   email: string;
   /** The credit balance, to a thousandth of a credit; shown whole, rounded down. */
   credits: number;
+  /**
+   * What is open to an account that is not paid for, or `null` for one that is; absent from a
+   * control plane that holds none to anything.
+   */
+  free?: FreeAccount | null;
   /** The plan, or `null` without one; absent from a control plane without plans. */
   plan?: AccountPlan | null;
   /** The perks the account has claimed or its plan qualifies for; absent from a control plane without perks. */
@@ -371,6 +389,11 @@ export interface Me {
    * control plane that does not say, which reads as not.
    */
   ads_open?: boolean;
+  /**
+   * Whether cloud engines and video are open to the account: it has a plan, or credits bought or
+   * granted; absent from a control plane that does not say.
+   */
+  engines_open?: boolean;
   /** The person's own Anthropic key, or `null` without one; absent from a control plane that takes none. */
   own_key?: OwnKey | null;
   /** The person's ChatGPT plan; absent from a control plane that offers none. */
@@ -536,6 +559,8 @@ export interface Health {
   generation: boolean | null;
   /** Whether it can sell credits. */
   billing: boolean | null;
+  /** Whether it runs scheduled tasks; `null` from a control plane that does not say, which shows none. */
+  schedule: boolean | null;
   /**
    * What each machine costs an hour, in whole credits by tier identifier, at the margin that
    * applies now; `null` from a control plane that does not report it.
@@ -1267,6 +1292,211 @@ export const MESSAGE_PRIORITIES = ['next', 'now'] as const;
 /** How soon a message sent while a turn runs is read. */
 export type MessagePriority = (typeof MESSAGE_PRIORITIES)[number];
 
+/** The states of a scheduled task; `done` is a one-off whose time has passed. */
+export const TASK_STATUSES = ['active', 'paused', 'done'] as const;
+
+/** Where a scheduled task stands. */
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+/** Why a scheduled task is paused. */
+export const PAUSE_REASONS = ['person', 'agent', 'failing', 'unseen'] as const;
+
+/** Why a scheduled task is paused. */
+export type PauseReason = (typeof PAUSE_REASONS)[number];
+
+/** The days of a week, Monday first, as a weekly task names them. */
+export const WEEK_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+
+/** A day of the week. */
+export type WeekDay = (typeof WEEK_DAYS)[number];
+
+/** How a scheduled task repeats. Every `at` is a wall clock time, `HH:MM`, in the task's time zone. */
+export type Repeats = (
+  | { every: 'hour'; interval: number }
+  | { every: 'day'; at: string }
+  | { every: 'week'; days: WeekDay[]; at: string }
+  /** A day the month lacks is its last. */
+  | { every: 'month'; day: number; at: string }
+) & {
+  /** Each run starts at a random minute within this many after its slot, 1 to 59; absent for one that starts on it. */
+  vary_minutes?: number;
+};
+
+/** A social a task may post to without asking. */
+export interface TaskSocial {
+  /** The social's identifier. */
+  id: string;
+  /** Its network, by the catalog's identifier. */
+  network: string;
+  /** Its name. */
+  name: string;
+  /** The account it posts as, or `null`. */
+  handle: string | null;
+  /** Its page on the network, or `null`. */
+  url: string | null;
+  /** Whether it has to be connected again before it takes a post. */
+  needs_reconnect: boolean;
+}
+
+/** What a run made: a post on a network, or a file in the library. */
+export type RunLink =
+  | { kind: 'post'; label: string; url: string; network: string }
+  | { kind: 'asset'; label: string; asset_id: string; tag: string | null };
+
+/** What became of a time a task was due. */
+export const RUN_STATUSES = ['running', 'done', 'needs_you', 'failed', 'missed'] as const;
+
+/** What became of a run. */
+export type RunStatus = (typeof RUN_STATUSES)[number];
+
+/** One time a task was due. */
+export interface Run {
+  /** The run. */
+  id: string;
+  /** The task it ran. */
+  task_id: string;
+  /** The task's title. */
+  task_title: string;
+  /** The project. */
+  project_id: string;
+  /** The project's name. */
+  project_name: string;
+  /** When it was due, as an ISO 8601 timestamp. */
+  due_at: string;
+  /** What became of it. */
+  status: RunStatus;
+  /** When its turn began, or `null`. */
+  started_at: string | null;
+  /** When its turn ended, or `null`. */
+  finished_at: string | null;
+  /** The turn of the project's conversation that ran it, or `null` where none did. */
+  turn_id: string | null;
+  /** The first words of the agent's last message, or `null`. */
+  said: string | null;
+  /** Why it did not finish, a sentence for the person, or `null`. */
+  reason: string | null;
+  /** What it made. */
+  links: RunLink[];
+  /** The credits it cost, or `null`. */
+  credits: number | null;
+}
+
+/** What to do, and when. */
+export interface Task {
+  /** The task. */
+  id: string;
+  /** The project it runs in. */
+  project_id: string;
+  /** The project's name. */
+  project_name: string;
+  /** Its short title. */
+  title: string;
+  /** What the turn is told. */
+  instructions: string;
+  /** Where it stands. */
+  status: TaskStatus;
+  /** Why it is paused, or `null`. */
+  paused_reason: PauseReason | null;
+  /** How it repeats, or `null` for a one-off. */
+  repeats: Repeats | null;
+  /** The repeats in words, or `null`. */
+  repeats_text: string | null;
+  /** The IANA time zone its wall clock times are in. */
+  timezone: string;
+  /** When it runs next, or `null`. */
+  next_run_at: string | null;
+  /** The socials a run may post to without asking. */
+  may_post: TaskSocial[];
+  /** Whether a run may generate video with no take approved first. */
+  may_make_video: boolean;
+  /** Who made it. */
+  made_by: 'agent' | 'person';
+  /** When it was made, as an ISO 8601 timestamp. */
+  created_at: string;
+  /** Whether a run of it is under way. */
+  running: boolean;
+  /** Its newest run, or `null`. */
+  last_run: Run | null;
+}
+
+/** The scheduled tasks of an account, or of one project, and the newest runs. */
+export interface Schedule {
+  /** The tasks: by next run, then paused, then done. */
+  tasks: Task[];
+  /** The newest runs. */
+  runs: Run[];
+  /** How many tasks of the account are active. */
+  active: number;
+  /** How many may be. */
+  most: number;
+}
+
+/** A page of one task's runs, newest first. */
+export interface RunPage {
+  /** The runs. */
+  runs: Run[];
+  /** Whether older ones follow. */
+  more: boolean;
+}
+
+/** What a task is made or changed with. A change names only the fields it changes. */
+export interface TaskFields {
+  /** Its title; the control plane names it where left out. */
+  title?: string;
+  /** What the turn is told. */
+  instructions?: string;
+  /** When a one-off runs, as an ISO 8601 timestamp; `repeats` is `null` or absent then. */
+  run_at?: string;
+  /** How it repeats, `null` to make it a one-off. */
+  repeats?: Repeats | null;
+  /** The IANA time zone of its wall clock times. */
+  timezone?: string;
+  /** The socials it may post to without asking, by identifier. */
+  may_post?: string[];
+  /** Whether it may make video without a take approved first. */
+  may_make_video?: boolean;
+  /** Pauses or resumes it. */
+  status?: 'active' | 'paused';
+}
+
+/** The scheduled task a message was opened by, in the data of its `user_message`. */
+export interface ScheduledData {
+  /** The task. */
+  task_id: string;
+  /** The run. */
+  run_id: string;
+  /** The task's title. */
+  title: string;
+  /** When it was due. */
+  due_at: string;
+  /** The task's time zone. */
+  timezone?: string;
+  /** The socials it may post to, by identifier. */
+  may_post: string[];
+  /** Whether it may make video unasked. */
+  may_make_video: boolean;
+}
+
+/** What a `schedule` event reports. */
+export const SCHEDULE_ACTIONS = ['created', 'changed', 'paused', 'resumed', 'removed', 'started', 'finished'] as const;
+
+/** A change of a project's scheduled tasks. */
+export interface ScheduleData {
+  /** What happened. */
+  action: (typeof SCHEDULE_ACTIONS)[number];
+  /** The task as it then stood. */
+  task: {
+    id: string;
+    title: string;
+    status: TaskStatus;
+    next_run_at: string | null;
+    repeats_text: string | null;
+    timezone: string;
+  };
+  /** The run it concerns, or `null`. */
+  run: { id: string; status: RunStatus } | null;
+}
+
 /** A message the person sent. */
 export interface UserMessageData {
   /** The message. */
@@ -1289,6 +1519,11 @@ export interface UserMessageData {
    * agent says what it is: its text is the note to the agent, not the person's words.
    */
   linked?: string;
+  /**
+   * The scheduled task whose run opened the turn: the text is the task's instructions, not words the
+   * person typed.
+   */
+  scheduled?: ScheduledData;
 }
 
 /** That the agent was handed a message the person queued. */
@@ -1314,6 +1549,13 @@ export interface TextData {
    * this one, which is how a block appears while it is written.
    */
   block?: string;
+  /**
+   * On a passing `thinking` event, what the turn is doing: `writing` a long input of a call, its
+   * size in `text`, or `running` a command whose last line of output is `text`.
+   */
+  now?: 'writing' | 'running';
+  /** The call a `running` line is of. */
+  call_id?: string;
   /** Whether the block is still being written. */
   partial?: boolean;
 }
@@ -1386,6 +1628,8 @@ export type LibraryData =
   | {
       /** The library's sections, in the order they are shown. */
       sections: string[];
+      /** The project's new kind, where the agent changed it, which the page reads the project again on. */
+      format?: string;
     };
 
 /** An engine of the project was started or changed state. */
@@ -1546,6 +1790,8 @@ export interface GameWorldData {
   look: Record<string, unknown>;
   /** Every thing in the world, each with an `id` and a `shape`. */
   things: Record<string, unknown>[];
+  /** The play settings the game sets, such as its action; left out sets none. */
+  play?: Record<string, unknown>;
 }
 
 /** A script of a game: its name and the file of the manifest's `files` its code is in. */
@@ -1596,6 +1842,24 @@ export interface GameShare {
   share: string;
   /** The link as the control plane words it. */
   url: string;
+}
+
+/** Who may open a published page: its public link's identifier and address, both `null` while it is private. */
+export interface PageShare {
+  /** The link's identifier, the last part of its address. */
+  share: string | null;
+  /** The link as the control plane words it. */
+  url: string | null;
+}
+
+/** What a public page's link answers anyone who opens it: the page as it was last published. */
+export interface SharedPage {
+  /** What the page is, as it was published. */
+  title: string;
+  /** The page's file, signed for this reading. */
+  url: string;
+  /** The library files the page shows, each signed; the page names each `moody-media://<name>`. */
+  media: UiMedia[];
 }
 
 /** What a share link of a Three.js game answers anyone who opens it: the game's name and its manifest, links signed. */
@@ -1854,12 +2118,12 @@ export type BoardPicture = (typeof BOARD_PICTURES)[number];
 
 /**
  * What a turn can stop at, or a step of it be refused for: one of the person's limits, a balance
- * that ran out, a step that needs a plan (a cloud engine, a video), which the turn goes on past, a
+ * that ran out or whose rest is kept for a free account's video (`video`, `VIDEO_KEPT` in the same file as `time`), a step that needs a plan (a cloud engine, a video), which the turn goes on past, a
  * publish or share of an Unreal game before the person agreed to Epic's license (`unreal_license`),
  * the time a turn may run (`time`, `TIME_REACHED` in `moody/control/turn.py`), which no setting moves,
  * or the usage limit of the person's ChatGPT plan (`chatgpt_plan`), which ChatGPT's settings manage.
  */
-const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'plan', 'unreal_license', 'time', 'chatgpt_plan'] as const;
+const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'video', 'plan', 'unreal_license', 'time', 'chatgpt_plan'] as const;
 
 /** What a turn stopped at. */
 export type StopLimit = (typeof STOP_LIMITS)[number];
@@ -1873,6 +2137,18 @@ export interface ErrorData {
    * plan, Epic's license, its time, or their ChatGPT plan's usage limit.
    */
   limit?: StopLimit;
+  /** What the stopped turn leaves; absent from a control plane that tells none. */
+  progress?: StopProgress;
+}
+
+/** What a turn that stopped at a limit leaves: what it kept, and the plan's steps done and left. */
+export interface StopProgress {
+  /** The names of what it kept in the library. */
+  files: string[];
+  /** The titles of the plan's steps that are done. */
+  done: string[];
+  /** The titles of the plan's steps that are not. */
+  left: string[];
 }
 
 /** Where a subagent stands; `completed`, `failed`, and `stopped` are final. */
@@ -1908,6 +2184,51 @@ export interface AgentData {
   tokens?: number;
 }
 
+/** What the agent asks to do with a scheduled task. */
+export const TASK_ASKS = ['create', 'update', 'resume', 'run_now'] as const;
+
+/** One thing the agent asks to do with a scheduled task. */
+export type TaskAsk = (typeof TASK_ASKS)[number];
+
+/** One run of a series of tasks that each run once. */
+export interface SeriesRun {
+  /** Its task's name in the person's list. */
+  title: string;
+  /** When it runs, as an ISO 8601 timestamp. */
+  next_run_at: string;
+  /** What it is told. */
+  instructions: string;
+}
+
+/** The scheduled task an approval asks about, as it would be saved; or a series of them, in `runs`. */
+export interface TaskAsked {
+  /** What would be done with it. */
+  action: TaskAsk;
+  /** Its name in the person's list. */
+  title: string;
+  /** What it does, in a sentence or two the agent wrote for the person. */
+  summary: string;
+  /** Its rhythm in words, or `null` for one that runs once. */
+  repeats_text: string | null;
+  /** When it runs next, as an ISO 8601 timestamp, or `null` for a run right away and for one that stays paused. */
+  next_run_at: string | null;
+  /** The IANA time zone its rhythm is in. */
+  timezone: string;
+  /** The socials it posts to without asking. */
+  may_post: TaskSocial[];
+  /** Whether it makes video without showing a take first. */
+  may_make_video: boolean;
+  /** What each run is told, or `''` for a series, whose runs each hold their own. */
+  instructions: string;
+  /**
+   * The tasks of a series saved by one answer, in order of time, each running once. `title` is then
+   * the series' name, which may be `''`, and `next_run_at` the first run's. Absent for a single task.
+   */
+  runs?: SeriesRun[];
+  /** Whether each run starts at a random minute after its slot, which `next_run_at` then holds. */
+  varies?: boolean;
+}
+
 /** The agent waits for the person before a tool that costs or changes something. */
 export interface ApprovalData {
   /** The approval's identifier, which the answer and its result name. */
@@ -1920,6 +2241,8 @@ export interface ApprovalData {
   detail: string;
   /** False for a tool that asks every time, whose card offers no lasting answer; absent for every other. */
   always?: boolean;
+  /** The task, where the tool is `schedule`; absent for every other, and in logs that hold none. */
+  task?: TaskAsked;
 }
 
 /** What a person answers an approval with: this once, for good in this project, or not now. */
@@ -1992,7 +2315,7 @@ export interface TakeFields {
   take_id: string;
   /** Its name, such as "The knock". */
   title: string;
-  /** The model it is made on: a preset (`standard`, `fast`, `draft`, `cinematic`) or a fal endpoint. */
+  /** The model it is made on: the id of a preset, such as `kling-draft`, or of a model of the list. */
   model: string;
   /** How long it runs, in whole seconds. */
   duration_seconds: number;
@@ -2018,8 +2341,24 @@ export interface TakeModel {
   label: string;
   /** The shortest and the longest take it makes, in seconds. */
   seconds: number[];
-  /** The resolutions it makes. */
+  /** The only lengths it makes, in seconds and sorted; absent or empty for any whole second between {@link TakeModel.seconds}. */
+  lengths?: number[];
+  /** The resolutions it makes; empty for a model with no choice of one. */
   resolutions: string[];
+  /** The resolution it makes where none is asked for, or `""` for a model with none. */
+  resolution?: string;
+  /** The frames it takes; absent or empty for any. */
+  shapes?: string[];
+  /** The most pictures it takes as references. */
+  pictures?: number;
+  /** The most clips it takes as references. */
+  clips?: number;
+  /** The most sounds it takes as references. */
+  sounds?: number;
+  /** Whether it can make a video with no sound. */
+  silent?: boolean;
+  /** The longest prompt it takes, in characters; absent where none is stated. The control plane refuses a longer take. */
+  prompt_characters?: number;
 }
 
 /**
@@ -2118,6 +2457,20 @@ export interface UiMedia {
   thumb_url?: string;
 }
 
+/** The look a take card shows in one row (`look_row` in `agent.py`). */
+export interface TakeLook {
+  /** The art style's id in the style library, or empty for a look in words or a picture. */
+  id: string;
+  /** What the look is called: the style's name, the person's own line, or what it is like. */
+  name: string;
+  /** Where it came from: `words`, `saved`, `own`, `reference`, or `recommended`. */
+  source: string;
+  /** The library entry it is taken from, where it is a picture's. */
+  tag?: string;
+  /** What the style is shown on. */
+  scene?: "person" | "place";
+}
+
 /**
  * An interactive card the agent put in the conversation, such as a slider over a picture or a
  * form, which the person locks in to send its state back as their next message.
@@ -2143,6 +2496,8 @@ export interface UiData {
   roles?: string[];
   /** The frames a take may be made in, for a card of kind `take`. */
   aspects?: string[];
+  /** The look the takes are written in, for a card of kind `take`, where one is settled. */
+  look?: TakeLook;
   /** The height it asks for, in CSS pixels. */
   height?: number;
   /** The lock-in button's label, or `null` for a card with nothing to send back. */
@@ -2289,7 +2644,9 @@ export type StudioEvent = EventEnvelope &
     | { kind: 'browser_request'; data: BrowserRequest }
     | { kind: 'game'; data: GameManifest }
     | { kind: 'memory'; data: MemoryEventData }
+    | { kind: 'sketch'; data: Sketch }
     | { kind: 'away'; data: AwayData }
+    | { kind: 'schedule'; data: ScheduleData }
     | { kind: 'turn_end'; data: Record<string, unknown> }
     | { kind: 'error'; data: ErrorData }
   );
@@ -2636,6 +2993,8 @@ export interface AgentModel {
   loops: string[];
   /** Whether the catalog features it, which Settings offers first. */
   featured: boolean;
+  /** Whether it opens with a plan or added credits, so the account cannot choose it now. */
+  locked?: boolean;
 }
 
 /**
@@ -2651,6 +3010,38 @@ export interface AgentModels {
   default_model: string;
   /** The models. */
   models: AgentModel[];
+  /** The line that says what opens the locked models, or `""` where none is locked. */
+  locked_note?: string;
+}
+
+/** One model a video or a picture can be made with, as Settings lists it. */
+export interface MediaModel {
+  /** What the account's setting keeps: a preset's name, or the model's id at the control plane. */
+  id: string;
+  /** What the page calls it. */
+  name: string;
+  /** The lab that makes it, or `""` where not known. */
+  by: string;
+  /** A few words on what sets it apart, mostly `""`. */
+  note: string;
+  /** Whether it is among the ones shown first. */
+  featured: boolean;
+}
+
+/** The models that make one kind of media. */
+export interface MediaList {
+  /** The id of the model used while the person has chosen none. */
+  default: string;
+  /** The models, the featured first, then the rest, newest first. */
+  models: MediaModel[];
+}
+
+/** The models that make videos and those that make pictures. */
+export interface MediaModels {
+  /** For videos. */
+  video: MediaList;
+  /** For pictures. */
+  image: MediaList;
 }
 
 /**
@@ -2674,6 +3065,11 @@ export interface ControlPlane {
    * control plane that offers no choice of them.
    */
   agentModels(): Promise<AgentModels>;
+  /**
+   * Reads the models videos and pictures can be made with; rejects with status 404 from a control
+   * plane that offers no choice of them.
+   */
+  mediaModels(): Promise<MediaModels>;
   /** Mints a fresh link that opens a running session's desktop, or the picture `stream` names. */
   sessionLink(id: string, stream?: string): Promise<string>;
   /** Stops a session. */
@@ -3062,6 +3458,22 @@ export interface ControlPlane {
   saveAdsPlan(projectId: string, plan: AdsPlanFields): Promise<AdsPlan>;
   /** Reads a project's ads at a glance: the plan, the figures last read, and the newest decisions. */
   adsOverview(projectId: string): Promise<AdsOverview>;
+  /**
+   * Reads the scheduled tasks and newest runs of one project, or of the whole account for `null`.
+   * Rejects with status 404 from a control plane from before them, and 503 where the database is not
+   * ready for them.
+   */
+  schedule(projectId: string | null): Promise<Schedule>;
+  /** Reads a task's runs, newest first and 30 at a time, those due before `before` where it is given. */
+  scheduleRuns(taskId: string, before?: string): Promise<RunPage>;
+  /** Makes a task in a project; rejects with 400 naming what is wrong, and 409 at the cap. */
+  createScheduled(projectId: string, fields: TaskFields): Promise<Task>;
+  /** Changes a task, or pauses or resumes it. */
+  updateScheduled(taskId: string, changes: TaskFields): Promise<Task>;
+  /** Makes a task due now. */
+  runScheduled(taskId: string): Promise<Task>;
+  /** Removes a task and its runs. */
+  deleteScheduled(taskId: string): Promise<void>;
   /** Reads at most `limit` (up to 50) of a project's ads decisions, newest first, those older than the one named `before`. */
   adsDecisions(projectId: string, before: string | undefined, limit: number): Promise<AdsDecisionPage>;
   /** Tells the control plane, and through it the agent, what became of an app in the person's tab. */
@@ -3092,6 +3504,12 @@ export interface ControlPlane {
   shareGame(projectId: string): Promise<GameShare>;
   /** Stops the project's link, a game's or an Unreal project's, which then plays nothing; sharing again makes a new one. */
   stopSharingGame(projectId: string): Promise<void>;
+  /** Reads whether a published page of the project is private or public, by the page's name. */
+  readPageShare(projectId: string, name: string): Promise<PageShare>;
+  /** Makes a link that opens the page for anyone, or answers the one there is. */
+  sharePage(projectId: string, name: string): Promise<PageShare>;
+  /** Makes the page private again, which ends its link; sharing it again makes a new one. */
+  stopSharingPage(projectId: string, name: string): Promise<void>;
   /** Reads where an Unreal project's publish for the browser and its link stand. */
   getWeb(projectId: string): Promise<WebRead>;
   /**
@@ -3400,6 +3818,24 @@ const isGameAnswer: Guard<{ game: GameReport | null; now: number; share?: string
 const isGameShare: Guard<GameShare> = (value): value is GameShare =>
   isRecord(value) && isString(value.share) && isWebUrl(value.url);
 
+/**
+ * Whether a value is a public page's link: an identifier a link may carry, and its address.
+ *
+ * @param value The value.
+ * @returns Whether the page is shown as public by it.
+ */
+function isPageLink(value: unknown): value is { share: string; url: string } {
+  return isRecord(value) && isString(value.share) && isShareId(value.share) && isWebUrl(value.url);
+}
+
+/** Checks a value into a {@link PageShare}, public with both its halves or private with neither. */
+const isPageShare: Guard<PageShare> = (value): value is PageShare =>
+  isPageLink(value) || (isRecord(value) && value.share === null && value.url === null);
+
+/** Checks a value into a {@link SharedPage}. */
+const isSharedPage: Guard<SharedPage> = (value): value is SharedPage =>
+  isRecord(value) && isString(value.title) && isWebUrl(value.url) && arrayOf(isUiMedia)(value.media);
+
 /** What a share link answers, a Three.js game's manifest still as sent: `game` is `null` for an Unreal project. */
 interface PlayAnswer {
   name: string;
@@ -3473,7 +3909,7 @@ function toWebRead(body: unknown): WebRead {
 const SHARE_ID = /^[A-Za-z0-9_-]{8,128}$/;
 
 /**
- * Whether a string can be a share link's identifier.
+ * Whether a string can be a share link's identifier, a game's or a public page's.
  *
  * @param share The candidate, as the page's address gives it.
  * @returns Whether it has the identifier's shape.
@@ -3483,30 +3919,22 @@ export function isShareId(share: string): boolean {
 }
 
 /**
- * Reads a shared game, as anyone who opens its link does: with no sign-in, through the one route
- * of the control plane that serves a project's content to anyone (`GET /v1/play/{share}`), which
- * writes nothing.
+ * Reads what a link shares, as anyone who opens it does: with no sign-in, writing nothing.
  *
- * This stands apart from {@link createControlPlane}, whose every route but the health check is
- * signed, so that the play page carries none of the studio's client or its sign-in.
+ * The public reads stand apart from {@link createControlPlane}, whose every route but the health
+ * check is signed, so that the pages a link opens carry none of the studio's client or its sign-in.
  *
- * @param baseUrl The control plane's base URL.
- * @param share The link's identifier.
- * @returns The game, or `null` for a link that is unknown or no longer shared. A game never
- *   changed comes as a manifest at revision 0, which plays the base world. An Unreal project comes
- *   as the address of its page, which only an `https:` address is taken as, and `null` while
- *   none is live.
+ * @param address The route's address.
+ * @param guard Checks the route's answer.
+ * @returns The answer, or `null` for a link that is unknown or no longer shared (a 404).
  * @throws ApiError Where the control plane could not be reached or answered with anything else:
  *   {@link TOO_MANY_REQUESTS} where this address read too many links in a short while, which is not
  *   a dead link.
  */
-export async function readPlayedGame(baseUrl: string, share: string): Promise<PlayedGame | PlayedWeb | null> {
-  if (!isShareId(share)) {
-    return null;
-  }
+async function readPublic<T>(address: string, guard: Guard<T>): Promise<T | null> {
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}/v1/play/${encodeURIComponent(share)}`, {
+    response = await fetch(address, {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -3520,12 +3948,46 @@ export async function readPlayedGame(baseUrl: string, share: string): Promise<Pl
   if (!response.ok) {
     throw new ApiError(response.status, refusalText(payload) ?? `The request failed with status ${response.status}.`);
   }
-  const answer = expect(payload, isPlayAnswer);
+  return expect(payload, guard);
+}
+
+/**
+ * Reads a shared game through its link's route (`GET /v1/play/{share}`, {@link readPublic}).
+ *
+ * @param baseUrl The control plane's base URL.
+ * @param share The link's identifier.
+ * @returns The game, or `null` for a link that is unknown or no longer shared. A game never
+ *   changed comes as a manifest at revision 0, which plays the base world. An Unreal project comes
+ *   as the address of its page, which only an `https:` address is taken as, and `null` while
+ *   none is live.
+ * @throws ApiError As {@link readPublic} does.
+ */
+export async function readPlayedGame(baseUrl: string, share: string): Promise<PlayedGame | PlayedWeb | null> {
+  if (!isShareId(share)) {
+    return null;
+  }
+  const answer = await readPublic(`${baseUrl}/v1/play/${encodeURIComponent(share)}`, isPlayAnswer);
+  if (answer === null) {
+    return null;
+  }
   if (answer.game !== null) {
     return { kind: 'game', name: answer.name, game: toGame(answer.game), now: answer.now };
   }
   const web = answer.web ?? null;
   return { kind: 'web', name: answer.name, web: web !== null && isHttpsUrl(web) ? web : null, now: answer.now };
+}
+
+/**
+ * Reads a public page through its link's route (`GET /v1/page/{share}`, {@link readPublic}).
+ *
+ * @param baseUrl The control plane's base URL.
+ * @param share The link's identifier.
+ * @returns The page as it was last published, or `null` for a link that is unknown or no longer
+ *   shared.
+ * @throws ApiError As {@link readPublic} does.
+ */
+export async function readSharedPage(baseUrl: string, share: string): Promise<SharedPage | null> {
+  return isShareId(share) ? readPublic(`${baseUrl}/v1/page/${encodeURIComponent(share)}`, isSharedPage) : null;
 }
 
 /** Checks a value into an {@link ApiKey}. */
@@ -3563,6 +4025,8 @@ interface HealthReport {
   generation?: boolean | null;
   /** Whether it can sell credits. */
   billing?: boolean | null;
+  /** Whether it runs scheduled tasks. */
+  schedule?: boolean | null;
   /** The largest file the library takes, in bytes. */
   media_limit_bytes?: number | null;
   /** The identifiers of the tiers that can be started right now. */
@@ -3608,6 +4072,7 @@ export const isHealthReport: Guard<HealthReport> = (value): value is HealthRepor
   optional(isNullableBoolean)(value.epic) &&
   optional(isNullableBoolean)(value.generation) &&
   optional(isNullableBoolean)(value.billing) &&
+  optional(isNullableBoolean)(value.schedule) &&
   optional(isNullableStrings)(value.tiers) &&
   optional(nullable(isRates))(value.rates) &&
   optional(isNullableNumber)(value.media_limit_bytes) &&
@@ -3634,6 +4099,7 @@ export function toHealth(report: HealthReport): Health {
     epic: report.epic ?? null,
     generation: report.generation ?? null,
     billing: report.billing ?? null,
+    schedule: report.schedule ?? null,
     tiers: report.tiers ?? null,
     rates: report.rates ?? null,
     media_limit_bytes: report.media_limit_bytes ?? null,
@@ -3747,9 +4213,18 @@ const isAccountSource: Guard<AccountSource> = (value): value is AccountSource =>
 const isIdea: Guard<Idea> = (value): value is Idea =>
   isRecord(value) && isString(value.label) && isString(value.ask) && arrayOf(isString)(value.from);
 
+/** Checks a value into a {@link FreeAccount}. */
+const isFreeAccount = (value: unknown): value is FreeAccount =>
+  isRecord(value) &&
+  isNumber(value.clips_left) &&
+  isRecord(value.engine_minutes) &&
+  Object.values(value.engine_minutes).every(isNumber) &&
+  isBoolean(value.throwaway_mail);
+
 /** Checks a value into a {@link Me}. */
 export const isMe: Guard<Me> = (value): value is Me =>
   isRecord(value) &&
+  optional(nullable(isFreeAccount))(value.free) &&
   optional(isUnrealLicense)(value.unreal_license) &&
   optional(isAccountUsage)(value.usage) &&
   optional(isAccountSource)(value.source) &&
@@ -3760,12 +4235,17 @@ export const isMe: Guard<Me> = (value): value is Me =>
   optional(nullable(isAccountPlan))(value.plan) &&
   optional(arrayOf(isAccountPerk))(value.perks) &&
   optional(isBoolean)(value.ads_open) &&
+  optional(isBoolean)(value.engines_open) &&
   optional(nullable(isOwnKey))(value.own_key) &&
   optional(isChatGPTPlan)(value.chatgpt) &&
   isNullableNumber(value.max_sessions) &&
   optional(isLimits)(value.limits) &&
   optional(isNullableString)(value.name) &&
   optional(isSettingValues)(value.settings);
+
+/** Checks a value into a {@link StopProgress}. */
+const isStopProgress: Guard<StopProgress> = (value): value is StopProgress =>
+  isRecord(value) && isStrings(value.files) && isStrings(value.done) && isStrings(value.left);
 
 /** Checks a value into a {@link PlanItem}. */
 const isPlanItem: Guard<PlanItem> = (value): value is PlanItem =>
@@ -4331,6 +4811,150 @@ const isEnvelope: Guard<EventEnvelope & { kind: string; data: Record<string, unk
 /** Checks a value into a {@link UiLock}; its `value` is whatever the card kept, and is left unchecked. */
 const isUiLock: Guard<UiLock> = (value): value is UiLock => isRecord(value) && isString(value.ui_id);
 
+/** Checks a value into a {@link ScheduledData}. */
+const isScheduled: Guard<ScheduledData> = (value): value is ScheduledData =>
+  isRecord(value) &&
+  isString(value.task_id) &&
+  isString(value.run_id) &&
+  isString(value.title) &&
+  isString(value.due_at) &&
+  optional(isString)(value.timezone) &&
+  isStrings(value.may_post) &&
+  isBoolean(value.may_make_video);
+
+/** Checks a value into a {@link ScheduleData}. */
+const isScheduleData: Guard<ScheduleData> = (value): value is ScheduleData =>
+  isRecord(value) &&
+  oneOf(SCHEDULE_ACTIONS)(value.action) &&
+  isRecord(value.task) &&
+  isString(value.task.id) &&
+  isString(value.task.title) &&
+  oneOf(TASK_STATUSES)(value.task.status) &&
+  isNullableString(value.task.next_run_at) &&
+  isNullableString(value.task.repeats_text) &&
+  isString(value.task.timezone) &&
+  (value.run === null ||
+    (isRecord(value.run) && isString(value.run.id) && oneOf(RUN_STATUSES)(value.run.status)));
+
+/** Checks a value into a {@link Repeats}. */
+const isRepeats: Guard<Repeats> = (value): value is Repeats => {
+  if (!isRecord(value) || !optional(isNumber)(value.vary_minutes)) {
+    return false;
+  }
+  switch (value.every) {
+    case 'hour':
+      return isNumber(value.interval);
+    case 'day':
+      return isString(value.at);
+    case 'week':
+      return isString(value.at) && arrayOf(oneOf(WEEK_DAYS))(value.days);
+    case 'month':
+      return isString(value.at) && isNumber(value.day);
+    default:
+      return false;
+  }
+};
+
+/** Checks a value into a {@link TaskSocial}. */
+const isTaskSocial: Guard<TaskSocial> = (value): value is TaskSocial =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.network) &&
+  isString(value.name) &&
+  isNullableString(value.handle) &&
+  (value.url === null || isWebUrl(value.url)) &&
+  isBoolean(value.needs_reconnect);
+
+/** Checks a value into a {@link RunLink}; a post's address must be a web address, since it is opened. */
+const isRunLink: Guard<RunLink> = (value): value is RunLink =>
+  isRecord(value) &&
+  isString(value.label) &&
+  (value.kind === 'post'
+    ? isWebUrl(value.url) && isString(value.network)
+    : value.kind === 'asset' && isString(value.asset_id) && isNullableString(value.tag));
+
+/** Checks a value into a {@link Run} whose links are still unchecked. */
+const isRunShape: Guard<Omit<Run, 'links'> & { links: unknown[] }> = (
+  value,
+): value is Omit<Run, 'links'> & { links: unknown[] } =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.task_id) &&
+  isString(value.task_title) &&
+  isString(value.project_id) &&
+  isString(value.project_name) &&
+  isString(value.due_at) &&
+  oneOf(RUN_STATUSES)(value.status) &&
+  isNullableString(value.started_at) &&
+  isNullableString(value.finished_at) &&
+  isNullableString(value.turn_id) &&
+  isNullableString(value.said) &&
+  isNullableString(value.reason) &&
+  Array.isArray(value.links) &&
+  isNullableNumber(value.credits);
+
+/**
+ * Reads a run, leaving out a link of a kind this page does not know.
+ *
+ * @param value The run as it was sent.
+ * @returns The run.
+ * @throws ApiError With status 502 when it is not a run.
+ */
+function toRun(value: unknown): Run {
+  const run = expect(value, isRunShape);
+  return { ...run, links: run.links.filter(isRunLink) };
+}
+
+/** Checks a value into a {@link Task} whose last run is still unchecked. */
+const isTaskShape: Guard<Omit<Task, 'last_run'> & { last_run: unknown }> = (
+  value,
+): value is Omit<Task, 'last_run'> & { last_run: unknown } =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.project_id) &&
+  isString(value.project_name) &&
+  isString(value.title) &&
+  isString(value.instructions) &&
+  oneOf(TASK_STATUSES)(value.status) &&
+  nullable(oneOf(PAUSE_REASONS))(value.paused_reason) &&
+  nullable(isRepeats)(value.repeats) &&
+  isNullableString(value.repeats_text) &&
+  isString(value.timezone) &&
+  isNullableString(value.next_run_at) &&
+  arrayOf(isTaskSocial)(value.may_post) &&
+  isBoolean(value.may_make_video) &&
+  (value.made_by === 'agent' || value.made_by === 'person') &&
+  isString(value.created_at) &&
+  isBoolean(value.running);
+
+/**
+ * Reads a scheduled task.
+ *
+ * @param value The task as it was sent.
+ * @returns The task.
+ * @throws ApiError With status 502 when it is not a task.
+ */
+function toTask(value: unknown): Task {
+  const task = expect(value, isTaskShape);
+  return { ...task, last_run: task.last_run === null ? null : toRun(task.last_run) };
+}
+
+/**
+ * Reads the answer of a schedule's list.
+ *
+ * @param body The response body.
+ * @returns The schedule.
+ * @throws ApiError With status 502 when it is not one.
+ */
+function parseSchedule(body: unknown): Schedule {
+  return {
+    tasks: field(body, 'tasks', isList).map(toTask),
+    runs: field(body, 'runs', isList).map(toRun),
+    active: field(body, 'active', isNumber),
+    most: field(body, 'most', isNumber),
+  };
+}
+
 /** Checks a value into a {@link UserMessageData}. */
 const isUserMessage: Guard<UserMessageData> = (value): value is UserMessageData =>
   isRecord(value) &&
@@ -4340,7 +4964,8 @@ const isUserMessage: Guard<UserMessageData> = (value): value is UserMessageData 
   optional(oneOf(MESSAGE_PRIORITIES))(value.priority) &&
   optional(arrayOf(isNumber))(value.messages) &&
   optional(isStrings)(value.attachments) &&
-  optional(isString)(value.linked);
+  optional(isString)(value.linked) &&
+  optional(isScheduled)(value.scheduled);
 
 /** Checks a value into a {@link MessageReadData}. */
 const isMessageRead: Guard<MessageReadData> = (value): value is MessageReadData =>
@@ -4352,7 +4977,8 @@ const isSentMessage: Guard<SentMessage> = (value): value is SentMessage =>
 
 /** Checks a value into the data of a piece of the agent's reply or reasoning. */
 const isTextData: Guard<TextData> = (value): value is TextData =>
-  isRecord(value) && isString(value.text) && optional(isString)(value.block) && optional(isBoolean)(value.partial);
+  isRecord(value) && isString(value.text) && optional(isString)(value.block) && optional(isBoolean)(value.partial) &&
+  (value.now === undefined || value.now === 'writing' || value.now === 'running') && optional(isString)(value.call_id);
 
 /** Checks a value into a {@link ToolStartData}. */
 const isToolStart: Guard<ToolStartData> = (value): value is ToolStartData =>
@@ -4377,6 +5003,25 @@ const isAgent: Guard<AgentData> = (value): value is AgentData =>
   optional(isNumber)(value.seconds) &&
   optional(isNumber)(value.tokens);
 
+/** Checks a value into a {@link SeriesRun}. */
+const isSeriesRun: Guard<SeriesRun> = (value): value is SeriesRun =>
+  isRecord(value) && isString(value.title) && isString(value.next_run_at) && isString(value.instructions);
+
+/** Checks a value into a {@link TaskAsked}. */
+const isTaskAsked: Guard<TaskAsked> = (value): value is TaskAsked =>
+  isRecord(value) &&
+  oneOf(TASK_ASKS)(value.action) &&
+  isString(value.title) &&
+  isString(value.summary) &&
+  isNullableString(value.repeats_text) &&
+  isNullableString(value.next_run_at) &&
+  isString(value.timezone) &&
+  arrayOf(isTaskSocial)(value.may_post) &&
+  isBoolean(value.may_make_video) &&
+  isString(value.instructions) &&
+  optional(arrayOf(isSeriesRun))(value.runs) &&
+  optional(isBoolean)(value.varies);
+
 /** Checks a value into an {@link ApprovalData}. */
 const isApproval: Guard<ApprovalData> = (value): value is ApprovalData =>
   isRecord(value) &&
@@ -4384,7 +5029,8 @@ const isApproval: Guard<ApprovalData> = (value): value is ApprovalData =>
   isString(value.tool) &&
   isString(value.title) &&
   isString(value.detail) &&
-  optional(isBoolean)(value.always);
+  optional(isBoolean)(value.always) &&
+  optional(isTaskAsked)(value.task);
 
 /** Checks a value into an {@link ApprovalResultData}. */
 const isApprovalResult: Guard<ApprovalResultData> = (value): value is ApprovalResultData =>
@@ -4415,9 +5061,21 @@ const isTakeBeat: Guard<TakeBeat> = (value): value is TakeBeat =>
   optional(isString)(value.world) &&
   isString(value.sound);
 
-/** Checks a value into a {@link TakeModel}. */
+/** Checks a value into a {@link TakeModel}; a card may lack everything past the resolutions. */
 const isTakeModel: Guard<TakeModel> = (value): value is TakeModel =>
-  isRecord(value) && isString(value.id) && isString(value.label) && arrayOf(isNumber)(value.seconds) && isStrings(value.resolutions);
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.label) &&
+  arrayOf(isNumber)(value.seconds) &&
+  optional(arrayOf(isNumber))(value.lengths) &&
+  isStrings(value.resolutions) &&
+  optional(isString)(value.resolution) &&
+  optional(isStrings)(value.shapes) &&
+  optional(isNumber)(value.pictures) &&
+  optional(isNumber)(value.clips) &&
+  optional(isNumber)(value.sounds) &&
+  optional(isBoolean)(value.silent) &&
+  optional(isNumber)(value.prompt_characters);
 
 /** Checks a value into a record of words by key, as a take's standing paragraphs are. */
 const isWordsByKey: Guard<Record<string, string>> = (value): value is Record<string, string> =>
@@ -4603,7 +5261,8 @@ export function parseEvent(value: unknown): StudioEvent | null {
   if (!isEnvelope(value)) {
     return null;
   }
-  const { data } = value;
+  // What a model wrote is read without its source marks; what the person wrote is read as typed.
+  const data = value.kind === 'user_message' ? value.data : cleanedRecord(value.data);
   // A subagent is named on the event or in its data; an `agent` event's own data names its card.
   const agentId = value.agent_id ?? (value.kind !== 'agent' && isString(data.agent_id) ? data.agent_id : undefined);
   const envelope: EventEnvelope = {
@@ -4646,7 +5305,13 @@ export function parseEvent(value: unknown): StudioEvent | null {
         const { asset } = data;
         return { ...envelope, kind: 'library', data: data.asked === true ? { asset, asked: true } : { asset } };
       }
-      return isStrings(data.sections) ? { ...envelope, kind: 'library', data: { sections: data.sections } } : null;
+      return isStrings(data.sections)
+        ? {
+            ...envelope,
+            kind: 'library',
+            data: isString(data.format) ? { sections: data.sections, format: data.format } : { sections: data.sections },
+          }
+        : null;
     case 'engine':
       return isSession(data.engine) ? { ...envelope, kind: 'engine', data: { engine: data.engine } } : null;
     case 'screen':
@@ -4667,6 +5332,12 @@ export function parseEvent(value: unknown): StudioEvent | null {
       const away = toAway(data);
       return away === null ? null : { ...envelope, kind: 'away', data: away };
     }
+    case 'sketch': {
+      const sketch = readSketch(data);
+      return sketch === null ? null : { ...envelope, kind: 'sketch', data: sketch };
+    }
+    case 'schedule':
+      return isScheduleData(data) ? { ...envelope, kind: 'schedule', data } : null;
     case 'turn_end':
       return { ...envelope, kind: 'turn_end', data };
     case 'error':
@@ -4677,7 +5348,11 @@ export function parseEvent(value: unknown): StudioEvent | null {
       return {
         ...envelope,
         kind: 'error',
-        data: { message: data.message, ...(oneOf(STOP_LIMITS)(data.limit) ? { limit: data.limit } : {}) },
+        data: {
+          message: data.message,
+          ...(oneOf(STOP_LIMITS)(data.limit) ? { limit: data.limit } : {}),
+          ...(isStopProgress(data.progress) ? { progress: data.progress } : {}),
+        },
       };
     default:
       return null;
@@ -4955,8 +5630,50 @@ export function parseAgentModels(body: unknown): AgentModels {
       can: model.can,
       loops: model.loops,
       featured: model.featured,
+      locked: model.locked === true,
     })),
+    locked_note: isString(body.locked_note) ? body.locked_note : '',
   };
+}
+
+/** Checks a value into a {@link MediaModel}. */
+const isMediaModel: Guard<MediaModel> = (value): value is MediaModel =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  isString(value.by) &&
+  isString(value.note) &&
+  isBoolean(value.featured);
+
+/**
+ * Reads the models of one kind of media; a model of a shape this page does not know is left out.
+ *
+ * @param value The list as sent.
+ * @returns The list.
+ * @throws ApiError With status 502 when the value is not a list of models.
+ */
+function parseMediaList(value: unknown): MediaList {
+  if (!isRecord(value) || !isString(value.default) || !Array.isArray(value.models)) {
+    throw new ApiError(502, 'The control plane sent a response this page does not understand.');
+  }
+  return {
+    default: value.default,
+    models: value.models.filter(isMediaModel).map(({ id, name, by, note, featured }) => ({ id, name, by, note, featured })),
+  };
+}
+
+/**
+ * Reads the models videos and pictures can be made with.
+ *
+ * @param body The response body.
+ * @returns The two lists.
+ * @throws ApiError With status 502 when the body is not such an answer.
+ */
+export function parseMediaModels(body: unknown): MediaModels {
+  if (!isRecord(body)) {
+    throw new ApiError(502, 'The control plane sent a response this page does not understand.');
+  }
+  return { video: parseMediaList(body.video), image: parseMediaList(body.image) };
 }
 
 /**
@@ -5178,6 +5895,16 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
   const skillPath = (name: string): string => `/v1/memory/skills/${encodeURIComponent(name)}`;
 
   /**
+   * Builds the path of the route that says who may open a published page.
+   *
+   * @param projectId The project.
+   * @param name The page's name.
+   * @returns The path.
+   */
+  const pageSharePath = (projectId: string, name: string): string =>
+    projectPath(projectId, `/pages/${encodeURIComponent(name)}/share`);
+
+  /**
    * Builds the path of a route of an app in the person's tab.
    *
    * @param projectId The project.
@@ -5242,6 +5969,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     me: async () => expect(await request('GET', '/v1/me'), isMe),
     updateMe: async (changes) => expect(await request('PATCH', '/v1/me', changes), isMe),
     agentModels: async () => parseAgentModels(await request('GET', '/v1/agent/models')),
+    mediaModels: async () => parseMediaModels(await request('GET', '/v1/media/models')),
     sessionLink: async (id, stream) =>
       field(
         await request(
@@ -5513,6 +6241,22 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       const query = new URLSearchParams({ ...(before === undefined ? {} : { before }), limit: String(limit) });
       return expect(await request('GET', adsPath(projectId, `/decisions?${query.toString()}`)), isAdsDecisionPage);
     },
+    schedule: async (projectId) => {
+      const query = projectId === null ? '' : `?${new URLSearchParams({ project: projectId }).toString()}`;
+      return parseSchedule(await request('GET', `/v1/schedule${query}`));
+    },
+    scheduleRuns: async (taskId, before) => {
+      const query = before === undefined ? '' : `?${new URLSearchParams({ before }).toString()}`;
+      const body = await request('GET', `/v1/schedule/${encodeURIComponent(taskId)}/runs${query}`);
+      return { runs: field(body, 'runs', isList).map(toRun), more: field(body, 'more', isBoolean) };
+    },
+    createScheduled: async (projectId, fields) => toTask(await request('POST', projectPath(projectId, '/schedule'), fields)),
+    updateScheduled: async (taskId, changes) =>
+      toTask(await request('PATCH', `/v1/schedule/${encodeURIComponent(taskId)}`, changes)),
+    runScheduled: async (taskId) => toTask(await request('POST', `/v1/schedule/${encodeURIComponent(taskId)}/run`)),
+    deleteScheduled: async (taskId) => {
+      await request('DELETE', `/v1/schedule/${encodeURIComponent(taskId)}`);
+    },
     browserState: async (projectId, app, state, error) => {
       await request(
         'POST',
@@ -5563,6 +6307,11 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     shareGame: async (projectId) => expect(await request('POST', projectPath(projectId, '/game/share')), isGameShare),
     stopSharingGame: async (projectId) => {
       await request('DELETE', projectPath(projectId, '/game/share'));
+    },
+    readPageShare: async (projectId, name) => expect(await request('GET', pageSharePath(projectId, name)), isPageShare),
+    sharePage: async (projectId, name) => expect(await request('POST', pageSharePath(projectId, name)), isPageLink),
+    stopSharingPage: async (projectId, name) => {
+      await request('DELETE', pageSharePath(projectId, name));
     },
     getWeb: async (projectId) => toWebRead(await request('GET', projectPath(projectId, '/web'))),
     publishWeb: async (projectId) => toWebRead(await request('POST', projectPath(projectId, '/web/publish'))),

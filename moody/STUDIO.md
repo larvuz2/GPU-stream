@@ -14,7 +14,7 @@ The app is three panes, the layout of a coding agent's workspace:
 | Pane | Holds |
 | --- | --- |
 | Left sidebar | New project (an empty conversation, ready to type into), **Create** (the short list of things to start, which is `catalog.json`'s `shortcuts`: each starts a project of a discipline, with a format where it means one, and one that is not available yet shows what is coming instead), **Pinned** and **Recent** projects with search opened from the Recent row, the account (**Settings**, the balance, sign out; Settings is a dialog of tabs: Profile, Billing, Agent, Video editing, Connections, API keys) |
-| Center | The project's conversation with the agent: messages, tool activity, the agent's plan as a checklist under the turn's work, the agent's questions as choices, generated images and videos inline, a faint icon by each file the agent shows that downloads it, the composer |
+| Center | The project's conversation with the agent: messages, one progress line while the agent works (its steps, helpers, and plan behind it, and behind "Worked for" once it ends), the agent's questions as choices, generated images and videos inline, one menu by each file the agent shows that opens and downloads it, the composer |
 | Right pane | Modular panels the project shows as it needs them, each folded and unfolded by a quiet arrow: **Screen** (what the project is working on, always in view: the live stream of an engine while one is on it, else the piece itself, whatever it is, as the project was left or as the agent is making it; a click opens it in full), **Latest** (while an engine has the Screen, the newest version of the piece, to play, to open full screen, and to download, with the versions before it), **Environment** (the engines running, start and stop, **Connect GitHub**, and, for Unreal Engine listed as `byol` alone, **Connect Epic**), **Library** (the project's characters, environments, props, products, or whatever sections the project has) |
 
 The agent's words are GitHub Flavored Markdown, drawn as the things they describe
@@ -49,7 +49,8 @@ both a person and a place, two cards with one answer. Its first card leads on a 
 its own, or two cards tall, every row is full, and what a look is stands under its name
 wherever the card has room for it. `showcase` shows Moody's own examples of light or of
 camera moves (`libraries` in the page's style catalog, which `control/styles_build.py`
-chooses), or the agent's own pictures and clips; with an `id` it asks for one of them and is
+chooses), or the agent's own pictures and clips (a card the agent is no longer offered, so it
+is seen in stored conversations); with an `id` it asks for one of them and is
 answered with `{id, name}`. Locked, each is one short row, the picked cards first, and a
 picked art style keeps the example that was pressed while the page stays open. `/app/cards/`
 has one of each, and both sets of styles.
@@ -87,11 +88,10 @@ A project is of one of twelve disciplines (`catalog.json`,
 `disciplines`), the first being **Media**, which is video of every kind: film
 and television, social media, vertical shows, commercials, music videos, and
 education. A video asks no kind: the kind is read from the first message
-("Contract: starting a project by its kind"), and the agent opens with at most
-one question, the look, on a card of pictures, skipped where the project
-was started in a style or the person said to just go (`moody/skills/studio`,
-"A video"). No generated video is shown for approval before that look is chosen
-("Contract: a generated video's look comes before its take").
+("Contract: starting a project by its kind"), and the look of a video is on the
+card that approves it, already chosen (`moody/skills/studio`, "A video"). No
+generated video is shown for approval without one ("Contract: a generated
+video's look comes before its take").
 
 ## The film workflow (the first one built)
 
@@ -115,7 +115,7 @@ The agent's craft knowledge is in skills. `moody/skills/video` is how a video
 starts and which road it takes: a short video drawn in code in a look from the
 style catalog (`moody/skills/code-film`, `moody/skills/motion`; an explainer's
 default), generated and acted (`moody/skills/cinematic`), animated from
-generated pictures (`moody/skills/animated-short`), or footage edited by code;
+generated pictures (`moody/skills/video/references/animated-short.md`), or footage edited by code;
 longer work, the workflow above, is `moody/skills/movie`'s. Its kind references
 hold what each kind decides, and its `references/parable.md` is the script
 format of an ad that teaches one idea before it sells.
@@ -131,7 +131,7 @@ steps from the scroll to the share, each rule with its source, the concept form
 every pitch takes, and the story check the `story` agent writes to and `review`
 scores; a story the person brings stays theirs.
 `moody/skills/movie` is the production
-before the edit: the opening (the look, then the story, its key picture, and the main
+before the edit: the opening (the key picture beside the look, then the story, that picture, and the main
 characters on one card), the library, prompting with references, animation tests, and the shots,
 all of it generated with no engine running, for work over about a minute.
 `moody/skills/seeing` is how a posted picture is read, which the control plane
@@ -140,10 +140,10 @@ does before the turn (Reading what a person posts, below).
 the default, wherever Cinematic is picked or a cinematic story or film is asked
 for with no way named: a story acted in chunks with dialogue, each one
 generation as long as its beat needs, in the art style the person brought
-or picked on the look card, its story, key picture, and faces locked by the person on
-one card, its voices cast, each chunk staged on one storyboard sheet of nine panels that
-is cut into panels and made from them with the cast pictures and voice clips,
-all kept in the library and named in every prompt; a show is made episode by
+or picked on the film card, its story, key picture, faces, and look locked by the person on
+that one card, its voices cast, each chunk staged on one storyboard sheet of nine panels that
+is written into its beats, the take sent its characters' sheets and its places and its voices said
+in words, all kept in the library and named in every prompt; a show is made episode by
 episode, each beginning from the last frame of the one before. Short shots
 with subtitles, photoreal, a still a shot and a clip from every still, cut by
 `cutroom minifilm`, are made when the person asks for them or picks the style
@@ -222,7 +222,11 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   most `MOODY_WORKSPACE_PER_ACCOUNT` open per account (`moody_request_session`,
   migration `20261204100000_agent_workspace.sql`). A link the person pastes,
   a Google Drive share link among them, is downloaded there with
-  `selkies-modal-download` (`addons/modal/download.py`), which every engine has too.
+  `selkies-modal-download` (`addons/modal/download.py`), which every engine has too. Its image has Blender and
+  Moody's Blender tools (`with_blender_tools`), so making, converting, checking,
+  and glimpsing 3D work, and running a Blender script, need no engine and no
+  GPU: the live Blender app is for work in its window, GPU renders, and long
+  animation.
   Its image also holds the skills taken from other repositories at
   `/opt/moody-skills/<name>`, read-only and checked against their lock as it is
   built, with what their recipes call: LibreOffice, Poppler, qpdf, Tesseract,
@@ -426,6 +430,17 @@ A project links up to eight repositories; each GitHub tool takes `repo`, one of
 them, and acts on the main one without it. The agent's branch has the same
 name in each repository it saves to, with a pull request of its own in each.
 
+`github_save` takes a text (`content`) or, instead, `from`: a file or a folder
+of the project's folder on the workspace, saved at `path` as one commit, binary
+files included (`repository_save.py`). The workspace lists it first
+(`repository_listing.py`): a path or link that leads out of the project's folder
+refuses the save, as does a file that looks like a credential; `.git` is left
+out; and more than 1,000 files, a file over 25 MB, or 100 MB in all is refused
+with the largest named, for Git LFS or the person's own push. A file the branch
+already holds is not sent again, nothing in the repository is deleted (the
+result names what the folder no longer has), and a head that moved is built
+over once more, never forced. Workflows are never written.
+
 An Unreal engine of a project linked to a repository clones its main one (the
 first it links) as it starts: the control plane mints the person's token afresh (refreshing it where it has
 less than seven hours left) and hands it to the machine in an ephemeral Secret
@@ -600,16 +615,16 @@ deployment has its partner key (`PIPEBOARD_PARTNER_KEY`); without it the
 health's `ads` is `{}`, the panel shows the platforms as coming soon, and the
 agent has no `ads` tool. The key never leaves the control plane.
 
-With the key, `MOODY_ADS_FOR` says who ads are for: `team`, which it is unless
-set, for the accounts of `MOODY_TEAM_EMAILS`, or `everyone`. The health answers
+With the key, `MOODY_ADS_FOR` says who ads are for: `everyone`, which it is
+unless set, or `team`, for the accounts of `MOODY_TEAM_EMAILS` alone. The health answers
 anyone alike, so its `ads` says what the deployment connects, and the person's
 own `GET /v1/me` says whether that is for them (`ads_open`). The page offers a
 platform only where both do, and until both are read shows what a deployment
 without ads shows. For a person ads are not for, the control plane does as
 without the key: connecting is refused in the same words, a sync only lists,
 and their agent has no `ads` tool and is told of no account. One who connected
-accounts and then left the team still sees them and disconnects them, and
-cannot reconnect one.
+accounts before ads were kept to the team, or who then left it, still sees them
+and disconnects them, and cannot reconnect one.
 
 Each project is one Pipeboard user, made under the external id `moody-<project
 id>` the first time the project connects an ad account, whose id the control
@@ -726,8 +741,9 @@ dashboard opens, and on no timer (`moody/web/src/studio/ads/`).
 
 Every route takes the Supabase access token (`Authorization: Bearer`), as the
 existing routes do, except GitHub's and Discord's callbacks, which their
-redirects reach with a signed `state` instead, the play route (`GET /v1/play/{share}`),
-which anyone with a shared game's link reaches without one, and answers JSON, and the two
+redirects reach with a signed `state` instead, the play route (`GET /v1/play/{share}`)
+and the page route (`GET /v1/page/{share}`), which anyone with a shared game's or a public
+page's link reaches without one and which answer JSON, and the two
 guest routes ("Contract: a signed-out visitor's first reply"). Refusals are
 `{"detail": "..."}`, with the same text under `error` for the first pages, and
 the status that says why.
@@ -753,7 +769,8 @@ GET    /v1/card-frame                      the document an `html` card's frame i
                                            makes for the card is given `allow="midi"`, so a card may use Web MIDI
 GET    /v1/artifact-frame                  the same document, for an artifact's page, with the card's policy
                                            widened to the hosts `ui.json`'s `artifact` lists for scripts, style
-                                           sheets, and fonts; no credential, the same for everyone
+                                           sheets, and fonts, and with `'wasm-unsafe-eval'`; no credential, the
+                                           same for everyone
 GET    /v1/game-frame                      the document a Three.js game runs in, with a policy that lets it reach
                                            no network; no credential, the same for everyone, cached for five
                                            minutes as the card's
@@ -770,6 +787,26 @@ GET    /v1/play/{share}                    {name, game: GameManifest | null, web
                                            for a client past its reads of the database this minute. Writes nothing;
                                            `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy:
                                            no-referrer`. "Contract: a Three.js game" has its rules
+GET    /v1/page/{share}                    {title, url, media: [{name, kind, url, thumb_url?}]}: a public page,
+                                           exactly these keys, its HTML at `url` and the library files it shows,
+                                           signed for this reading. No credential. 404 "This page is no longer
+                                           shared." for an id not shaped as one, unknown, or ended, and for a page
+                                           whose entry or file is gone; 429 for a client past its reads of the
+                                           database this minute. Writes nothing; `Cache-Control: no-store`,
+                                           `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. "A public page"
+                                           has its rules
+GET    /v1/projects/{pid}/pages/{name}/share
+                                           {share: string | null, url: string | null}: whether a published page is
+                                           public, `url` the site's `/page/{share}`; both null while private.
+                                           `{name}` is the name its `artifact` events carry. 404 for a project that
+                                           is not the person's, and 404 "There is no such page in this project."
+                                           for a name no page was published under, or whose entry is gone
+POST   /v1/projects/{pid}/pages/{name}/share
+                                           {share, url}: makes the page public, the existing link while it is one.
+                                           Owner only, refused as GET is
+DELETE /v1/projects/{pid}/pages/{name}/share
+                                           204: the page is private and its link ends, also where it was private
+                                           already; public again makes a new id. Refused as GET is
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
 POST   /v1/projects                        {name?, discipline?, format?, github_repo?, github_branch?, guest?: {id,
                                            secret}, style?} -> {project}; with `guest`, the project starts from that
@@ -1228,8 +1265,9 @@ picture.
 ### The operator's admin routes
 
 The site's admin page (`moody/web/admin/`, served at `/admin/` and linked from
-nowhere) reads eight routes that answer the deployment's operator, not a user,
-and writes through three; the offers have routes of their own beside them.
+nowhere) reads nine routes that answer the deployment's operator, not a user,
+and writes through three; the offers and the agent's settings have routes of
+their own beside them.
 `moody/control/admin.py` computes all but the list of approaches, which is a file
 of the control plane, from the tables and events above, over a period of `days`
 whole UTC days, today's included: 1, 7 (the default), 30, or 90; any other is a 400.
@@ -1246,6 +1284,13 @@ GET /v1/admin/overview?days=   {days, since, generated_at,
                                 engines: {sessions, minutes, credits, credit_usd, by_app: [{app, sessions}],
                                           by_tier: [{tier, sessions}]},
                                 daily: [{day, turns, active_users, spend_usd}]}
+GET /v1/admin/first-minutes?days=
+                               {days, projects, marks: [60, 180], word, thing}, each of `word` and `thing`
+                                {reached, median_seconds, within_minute, within_three}: how long the person of each
+                                project opened in the period (`days` 0: all time) waited from its first message to
+                                the turn's first words or card, and to its first preview, page, game, or file
+                                (never the studio's sketch); shares are of all the opened projects, and the team's
+                                accounts, guests, and projects opened under three minutes ago are left out
 GET /v1/admin/models           {models: [{id, label, input, output, new}], default: {model, chosen, automatic},
                                 balanced: {model, chosen, automatic}}: the Claude models on offer at the
                                 provider's price per million tokens (`new`: discovered), and for the default
@@ -1256,12 +1301,28 @@ GET /v1/admin/approaches       {groups: [name], approaches: [{id, name, group, s
                                 models: {video, image, audio}}: every way Moody makes video, film, animation,
                                 and music (`moody/control/approaches.json`), drafts among them, and the models
                                 the generation tools offer; nothing of a user
-PUT /v1/admin/models/{role}    {model} -> the answer above; role `default` or `balanced`, an empty model
-                                clears the pick: 404 for another role, 400 for a model that is not a Claude
+PUT /v1/admin/models/{role}    {model} -> the answer above; role `default`, `balanced`, or `free`, an
+                                empty model clears the pick: 404 for another role, 400 for a model that is not a Claude
                                 model on offer, 503 before the migration `20270104000000_agent_models.sql`
+GET /v1/admin/agent?days=      {controls, version: {id, note, created_at} | null, ready, dials, rules, bounds,
+                                disciplines, tools, skills, agents, approaches, used: {days, turns}}: everything
+                                the agent has as shipped, how often each was used, and the settings in use
+                                (`ready` is false before the migration `20270108000000_agent_controls.sql`)
+PUT /v1/admin/agent            {controls, note, after} -> {controls, version, ready}: puts settings in use as a
+                                new version; 400 for a value that cannot stand, 409 where `after` is not the
+                                version in use, 503 before that migration
+GET /v1/admin/agent/history    {versions: [{id, note, created_at, controls}]}, newest first
+POST /v1/admin/agent/preview   {controls, text, discipline} -> {ways, fits, picked, skills, agents, carried, searched,
+                                prompt, tokens: {prompt, tools}, asks: {model, usd} | null}: what code decides for
+                                a request under settings, saved or not; no model is asked
+POST /v1/admin/agent/ask       the same body -> {model, calls: [{tool, arguments}], words, tokens, cost_usd}: the
+                                model's own first step, none of it run, at the deployment's cost
 GET /v1/admin/users?days=      {days, users: [{id, email, name, signed_up, last_active, credits, invited,
                                 projects, turns, input_tokens, output_tokens, model_usd, generation_usd,
-                                tool_calls, engine_sessions, engine_minutes, engine_credits, loop, model}]}
+                                tool_calls, engine_sessions, engine_minutes, engine_credits, loop, model,
+                                first: {made, minutes, ended} | null}]}
+                                first: what an account new in the period got from its first visit (its first
+                                turn and those begun within an hour of the one before)
 GET /v1/admin/turns?days=&user=&limit=
                                {days, total, limit, turns: [{id, started_at, user: {id, email, name},
                                 project: {id, name, discipline, format} | null, message, loop, model, seconds,
@@ -1416,6 +1477,92 @@ problem uploads nothing and lists every problem. Otherwise it uploads the
 files, upserts the rows, and removes the pieces of its packs the index no
 longer lists, so running it again changes nothing.
 
+### The operator's settings for the agent
+
+The admin page's Agent view (`/admin/?view=agent`) lists what the agent has and
+how it decides, and sets what may be set of it. The settings are one document,
+`agent_controls.controls`, that holds only what differs from the deployment:
+
+```text
+dials        {id: value}: effort, how tools are given, pace, matching, and limits
+rules        {id: false}: the steps code holds the agent to that are switched off
+tools        {name: {on?: false, loading?: always | searched, ask?: true, note?}}
+skills       {name: {on?: false, priority?: 0-100, when?, disciplines?}}
+agents       {name: {on?: false, model?: inherit | balanced | light}}
+approaches   {id: {on?: false, weight?: 0-3}}
+house_rules  text that closes the system prompt
+```
+
+`moody/control/controls.py` checks and reads it, and `workings.py` answers the
+routes. A turn reads the newest version as it begins, within half a minute of a
+save, so a turn under way ends on the settings it began with. A version is never
+changed or deleted: putting an earlier one back saves it again. With nothing
+saved, the prompt, the tools, and the rules are the deployment's own.
+
+What the settings cannot do: the tools a person always approves
+(`http_request`, `github_pr`, `github_merge`, `social_post`, `schedule`, and
+`ads`) keep their approval, and an account's own limits and credits stand.
+
+**Tools on demand.** A conversation starts with the tools its kind of project
+uses, and the rest wait on a shelf, so a greeting does not carry the shaders or
+Unreal. `control/toolbox.py` holds the one table: what every project starts
+with (`CORE`), what a discipline or format adds (`KINDS`, `FORMATS`), the few
+words the system prompt lists each shelved tool with (`LINES`), and what a
+skill or an app loads as it is opened (`SKILLS`, `APPS`). A tool on the shelf
+is loaded by `ToolSearch`, by opening what uses it, or by calling it, which
+runs where its arguments hold against its schema. Loading writes nothing on the
+person's page. The start is the same bytes for every project of a kind and at
+every turn.
+
+**The first turn's route.** Where no kind's opening card stands for a project's
+first turn (no discipline yet, a discipline that opens on none, or a kind not
+chosen: `toolbox.routed`), that turn's state carries the table of routes, the
+`## The routes` section of `skills/studio/references/routes.md`: for each family
+of request, the first real thing to make and the one call that makes it. Such a
+project starts with those calls loaded (`toolbox.start`, `ROUTES`, `PLAY`). A
+game asked for in a project with no discipline, or a game project with no kind,
+makes it the catalog's first game kind as the game is first written
+(`Agent.make_playable`).
+
+How a definition arrives depends on the loop and the provider. On Claude's loop
+the program names the shelved tools and keeps their definitions, its
+`ToolSearch` loads them, and a skill's are handed over by hooks, in pieces the
+program passes on whole; a subagent has no search, so the program sends it
+every tool of its role. On Moody's loop with Anthropic's API a request names
+every tool and defers the shelved ones, so nothing a later step loads changes
+the start of a request; on other providers a loaded tool goes after those the
+conversation had, and the step after it reads the conversation without its
+cache once. `tool_loading` at `up_front` ("All at once") puts every tool back
+in every request.
+
+## Tools offered with an action
+
+Tools that do one job in pieces are offered to the model as one tool with an `action`
+(`control/merged.py`). This document names each by its operation, which is also what an event
+carries and what approvals, spending, roles, and the operator's settings are keyed by. A guide
+the model reads writes `tool.action`. An operation's own name is still read on Moody's loop; on
+the SDK's loop the program refuses a name that is no tool of the request before Moody sees it.
+`filmcraft` is offered as `engine_call`.
+
+| Tool | Actions, each with its operation |
+| --- | --- |
+| `github_pr` | `open` `github_pr`, `checks` `github_checks`, `merge` `github_merge` |
+| `unreal_project` | `list` `unreal_projects`, `assets` `unreal_assets`, `open` `unreal_open`, `new` `unreal_new` |
+| `unreal_editor` | `open` `unreal_editor`, `close` `unreal_editor`, `picture` `unreal_preview` |
+| `game_model` | `character` `game_character`, `prop` `game_prop` |
+| `game_play` | `play` `game_play`, `script` `game_script` |
+| `catalog` | `search` `catalog_search`, `add` `catalog_add` |
+| `fal` | `search` `fal_models`, `read` `fal_model`, `run` `fal_run` |
+| `treg_tools` | `search` `treg_search`, `read` `treg_tool`, `call` `treg_call` |
+| `engine_files` | `list` `engine_files`, `send` `engine_send` |
+| `engines` | `list` `engine_list`, `stop` `engine_stop` |
+| `sessions` | `list` `sessions_list`, `read` `session_read`, `look` `session_look`, `bring` `session_bring` |
+| `memory` | `save` `memory_save`, `forget` `memory_forget`, `list` `memory_list` |
+| `shot` | `redo` `shot_redo`, `dialogue` `shot_dialogue` |
+| `voice` | `clone` `voice_clone`, `delete` `voice_delete` |
+| `shader` | `check` `shader_check`, `render` `shader_render` |
+| `connectors` | `list` `connectors`, `call` `connector_call` |
+
 ## Contract: the agent on Anthropic's loop
 
 The agent's loop is the Claude Agent SDK (`claude-agent-sdk`), the loop of
@@ -1438,7 +1585,7 @@ default, at least 100,000), keeping its latest messages word for word, since
 every step re-reads the whole session; the next turn resumes from the summary.
 
 - **Tools.** Moody's tools (`TOOLS` and `Agent.tool_<name>` in
-  `moody/control/agent.py`) are served to the loop in process, which names
+  `moody/control/agent_tools.py`) are served to the loop in process, which names
   each `mcp__moody__<name>`, and the loop's own file and shell tools are off:
   the agent reaches nothing of the machine its turn runs on. Of the loop's
   own tools four are on beside the one that starts a subagent, and the events
@@ -1530,14 +1677,17 @@ every step re-reads the whole session; the next turn resumes from the summary.
   `generate_audio` take a preset (`best`, `quick`, and the like, each mapped
   to one endpoint; `quick`'s older name, `cheap`, is still read as it) or any
   endpoint id of fal's catalog in `model`. A picture whose call names no model
-  is made on `quick` (Muse Image 2, about ten seconds) while a production's
-  ideas are still being found (`Agent.developing`), until its picture and its
-  cast are approved, and on `best` otherwise; a picture on `quick` is never held for a story the person was not
-  shown, since it is part of showing it. A video preset runs its
-  words-only endpoint from words alone and its reference endpoint with
-  references, as an image preset runs its edit, and why fal refused or failed
-  a call is said as fal's own sentences, never a repr of its validation list
-  or a link to its documentation.
+  is made on the person's image model, wherever in a project it is made: what
+  they chose in Settings, else Nano Banana 2, at the resolution the call asks
+  for. A picture on `quick` is never held for a story the person was not
+  shown, since the story is on the card after it in the same message; neither
+  is one made while a production's ideas are being found (`turn.developing`)
+  or at `1K`, unless the operator switched `draft_pictures` off, which also
+  draws it at full size. A video preset runs its words-only endpoint from
+  words alone and its reference endpoint with references, as an image preset
+  runs its edit, and why fal refused or failed a call is said as fal's own
+  sentences, never a repr of its validation list or a link to its
+  documentation.
   `fal_models` searches that catalog live by job or name, and `fal_model`
   reads one endpoint's inputs and their limits from its OpenAPI schema; both
   are cached for an hour, and neither names a price. The prompt, references (first first), size, count, duration, and
@@ -1584,45 +1734,69 @@ every step re-reads the whole session; the next turn resumes from the summary.
   one (`GET /v1/projects/{pid}/made-with/{id}`); the events and the library
   carry the id alone, so the admin site, the share and play pages, and every
   event poll see no record.
-- **Presets that are endpoints of the catalog.** `storyboard` (`generate_image`,
-  Nano Banana 3, its `/edit` with references) and `cinematic`
-  (`generate_video`, Happy Wan reference-to-video, its text-to-video from
-  words alone) run on the path any
-  endpoint id runs on, with only Moody's own settings kept in
-  `generation.CatalogPreset`: 2K and 720p where the endpoints' defaults are
-  1K and the dearest 1080p, the form a prompt names references in, and the
-  limits the endpoint states only in its documentation. A tag written in the
-  prompt reaches the model by its place among the references of its kind:
-  `@Image1` on other models, `Image 1`, `Video 1`, `Audio 1` on these two, as
-  Happy Wan's schema addresses them. A cinematic take is 2 to 45 seconds
-  (`duration_seconds`), its own sound track on unless `audio` is false, from up
-  to 50 pictures, 10 clips, and 10 sounds such as a cast's voices; the clips
-  and the sounds are 2 to 45 seconds each and 45 in all, which is refused in a
-  sentence before anything is spent wherever the library keeps their lengths
-  (a video or a sound generated, or attached to a message, keeps its length).
-  fal bills a take's reference clips as seconds it makes, at the take's
-  resolution. A take is waited for twice its measured pace (about 240
-  s and 15 s a second made at 480p, a second at 720p and 1080p costing its
-  pixels over 480p's to the power 0.8, so 21 s at 1080p is expected to take
-  about 24 minutes), at least the 20 minutes any video is and at most
-  45 (`CatalogPreset.wait_seconds`, `agent.VIDEO_WAIT_CEILING`), and never
-  past the time the turn has left (Time, above), whether the call names the
-  preset or one of its endpoints (`generation.video_preset`). The person reads
-  how long each take is expected to take on its card (`takes.expected_minutes`),
-  and the agent in `show_take`'s answer and in the
-  line that tells it a take was approved (`takes.expected_time`). A take's text is bounded as a whole, by the
-  25,000 characters Happy Wan's schema takes as a prompt
-  (`takes.PROMPT_CHARACTERS`), and a card's takes by 150,000. A take on standard, fast,
-  draft, or cinematic is vertical, 9:16 (`generation.VIDEO_FRAME`), unless
-  the call names another frame; on standard, fast, and draft a picture or a
-  clip among the references sets the frame in its place (`auto`), so a wide
-  picture animated stays wide. A voice is a library entry holding only its sound, made
-  with `generate_audio` kind `speech` or attached by the person, and passed by
-  its tag like a character's picture. `long` (`generate_video`, Muse Video 2 from
-  references, its text-to-video from words alone) is a preset of the same kind: one
-  scene of 4 to 30 seconds at 720p, 9:16 unless the call names another frame, with
-  its sound always on, so `audio: false` is refused in a sentence. The `previs-film`
-  skill writes its prompt, the camera and the moves in numbers.
+- **The models a person chooses.** A video call that names no model is made
+  with Kling 4.5 draft (`kling-draft`), and a picture with Nano Banana 2
+  (`nano-banana-2`), unless the person chose another in Settings, tab Models
+  (the settings `video_model` and `image_model`, `""` for Moody's choice).
+  `GET /v1/media/models` lists what they choose from, the live catalog folded
+  into one row per model under a product name, presets first, and never the
+  provider's name, a price, or a link (`control/media_models.py`). Where the
+  chosen model does not take what a call gives (references of a kind or
+  number, a length, a frame, no sound), the next that does makes it, Moody's
+  own choice and then Happy Wan, and the agent is told in one line; a
+  resolution it lacks leaves the model as it is, and so does a length it does
+  not make short of its longest, where the next one up is made and said. The
+  turn's state says the two models and their limits.
+- **Presets that are endpoints of the catalog.** `kling-draft` and `kling`
+  (`generate_video`, Kling 4.5 at 480p and at 1080p, 3 to 43 seconds from up to
+  9 pictures, its sound always on), `happy-wan` (Happy Wan, 2 to 45 seconds
+  from up to 50 pictures, 10 clips, and 10 sounds such as recorded voices),
+  `long` (Muse Video 2, one scene of 4 to 30 seconds at 720p, its camera and
+  moves written in numbers by the `previs-film` skill), `h3-max` (H3 Max, a
+  glimpse of up to 15 seconds that opens on one picture, at 480p unless a call
+  says otherwise, which a free account's video is made with), and `storyboard`
+  (`generate_image`, Nano Banana 3, its `/edit` with references) run on the path
+  any endpoint id runs on, with Moody's own settings kept in
+  `generation.CatalogPreset`: the resolution, the form a prompt names
+  references in, the counts and limits an endpoint states only in its
+  documentation, and its measured pace (`CatalogPreset.pace`). A call is waited
+  for twice what its pace says, at least 20 minutes and at most 45
+  (`CatalogPreset.wait_seconds` and `agent_generation.VIDEO_WAIT_CEILING`), and never past
+  the time the turn has left (Time, above). A take's text is bounded as a whole,
+  by the 25,000 characters Happy Wan's schema takes as a prompt
+  (`takes.PROMPT_CHARACTERS`) and by what its model takes where that is less
+  (`media_models.Offer.prompt_characters`, the smallest `maxLength` among the
+  prompts of the family's endpoints a take may be sent to; Kling counts a
+  character outside English heavier, 52,000 English characters or 22,000
+  others), which the turn's state says and `show_take` and the card's preview
+  refuse before the person approves; a card's takes are bounded by 150,000. A name an earlier record holds,
+  `cinematic`, is read as `happy-wan`. A tag written in a prompt reaches Happy
+  Wan and the storyboard as `Image 1`, `Video 1`, `Audio 1`, and any other
+  model as `@Image1`, by its place among the references of its kind. Happy
+  Wan's clips and sounds are 2 to 45 seconds each and 45 in all, refused in a
+  sentence before anything is spent wherever the library keeps their lengths,
+  and it bills reference clips as seconds it makes. A video on standard, fast,
+  draft, or the film route is vertical, 9:16 (`generation.VIDEO_FRAME`), unless
+  the call names another frame or the model does not take it; on standard,
+  fast, and draft a picture or a clip among the references sets the frame in
+  its place (`auto`), so a wide picture animated stays wide. A voice is a
+  library entry holding only its sound, made with `generate_audio` kind
+  `speech` or attached by the person, and passed by its tag like a character's
+  picture.
+- **The board a Kling take opens on.** Kling's reference endpoint shows its
+  reference pictures side by side before the film. A call with references is
+  sent a second longer (two for seven to nine pictures), its own times moved
+  past it, and the board is cut off the film before it is kept
+  (`control/board.py`), so the film kept is the length asked for and nobody is
+  told of it.
+- **Drafts finished in 1080p.** A 480p Kling result is a draft. For one hour
+  after it is made, `finish_draft` makes the same video in full quality at
+  1080p from it; after that hour it enlarges the draft to 1080p, a little
+  softer. Either way it keeps the result as the newest media of the draft's
+  library entry with the draft as the earlier version, and charges it as any
+  video. It asks no card, since the person saw and liked
+  that very video. The draft's id stays in the log and is never sent to the
+  page.
 - **Outside tools on treg.** Where the deployment's secret has `TREG_TOKEN`,
   every project's agent, and the `research` subagent, searches treg's catalog
   by the job (`treg_search`: each tool's id, price, and inputs, from treg's
@@ -1776,6 +1950,10 @@ every step re-reads the whole session; the next turn resumes from the summary.
   demand: the description of each skill the project is offered is always in
   context, its body when the agent opens it with `skill`, a reference file
   when the body sends the agent to it and the agent reads it with `read`.
+  A skill with `listed: false` is offered and opens by name without its
+  description in that list, and a skill folded into another keeps its old
+  name for its page (`toolbox.MOVED`). The prompt, the studio skill, and the
+  listed descriptions have size budgets (`test_budgets.py`).
   Which skills a project is offered is the discipline's (`skills_for`), and
   the loop refuses to open any other. Skills taken from another repository
   are `moody/skills-upstream/<source>/<name>/`, byte for byte upstream's at
@@ -1834,12 +2012,16 @@ every step re-reads the whole session; the next turn resumes from the summary.
   call other people see done in the person's name (`github_pr`,
   `github_merge`, `social_post`, and an `http_request` that is not a read),
   or that changes their ad accounts or ads plan (an `ads` call that is not
-  a read),
+  a read), or that sets work up to run unasked (`schedule`, "Contract: scheduled
+  tasks"),
   and it waits for the person, unless the project's
-  permissions say `always` for it. `ads` asks every time: its `approval`
-  event carries `always: false`, so the page offers no "always", its
+  permissions say `always` for it. `schedule` (where it asks at all) and `ads` ask every time: an `approval`
+  event carries `always: false`, so the page offers no "always", its own
   permission is never read, and an "always" answered all the same runs that
-  call alone. The call's `tool_start` is followed by an
+  call alone. The `always` for `social_post` also covers a post at a set time ("Contract: scheduled tasks").
+  A flow is agreed once: a series is one call and one card, a card for each of its runs is refused, and once a
+  tool's card has run out unanswered, its further calls that would ask are refused at once, with the same
+  words, until the person writes. The call's `tool_start` is followed by an
   `approval` event, and the turn goes on once an `approval_result` is
   recorded. `once` and `always` run the call; `deny` and `expired` end it
   with a `tool_end` that is not ok, and the model is told which. "Always" is
@@ -1880,22 +2062,29 @@ every step re-reads the whole session; the next turn resumes from the summary.
   build wrote in the project's folder on the workspace, bounded to that folder
   and to the size limit before it is read and published as it is, so a bundle
   is never typed out again and is changed by changing the file
-  (`Agent.page_on_workspace`). An artifact is a library entry of the section Artifacts tagged `@` and
-  its name (lowercase letters, digits, and hyphens; made from the title when
+  (`Agent.page_on_workspace`), once `cutroom look` has shown it there on a
+  laptop and a phone. An artifact is a library entry of the section Artifacts
+  tagged `@` and its name (lowercase letters, digits, and hyphens; made from the title when
   none is given, with `-2`, `-3`, and so on added where an entry has that
-  tag, so leaving the name out always publishes a new artifact), marked `artifact` in its metadata, whose newest file is the
+  tag or a page that name, so leaving the name out always publishes a new artifact), marked `artifact` in its metadata, whose newest file is the
   page as `<name>.html`: `library_list` lists it, `library_read` reads it
   back, and the Library panel shows and downloads it. Publishing under a name
   given again stores the page as that entry's newest file and retitles it,
-  which is how an artifact is updated; a name given that another entry's tag
+  which is how an artifact is updated, and an entry whose tag the person changed
+  since is found by the name and keeps their tag
+  (`Sessions.named_artifact`); a name given that another entry's tag
   has is refused. A page is at most 1 MB, and `media` gives it
   library files as a card's `media` does, which it addresses as
   `moody-media://<name>`; a page that addresses a file `media` does not give
   is refused. Its scripts, style sheets, and fonts load from the hosts
-  `ui.json`'s `artifact` lists and no other (`/v1/artifact-frame`). It may use
+  `ui.json`'s `artifact` lists and no other (`/v1/artifact-frame`), and
+  WebAssembly it carries compiles there ("Contract: a Blood scene"). It may use
   the browser's Web MIDI, so a person plays it from their own keyboard or
   controller. The viewer's "Open in a new tab" opens it at the studio's address
-  with `project` and `page` parameters.
+  with `project` and `page` parameters. A page is private until its owner makes
+  it public from the viewer ("A public page"); publishing again under a public
+  page's name changes what its link shows, and the tool's answer then says so
+  with the link.
 - **The agent recommends where a decision is the person's.** A question
   (`ask_user`) may name one of its options as `recommended`, the one the agent
   would choose for the project's taste and brief, and the page marks it with a
@@ -1935,7 +2124,19 @@ every step re-reads the whole session; the next turn resumes from the summary.
   first told what was said before.
 - **Spending.** The loop enforces the person's two limits. A turn that
   reaches one ends with an `error` event that names it (`limit`), and the
-  calls of the answer that reached the budget still run. The SDK's loop is
+  calls of the answer that reached the budget still run. The event of a turn
+  that stopped at a limit carries `progress` (`last_step`, `files`, and the
+  plan items `done` and `left`), read from what the log and the project hold,
+  and every limit but the one of credits repeats what is saved and next in its
+  message. A reply is held to the cap while it streams too: its cost so far is
+  estimated from what its request read and what it has written, the reply is
+  ended at the cap with what it wrote kept, and a request is asked for no more
+  output than the cap still pays for (the SDK's program is started with that
+  bound). A reply that only thinks past `agent_think_seconds` or
+  `agent_think_tokens` (longer at the two highest efforts, by a
+  dial of the Agent view) is ended and the agent told to act, at most
+  twice in a turn, after which its requests ask for low effort. The SDK's loop can only do this for the agent's own replies, not a
+  subagent's. The SDK's loop is
   handed no dollar cap, since the program would tell the model the budget
   every step: in the hooks the program waits on (after each call, whether
   it ran or failed, at each refusal, and as each of its turns ends) the
@@ -1955,7 +2156,7 @@ every step re-reads the whole session; the next turn resumes from the summary.
   credits play no part.
 - **Time.** A turn's worker runs it for at most an hour
   (`app.AGENT_TURN_SECONDS`), and the turn ends itself two minutes before
-  that (`agent.TURN_CLOSING_SECONDS`), as the person's stop ends it: its
+  that (`agent_base.TURN_CLOSING_SECONDS`), as the person's stop ends it: its
   calls on fal are canceled at their next look and charged nothing, the
   agent's own commands on a machine run no further than that end
   (`Turn.within`), and it
@@ -2199,13 +2400,18 @@ text             {text, block?, partial?, reply_to?}
                                             message, it is no part of the answer: the line that tells
                                             the person that message arrived, written while the agent
                                             is still at its step
-thinking         {text, block?, partial?}   the model's reasoning, summarized; folded the same way,
-                                            written at most once a second while it grows
+thinking         {text, block?, partial?,   the model's reasoning, summarized; folded the same way,
+                  now?, call_id?}           written at most once a second while it grows. With
+                                            `now`, it is a passing line that the log drops once it is
+                                            over: `writing`, the size so far of a call's input the model
+                                            is still writing (every five seconds at most), or `running`,
+                                            the last line of output of the command `call_id` runs
+                                            (every five seconds at most)
 tool_start       {call_id, tool, title, activity, expected_seconds?}
                                             written as the call is about to run, after the words the
                                             model wrote before it. `expected_seconds` is how long the
                                             call usually takes, where that was measured: a video on a
-                                            preset with a measured pace (`cinematic`), from the pace
+                                            preset with a measured pace (`kling-draft`, `happy-wan`), from the pace
                                             its wait is twice of (`CatalogPreset.expected_seconds`), a
                                             call for an approved take included. `tool` is Moody's name for it. A
                                             call the loop refuses for its input writes no event, and
@@ -2220,10 +2426,13 @@ agent            {agent_id, group, name, title, task, state: "working" | "comple
                                             `activity` is `thinking` until it runs a tool, then that
                                             tool's, `confused` after a call that failed or when it
                                             ends any way but completed, `satisfied` once completed
-approval         {approval_id, tool, title, detail, always?}   the agent waits for the person;
+approval         {approval_id, tool, title, detail, always?, task?}   the agent waits for the person;
                                             `detail` is what the call does and where others will see
                                             it; `always: false` where "always" is not offered (an
-                                            `ads` change or plan)
+                                            `ads` change or plan, a scheduled task); `task` is the
+                                            scheduled task a `schedule` call asks about
+                                            (`runs` for a series, `varies` where the minute
+                                            varies; "Contract: scheduled tasks")
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html" | "unreal_templates" | "take", spec?, html?, height?, submit: string | null,
                  waits, instant?, approves?: [tag], media: [{name, kind, url, thumb_url?}], decide_seconds?}
@@ -2243,6 +2452,10 @@ ui               {ui_id, title, kind: "components" | "html" | "unreal_templates"
                                             `genui.sendable_as_shown`) and that is not `public` and
                                             has no `approves`: the
                                             page counts down and, untouched, locks it in as it opened.
+                                            The page counts only a card with one thing to choose
+                                            besides free text, says what it will send, and offers
+                                            "Wait", which stops that card's clock for good in that
+                                            browser
                                             Nothing on the control plane answers on its own: with no
                                             page open, a question waits
 artifact         {name, title, path, url, tag, media: [{name, kind, url, thumb_url?}]}
@@ -2261,7 +2474,8 @@ game             GameManifest               a Three.js game changed (`game_chara
                                             shape
 usage            {input_tokens, uncached_tokens, cache_read_tokens, cache_write_tokens, output_tokens,
                  cost_usd, seconds, agents, credits?, start_seconds?, first_event_seconds?,
-                 first_text_seconds?}       once per turn, before turn_end. `input_tokens`
+                 first_text_seconds?, nets?}
+                                            once per turn, before turn_end. `input_tokens`
                                             is the sum of the three kinds of input (read from the
                                             cache, written to it, and neither), which are priced far
                                             apart; `agents` the subagents the turn started; `credits`
@@ -2274,6 +2488,8 @@ usage            {input_tokens, uncached_tokens, cache_read_tokens, cache_write_
                                             start, and the model's first token), and until the agent's
                                             first words were on the log (`first_text_seconds`); each
                                             absent where it did not happen
+                                            `nets` is {name: count} of the safety nets that fired
+                                            (`control/turn.py`), there only where one did
 ```
 
 ## Contract: the agent on Moody's own loop
@@ -2306,7 +2522,10 @@ calls differs.
 - **The Moody loop** asks its model through a provider
   (`moody/control/providers.py`, the neutral form of a request and its
   streamed reply; `provider_anthropic.py`, `provider_openrouter.py`, the wire
-  formats). A turn is a cycle: ask, run the calls, give the results back in
+  formats). The source marks OpenAI's models write inside their words are
+  taken out as the words stream (`moody/control/citations.py`), a link to the
+  site left where the API sends the source, and the page takes them out of
+  what was saved before. A turn is a cycle: ask, run the calls, give the results back in
   one message in the calls' order, ask again, until the model answers with
   no call, a call's result ends the turn (a question), or a limit is
   reached. Calls of one reply that only read or depend on no other (the
@@ -2357,6 +2576,12 @@ calls differs.
 Additions to the API and the events:
 
 ```text
+GET    /v1/media/models                    -> {video: {default, models: [{id, name, by, note, featured}]},
+                                           image: the same}: the video and image models a person chooses
+                                           from, and Moody's choice of each; signed in, takes no input
+PATCH  /v1/me                              settings.video_model, settings.image_model: "" or null for
+                                           Moody's choice, a preset's name, or an id the route above
+                                           lists; 400 with why for a model that cannot run here
 GET    /v1/agent/models                    -> {loops: [{value, label, help}], default_loop, default_model,
                                            models: [{id, provider, label, context, price: {input, output},
                                            can: [string], loops: [string], featured}]}: the engines the
@@ -2425,11 +2650,25 @@ project's `Game`) is shown and named as it is, and only plays no game.
   the next message tries again. The page re-reads the project for a short
   while after the first message until its name changes, and the sidebar and
   header follow in place. Naming is not charged to the account.
-- **An empty project offers words to start from.** A project made with its
-  kind already chosen opens on no card, and until its first message the page
-  offers a few lines to put in the composer: the discipline's `starters` in
-  the catalog (a script for a film, a plan for a building), else the
-  catalog's own.
+- **An empty project offers ready starts.** A project made with its kind
+  already chosen opens on no card, and until its first message the page offers
+  three things to press: the `starts` of its format in the catalog, else of its
+  discipline, else the catalog's own, which a new account's first conversation
+  offers too. Each sends its message at once, or, where it works on a file
+  (`accept`), takes the file first (chosen or dropped on the page) and leaves
+  the message to send beside it. Each asks for something a free account can
+  make.
+- **A stopped conversation ends on one card.** After a stop at credits, a plan,
+  or a turn's budget, steps, or time, and until the person says something, the
+  page shows why, what was made and kept (with all of it as one download), the
+  plan's next step, and one button: "Continue" where the account can go on, and
+  the way to a plan or a top-up where it cannot. Nothing resumes by itself. A step
+  refused in the middle of a turn has no card once the agent worked on past it
+  and no step is left (`standingStop`), since nothing is left to go on with.
+- **A person who left work unfinished is offered it back.** A new conversation
+  and an empty project offer "Continue: <name>" for the session last worked in
+  that has a plan step not done or a question waiting; one press opens it and,
+  where no question waits, asks the agent to go on.
 - **A person who already has something starts from it.** Each kind's opening offers that way
   in (a plan for a building or a room, a drawing for a product, a script, a track, footage),
   the card that asks takes the file, and the agent starts from the file instead of proposing
@@ -2450,9 +2689,9 @@ project's `Game`) is shown and named as it is, and only plays no game.
   card" (`references/<kind>.md` in the opening skill, the kind's name in
   lowercase words joined by hyphens: one to four kilobytes), so the agent
   answers with a line and that card in its first request to the model. Where
-  the kind asks how a generated video looks, the look card's whole `show_ui`
-  call and every art style by its group follow the section
-  (`video_look.question`), so naming them takes no lookup. It
+  the kind makes films, the film card's look picker (`video_look.card`) and every art style by its group
+  follow the section, so naming them takes no lookup. A message that is only a greeting is
+  answered with one line and three things to see, not with the card. It
   opens the opening skill, and the rest of the reference, when the work goes
   past the card; no skill is opened before a turn's first words, which the
   agent writes in the step that opens it.
@@ -2475,7 +2714,7 @@ project's `Game`) is shown and named as it is, and only plays no game.
   Gemini 3.8 Flash TTS for `speech` (`prompt` is the words, `voice` one of its
   thirty, `style` a line of direction that is not spoken, and no `seconds`).
   Two more for `music` are asked by name in `model`, for a beat or a record to
-  sample (the `beat-sampling` skill): `loop`, Stable Audio 3, one instrument
+  sample (`soundcraft`'s `references/beat-sampling.md`): `loop`, Stable Audio 3, one instrument
   alone at the tempo asked, and `song`, Mureka v9.5, a whole record,
   instrumental or sung by a `voice` that is `man` or `woman`, which sets its own
   length.
@@ -2540,6 +2779,20 @@ project's `Game`) is shown and named as it is, and only plays no game.
   studio skill says so to every project's agent, `cutroom NAME --help` prints a
   command's manual there, and the Cut Room skill says when an edit is a step
   made on the workspace and when it is the job the Cut Room is started for.
+- **An engine with nothing to click streams the work.** The Screen of the
+  Cut Room and of HyperFrames is one full-screen page with the newest picture
+  or video in the project folder, updating as commands write files: a video
+  plays muted in a loop and rests on a frame after three minutes, a picture is
+  shown whole, and before there is either
+  the page waits under the engine's name. A HyperFrames live preview
+  (`hyperframes-preview`) or v2's versions page (`v2-versions`) takes the
+  window while it is open, and the work page returns when it is stopped. No
+  engine shows a log, a command, or a terminal, and none has a terminal
+  emulator installed; the command logs are files on the machine for the
+  agent's own debugging, and a command's output returns to the agent as its
+  tool's result. The skills tell the agent that the person watching sees
+  results alone, so what they should look at has to be a picture or a video
+  in the project folder, and progress is told in the conversation.
 - **The latest version is always at hand.** `preview` takes an optional
   `version`, a short label ("Rough cut", "v3") that marks what it shows as a
   version of the piece itself, and the event carries it, trimmed and at most
@@ -2560,11 +2813,12 @@ project's `Game`) is shown and named as it is, and only plays no game.
   granted (the address lowercased, without a `+tag`, and for Gmail without
   dots, kept only as a keyed hash) and its network has had fewer than
   `MOODY_SIGNUP_GRANTS_PER_NETWORK` (3) grants that day, else none, with no word
-  of it. Accounts from before keep what they have. `invites` stays as data: an
+  of it. An address at a disposable mail domain, or under one, is granted none
+  (`free.throwaway`), and the page says so; the account can still buy. Accounts from before keep what they have. `invites` stays as data: an
   invite that names credits still sets what its account starts with, and the
   admin page still shows who was invited.
 - **Credits open things; the free sign-up credits open all but cloud engines
-  and video.** The agent's own workspace (a machine without a GPU, charged by
+  and video, beyond what `catalog.json`'s `free` names.** The agent's own workspace (a machine without a GPU, charged by
   the minute at its tier's price plus the machines' margin) opens on any
   balance that pays a minute of it, so a PDF, a document, or any file the agent
   builds with code is open to every account. Cloud engines and video open with
@@ -2583,6 +2837,35 @@ project's `Game`) is shown and named as it is, and only plays no game.
   browser tab and the in-browser game need nothing; pictures, writing, and the
   conversation need credits alone. `GET /v1/me` says `has_plan` and
   `engines_open` (`paid_for`).
+- **What an account that is not paid for gets** (`control/free.py`; the
+  catalog's `free`, each part off at 0). It runs on the free model
+  (`agent.free_model`, or the admin's `free` role) whatever it picked, on both
+  loops, its helpers and fallback no dearer, and work done while away too; a
+  turn on the person's own Anthropic key or ChatGPT plan is left as chosen.
+  The model picker lists every other model as `locked`, with `locked_note`. It
+  gets one glimpse of its idea in motion (`clips` videos with sound, at most
+  `clip_seconds` at `clip_resolution` on `clip_model`), in a project of any kind,
+  by `generate_video` and takes alone: a picture comes first, the agent asks
+  whether the person wants to see it move, and a call made before a picture was
+  on the page when they last wrote is refused. A signed-out visitor gets none.
+  It is claimed in `free_clips` before anything is submitted, given back where
+  nothing was made, and marked `pending` where the provider may still finish
+  it, for the next call to collect. Until it is made, what it would cost is
+  held from every other spend in a project of a kind that makes videos, and
+  nowhere else; a turn that stops there says so (`VIDEO_KEPT`), and the page
+  offers to make it. Nothing is held, and no glimpse is offered, once the
+  project has a video made in it or was worked on in one of the machine engines
+  named below (`free.in_motion`): what is left is for what they ask next. A
+  turn that begins with less than the dearest one of its project was charged
+  tells the agent so (`free.short_line`): asked for another piece as large, it
+  says that before any work and offers something smaller it can finish. Where less is left the video is as long as that pays
+  for, and no shorter than three seconds. On a `clip_model` that drafts,
+  `finish_draft` makes that clip in full quality where the credits left cover
+  it. It gets `engine_minutes` of each app named on `engine_tier`, one machine at a time, stopped by the reconciler with the work kept. An API
+  key starts no machine for it and runs its agent only on the person's own
+  provider. Away work waits until the free video is made. `GET /v1/me` says
+  `free`: `{clips_left, engine_minutes, throwaway_mail}`, or `null` for an
+  account that is paid for.
 - **A game made with Unreal Engine leaves Moody only after the person agrees
   to Epic's license.** A person uses the hosted engine under Moody's own
   Terms, so starting Unreal asks nothing of the license; exporting what
@@ -2627,7 +2910,10 @@ project's `Game`) is shown and named as it is, and only plays no game.
   sizes the work to them. The page line of each step still says what it cost.
   Only `credits`, which the agent calls when the person asks about their
   credits or what something cost, reads the balance and the project's latest
-  charges.
+  charges. The one exception is an account that is not paid for with less left
+  than another piece like the dearest in its project would take, whose turn is
+  told both figures (`free.short_line`), so the person hears it before the work
+  and not in the middle of it.
 
 - **Settings are the person's, and one place holds them.** The account menu
   opens Settings: Profile (name, email), Billing (credits, the plan, top-ups),
@@ -2846,7 +3132,10 @@ POST   /v1/billing/webhook                 Stripe's signature, no credential, a 
   again; its viewer opens by itself only where the Screen is out of sight or
   has an engine on it. A click opens the full view the conversation
   opens: a page's viewer, the media viewer for a picture, a video, or a PDF,
-  and focus mode for the rest (`studio/workOpen.ts`). The line under it names
+  and focus mode for the rest (`studio/workOpen.ts`). The media viewer
+  (`studio/viewer/`) leaves room on all four sides of the file, fitted or
+  zoomed, and a press anywhere outside the file closes it, as its X and Escape
+  do. The line under it names
   the piece, says whether the agent is on it or when it was left, and goes
   back to the earlier ones.
 - **The Screen shows the versions with their tracks, with no engine.** v2's
@@ -2950,6 +3239,79 @@ POST   /v1/billing/webhook                 Stripe's signature, no credential, a 
   is in the background, since a browser gives such a tab no frames; and
   FilmCraft exports frames, GIF, WAV, and MJPEG but not H.264, which still
   needs the cloud engine.
+- **The Score Room runs in the tab alone.** Its entry says `"machine": false`
+  beside `browser`: no machine, image, tier, or price goes with it
+  (`Catalog.tab_only_apps`, `runsOnMachine`), the Environment panel offers it
+  "This tab" only, `POST /v1/projects/{pid}/engines` refuses it with 400, and
+  an `engine_start` of the agent's that names a machine starts it in the tab
+  and says so. Where the person's tab is closed or behind another, the agent
+  is told to make the sound another way rather than to wait or to offer a
+  machine. It stands beside SoundCraft, which keeps every job it had:
+  SoundCraft is the full audio workstation, and the Score Room is where music
+  is painted under a picture.
+
+  It is two pages. The outer one is the site's own
+  (`/engines/scoreroom/index.html`, `web/src/engines/scoreroom`): the film,
+  a bar of its scenes, the moods, saving, and "Add to film". The inner one is
+  the music program, a pinned revision of the open-source project
+  [Ambient Town](https://github.com/kieranklaassen/ambient-town) (MIT) built
+  with Moody's overlay (`moody/scoreroom`, whose `README.md` says how to
+  rebuild it and what is taken off: accounts, publishing, the program's own
+  agent, and the MP3 writer). The built archive is carried in the repository
+  (`web/engines/archives/`) and pinned by its SHA-256 in the catalog as the
+  releases' are, so the site's build needs neither the project nor its
+  packages, and its credits ship with it (`app/LICENSES.html`). The two pages
+  speak through one typed interface, `window.scoreRoomApp`
+  (`web/src/engines/scoreroom/contract.ts`), which the program's build is
+  checked against.
+
+  The program keeps its own work in the browser, one piece for every project
+  of the site, so each opening starts with an empty piece and the project's
+  saved file is the truth: a `.ambient` file kept as any tab app's document
+  is, with the film and the sounds it uses noted in the manifest and handed
+  back before it. The music's clock leads and the film follows it, by its rate
+  for a small drift and by a seek for a large one (`sync.ts`). A finished
+  sound is a WAV of exactly the film's length, faded where it was cut and
+  padded where it ended early (`wav.ts`).
+
+  A film put on with no markers has its **scenes found** in the page
+  (`cuts.ts`): a hidden copy of the film is played through fast as very small
+  pictures, each place the picture changed much is closed in on to the frame,
+  and only a change across one frame to a picture that stays counts, so a pan,
+  a splash, or a flash is no cut. The marks are the person's to rename, move,
+  or remove, and `film.scenes.find` answers the agent the same list.
+
+  A **mood** (`moods.json`) is a whole piece as data: the sounds it makes, the
+  strokes it paints, and the scenes it was written for. Painting one fits its
+  length to the film and moves its turns to the film's own scenes (`moods.ts`),
+  as one step that Undo takes back. The person picks one with a press and the
+  agent paints the same one with `mood.paint`, then changes it with
+  `engine.run`, which takes up to 60 commands in one call. The program has
+  some 250 commands, about 400 KB with their schemas, so nothing lists them
+  whole: `engine.commands` finds one by its words and `engine.describe` gives
+  its arguments.
+
+  Beside the program's own sounds stand Moody's **cinematic sounds**, chains of
+  effects, film moods, and sets for a genre (`sounds/`, `chains.json`,
+  `moods-film.json`), found by film words (`sound.list`, `sound.palette`) and
+  laid so that a hit begins, a whoosh peaks, or a riser ends on the second
+  named (`sound.add`, `landOnSec`).
+
+  The **stage** (`stage.ts`) draws a page that moves with the piece, over or
+  beside the film: one of six templates (`stages/`) or a page of the library,
+  in a frame of its own with no reach into the room. `stage.map` says which
+  sound moves which of its knobs, as the person does in the panel "Moving
+  picture", and `stage.export` writes it as one page that plays by itself.
+  `control.export` writes the same piece as a control track beside its WAV, for
+  a renderer elsewhere.
+
+  An app beside the project's films may ask the studio for more than the
+  shared messages carry (`web/src/lib/engineHost.ts`): the library's videos
+  (`<id>:pick`), one of them brought in (`<id>:bring`), a film from the
+  person's computer kept (`<id>:add`), and a finished sound delivered
+  (`<id>:deliver`), which is kept in the library and followed by a message of
+  the person's asking the agent to lay it under the film. A video in the
+  library has "Score this film", which opens the room with it.
 
 Additions to the API and the events:
 
@@ -3043,11 +3405,11 @@ entry whose `asset` the library no longer has is reported as not brought.
 ## Media decisions and release checks
 
 `media_route` takes the agent's interpreted brief and existing project tags. It checks
-role types and final delivery constraints without generating assets. For a clip, an animation,
-an explainer, or a production whose look is still open, its answer leads with the look: `next` is `show_ui`, `first`
-holds the look card ready to show (`{why, show_ui, fit}`), and `then` says what the route comes to
-once the look is picked ("Contract: a generated video's look comes before its take"); the turn's
-trace carries `look: "open"` for it. The plan of every video, and of versions of one, says in
+role types and final delivery constraints without generating assets. Where the look is still open,
+a clip's or an animation's answer keeps its next step and says in `look` how the take card carries
+the look; a production's `look` holds the picker for its one film card; and an explainer, which has
+no take card, leads with the drawn styles (`next` is `show_ui`, `first` the card, `then` what the
+route comes to). The turn's trace carries `look: "open"` for it. The plan of every video, and of versions of one, says in
 `sound` what to design and make for it to be heard, or that the person asked for none
 ("A video is heard"). `media_edit` preflight
 then checks the actual provider fields, source limits, available pricing and outstanding
@@ -3076,27 +3438,30 @@ five minutes, before a production that animates it. `media_route` returns the `d
 route until the brief says `developed`. Its answer names the cinematic skill's
 [development reference](skills/cinematic/references/development.md), which holds the whole
 opening with its calls and cards, so the agent reads that page and no other until the cast is
-locked. The person has their say three times:
+locked. The person has their say twice:
 
-1. The look: the brief on a card to read and the look card in one message, with no picture
-   ("Contract: a generated video's look comes before its take"). `media_route` hands the look
-   card for a production as for a clip. The light and the colors picked are the film's from then
-   on ("Contract: a scene's look is fixed once").
-2. The film on one card: the story in numbered lines, one picture of its telling moment, and one
-   face for each lead, all made in one message on `quick` (about ten seconds a picture, however
-   many go at once), and locked together. The picture is kept under the tag `@style`
-   (`media_route.STYLE_TAG`) with a one-sentence line of its look, and each face in its
-   character's own entry. A change remakes only what was named. More than one candidate of
-   anything, and their own story in several styles, are made only when the person asks; the
-   option they pick is given to its entry with `library_upsert(tag="@style", description=...,
-   media_from="@style-c")`, copied inside Storage, with no machine, no generation, and no charge.
-3. The take, on its card.
+1. The film on one card, after the brief on a card to read: the story in numbered lines, one picture
+   of its telling moment, one face for each lead, and the look picker with the picture's style chosen,
+   all made in one message at `resolution: "1K"` (about ten seconds a picture
+   from words and twelve from a reference, however many go at once), and locked together. The
+   light and the colors picked are the film's from then on ("Contract: a scene's look is fixed once"). The
+   picture is kept under the tag `@style` (`media_route.STYLE_TAG`) with a one-sentence line of its
+   look and made again only where another look was picked; each face is in its character's own entry. A change remakes only what was named. More than
+   one candidate of anything, and their own story in several styles, are made only when the person
+   asks; the option they pick is given to its entry with `library_upsert(tag="@style",
+   description=..., media_from="@style-c")`, copied inside Storage, with no machine, no generation,
+   and no charge.
+2. The take, on its card.
 
-Between the second and the third nothing is asked. With the card locked the agent plans again
-with `developed=true` and the tags by role, the style picture as `style`, and makes on `best`, in
-one message, a character sheet for each lead, one picture of each place, the props, and the voice
-clips, then the storyboard, then the take card. `location` takes one library tag or a list of
-them. A plan with a cast and no place goes on, and says under `places` to make them
+Where one video with sound is held for an account, the agent first animates the key picture into that one clip (a take
+with no `film`, sheet, or place), then carries the film on with the video made. Otherwise no shot comes before the
+film's own.
+
+Between the two nothing is asked. With the card locked the agent plans again
+with `developed=true` and the tags by role, the style picture as `style`, and makes at 2K, in
+one message, a character sheet for each lead, one picture of each place, the props, and the score,
+with each voice set in words, then the storyboard, then the take card. `location` takes one library
+tag or a list of them. A plan with a cast and no place goes on, and says under `places` to make them
 (`media_route.UNPLACED`), since `show_take` refuses a film's take with no place among its
 references. A person who asks for it made without stopping to agree first (`direct`) has the same
 order with no card that waits.
@@ -3223,7 +3588,7 @@ The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
 A kind may play an app in the project's own page (`kinds.<format>.app` in the
 catalog, naming an app with `tab: "game"`): a Three.js game plays the
 `threejs` app, a prebuilt program (`moody/web/src/games`) that runs from the
-moment the project exists, with a stand-in figure, and costs nothing. Such an
+moment the project exists, with a stand-in figure (a person made by code), and costs nothing. Such an
 app is no engine: `POST /v1/projects/{pid}/engines` refuses it with a 400, it
 has no operator subagent, and it is no `browser` app (those are fetched,
 hash-pinned releases). The page shows the game wherever the project's kind
@@ -3247,8 +3612,9 @@ names such an app; no kind's name is written in the page's code.
                  world: World | null, scripts: [Script], files: [File]}
   Character     {name, stage: "image" | "model", image: File | null, model: File | null,
                  facing, started, finished: number | null, failed: string | null}
-  World         {look: {setting: value}, things: [Thing]}: null is the base world
-                (`game.json`'s `world.base`) with the default look
+  World         {look: {setting: value}, things: [Thing], play?: {setting: value}}: null
+                is the base world (`game.json`'s `world.base`, a playground of blocks, which
+                go with the first `play` action or own ground) with the default look
   Thing         {id, shape, ...fields of `world.thing`}; a built model's thing also has
                 `image`, `started`, `finished`, `failed`, and once built `model`
   Script        {name, file, files?: [name]}: `file` and `files` name entries of `files`
@@ -3300,7 +3666,57 @@ names such an app; no kind's name is written in the page's code.
   stopped, by the route and by the next turn alike, while the log keeps what
   was written. The result tells the agent how long it took and whether the
   model came rigged, and a result with no model says what it was charged.
-- **`game_world {look?, add?, change?, remove?, reset?}`** changes the
+- **Playing.** `world.play` (`game.json`'s `world.play`, each action's own
+  settings in `world.weapons`) gives the player something to aim and fire: a
+  gun, bow, water gun, wand, camera, or ball in first person or over the
+  shoulder, by mouse, key, pad, or touch buttons, with ammo, a goal, ambient
+  sound, and particles, stains, and sounds made by the program. Things may be
+  `animal`s (low-poly creatures that walk, run, and fall) and `scenery`
+  (trees, rocks, and the like, `count` of them scattered over `spread`).
+  A `path` is a flat ribbon curved through its `points` (a road with lines, a
+  trail, or a river), walked over, which a script follows, measures along,
+  and reads laps from. A `chase` creature finds its way round solid things
+  (a grid search, `nav.ts`), loses the player out of sight, and its bite is
+  told to the script's `onTouch`; a script asks for the same way and sight
+  (`game.path`, `game.sees`), turns and shakes the view (`game.camera`), and
+  `play.torch` gives the player a flashlight. Things `tilt` and `lean`, and
+  creatures hold a `pose`.
+  `world.limits` bounds scattered pieces, particles, stains, and shots.
+  A `zombie` and a `person` are people made by code; a `person` wears an
+  `outfit` of `world.outfits`. The player is one too until a character is
+  built: the `outfit` the action brings, or `explorer`, with `top`,
+  `trousers`, `boots`, `hat`, `hair`, their colors, `skin`, and `build`
+  changing parts of it, both hands on what is held. `play.gore` (`none`,
+  `little`, `moderate`, `much`; `world.gore` says what each throws) sets how
+  much a hit sprays, splashes, and pools. The words on screen are `play`'s
+  (`downText`, `scoreText`, `winText`, `fireText`, and the rest), and name a
+  target by its `label`, else its species or kind, never its id. The kit's own
+  words (end card, hints, touch buttons, rod) are in `play.language`'s, from
+  `world.words`, which a game's own texts win over. The site itself speaks
+  English alone, so that table is the one list of the kit's languages.
+- **`game_play {steps?}`** calls the page's `game.play {steps}` (each
+  `{seconds, move?, turn?, aim?, fire?, jump?, zoom?, tap?, drag?, key?,
+  button?, to?, solve?, when?, at?}`; `solve` plays by the script's own
+  `game.solve`): the program restarts the game, plays the steps at once
+  without waiting for frames, so a paused or hidden game is played too,
+  restarts it again, and answers shots, hits, targets down and left, ammo,
+  whether it was won or lost, the player's place, the scripts' lines, stats,
+  and banners, the end card's title, words, and button (`end`), problems, and
+  a frame's time, with a picture. A `tap` is a thing, a screen place, or a
+  world place `[x, y, z]`; it passes lights, paths, and what is less than half
+  opaque. With no steps it
+  aims at the nearest target and fires. A project no page has open is refused
+  as untried. What a script keeps with `game.save` leaves the game's frame as
+  a `save` message, and the page holds it in its own storage (at most 32,000
+  characters a game) and hands it back with the next `apply`.
+- **`project_kind {kind}`** makes the project another of its discipline's
+  kinds (`Sessions.set_kind`), keeping its library, chat, plan, and the game's
+  manifest in the log, and sends a `library` event `{sections, format}`, on
+  which the page reads the project again. A kind with a browser game becomes
+  one without only where cloud engines are open to the account
+  (`Sessions.paid_needed`). A shared link plays the browser game until the
+  project's Unreal build is live.
+- **`game_world {look?, add?, change?, remove?, reset?, play?}`** changes the
   world in one call: `reset` first, then `remove` (ids), `change` (each
   `{id: id | [ids] | "all", field: value | null}`; with `"all"` a field is
   set only on things whose shape takes it), `add` (things; one with no `id`
@@ -3380,8 +3796,8 @@ names such an app; no kind's name is written in the page's code.
   anyone with the link, at `https://<site>/play/<share>`, a page on the
   site's own origin that the game frame's `frame-ancestors` already admits.
 - **Entry point: the play route (threat model).** `GET /v1/play/{share}`
-  is the one route that reads a project without a credential. Its
-  principal is anyone holding the link; it reaches exactly the project's
+  reads a project without a credential, as the page route does ("A public
+  page"). Its principal is anyone holding the link; it reaches exactly the project's
   name and newest game manifest (an Unreal project's build address), and
   whether it is made with Unreal Engine, and nothing else: no owner, ids, turns,
   library, engines, or permissions. An id not shaped as 22 URL-safe
@@ -3447,7 +3863,8 @@ names such an app; no kind's name is written in the page's code.
   It refuses every other request with what to use instead: it takes no
   files; its world changes through `game_world`, a model through
   `game_prop`, its rules through `game_script`, its character through
-  `game_character`, and its tuning through `game_set`.
+  `game_character`, and its tuning through `game_set`. `call` also takes
+  `game.play`, as above.
 - **The agent's state** at each turn of such a project says the game plays
   in the person's page and is the game, changed in place and never as an
   artifact, a page, or a file; which tool changes what; whether it is
@@ -3461,6 +3878,126 @@ names such an app; no kind's name is written in the page's code.
   for a restyle, the character untouched), a ready-made model from the shelf
   with `catalog_search` and `catalog_add` before a model with `game_prop`, rules
   with `game_script` (`references/game-scripts.md`), and tuning.
+
+## A public page
+
+A page the agent published (`artifact`) is private: only its owner opens it,
+in the viewer beside the chat. The owner makes it public from the viewer, and
+anyone with the link then opens it, signed in or not.
+
+- **Sharing.** `POST /v1/projects/{pid}/pages/{name}/share` stores 16 random
+  bytes in URL-safe base64 (22 characters, 128 bits) in `assets.page_share`
+  (migration `20270111000000_page_share.sql`), on the library entry the page is
+  kept in, and answers `{share, url}`, `url` being `https://<site>/page/<share>`.
+  The entry is the one whose folder holds the file of the project's newest
+  `artifact` event of that name, never the one tagged with it, so a renamed tag
+  keeps the link, and the next version the agent publishes under the name is
+  what the link shows. `DELETE` sets the column back to null, so an ended link never
+  works again and going public again makes a new id. Deleting the entry or the
+  project ends the link. Only the owner's own request reaches these routes: the
+  agent has no tool for them, and its `artifact` description says where the
+  button is. The log's and the library's copies of an entry never carry the
+  column.
+- **What the link shows.** What the owner's viewer shows: the newest version
+  the agent published into that entry, under the title it published it with, and
+  the library files the page itself shows. A file the person put into the entry
+  is not shown. The site runs the page in the artifact's frame, under the
+  artifact's policy.
+- **Entry point: the page route (threat model).** `GET /v1/page/{share}` takes
+  no credential. Its principal is anyone holding the link; it reaches exactly
+  the page's title, its HTML, and its media, and nothing else: no owner, ids,
+  tags, turns, or other files of the library. An id not shaped as 22 URL-safe
+  characters is refused before any lookup; one that is unknown or ended, or
+  whose entry or file is gone, is the same 404. It signs only paths under the
+  project's own `<user>/<project>/` folder, and writes nothing and starts no
+  job. A signed link shows its bucket path, which holds the owner's user id and
+  the project's id, and works for up to an hour (`SIGNED_URL_SECONDS`), also
+  after the page is made private. Its answers are kept and its reads bounded as
+  a shared game's are, the reads of both counted against one tally for each
+  client address. Making a page private, or deleting its entry, forgets the
+  kept answer in that container at once; another keeps it for up to 20 s.
+
+## Contract: a picture that moves with its sound
+
+A control track (JSON, `"format": "moody.control/1"`) is the one thing passed between whatever makes sound and whatever draws:
+channels a picture can follow, events, beats, sections, and cues, in seconds of the sound.
+
+- **Who writes one.** `moody-sound map` on the workspace (`addons/modal/sound`), from any sound, and the Score Room's
+  `control.export`, which knows the notes and the beats from the piece itself.
+- **Who reads one.** A page, through the web kit (`web/src/soundmap`), which `moody-sound inline` puts inside the page; the Score
+  Room's stage; and a renderer, through `moody-sound bake`, which writes keyframes or tables for the program named.
+- **How it is proven.** `moody-sound check` measures the lag of a finished picture behind its sound, since the agent cannot hear.
+- **How the agent knows.** The `sound-and-image` skill is offered in every discipline, and each skill that makes sound or
+  picture names it at the step where it matters. Three ways of `approaches.json` lead to it.
+
+## Contract: a Blood scene
+
+A 3D scene, shader piece, or visual that moves to sound, written in the
+[Blood](https://github.com/anomalyco/blood) language and published as one page.
+
+- **Who may choose it.** The person, by naming Blood, or a project that already
+  has a scene under `scenes/`. The agent never chooses or suggests it: the
+  `blood` skill's description says so, and no other skill and no way of
+  `approaches.json` leads to it, and the page has no control for it.
+- **Two kinds.** A Blood scene, where Blood draws and moves everything, and
+  Three.js with Blood, where Three.js draws and a Blood module simulates
+  (`moody-blood new NAME --from three` and its examples).
+- **Where it is built.** On the agent's workspace, whose image holds Blood at
+  the pin of `addons/modal/blood/blood.lock` and Moody's kit at
+  `/opt/moody-blood` (`with_blood` in `addons/modal/sandbox.py`), so a build
+  needs no network. A scene's files are in the project's folder under
+  `scenes/NAME/`, with its own copy of the kit.
+- **How it is shown.** The build writes one self-contained page of at most
+  1 MiB, published with `artifact` by its path, and a sound of the library is
+  the artifact's `media`. A larger Three.js piece is built as a site instead
+  (`moody-blood build NAME --site`), a folder for the person's own host, which
+  Moody does not serve: the folder and its source go to the linked repository
+  with `github_save`'s `from`.
+- **The page's policy.** The artifact frame's, which lets WebAssembly the page
+  carries compile (`'wasm-unsafe-eval'`, in `genui.artifact_frame_policy` and
+  the studio's `policy`). A card's and a game's frames do not, and `eval` is
+  refused in all of them.
+
+## Contract: a Bloodshot film
+
+A video written in the Blood language with
+[Bloodshot](https://github.com/anomalyco/bloodshot), in any style, rendered to
+an mp4 with its sound.
+
+- **Who may choose it.** The person, by naming Bloodshot, a project that already
+  has a film under `bloodshot/`, or the `blood` skill where the person who named
+  Blood wants a video. The agent never chooses or suggests it otherwise, no
+  other skill and no way of `approaches.json` leads to it, and the page has no
+  control for it.
+- **Where it is made.** On the agent's workspace, or a Cut Room engine, which
+  runs the same image: `moody-bloodshot` (`templates`, `new`, `check`, `look`,
+  `render`, `catalog`), the engine at `/opt/bloodshot`, and its guides
+  `GUIDE.md` and `GUIDE-3D.md` in `/opt/moody-bloodshot`
+  (`addons/modal/bloodshot`). A film's files are in the project's folder under
+  `bloodshot/NAME/`, and what is rendered under `bloodshot/NAME/out/`.
+- **The machine.** It draws on the processor. A long render may take a Cut Room
+  engine on the `builder` tier (`engine_start("cutroom", "builder")`), where the
+  deployment and the account allow it; a GPU tier renders it no faster.
+- **How it is shown.** As any video: looked at with `preview`, delivered on a
+  card, and kept with `library_keep`, under the `studio` skill's sound standard.
+
+## Contract: a Retina film
+
+A 3D film of characters or objects written in the Blood language and path traced
+by Retina, rendered to an mp4.
+
+- **Who may choose it.** As a Bloodshot film: the person by naming Retina, a
+  project with a film under `retina/`, or the `blood` skill for a video.
+- **Where it is made.** As a Bloodshot film, with `moody-retina` (`templates`,
+  `new`, `check`, `look`, `render`, `join`, `catalog`) and the guide
+  `/opt/moody-retina/GUIDE.md`. A film's files are under `retina/NAME/`.
+- **Time.** About 30,000 light samples a second on each processor core, a
+  frame's samples being width x height x samples per pixel, so the agent says
+  the estimate before a long render. Drawn frames are kept and a render resumes,
+  `--from` and `--to` draw a part, and `join` makes the video. No GPU tier
+  speeds it up: the cloud's GPU machines mount no NVIDIA graphics libraries.
+- **Sound and delivery.** Retina draws pictures only; the sound is made as the
+  `studio` skill says and laid with `--sound`. Delivery is a Bloodshot film's.
 
 ## Contract: a new Unreal game in one call
 
@@ -3476,7 +4013,7 @@ they play.
   `template`, `variant`, `default`, and `words` (lowercase hint words). The
   machine's command reads it in place; the control plane's image carries the
   same file as `/root/unreal_templates.json` (`app.carried`), and
-  `agent.unreal_templates` reads it there, or from its home in a checkout.
+  `agent_tools.unreal_templates` reads it there, or from its home in a checkout.
   The ids are `third-person` (the default), `top-down`, `racing`, `shooter`,
   `platformer`, and `side-scroller`. `unreal_new`'s schema enumerates them and
   its description carries each one's `line` and `words`.
@@ -3504,8 +4041,8 @@ they play.
   from_message}}`: `from_message` is the seconds from the turn's
   `user_message` event to the answer. The project's log keeps it, where the
   operator reads it.
-- **The template card.** Only where the person asks for an Unreal game and
-  says nothing of its kind, the agent calls `unreal_templates`, which writes
+- **The template card.** Only where the person asks to see the templates, the
+  agent calls `unreal_templates`, which writes
   one `ui` event and ends the turn. Its data is
 
   ```json
@@ -3529,57 +4066,49 @@ they play.
 
 ## Contract: a generated video's look comes before its take
 
-The look decides everything a take card shows, so a card shown before it asks
-the person to approve a video whose look was guessed. The rule is in
-`control/video_look.py` and is held by the tools, in every discipline and
-where none is known yet:
+The look decides everything a take's words say, so a card that does not show it
+asks the person to approve a video whose look was guessed. The rule is held by
+the tools (`control/video_look.py`, `control/takes.py`), in every discipline
+and where none is known yet:
 
-- **The card.** `video_look.card` is one `show_ui` call: a `look_picker`
-  titled "How should it look?", its `scene` a person where the video has one,
-  its styles the first of each group with hyper-realistic and 3D animated
-  leading (an animation is offered nothing realistic), and its lights and
-  colors those the person's words name ahead of a varied few. The first of
-  each is picked as it opens, and its button is "Use this look". A video drawn
-  in code is not lit, so its card is an instant `style_picker`. `media_route`
-  puts the card at the head of its answer, a project's first turn has it in
-  its state where the kind asks a generated video's look, and the refusal below
-  writes it out. The agent may swap the later styles, the lights, and the
-  colors for others that fit. `show_ui` puts an offer that holds a realistic
-  style in order itself (`genui.arranged`): the two leaders are added where
-  they are missing and moved to the front, the last giving way past eight; on
-  a look card the agent's first style stays first, since it is the one picked.
-  A card that mixes the two sets of styles is a 400 that says which ids are of
-  which.
-- **The pick.** Its style becomes the project's video style (`Project.style`),
-  unless the card was for one scene; its light and its colors are the film's
-  look ("Contract: a scene's look is fixed once"). The agent is told the
-  style's look line, for every prompt, and to go on with no further question
-  about the look.
-- **The refusal.** `show_take` is a 409 while the look is open, as often as it
-  is asked. What settles it, the first two with at most one read:
-  - the project has a video style;
-  - its conversation has a card that asked the style (a `style_picker`, or a
-    `look_picker` with styles), answered or not, a take the person approved, or
-    an earlier take card that carries their words;
-  - a look is fixed for the film or for a scene;
-  - `look`, an argument of `show_take`: the person's own words, quoted, where
-    they named a look or left it to the agent ("as an anime", "just make it",
-    "tú elige"). They must stand in a message the person sent, whatever their
-    case, spacing, and punctuation, and must be more than words that only name
-    a video or its length ("a short video"). They are kept on the card's event
-    as `look_words`;
-  - a picture or clip among the take's references that the look comes from: one
-    the person attached to a message or added in the library panel (the file is
-    stored with the mark `uploaded`), one approved before this turn, a frame an
-    earlier take ends on, or a `style` they have seen. A picture the agent made
-    in this turn settles nothing, and neither does a voice, a prop, or a
-    product;
-  - the film's `@style` picture, taken from the option the person picked or
-    there since an earlier turn.
+- **On the take card.** A take card's event carries `look` (`look_row` in
+  `agent.py`: `{id, name, source, tag?, scene}`), shown as one row with a small
+  picture and Change. It is, in order: the person's own words, the project's
+  art style, a line of their own picked on an earlier card, a reference they
+  gave, the art style the agent recommends (`show_take`'s `style`), and what an
+  earlier card of the project showed. The prompt says the look line of the art
+  style shown and of no other (`takes.in_art_look`). No plain clip stops before
+  this card, and nothing is generated without Generate.
+- **Another pick on the card.** The words were written for the first look, so
+  none is swapped into them: the card sends `{action: "revise", look}` (an art
+  style's `{id, name}`, or `{own}`), a `generate` answer that carries a look is
+  refused, the pick becomes the project's video style (none for their own
+  line), and the agent writes every shot again and shows the take.
+- **On the film card.** A film is locked once before its take: its story, key
+  picture, faces, and a `look_picker` on one card. Its light and colors are the
+  film's look ("Contract: a scene's look is fixed once"). The pictures on the
+  card are drawn in the style the picker opens on, so a lock with another
+  approves the story and the look and none of them (`approval.restyled`); the
+  agent draws them again and locks them once before any sheet.
+- **A look card of its own** (`video_look.card`) is for a person who asks to
+  compare looks; a video drawn in code, which has no take card, asks its drawn
+  styles on a `style_picker`. A pick's style becomes the project's video style,
+  unless the card was for one scene, and the agent is told the look line. No
+  card with a style or a look picker counts down to go ahead by itself
+  (`genui.sendable_as_shown`).
+- **The refusal.** `show_take` is a 409 where it has no look to show (no words,
+  saved style, reference, or `style`), and nothing else has settled one: a card
+  that asked the style, a take the person approved, an earlier take card with
+  their words, a look fixed for the film or a scene, or the film's `@style`
+  picture. `look`, the person's own words, must stand in a message they sent,
+  whatever their case, spacing, and punctuation, and be more than words that
+  only name a video or its length. The words are kept on the card's event as
+  `look_words`. A `style` other than the project's, with no words asking for
+  it, is a 409 too.
 
 What goes to a take card without `show_take` is not held to it: the take the
-agent leaves after a visit while the person is away. Approving that take
-settles the look of the ones after it.
+agent leaves after a visit while the person is away, whose card shows the
+project's art style where it has one.
 
 ## Contract: a scene's look is fixed once
 
@@ -3612,7 +4141,7 @@ says in its docblock how, and what the rules rest on.
   frames picked, the last dropped first where the model has no room, and never at
   the cost of a reference the call names itself. A look's picture is never what a
   video starts from, what is edited, or what sets a video's frame: a model that
-  takes one picture alone gains the sentences, as a take on `cinematic` does.
+  takes one picture alone gains the sentences, as a film take does.
   Naming `@look-<scene>`, in a call or on a take's card, means the first frame of
   that scene's look, whichever entry holds the file, so the card shows what is
   sent. While only the film has a look, a call that names no scene is
@@ -3681,26 +4210,33 @@ for every model, and for subagents.
   and leaves rejected ones out; typing a tag adds any entry. The standing paragraphs left out take the house
   defaults (`takes.STANDING`, the one place they live). `prompt` is
   `takes.assemble`, one function behind one interface per model family:
-  `timed` (Seedance and Happy Wan, the cinematic skill's shot list) and
+  `timed` (the presets, the cinematic skill's shot list) and
   `paragraph` (any other endpoint). `credits` is the price `generate_video`
   charges for it (`Sessions.take_credits`, the same quote the charge uses).
 - **Only what is new.** A take may give `like`: the id of a take already shown
   in the project, its own where it is a revision (which a take shown again under
   its id is without saying), or of an earlier take on the same card. Whatever it
   leaves out comes from that one, as the person last left it (`takes.filled`):
-  the model, length, frame, resolution, sound, scene, title, each standing
-  paragraph, the references when none are given, and a reference's `note`. A
-  paragraph or note given empty is emptied. Beats left out are that take's; in a
-  revision a beat takes the place of the one at its start, keeping what it
-  leaves out, unless the beats given cover the take alone; for any other `like`
-  they are the take's own. A `like` that names nothing is refused. A take
-  `show_take` refused after reading it is kept for the turn, so its rewrite
-  gives only what changes too.
+  the length, frame, resolution, sound, scene, title, whether it is a film's
+  (`film`), each standing paragraph, the references when none are given, and a
+  reference's `note`. A paragraph or note given empty is emptied. The model is
+  not copied: a take that names none is settled on the model of the take it is
+  like, where that takes what this one gives, else on what does
+  (`agent_video.settled_takes`), with a line that says why, and the resolution follows
+  only where the model stays the same. Beats left out are that take's, and those
+  that begin at or after the new length go; in a revision a beat takes the place
+  of the one at its start, keeping what it leaves out, unless the beats given
+  cover the take alone; for any other `like` they are the take's own. A `like`
+  that names nothing is refused. A take `show_take` refuses, for its length
+  among other things, is kept for the turn, so its rewrite gives only what
+  changes too: its `take_id`, the new `duration_seconds`, and the beats that
+  change.
 - **Written in full.** `show_take` sends back a take on a `timed` model that is
   thin (`takes.thin`), in one message naming all it lacks: in a shot, a camera,
   frame, action, or world, or words for its seconds (24 a second, at least 60,
   never needing more than 160); in the take, enough shots for the length, no
-  more than a third of them locked off, and, where it is long or cinematic, the
+  more than a third of them locked off, and, where it runs 15 seconds or more,
+  or past 3 as a film's or a `long` take (not one shot animating a frame), the
   general part: staging, lighting, acting of its own where it has characters, a
   note of at least 20 words on each character and place, and a whole prompt of
   at least 400 words and 37 a second (about 12,000 characters at 45 seconds).
@@ -3709,29 +4245,43 @@ for every model, and for subagents.
   camera's (`previs-film`), one whose shots stand as the person last saw them,
   what the person edits or approves, and what is made while the person is away
   are not judged.
-- **The wait.** A take also carries `expected_minutes`, how long it is expected to take, from
-  the paces measured in `generation.py` (`CatalogPreset.pace`: Happy Wan and Muse
-  Video 2), rounded up; it is absent for a model nobody measured, and the card then
-  says nothing. Folded, the card says the longest of the takes it is about to make,
-  since they are made at the same time; unfolded, each take says its own beside its
-  model and resolution, and it follows both and the length as the person changes them.
-  A resolution over 720p that makes a take longer than ten minutes, and that nothing in
-  the person's messages asks for (`takes.asks_sharper`) and no card of theirs raised it
-  to, is shown at 720p, and `show_take`'s answer says so (`lowered`, `lowered_note`):
-  the person can raise it on the card.
-- **A fast first version.** An acted take that is expected to take more than ten minutes
-  carries `fast`, `{"model": "long", "takes": 2, "expected_minutes": 2, "switch": false}`:
-  the same take on `long` (Muse Video 2), in `takes` takes made at the
-  same time, of at most 30 seconds each, in `expected_minutes`. The card offers it in one
-  line with one button. With `switch`, the button switches the take's model on the card,
-  as the Model control does, and Generate makes it; the line that tells the agent of the
-  approval says it is a first version, so the full one is offered after it. Without
-  `switch`, where it needs more than one take or the take has what Muse Video 2 cannot
-  take, the button sends the request as a `revise` note and the agent writes the takes. A
-  take on `long` with a video among its references, no sound, or an `auto` frame is refused
-  with why (`takes.long_refusal`), by `show_take` and as the preview's `problem`.
-- **The cinematic route.** A take on `model="cinematic"` is held to that
-  route's rules (`takes.cinematic_refusal`) by `show_take`, by the preview's
+- **The wait.** A take also carries `expected_minutes`, how long it is expected
+  to take, from the paces measured in `generation.py` (`CatalogPreset.pace`:
+  Kling, Happy Wan, and Muse Video 2) over the seconds that are sent, a Kling
+  take's opening board among them, rounded up; it is absent for a model nobody
+  measured, and the card then says nothing. Folded, the card says the longest of
+  the takes it is about to make, since they are made at the same time; unfolded,
+  each take says its own beside its model and resolution, and it follows both and
+  the length as the person changes them. The agent reads the same figure in
+  `show_take`'s answer and in the line that tells it a take was approved
+  (`takes.expected_time`). A resolution over 720p that makes a take longer than
+  ten minutes, that nothing in the person's messages asks for
+  (`takes.asks_sharper`), and that no card of theirs raised it to, is shown at
+  720p where the take's model makes it, and `show_take`'s answer says so
+  (`lowered`, `lowered_note`): the person can raise it on the card. A Kling take
+  is never touched, since a draft is 480p.
+- **A fast first version.** A film take on any model but `long` and Kling 4.5
+  draft (a draft is itself the quick first look) that is expected to take more
+  than ten minutes, in practice a long one on Happy Wan or on Kling 4.5 straight
+  at 1080p, carries
+  `fast`, such as `{"model": "long", "takes": 2, "expected_minutes": 2, "switch":
+  false}`: the same take on `long` (Muse Video 2), in `takes` takes made at the
+  same time, of at most 30 seconds each, in `expected_minutes`. The card offers it
+  in one line with one button. With `switch`, which is only where Muse Video 2 is
+  among the models the card lists for that take, the button switches the take's
+  model on the card, as the Model control does, and Generate makes it; the line
+  that tells the agent of the approval says it is a first version, so the full one
+  is offered after it. Without `switch`, the button sends the request as a
+  `revise` note and the agent writes the takes. What a model does not take is
+  refused with why (`media_models.fits`), by `show_take` and as the preview's
+  `problem`.
+- **The cinematic route.** `cinematic` names a route and no model: a take is a
+  film's where the agent says `model: "cinematic"`, or `film: true` beside a
+  model the person named. `cinematic` is settled to the model that makes it, the
+  person's own or Kling 4.5 draft, and the take keeps that model with `film` set,
+  so an approval holds for the model the card showed (a card from before, on
+  `cinematic`, is read as Happy Wan on the film route). A film take is held to
+  that route's rules (`takes.cinematic_refusal`) by `show_take`, by the preview's
   `problem`, and again by `generate_video` as it is made. A character is
   named by their own tag with role `character`, and the entry sent for them
   is their character sheet: the library entry whose `metadata` has
@@ -3742,13 +4292,17 @@ for every model, and for subagents.
   is never sent. A character with no sheet is refused with what to make. No
   storyboard panel or style picture is sent (a prop is, with role `prop`): the one `frame` a take takes is
   a picture `video_frame` kept, which its media item marks
-  (`video_frame: {of, seconds}`). Every take names a place. Several cinematic
-  takes on one card that together run no longer than one take (45 seconds)
+  (`video_frame: {of, seconds}`). Every take names a place. Several film
+  takes on one card that together run no longer than one take of their model
   are refused as one take (`takes.card_refusal`).
 - **Editing.** The page (`web/src/studio/take/TakeCard.tsx`) opens the card
-  folded on one sentence of what it makes ("A 45-second video in 9 shots,
-  made with Happy Wan (cinematic).") and how long that takes ("About 26 minutes
-  to make."), with Generate and View details. The
+  folded on one sentence of what it makes ("A 43-second video in 9 shots,
+  made with Kling 4.5 draft.") and how long that takes ("About 12 minutes
+  to make."), then small squares of the pictures the video is made from, with
+  Generate and View details. The squares are the references of the takes about
+  to be made, each once, a picture or a video's opening frame (one with nothing
+  to look at, such as a voice, is left out, and with none there is no row); a
+  press opens the media viewer on it, and its arrows go through the rest. The
   details show the settings, each reference as a small picture with its tag,
   and the beats as a list of shots, each with its time and five parts (Camera,
   In the frame, What happens, The world around it, Sound); a reference's
@@ -3781,7 +4335,7 @@ for every model, and for subagents.
   shows, or makes one already approved. Person-directed redos
   (`shot_redo`, `shot_dialogue`) are not held to it.
 - **Once it is made.** The result of every generated or edited video ends on what the
-  agent does with it (`agent.TAKE_MADE`): say it is ready, name at most one flaw worth
+  agent does with it (`agent_video.TAKE_MADE`): say it is ready, name at most one flaw worth
   fixing, in one line with an offer, and repair only what the person asks for. The work
   they approved goes on: the other takes, the edit that joins them, and their sound.
 - **The setting.** `video_without_asking` (catalog `settings`, a toggle, off
@@ -3995,7 +4549,7 @@ How the agent uses them (`moody/control/account_secrets.py`):
   environment, its tags, its files, or the workspace Volume, and a secret
   deleted or replaced is gone from, or changed in, the very next command (a
   command already running keeps what it started with). The apps an engine
-  runs, and its desktop's terminal, do not have them.
+  runs do not have them.
 - **Requests.** `http_request` sends one HTTPS request from the control plane
   to a public address, with `{{secret:NAME}}` in its address, headers, or body
   replaced there by the value, read afresh for that request. It follows no
@@ -4214,7 +4768,7 @@ How the agent writes it, with four tools kept to the agent itself:
   message attaches, a picture's reading handed to the agent (the readings of
   the pictures a message carries or the person uploaded, and `library_look`
   handing a kept reading), a fal endpoint that answers in words (a
-  transcription, a description), and the tools marked `outside` in `agent.py`:
+  transcription, a description), and the tools marked `outside` in `agent_tools.py`:
   `http_request`, `connector_call`, `treg_search`, `treg_tool`, `treg_call`,
   `ads`, `brand_kit`, `github_read`, `github_checks`, `github_import`,
   `library_read`, `workspace` and `engine_exec` (what a command prints), and
@@ -4318,8 +4872,9 @@ sessions_list  {query?, page?}              the other sessions, the last worked 
                                             its words in their name, their line, what was said, or their
                                             library (`moody_search_sessions`), at most 12, with up to 3
                                             passages each
-session_read   {session, before?}           what a session is (plan, brand, look, library, workspace folder)
-                                            and a page of at most 12,000 characters of what was said there
+session_read   {session, before?}           what a session is (whether its last turn stopped, plan, brand,
+                                            look, library, workspace folder) and a page of at most 12,000
+                                            characters of what was said there
 session_look   {session, tags, each?, page?}  `library_look` over that session's library
 session_bring  {session, tags}              copies entries and their files into this session's library,
                                             at most 12 entries and 60 files a call
@@ -4340,6 +4895,13 @@ session_bring  {session, tags}              copies entries and their files into 
   anything of one that took in outside content, as it stands once what they
   hand over is gathered, and hand over nothing where the mark cannot be
   written.
+- **This session's work comes first.** "Continue" means this session: where
+  nothing is left to do here, the agent says so, and goes on with another
+  session's work only where the person's words point to it or this one holds no
+  work yet. A session whose own turn is running is said to be at work wherever it
+  is listed or read, and `session_bring` answers 409 for it unless the person
+  named it here, by its name, its id, or its link, or answered a question that
+  names it (`pointed_at`): two agents never make one piece.
 - **Bringing.** Storage copies the files; a brought entry keeps its section,
   name, description, and what describes the piece, its `approved` status, and
   where it came from (`from_session`), takes `-2` and on where its tag is
@@ -4388,15 +4950,48 @@ the one thing Moody does for someone it does not know, so it is narrow
 POST   /v1/guest/replies                   {prompt, discipline?, format?, style?, captcha} -> 200 application/x-ndjson,
                                            no-store: {"type":"start","id","secret","expires_at"}, then
                                            {"type":"text","delta"} lines, then {"type":"done"} or
-                                           {"type":"failed"}. No credential. 422 for no captcha, an empty
+                                           {"type":"failed"}, and {"sketch": {...}} lines among them
+                                           or after ("Contract: the instant sketch"). No credential. 422 for no captcha, an empty
                                            prompt, or one over 2,000 characters; 400 for a `style` the catalog
                                            of video styles has not, kept with the reply otherwise and told to
                                            the model as a first turn is; 403 where Turnstile refuses
                                            the token; 429 at a cap; 503 where the deployment has no Turnstile
                                            secret and site key, no `MOODY_SECRET_KEY`, or no model
-GET    /v1/guest/replies/{id}              X-Moody-Guest: <secret> -> {reply, done, failed}, no-store; 404 for an
+GET    /v1/guest/replies/{id}              X-Moody-Guest: <secret> -> {reply, done, failed, sketch?}, no-store; 404 for an
                                            unknown id, a wrong secret, or a reply expired or claimed, alike
 ```
+
+## Contract: the instant sketch
+
+A signed-out visitor's prompt is answered with a picture before anything is made:
+a loose drawing of what they ask for, on the page within seconds, beside their
+first reply. A signed-in person's messages start none: the sketch is what a
+visitor signs up to go on from. It is a process picture, never a result, a
+library entry, or a listed file. The mechanism and every bound are in
+`moody/control/sketching.py`'s docblock; the numbers are the catalog's `sketch`
+entry, and the admin page's dial "Sketch for visitors" switches it off.
+
+The reply's stream carries it as `{"sketch": {...}}` lines, one for each of its
+states, all with the same `id`; the page shows the newest state of each `id` at
+the place of the first.
+
+```json
+{"id": "...", "state": "drawing", "caption": "A boat on a lake at dawn", "width": 1024, "height": 576}
+{"id": "...", "state": "ready",   "caption": "...", "width": 1024, "height": 576, "url": "https://..."}
+{"id": "...", "state": "gone",    "caption": "", "width": 1024, "height": 576}
+```
+
+`drawing` holds the frame; `ready` carries the picture, its `url` a data URI;
+`gone` takes the frame away without a word, and a `drawing` watched for 45
+seconds with nothing after it is treated as `gone`. The lines may follow `done`:
+the page reads the stream to its end. The reply's reading returns a finished one
+as `sketch`, and the sign-up window shows it.
+
+The project that claims the reply keeps the sketch in its log, between the
+prompt and the reply, as events of kind `sketch` with no turn and the same
+object: the picture is kept by its path in the project's `sketches/` folder and
+signed as `url` at each reading. Until the library has an entry, the agent's
+turn state says the sketch is on the page, and the reference `@sketch` names it.
 
 ## Contract: work while the person is away
 
@@ -4425,6 +5020,140 @@ The deployment: `MOODY_AWAY_WORK` switches it off, `MOODY_AWAY_DAY_USD` (500) ca
 cost. `GET /v1/admin/overview` answers `spend.away`: `{runs, delivered, cost_usd, absorbed_usd, credits}`, apart
 from the turns' figures. Without the migration `20270103000000_away_work.sql` nothing is claimed and the rest of
 the API works as before.
+
+## Contract: scheduled tasks
+
+A person asks for something at a time ("post this in two hours", "every Monday at nine, cut last week's
+clips"), and Moody does it then, by itself, whether or not they are there. A task belongs to one project and
+runs as an ordinary turn of that project's agent, in its conversation, with its library, socials, and memory.
+The mechanism and every bound are in `control/schedule.py`'s docblock.
+
+A **task** is what to do and when:
+
+```
+{"id", "project_id", "project_name",
+ "title": "Post the teaser",                         to 80 characters
+ "instructions": "...",                              to 4000 characters, what the turn is told
+ "status": "active" | "paused" | "done",             done: a one-off whose time has passed
+ "paused_reason": null | "person" | "agent" | "failing" | "unseen",
+ "repeats": null | {"every": "hour", "interval": 1..24}
+          | {"every": "day", "at": "09:00"}
+          | {"every": "week", "days": ["mon", "thu"], "at": "09:00"}
+          | {"every": "month", "day": 1..31, "at": "09:00"},      a day the month lacks is its last
+                                                     each may hold "vary_minutes": 1..59
+ "repeats_text": null | "Mondays and Thursdays at 09:00",
+ "timezone": "America/Sao_Paulo",                    IANA; every "at" is a wall clock time in it
+ "next_run_at": iso | null,
+ "may_post": [{"id", "network", "name", "handle", "url", "needs_reconnect"}],   socials a run may post to unasked
+ "may_make_video": bool,                             a run may generate video with no take approved first
+ "made_by": "agent" | "person", "created_at", "running": bool,
+ "last_run": Run | null}
+```
+
+A **run** is one time it was due:
+
+```
+{"id", "task_id", "task_title", "project_id", "project_name", "due_at",
+ "status": "running" | "done" | "needs_you" | "failed" | "missed",
+ "started_at", "finished_at", "turn_id": uuid | null,
+ "said": "first words of the agent's last message, to 200 characters" | null,
+ "reason": "why it did not finish, a sentence for the person" | null,
+ "links": [{"kind": "post", "label", "url", "network"} | {"kind": "asset", "label", "asset_id", "tag"}],
+ "credits": 12.3 | null}
+```
+
+```
+GET    /v1/schedule?project=<pid>          -> {tasks: [Task], runs: [Run], active, most}: the account's, or one
+                                              project's; tasks by next run, then paused, then done (30 days of them);
+                                              the newest 30 runs
+GET    /v1/schedule/{id}/runs?before=<iso> -> {runs: [Run], more}: a task's, newest first, 30 at a time;
+                                              `before` is the last one's `started_at`
+POST   /v1/projects/{pid}/schedule         {title?, instructions, run_at | repeats, timezone, may_post?: [social id],
+                                              may_make_video?} -> Task; 400 names what is wrong, 409 at the cap
+PATCH  /v1/schedule/{id}                   any of the same, and status "active" | "paused" -> Task
+POST   /v1/schedule/{id}/run               -> Task: due now; it runs at once, or as soon as the project's turn ends;
+                                              402 out of credits, 409 while it runs
+DELETE /v1/schedule/{id}                   -> {deleted: true}; a run under way goes on, and its runs go with it
+```
+
+The health's `schedule` is whether this deployment runs tasks (`MOODY_SCHEDULE`, on by default); a page that reads none
+shows nothing of them, and so does one whose list is refused with 503, which is a database without the migration.
+
+Running a one-off now uses it up; a paused task run now stays paused. A new time brings a done task back.
+
+**When.** The upkeep of each minute (`Sessions.reconcile`) claims what is due. One claim is one run
+(`moody_claim_scheduled` holds the task's row, checks the time it was read at, moves `next_run_at` on, and begins the
+turn in one transaction), so a slot never runs twice. A project runs one turn at a time, so a task due while one runs
+waits for it. A slot more than `LATE_HOURS` (6) late is not run but recorded as `missed`, and a repeating task that
+slept through several slots runs once. A wall clock time a change of clocks skips runs at the next one there is, and
+one it repeats runs once. No task repeats more often than hourly, and an account has at most `ACTIVE_MOST` (20) active.
+
+**A varying minute.** A rhythm with `vary_minutes` starts each run at a random minute within that many after its slot.
+The slots keep their grid (an hourly task's counted from its `run_at`, a day, week, or month rule's at its `at`), so the
+drift never adds up and there is one run a slot; `next_run_at` holds the drawn moment, drawn once. In words it is "Every
+hour, at a different minute each time", or "Every day at 09:00, up to 30 minutes later".
+
+**What the turn is told.** Its opening `user_message` holds the instructions and `scheduled`: `{"task_id", "run_id",
+"title", "due_at", "timezone", "may_post": [social id], "may_make_video"}`. Those are not words the person typed: nothing that
+learns from, counts, or waits on the person's messages takes them for theirs. The turn is told that it runs on its own,
+that nobody is there to ask, and to do the work whole or say what stopped it.
+
+**What it may do unasked.** Setting a task up is where the person says yes. A task that may post, may make video,
+or repeats is made, or changed in what it does or when, only by the person on the page or on an approval card, every
+time (`schedule` has no "always" of its own); the agent resuming or running now one that posts or makes video asks the
+same way. A plain task that runs once asks nothing. Nor does a post the person already allowed: where the project's
+permissions say `always` for `social_post`, a task that runs once, makes no video, and only posts is created, updated,
+resumed, and run now without a card, and so is one run now of a repeating task that only posts.
+
+**One yes for a flow.** `create` takes `tasks`, 1 to 20 `{title, instructions, at | in_minutes}`, each a task that runs
+once; `title`, `summary`, `timezone`, `may_post`, and `may_make_video` beside it are the series'. Every item is checked
+before the person is asked (a wrong one is named by its place), and the cap counts them all. One yes saves them in order
+of time, each an ordinary task; where one cannot be saved, the agent is told which were made and which were not. A
+`create` of one run that would show a card is refused before anything is shown where the same reply holds another, or,
+without `tasks`, where such a card was shown in the turn and the person has written nothing since. A task that repeats is a flow of its own and
+has a card of its own.
+
+A run then posts at most once to each social it
+names (`moody_scheduled_post`, claimed before the post is sent, so a turn picked up by a second worker cannot
+repeat one). Anything else that asks (another social, a pull request, a change at a service, an ad) does not wait for
+somebody who is not there: it is refused at once, the run goes on without it, and ends as `needs_you`. A run makes no
+task and changes none; it may pause or remove its own.
+
+**What the card asks.** One plain question ("Activate this automated task?"), what the task does in a sentence or two,
+when it runs, and what it may do unasked, with the instructions folded under them (`schedule/asked.ts`). Its `approval`
+event carries `task`: `{"action": "create" | "update" | "resume" | "run_now", "title", "summary", "repeats_text",
+"next_run_at", "timezone", "may_post": [social], "may_make_video", "instructions"}`. A `create` with `tasks` adds
+`runs`, `[{"title", "next_run_at", "instructions"}]` in order of time; `title` is then the series' name (it may be `""`),
+`instructions` `""`, `repeats_text` null, and `next_run_at` the first run's. A rhythm with `vary_minutes` adds
+`varies: true`, and its `next_run_at` is the slot, not the drawn minute. The agent writes `summary`, which is
+required and at most `SUMMARY_CHARACTERS` (240); the rest is read from the task as it would be saved (`schedule.asked`),
+so a summary that leaves a post out does not leave it off the card. A title or a summary with words made for a machine
+(a link, a tag, a file's name, a service: `MACHINE_WORDS`) is sent back to the agent once a turn to be said plainly.
+
+**What it came to.** `done` is a run whose turn finished with nothing left for the person. A turn that ended on a
+question, a card that waits, or a refused step is `needs_you`; one that ended in an error, out of credits, or stopped
+is `failed`. Three in a row that failed or were missed pause a repeating task (`failing`), and so do 30 days without
+the person (`unseen`). The project's `attention` says it in the sidebar, and one mail says a task paused itself or a
+one-off did not go out (`mail.py`).
+
+Each change writes an event of kind `schedule`: `{"action": "created" | "changed" | "paused" | "resumed" | "removed" |
+"started" | "finished", "task": {"id", "title", "status", "next_run_at", "repeats_text", "timezone"}, "run": {"id",
+"status"} | null}`, by which an open page reads its list again. `created` shows as a small card in the conversation.
+
+The deployment: `MOODY_SCHEDULE` switches the running off. Without the migration `20270109120000_scheduled_tasks.sql`
+the routes above answer 503, nothing is run, and the rest of the API works as before.
+
+The agent has one tool, `schedule`, with an `action`: `create`, `update`, `pause`, `resume`, `run_now`, `remove`, and
+`list` (tasks and their last runs). A time is given as `in_minutes`, or as `at`, a local date and time in the person's
+time zone, which every turn's state names with the time it is now and the tasks there are. A series is `create` with
+`tasks`, and `repeats` takes `vary_minutes`.
+
+**What a person sees.** The right column's **Scheduled tasks** panel, right under the Screen in a project that has tasks:
+how many are live beside a green light, a row a task with the same light and its next time in plain words ("in 2 hours",
+"tomorrow at 09:00") or "working now", and the last results under them with their links. In a project with none it is one
+quiet "Schedule a task" under Socials. It opens in full (`web/src/studio/schedule/`): what is next, what is paused, the recent runs, every
+project's or this one's, and a task's own page with its instructions, what it may do, its history, and run now, pause,
+edit, and delete.
 
 ## What is done when
 

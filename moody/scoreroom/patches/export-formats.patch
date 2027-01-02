@@ -1,0 +1,13 @@
+MP3 is left out of the build (its encoder is LGPL), so WAV is the only file an export offers.
+
+--- a/app/frontend/pages/live/export-settings.ts
++++ b/app/frontend/pages/live/export-settings.ts
+@@ -35,8 +35,6 @@
+ 
+ export const EXPORT_FORMATS: readonly { value: ExportFormat; label: string }[] = [
+   { value: 'wav', label: 'WAV' },
+-  { value: 'mp3', label: 'MP3' },
+-  { value: 'both', label: 'Both' },
+ ]
+ 
+ export const EXPORT_SHAPES: readonly { value: BounceShape; label: string }[] = [

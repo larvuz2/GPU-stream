@@ -182,41 +182,15 @@ build's does (`Catalog.tab_apps`). Its state is its manifest, the newest
 (`agent.py`, `game.py`) and `game` reads back for the page, its files signed
 for that reading as every event's are (`shown_events`).
 
-Payments are Stripe's, reached through `billing.py`. An account takes a
-monthly or annual plan through Stripe Checkout (`checkout`), at the Price of
-the plan's current version and the Coupon of the promotion live then, both
-chosen here (`offers.py`); switches it and manages its payment method and
-invoices in Stripe's customer portal (`change_plan`, `portal`); and buys
-top-ups only beside a plan. What Stripe holds is settled into the account by
-one path (`settle_checkout`, `settle_subscription`), which both Stripe's
-webhook (`stripe_event`) and the page's return from Stripe (`sync`) take: an
-event is a hint that names an object, which is read from Stripe again. A plan
-gives a weekly allowance while its subscription holds it, its version's
-credits a week (`week_credits`), never credits into the balance, so no
-invoice is settled; a top-up's credits are granted once per checkout once it
-is paid, by the ledger's unique reference, however often it is reported.
-Every checkout is on the account's one Stripe customer, made before its first
-(`billing_customer`), and is allowed or refused on the subscriptions Stripe
-holds for it then. A refund or a dispute made in Stripe moves no credits: it
-is recorded and logged for the operator (`settle_payment_reversal`).
-
-Moody mails a customer three times, through Resend (`mail.py`), only where the
-deployment set Resend's key, the sender, and the site (`Config.mail`): a
-welcome on the first reading of a new profile whose sign-in address the auth
-server says was confirmed (`profile`, `welcome`), a receipt for an invoice
-Stripe holds paid for more than nothing (a plan's first payment, a renewal,
-or a plan change, `settle_invoice`) and for a paid top-up, which makes no
-invoice (`mail_top_up`), and a note for a renewal or a plan change whose
-payment failed (`settle_invoice`). Each goes to the account's own
-address, never one a request names, and at most once for its template and key
-(`mail_once`, `public.mail_sends`), however often its moment comes round.
+`Sessions` is put together from mixins, one module per concern: `service_payments.py`, `service_chatgpt.py`,
+`service_github.py`, `service_socials.py`, and `service_ads.py`, above what they share with this module
+(`service_base.py`). Imports go from this module down, never back.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import logging
 import math
 import re
 import secrets
@@ -229,50 +203,68 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
-from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Callable, Collection, Iterator, Mapping, Protocol
-from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
+from pathlib import PurePosixPath
+from typing import Protocol
+from urllib.parse import quote, unquote
+from typing import TYPE_CHECKING
 
 import httpx
-
 import account_secrets
-import ads_plan
 import approval
 import away
 import billing
-import chatgpt_plan
 import fitting
+import free
 import genui
-import offers
 import made_with
 import mail
+import media_models
 import memory
 import portrait
 import reading
 import relay
+import schedule
 import signup_source
+import sketching
 import socials
 import styles
 import takes
 import thumbs
 import timeline
-from guest import inbox_key, network_key, secret_hash
-from generation import MADE_GROUPS, CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint, top_models
-from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
-from chatgpt_plan import ChatGPT, PlanError
-from models import ANTHROPIC, CAN, CHATGPT, CLAUDE_SDK, LOOPS, MOODY, Model, Models, planned, planned_id
+from controls import Controls
+from guest import secret_hash
+from generation import MADE_GROUPS, CatalogUnreachable, Fal, Price, billed_units, is_endpoint, top_models
+from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, agent_branch, read_state, seal, sign_state, unseal
+from chatgpt_plan import ChatGPT
+from models import ANTHROPIC, CAN, CHATGPT, CLAUDE_SDK, LOOPS, MOODY, Models, planned_id
 import pipeboard
-from pipeboard import NotConnected, Pipeboard, PipeboardError
+from pipeboard import Pipeboard
 from provider_anthropic import KeyUnchecked, key_accepted
-from socials import Discord, DiscordError, Upload, Webhook
+from socials import Discord
 from treg import DATA_GROUPS
-from turn import PLAN_STOPPED, PRIORITIES, Unmarked
+from turn import PRIORITIES, Unmarked
 import unreal
 import uploadpost
-from uploadpost import UploadPost, UploadPostError
+from uploadpost import UploadPost
 import video_look
+from service_ads import ADS_FOR_EVERYONE, Ads
+from service_base import Refused, Taken, is_id, log, now, with_query
+from service_chatgpt import ChatGPTPlan
+from service_github import TURN_STALE_SECONDS, GitHubAccount
+from service_payments import MARGIN_SECONDS, Payments, PlanNeeded
+from service_socials import Socials, User
 
 if TYPE_CHECKING:
+    from pathlib import Path
+    from typing import Any, Callable, Collection, Iterator, Mapping, Sequence
+    import offers
+    from generation import Generator
+    from models import Model
+    from service_ads import Ads
+    from service_chatgpt import ChatGPTPlan
+    from service_github import Clone, GitHubAccount
+    from service_payments import Payments
+    from service_socials import Socials
     from guide_openai import Connection as GuideOpenAIConnection
 
 IDLE_SECONDS = 600
@@ -288,20 +280,6 @@ KEEP_SECONDS = 30
 READY_SECONDS = 120
 # A session still `starting` after this long has lost its job
 START_LIMIT_SECONDS = 300
-# How long a container goes on charging at the margins it last read before it reads them again (`Sessions.margin`)
-MARGIN_SECONDS = 30
-# What a checkout says where the page named a version or a promotion that no longer applies (412)
-OFFER_CHANGED = "This offer changed. Look at the plans again."
-# What a checkout says where Stripe holds the promotion's Coupon spent, which is never replaced by a fresh one (409)
-OFFER_SPENT = "That offer has run out. Look at the plans again."
-
-
-class Missing:
-    """The type of `MISSING`: a checkout's promotion the page left out, which is not the `None` it may assert."""
-
-
-# A promotion a checkout's body did not name: whatever applies now, unlike `None`, which says none was shown
-MISSING = Missing()
 # The margin item a call to an outside service is charged under, by the words that name what it makes, the first that
 # matches winning (`spending_item`); a call that makes none of these is a connector's
 SPENDING_WORDS = (
@@ -311,7 +289,7 @@ SPENDING_WORDS = (
 )
 # Why a voice is not made from recordings by a plain call to its service
 CLONING_ELSEWHERE = (
-    "A voice is made from recordings only with the agent's voice_clone, which holds them to the person's own voice."
+    "A voice is made from recordings only with the agent's voice.clone, which holds them to the person's own voice."
 )
 # What the agent is told of a call refused at a balance of nothing, and of one that needs a plan or credits added to
 # the account, which it does not have: the page shows the person the notice and the way on (`agent.Agent.run_tool`),
@@ -320,24 +298,17 @@ CLONING_ELSEWHERE = (
 # not among them (`Sessions.workspace`), so a file it builds with code, a PDF among them, is always its to make
 OUT_OF_CREDITS_CALL = (
     "This step did not run, and the page is showing the person why. Do not mention credits, prices, plans, or "
-    "budgets. Say in one line that this step is waiting on them, make no more calls that need it, and go on with what "
-    "you can do without it or end the turn."
+    "budgets. Say in one line that this step has not run and the page shows why; it waits for no confirmation or "
+    "answer. Make no more calls that need it, and go on with what you can do without it or end the turn."
 )
 PLAN_NEEDED_CALL = (
-    "This step did not run: cloud engines and video need a plan, or credits bought for or granted to the account, "
-    "and this account has neither yet; the free credits it started with do not cover them. The page is "
-    "showing the person how to get there. Say so once, in one plain sentence: what you could not do, that it is "
-    "waiting on them, and what you will do instead. Say nothing more of it, and never mention prices or budgets. "
-    "Make no more calls that need it. Your workspace is open: files, documents, and PDFs you make with code do not "
-    "wait on this."
+    "This step did not run: cloud engines and video like this need a plan, or credits bought for or granted to the "
+    "account, and this account has neither yet. The page is showing the person how to get there. Say so once, in one plain "
+    "sentence: what you could not do, that the page shows why (it waits for no confirmation or answer), and what you "
+    "will do instead. Say nothing more of it, and never mention prices or budgets. Make no more calls that need it. Move the work forward with what is "
+    "open. Your workspace is open: files, documents, and PDFs you make with code do not wait on this. So is what the "
+    "project's state says is open to this account."
 )
-# What the page is told where a cloud engine or a video needs a plan, or credits bought or granted, that the account
-# does not have: the words the conversation shows of the same refusal
-PLAN_NEEDED = PLAN_STOPPED["message"]
-# The ledger's reasons for credits that were paid for or given to an account (`Sessions.funded`): a credit pack, a
-# plan's invoice from before the weekly allowance, and an operator's grant. The free sign-up credits (`signup`) are
-# not among them, and neither is a refund, which gives back credits a charge took
-FUNDED = ("purchase", "plan", "grant")
 # Epic's license for Unreal Engine, which an account agrees to before a game with engine code leaves Moody
 # (`Sessions.unreal_license`): its name among the licenses an acceptance names, its version (the date Epic's text
 # carries), and where Epic publishes it. A new version of Epic's text is a new version here, and every account agrees
@@ -369,14 +340,13 @@ def unreal_copyright(year: int) -> str:
     """Epic's copyright notice for Unreal Engine, through `year`, the current one."""
     return f"Unreal® Engine, Copyright 1998 – {year}, Epic Games, Inc. All rights reserved."
 
+
 UNREAL_LICENSE_CALL = (
     "This step did not run: publishing or sharing an Unreal game opens only once the person agrees to Epic's license, which the page is "
     "asking them to do. Only they can agree; you cannot. Say so once, in one plain sentence: what you could not do and "
     "that it waits on them agreeing to Epic's license on the page. Make no more calls that publish or share it."
 )
 OPEN = ("queued", "starting", "running")
-# Where a charge that could not be made is told, at WARNING, for the operator to settle by its reference
-log = logging.getLogger(__name__)
 # The catalog statuses an app can be started under: anyone's, the team's, or with a part on the user's own license
 STARTABLE = ("available", "team", "byol")
 # What a session's link opens, and the name of each picture an engine streams
@@ -445,8 +415,6 @@ SESSION_FIELDS = (
     "credits_used",
 )
 API_KEY_PREFIX = "moody_"
-# A turn not heard from for this long has lost its worker (`agent.py` beats every 20 seconds)
-TURN_STALE_SECONDS = 120
 # How often one person's page may start a turn's worker ahead of their message (`Sessions.warm_agent`): a worker
 # stays up for minutes after it is started (`app.TURN_IDLE_SECONDS`), so a page that says it again sooner starts none
 WARM_SECONDS = 60
@@ -468,6 +436,8 @@ def storage_said(response: httpx.Response) -> str:
     message = body.get("message") or body.get("error") if isinstance(body, dict) else None
     words = " ".join(str(message).split())[:200] if message else response.reason_phrase
     return f"{response.status_code}: {words}" if words else str(response.status_code)
+
+
 # How many things of deleted accounts one round of upkeep deletes at their service, and the most one such call spends
 ORPHANS_A_ROUND = 50
 # The least time between two writes of a person's presence
@@ -490,9 +460,10 @@ GAME_FILES = ("image", "model")
 # What of a game's manifest only its newest `game` event is served with: the page plays the highest `rev` it has, so
 # an older event's world, scripts, and files would only weigh down every reading of the log
 GAME_HEAVY = ("world", "scripts", "files")
-# A shared game's link id (`Sessions.share_game`): 16 random bytes in URL-safe base64, which no one guesses
-GAME_SHARE = re.compile(r"[A-Za-z0-9_-]{22}")
-GAME_SHARE_BYTES = 16
+# A shared link's id, a game's (`Sessions.share_game`) or a public page's (`Sessions.share_page`): 16 random bytes in
+# URL-safe base64, which no one guesses
+SHARE_ID = re.compile(r"[A-Za-z0-9_-]{22}")
+SHARE_ID_BYTES = 16
 # The path of the site's page a shared game plays on, after the site's address
 PLAY_PATH = "/play/"
 # How long a shared link's answer is kept and reused, and how many shared links' answers are kept at once, in each
@@ -501,11 +472,18 @@ PLAY_CACHE_SECONDS = 20.0
 PLAY_CACHE_LINKS = 512
 # How long a link's expired answer is still given while one caller reads it afresh, so a link costs one read at a time
 PLAY_REFRESH_SECONDS = 5.0
-# How many reads of the database one client address may cause through the play route a minute, in each container:
-# a link that plays no game is never kept, so made-up ids are bounded by this rather than by the cache
+# How many reads of the database one client address may cause through the shared links a minute (the play route, the
+# page route, and the play site), in each container: a link that answers nothing is never kept, so made-up ids are
+# bounded by this rather than by the cache
 PLAY_LOOKUPS_PER_MINUTE = 30
 # What a link that plays no game is answered with, whatever the reason: no one learns whether it ever did
 GAME_UNSHARED = "This game is no longer shared."
+# The path of the site's page a public page is opened on, after the site's address
+PAGE_PATH = "/page/"
+# What a public page's link that opens nothing is answered with, whatever the reason
+PAGE_UNSHARED = "This page is no longer shared."
+# What the owner is told of a name no page of the project was published under, or whose library entry is gone
+NO_PAGE = "There is no such page in this project."
 # Where an Unreal project's published builds lie in its owner's directory of the workspace Volume, which is the
 # machine's workspace: `web/<project id>/<build id>/`, a build's id being the UTC time of its publish (`publish_web`)
 WEB_FOLDER = "web"
@@ -549,14 +527,6 @@ BROWSER_RESULT_FILES = 12
 # The most characters a message's own words may be: room for a long text with its references written or pasted in.
 # The page attaches a long paste as a text file instead, whose text the agent is handed as far (`agent.attached`)
 MESSAGE_LIMIT = 200_000
-# What the agent is handed when a repository is linked to the project (`introduce_repo`): the studio's note, not the
-# person's words, which the page shows as a line saying the repository was linked
-LINKED_NOTE = (
-    "A note from the studio, not the person's words: they just linked the repository {repo} to this project. "
-    "Take a quick look, its top level and its README with github_read (repo {repo}) and nothing more, then tell them in one or "
-    "two short sentences what it is, and ask whether you should scan the whole project. Start no engine, save "
-    "nothing, and show no card."
-)
 # The library section a file attached to a message is kept in, and the most files one message attaches
 ATTACHMENTS = "Attachments"
 ATTACHMENTS_PER_MESSAGE = 20
@@ -602,6 +572,8 @@ LIMITS = ("turn_budget_usd", "turn_limit")
 AGENT_LOOP_SETTING = "agent_loop"
 # The catalog's setting of the model a person's agent runs on, beside the loop's
 AGENT_MODEL_SETTING = "agent_model"
+# An entry's `page_share` is left out on purpose: the log keeps copies of an entry (`Sessions.kept_asset`), and a
+# copy would go on naming a link after its page was made private. The viewer asks for it (`Sessions.page_share`).
 ASSET_FIELDS = ("id", "section", "name", "tag", "description", "metadata", "created_at", "updated_at")
 EVENT_FIELDS = ("id", "turn_id", "kind", "data", "created_at")
 # The most events one reading of a project's log returns, and how many of the newest its end starts from
@@ -611,62 +583,16 @@ PLAN_STATUSES = ("pending", "active", "done", "blocked")
 SECTION_LIMIT = 30
 TAG_BODY = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
 REPO_NAME = re.compile(r"[A-Za-z0-9._-]{1,100}")
-REPO_FULL_NAME = re.compile(r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}")
-# The most repositories one project links, which the database holds it to (`projects_github_repos_check`)
-LINKED_REPO_LIMIT = 8
-# The most socials one project connects
-MAX_SOCIALS = 20
-# The most ad accounts one project connects
-MAX_AD_ACCOUNTS = 20
-# What a row of `ad_accounts` is to its project (`state`): an account it has connected, or the mark of one the person
-# forgot. Whatever else the column may come to hold is not connected
-AD_ACTIVE = "active"
-AD_FORGOTTEN = "forgotten"
-# Who ads are for on a deployment with Pipeboard's key (`Config.ads_for`): the team alone, or every account
+# Who ads are for on a deployment with Pipeboard's key (`Config.ads_for`): every account, or the team alone
 ADS_FOR_TEAM = "team"
-ADS_FOR_EVERYONE = "everyone"
-# The most a call of an ad platform's tool may carry as its arguments, as JSON
-AD_ARGUMENTS_MOST_BYTES = 64 * 1024
-BRANCH_NAME = re.compile(r"[A-Za-z0-9._/-]{1,250}")
-# A GitHub App user token with less than this left is refreshed before it is used
-TOKEN_MARGIN_SECONDS = 300
-# What a token handed to an engine that clones at its start has left at least: most of its eight hours
-CLONE_TOKEN_SECONDS = 7 * 3600
-# Repositories the picker lists at most, across every installation
-REPO_LIMIT = 1000
-# What GitHub's redirect after an installation says happened (`setup_action`)
-INSTALL_ACTIONS = ("install", "update", "request")
 # What a machine reports of the clone it makes at its start
 CLONE_STATES = ("cloning", "done", "failed")
 # Postgres' code for a row a unique index refused, as the Data API passes it on
 UNIQUE_VIOLATION = "23505"
-# What a Stripe object's id looks like, which is what makes one safe in a request's path, and a Checkout's in particular
-STRIPE_ID = re.compile(r"[A-Za-z0-9_]{1,255}")
-CHECKOUT_ID = re.compile(r"cs_[A-Za-z0-9_]{1,250}")
-# The send log of the mail Moody sends (`mail_once`), and how long a claim on a mail may stand before another try takes
-# it over: far past a send's bound (`mail.TIMEOUT_SECONDS`), so only a container that ended mid-send leaves one that old
-MAIL_SENDS = "mail_sends"
-MAIL_CLAIM_SECONDS = 600
 # The purpose a person's own Anthropic key is sealed under (`github_client.seal`), apart from every other credential
 OWN_KEY = "anthropic key"
-# The purposes a ChatGPT plan's tokens and a sign-in to it under way are sealed under, apart from each other and from
-# every other credential (`Sessions.chatgpt_token`, `Sessions.chatgpt_sign_in`)
-CHATGPT_TOKENS = "chatgpt plan tokens"
-CHATGPT_ATTEMPT = "chatgpt plan sign-in"
 # How many sign-ins to a ChatGPT plan one account may begin an hour
 CHATGPT_SIGN_INS_PER_HOUR = 10
-# A plan's access token with less than this left is refreshed before it is used; a refresh's lease, which outlasts
-# OpenAI's bound on one request (`chatgpt_plan.TIMEOUT`); and how long a caller waits on another's refresh, looking
-# again this often, before it gives up as on an OpenAI it could not reach
-CHATGPT_MARGIN_SECONDS = 300
-CHATGPT_LEASE_SECONDS = 45
-CHATGPT_WAIT_SECONDS = 60.0
-CHATGPT_LOOK_SECONDS = 0.5
-# How old a connection's copy of its plan's models may be before the page's listing reads them afresh
-CHATGPT_MODELS_SECONDS = 3600
-# What a person is told where the plan cannot be connected here, or its sign-in is not under way
-CHATGPT_NOT_OFFERED = "Connecting a ChatGPT plan is not available for this account."
-CHATGPT_START_AGAIN = "That ChatGPT sign-in is no longer under way. Start again."
 # What an Anthropic API key is made of (`sk-ant-` and URL-safe base64), which is also what is safe to send in a header
 OWN_KEY_FORM = re.compile(r"sk-ant-[A-Za-z0-9_-]{1,249}")
 # How often one account may settle its billing from Stripe (`Sessions.sync`), and try a key of its own on Anthropic
@@ -676,39 +602,12 @@ KEY_TRIES_PER_HOUR = 10
 ACCOUNTS_REMEMBERED = 10_000
 
 
-class Refused(Exception):
-    """A request the service will not carry out, with the HTTP status that says why.
-
-    `summary` is the line the page shows of an agent's call refused so, where
-    it says more than the agent is told: what a failed call was charged, which
-    the agent is never told (`Agent.generated`). It is `message` unless given.
-    """
-
-    def __init__(self, status: int, message: str, summary: str | None = None) -> None:
-        super().__init__(message)
-        self.status = status
-        self.message = message
-        self.summary = message if summary is None else summary
-
-
 class NotKept(Refused):
     """A file that storage could not keep, with what and why in plain words and no storage address.
 
     It is told apart from other refusals so a generation that made several
     files keeps the rest and names this one (`Agent.keep`).
     """
-
-
-class PlanNeeded(Refused):
-    """A refusal of a cloud engine or a video to an account without a plan or credits bought or granted (`Sessions.paid_for`).
-
-    It is a 402, the status the page pairs with its way on (choosing a plan
-    where the account has none), and the agent is told it apart from a
-    refusal at a balance of nothing (`PLAN_NEEDED_CALL`).
-    """
-
-    def __init__(self) -> None:
-        super().__init__(402, PLAN_NEEDED)
 
 
 class HandoverReplaced(Exception):
@@ -726,10 +625,6 @@ class LicenseNeeded(Refused):
 
     def __init__(self) -> None:
         super().__init__(409, UNREAL_LICENSE_NEEDED)
-
-
-class Taken(Exception):
-    """A row the database did not take, because another already holds its place under a unique index."""
 
 
 class Tally:
@@ -778,7 +673,7 @@ class SharedLinks:
 
     A shared link is read by anyone, signed in or not, so what a flood costs
     is bounded in each container, and only there: Modal runs as many
-    containers as the load needs. An id not shaped as one (`GAME_SHARE`) is
+    containers as the load needs. An id not shaped as one (`SHARE_ID`) is
     never looked up. A link that answers is answered from this container's
     copy for `PLAY_CACHE_SECONDS`, for at most `PLAY_CACHE_LINKS` links, so
     requests for real links cost one read a link in that time. A refusal is
@@ -788,7 +683,7 @@ class SharedLinks:
     is in front. Once a kept answer expires, the first caller past it reads
     the link afresh and the others are given the expired answer for up to
     `PLAY_REFRESH_SECONDS` meanwhile, so a page loading many files at once,
-    or players behind one address, cost one read rather than a read each
+    or visitors behind one address, cost one read rather than a read each
     and are not refused for it. A lock keeps the threads that answer
     requests from losing an answer.
     """
@@ -805,7 +700,7 @@ class SharedLinks:
         Raises:
             Refused: 429 for a client past its reads this minute.
         """
-        if not GAME_SHARE.fullmatch(share):
+        if not SHARE_ID.fullmatch(share):
             return None
         now = time.monotonic()
         with self.lock:
@@ -866,26 +761,6 @@ class Admitted:
 
 
 @dataclass(frozen=True)
-class User:
-    """Who a request is for, as its credential named them, and the address it came from where a request carries one.
-
-    `address` is the client's address as the API reads it
-    (`guest.client_address`); it decides which network a new account's free
-    credits count under (`Sessions.profile`), and is empty for a call that
-    is not a person's request, such as a job's. `email_confirmed` is whether
-    the auth server holds `email` confirmed for a signed-in person
-    (`Store.user_of_token`), the only proof the account holds its inbox; it
-    is false for every other reading (an API key's, a job's), which never
-    learns it.
-    """
-
-    id: str
-    email: str
-    address: str = ""
-    email_confirmed: bool = False
-
-
-@dataclass(frozen=True)
 class OwnCopy:
     """A start that pulls the user's own copy of an app, of this version.
 
@@ -895,31 +770,6 @@ class OwnCopy:
     """
 
     version: str
-
-
-@dataclass(frozen=True)
-class Clone:
-    """What an engine clones as it starts: a repository at a branch, with the user's token, under their name.
-
-    The token is a GitHub App user token minted for this start; it reaches the machine only in
-    the ephemeral Secret `environment` fills, and is left out of `repr` so no log shows it.
-    """
-
-    repo: str
-    branch: str
-    name: str
-    email: str
-    token: str = field(repr=False)
-
-    def environment(self) -> dict[str, str]:
-        """The variables the machine clones with, which the launcher passes in an ephemeral Secret."""
-        return {
-            "MOODY_GIT_TOKEN": self.token,
-            "MOODY_GIT_REPO": self.repo,
-            "MOODY_GIT_BRANCH": self.branch,
-            "MOODY_GIT_NAME": self.name,
-            "MOODY_GIT_EMAIL": self.email,
-        }
 
 
 @dataclass(frozen=True)
@@ -977,8 +827,8 @@ class Config:
     # Pipeboard's partner key, through which a project connects its Meta Ads and Google Ads accounts and its agent
     # manages them (`pipeboard.py`); unset leaves ads off
     pipeboard_key: str = field(default="", repr=False)
-    # Who ads are for where that key is set (`Sessions.ads_open`): the team (`team_emails`), or every account
-    ads_for: str = ADS_FOR_TEAM
+    # Who ads are for where that key is set (`Sessions.ads_open`): every account, or the team alone (`team_emails`)
+    ads_for: str = ADS_FOR_EVERYONE
     # Signs GitHub's `state` and seals the tokens it grants and a person's own Anthropic key; any long random string
     secret_key: str = field(default="", repr=False)
     # The accounts, by email in lowercase, that may start apps of status `team`
@@ -1031,6 +881,13 @@ class Config:
     # every request re-reads the whole conversation, so this bounds what a long project's step costs. The SDK's loop
     # takes no less than 100,000
     agent_context_tokens: int = 150_000
+    # How long, and how many tokens, one reply may think without a word or a call before it is ended and the agent
+    # told to act, how many times as long at the two highest efforts, and the tokens a second a reply that is being
+    # written is taken to produce where its provider shows less than it bills (`turn.Flight`)
+    agent_think_seconds: int = 180
+    agent_think_tokens: int = 24_000
+    agent_think_deep_times: int = 2
+    agent_output_rate: int = 80
     # Stable percentage of projects using measured media recommendations. The rest log a shadow decision.
     media_ranking_percent: int = 0
     # The models a subagent's `balanced` and `light` tiers run on; `inherit` is the agent's own
@@ -1044,6 +901,8 @@ class Config:
     turn_limit_max: int = 1000
     # How long a step waits for the person's approval before the agent is told to end its turn and ask
     approval_seconds: float = 600
+    # Whether scheduled tasks that are due are run (`schedule.py`)
+    schedule: bool = True
     # Where the loop reaches the Messages API where not Anthropic's own address: a proxy that holds the key. A turn
     # on a person's own key never goes there (`Sessions.own_key`)
     anthropic_base_url: str = ""
@@ -1064,6 +923,8 @@ class Config:
     # both no mail is sent (`mail`)
     resend_key: str = field(default="", repr=False)
     mail_from: str = ""
+    # Who is mailed when the workspace Volume fills up, the operator alone (`storage_watch.py`); without it nobody is
+    alert_email: str = field(default="", repr=False)
     # Whether work is done for people who are away (`away.py`), and the most its runs may cost a UTC day in dollars,
     # a brake on a fault: each run is bounded on its own, and charged to its person
     away_work: bool = True
@@ -1175,6 +1036,23 @@ class Config:
         return {platform: [pipeboard.VIA] for platform in pipeboard.PLATFORMS}
 
 
+def machine_of(app: dict[str, Any]) -> bool:
+    """Whether an app of the catalog can run on a machine: every one but those whose entry says `"machine": false`.
+
+    Such an app runs in the person's browser and nowhere else, so its entry must
+    pin a build for the browser (`browser`).
+
+    Raises:
+        ValueError: For a `machine` that is not true or false, or false with no `browser` build.
+    """
+    machine = app.get("machine", True)
+    if not isinstance(machine, bool):
+        raise ValueError(f"The catalog's {app['id']} says machine is {machine!r}; it is true or false.")
+    if not machine and not isinstance(app.get("browser"), dict):
+        raise ValueError(f"The catalog's {app['id']} runs on no machine and has no build for the browser.")
+    return machine
+
+
 class Catalog:
     """The disciplines, apps, tiers, regions, plans, credit packs, and margins on offer, read from `moody/catalog.json`.
 
@@ -1192,6 +1070,8 @@ class Catalog:
         self.browser_apps = [app["id"] for app in self.data["apps"] if isinstance(app.get("browser"), dict)]
         # The apps that run in the project's page in the game frame (`tab: "game"`), of which no release is fetched
         self.game_apps = [app["id"] for app in self.data["apps"] if app.get("tab") == GAME_TAB]
+        # The apps that run in the person's tab alone (`machine: false`): no machine, image, or price goes with one
+        self.tab_only_apps = [app["id"] for app in self.data["apps"] if not machine_of(app)]
         # Every app the person's page runs in their tab, whose requests and files it takes (`Sessions.browser_app`)
         self.tab_apps = [*self.browser_apps, *self.game_apps]
         self.disciplines = {discipline["id"]: discipline for discipline in self.data.get("disciplines", [])}
@@ -1203,6 +1083,8 @@ class Catalog:
         # What a person may set for themselves beyond the limits of a turn, by id (`Sessions.settings`)
         self.settings = {setting["id"]: setting for setting in self.data.get("settings", [])}
         self.signup_credits: int = self.data["signup_credits"]
+        self.free = free.Taste.read(self.data.get("free"))
+        self.sketch = sketching.Hand.read(self.data.get("sketch"))
         # The answers to how a person found Moody, their names by id, in the order the page lists them (`signup_source.py`)
         self.signup_sources: dict[str, str] = {source["id"]: source["name"] for source in self.data.get("signup_sources", [])}
         # The name a project made without one keeps until its first message names it (`naming.py`)
@@ -1622,12 +1504,14 @@ class Launcher(Protocol):
 
     def exec(
         self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None, *, stdin: bytes | None = None,
+        progress: Callable[[str], None] | None = None,
     ) -> tuple[int, str]:
         """Run a shell command in the session's environment, as its user, and return its status and output.
 
         `env` is variables the command alone is given, beside the session's
         own: an account's secrets, which reach the machine for this command
-        and are kept nowhere on it (`account_secrets.py`).
+        and are kept nowhere on it (`account_secrets.py`). `progress`, where one
+        is given, takes each piece of the output as it arrives.
         """
 
     def read_file(self, sandbox_id: str, path: str, limit: int) -> bytes:
@@ -1825,20 +1709,6 @@ def style_of(style: str) -> str | None:
     return found["id"]
 
 
-def is_id(value: str) -> bool:
-    """Whether a string a caller sent is shaped like a row's ID, before it is put in a filter."""
-    try:
-        uuid.UUID(value)
-    except ValueError:
-        return False
-    return True
-
-
-def now() -> str:
-    """The time, as the database writes it."""
-    return datetime.now(timezone.utc).isoformat()
-
-
 def utc_stamp() -> str:
     """The time to the second in UTC, as a web build's record states it (`2026-12-06T18:18:32Z`)."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -2001,13 +1871,6 @@ def safe_name(name: str) -> str:
     return cleaned or "file"
 
 
-def with_query(url: str, **params: str) -> str:
-    """A URL with parameters added to its query, before any fragment."""
-    parts = urlsplit(url)
-    query = parse_qsl(parts.query, keep_blank_values=True) + list(params.items())
-    return urlunsplit(parts._replace(query=urlencode(query)))
-
-
 def setting_key(setting: dict[str, Any], value: Any) -> Any:
     """What a value of a catalog setting is listed under where the setting says what its values stand for.
 
@@ -2061,12 +1924,13 @@ def clean_sections(sections: list[str]) -> list[str]:
     return cleaned[:SECTION_LIMIT]
 
 
-class Sessions:
+class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
     """Everything a user can do, and the upkeep that runs without them."""
 
     # How many times a project's mark of outside content is written before the content is withheld, and the pause
     # before the second, doubled for each after (`mark_outside`)
     MARK_ATTEMPTS = 3
+
     MARK_RETRY_SECONDS = 0.5
 
     def __init__(
@@ -2115,6 +1979,7 @@ class Sessions:
         self.fal_client: Fal | None = None
         # The operator's choice of models as last read from the store (`model_choices`)
         self._model_choices: tuple[float, dict[str, str]] = (0.0, {})
+        self._controls: tuple[float, Controls] = (0.0, Controls())
         # The models the deployment's keys reach, which a person's `agent_model` is one of and a turn runs on
         self.models = models or Models(catalog.data, config)
         # OpenAI's side of a person's own ChatGPT plan, reached only for an account offered it (`chatgpt_offered`); and
@@ -2147,16 +2012,20 @@ class Sessions:
         # Each account's sign-ins to a ChatGPT plan begun in the last hour (`chatgpt_sign_in`)
         self.chatgpt_tries = Tally(CHATGPT_SIGN_INS_PER_HOUR, 3600, "Too many sign-ins. Try again in an hour.")
         # Each client address's reads of the database through a shared link this minute, and each link's answer
-        # lately given: what the play route answers (`played`), and the build folder the play site serves (`shared_web`)
+        # lately given: what the play route answers (`played`), the build folder the play site serves (`shared_web`),
+        # and what the page route answers (`public_page`)
         self.play_lookups = Tally(PLAY_LOOKUPS_PER_MINUTE, 60, "Too many requests. Try again in a minute.")
         self._played = SharedLinks(self.play_lookups)
         self._served = SharedLinks(self.play_lookups)
+        self._paged = SharedLinks(self.play_lookups)
         # When each person's page last had a turn's worker started ahead of their message (`warm_agent`)
         self._warmed: dict[str, float] = {}
         # When each person's presence was last written here
         self._present: dict[str, float] = {}
         # The locks a change of the library is made under in this process (`library_lock`)
         self._library_locks = tuple(threading.Lock() for _ in range(LIBRARY_LOCKS))
+        # What carries a visitor's sketch into the project that claims it (`sketching.py`), which the API gives it
+        self.sketches: sketching.Sketches | None = None
 
     # Who is asking
 
@@ -2176,7 +2045,7 @@ class Sessions:
             user_id = self.store.rpc("moody_use_api_key", p_key_hash=hash_key(credential))
             if not user_id:
                 raise Refused(401, "This API key is not valid. Create a new one in your dashboard.")
-            return User(id=user_id, email="", address=address)
+            return User(id=user_id, email="", address=address, by_key=True)
         seen = self._seen.get(credential)
         if seen and seen[0] > time.monotonic():
             return replace(seen[1], address=address)
@@ -2207,7 +2076,9 @@ class Sessions:
         the page shows them (`usage`). `source.asked` is whether the person
         answered or skipped how they found Moody (`source_asked`), which the
         page asks until they have. `ideas` are what the person might make next,
-        as the last learning pass left them (`ideas`).
+        as the last learning pass left them (`ideas`). `free` is what the free
+        sign-up credits open to an account that is not paid for, or `None` for
+        one that is (`free_facts`).
         """
         profile = self.profile(user)
         key = self.opened_key(profile)
@@ -2230,224 +2101,41 @@ class Sessions:
             "unreal_license": self.unreal_license(profile["id"]),
             "source": {"asked": self.source_asked(profile["id"])},
             "ideas": self.ideas(profile),
+            "free": self.free_facts(profile),
         }
 
-    @staticmethod
-    def held_plan(profile: dict[str, Any]) -> str | None:
-        """The plan an account's subscription gives it now, or `None`: what every gate on a plan reads."""
-        if not profile.get("plan") or profile.get("plan_status") not in billing.PLAN_STATUSES:
-            return None
-        return str(profile["plan"])
+    def held_model(self, user_id: str) -> Model | None:
+        """The model an account that is not paid for is held to (`Models.free`), or nothing where it is held to none.
 
-    def public_plan(self, profile: dict[str, Any]) -> dict[str, Any] | None:
-        """The account's plan as the API shows it, or `None` where its subscription gives it none.
-
-        Beside the subscription's state it says which version and interval of
-        the plan the subscription is on (version 1 monthly for a profile
-        settled before versions existed), that version's credits a week
-        (`plan_version`), and the change Stripe has scheduled for the
-        period's end, if any.
+        It holds what Moody's key pays for. A request on the person's own
+        Anthropic key, or their own ChatGPT plan, is none of it
+        (`agent_choice`).
         """
-        plan_id = self.held_plan(profile)
-        if plan_id is None:
-            return None
-        version = self.plan_version(profile)
-        change = profile.get("plan_change") if isinstance(profile.get("plan_change"), dict) else None
-        return {
-            "id": plan_id,
-            "status": profile["plan_status"],
-            "renews_at": profile.get("plan_renews_at"),
-            "ends": bool(profile.get("plan_ends")),
-            "interval": profile.get("plan_interval") or "month",
-            "version": int(profile.get("plan_version") or 1),
-            "credits_per_week": version.week_credits if version else 0,
-            "change": None if change is None else {key: change.get(key) for key in ("plan", "interval", "at")},
-        }
+        model = self.models.free()
+        return model if model is not None and free.held(self, user_id) is not None else None
 
-    def plan_version(self, profile: dict[str, Any]) -> offers.Version | None:
-        """The version of its plan an account's subscription is on now, or `None` where its subscription gives it no plan.
+    def key_refused(self, user: User) -> None:
+        """Refuse an API key the agent of an account that is not paid for, which the free sign-up credits do not run.
 
-        It is the version the subscription's Price belongs to (`plan_version`,
-        version 1 for a profile settled before versions existed), read
-        through the offers book, which is the catalog's plans at version 1
-        where the plans table is empty or not migrated; a version the book
-        no longer holds reads as the plan's current one.
-        """
-        plan_id = self.held_plan(profile)
-        if plan_id is None:
-            return None
-        book = self.offers()
-        return book.version(plan_id, int(profile.get("plan_version") or 1)) or book.current(plan_id, self.clock())
-
-    def week_credits(self, profile: dict[str, Any]) -> int:
-        """The credits an account's plan gives each week: its version's `week_credits`, or none without a plan.
-
-        An account has its plan's allowance while its subscription is under
-        one of `billing.PLAN_STATUSES` (active, trialing, or past due),
-        monthly or annual alike, and none otherwise; an account exempt from
-        the plan (`plan_free`, a team address) has no allowance, only its
-        extra credits. The version is the subscription's (`plan_version`), so
-        a switch of plans changes the allowance at once, and the database
-        keeps what the week already used (`moody_week`).
-        """
-        version = self.plan_version(profile)
-        return version.week_credits if version is not None else 0
-
-    def usage(self, profile: dict[str, Any]) -> dict[str, Any]:
-        """The account's credits as a plan's usage: its plan, its week of the plan's allowance, and its extra credits.
-
-        `plan` names the plan as the offers book does, and `week` says
-        what of its allowance this week used (`used`, never more than
-        `limit`), as a whole percent that reaches 100 only once it is spent,
-        and when the week began and resets, in UTC; both are `None` without
-        an allowance. The database works the week out (`moody_week`): seven
-        days counted from when the subscription began, else from when the
-        account was made, and what of it is used is the ledger's sum. `extra`
-        holds the extra credits, the balance, spent once the week's
-        allowance is.
-        """
-        extra = float(profile["credits"])
-        plan = self.public_plan(profile)
-        if plan is None or not float(profile.get("week_credits") or 0) > 0:
-            return {"plan": None, "week": None, "extra": {"credits": extra}}
-        week = self.store.rpc("moody_week", p_user=profile["id"])
-        limit = float(week["limit"])
-        if not week.get("starts_at") or not limit > 0:
-            return {"plan": None, "week": None, "extra": {"credits": float(week["extra"])}}
-        used = round(min(max(float(week["used"]), 0.0), limit), 3)
-        starts = datetime.fromisoformat(week["starts_at"]).astimezone(timezone.utc)
-        named = self.offers().plans.get(plan["id"]) or {}
-        return {
-            "plan": {"id": plan["id"], "name": named.get("name", plan["id"])},
-            "week": {
-                "used": used,
-                "limit": int(limit) if limit.is_integer() else limit,
-                "percent": 100 if used >= limit else math.floor(used * 100 / limit),
-                "starts_at": starts.isoformat(),
-                "resets_at": (starts + timedelta(days=billing.WEEK_DAYS)).isoformat(),
-            },
-            "extra": {"credits": float(week["extra"])},
-        }
-
-    @staticmethod
-    def spendable(usage: dict[str, Any]) -> float:
-        """What an account may spend now, from its `usage`: what is left of the week's allowance and its extra credits."""
-        week = usage["week"]
-        return usage["extra"]["credits"] + (week["limit"] - week["used"] if week else 0.0)
-    def new_subscriber(self, profile: dict[str, Any]) -> bool:
-        """Whether an account counts as new for a new-subscribers promotion: no subscription ever, and no plan's credits.
-
-        Every subscription is kept on the profile once settled, ended or not,
-        so `stripe_subscription` is the sign; a `plan` row of the ledger is
-        that of an account from before it was kept, whose invoices granted
-        credits.
-        """
-        if profile.get("stripe_subscription"):
-            return False
-        return not self.store.rows("credit_ledger", user_id=f"eq.{profile['id']}", reason="eq.plan", select="id", limit="1")
-
-    def perk_use(self, user_id: str, book: offers.OfferBook, now: datetime) -> list[dict[str, Any]]:
-        """An account's live perk claims, each with its end and the units it used today (UTC) and in its claim."""
-        if not book.migrated:
-            return []
-        claims = [row for row in self.store.rows("perk_claims", user_id=f"eq.{user_id}") if offers.utc(row["ends_at"]) > now]
-        if not claims:
-            return []
-        since = min(offers.utc(row["started_at"]) for row in claims)
-        used = self.store.every(
-            "perk_usage", user_id=f"eq.{user_id}", created_at=f"gte.{since.isoformat()}", select="perk_id,units,created_at", order="id.asc",
-        )
-        today = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        found = []
-        for claim in claims:
-            started = offers.utc(claim["started_at"])
-            mine = [row for row in used if str(row["perk_id"]) == str(claim["perk_id"]) and offers.utc(row["created_at"]) >= started]
-            found.append({
-                "id": str(claim["perk_id"]),
-                "ends_at": offers.iso(offers.utc(claim["ends_at"])),
-                "used_today": offers.number(round(sum(float(row["units"]) for row in mine if offers.utc(row["created_at"]) >= today), 3)),
-                "used_period": offers.number(round(sum(float(row["units"]) for row in mine), 3)),
-            })
-        return found
-
-    def account_perks(self, profile: dict[str, Any]) -> list[dict[str, Any]]:
-        """The perks `me` lists: the account's live claims, and the open perks its plan qualifies it to claim."""
-        book, now = self.offers(), self.clock()
-        if not book.migrated:
-            return []
-        claimed = {one["id"]: one for one in self.perk_use(profile["id"], book, now)}
-        plan_id = self.held_plan(profile) if profile.get("plan_status") in billing.TOP_UP_STATUSES else None
-        listed = []
-        for perk in book.perks:
-            use = claimed.get(perk.id)
-            if use is None and not (plan_id and perk.open(now) and plan_id in perk.plan_ids):
-                continue
-            listed.append({
-                "id": perk.id, "headline": perk.headline, "model_label": perk.model_label, "unit": perk.unit,
-                "claimed": use is not None, "ends_at": use["ends_at"] if use else offers.iso(perk.end),
-                "used_today": use["used_today"] if use else 0, "day_cap": offers.number(perk.day_cap),
-                "used_period": use["used_period"] if use else 0, "period_cap": offers.number(perk.period_cap),
-            })
-        return listed
-
-    def on_team(self, profile: dict[str, Any]) -> bool:
-        """Whether an account is one of the deployment's own team: its address is one of `Config.team_emails`."""
-        return str(profile.get("email") or "").lower() in self.config.team_emails
-
-    def has_plan(self, profile: dict[str, Any]) -> bool:
-        """Whether an account has a plan, or is exempt from needing one, for what a plan opens (`paid_for`).
-
-        It has with a plan (`held_plan`), and is exempt with a team address
-        (`on_team`), or one an operator marked `plan_free`. A
-        deployment that cannot sell a plan (`Config.billing` is off: no Stripe
-        keys, or no site to return to) asks for none, since nobody could get
-        one; an account's credits still pay for what it runs.
-        """
-        return (
-            not self.config.billing
-            or self.held_plan(profile) is not None
-            or bool(profile.get("plan_free"))
-            or self.on_team(profile)
-        )
-
-    def funded(self, user_id: str) -> bool:
-        """Whether credits were bought for or granted to an account: its ledger's rows of `FUNDED` add up to more than nothing.
-
-        The ledger keeps every grant under its reason, so the free sign-up
-        credits (`signup`) are told apart from a credit pack (`purchase`), an
-        operator's grant (`grant`, a negative one taking a grant back), and an
-        old plan's invoice (`plan`). The balance is one pool, so which credits
-        a charge spent is not kept: an account funded once stays funded, and
-        what it may still run is the balance's to decide, as for any account.
-        """
-        rows = self.store.every(
-            "credit_ledger", user_id=f"eq.{user_id}", reason=f"in.({','.join(FUNDED)})", select="delta", order="id.asc"
-        )
-        return sum(float(row["delta"]) for row in rows) > 0
-
-    def paid_for(self, profile: dict[str, Any]) -> bool:
-        """Whether cloud engines and video are open to an account: a plan or an exemption (`has_plan`), or credits bought or granted (`funded`).
-
-        Credits are what open them, and the one thing kept from an account is
-        spending only the free sign-up credits on them, since a throwaway
-        account would otherwise run GPU machines and video on credits nobody
-        paid for. The agent's own workspace, a machine without a GPU, needs
-        none of this: any balance that pays a minute of it opens it
-        (`workspace`). Engines in the person's own browser tab and the
-        in-browser game need nothing, since they cost nothing; neither do
-        pictures, writing, or the conversation, which the sign-up credits pay
-        for.
-        """
-        return self.has_plan(profile) or self.funded(profile["id"])
-
-    def paid_needed(self, user: User) -> None:
-        """Refuse a cloud engine or a video to an account they are not open to (`paid_for`).
+        A turn on the person's own Anthropic key or ChatGPT plan spends none of
+        them, so it runs.
 
         Raises:
-            PlanNeeded: The account has no plan, is not exempt, and was never bought or granted credits.
+            Refused: 402, saying where the free credits are used.
         """
-        if not self.paid_for(self.profile(user)):
-            raise PlanNeeded()
+        if not user.by_key or (profile := free.held(self, user.id)) is None or self.runs_on_own_key(profile):
+            return
+        raise Refused(
+            402, "An API key runs the agent once the account has a plan or added credits. Use the free credits on the site."
+        )
+
+    def free_engine(self, user: User, profile: dict[str, Any], app: str, tier: str) -> bool:
+        """Whether a machine is one the free sign-up credits open: the app's free minutes on the free tier, asked for on the site."""
+        return (
+            not user.by_key
+            and tier == self.catalog.free.engine_tier
+            and free.engine_left(self, profile["id"], app) > 0
+        )
 
     # Epic's license for Unreal Engine
 
@@ -2679,402 +2367,6 @@ class Sessions:
     def remove_own_key(self, user: User) -> None:
         """Forget the person's own Anthropic key, so their Claude requests run on Moody's key again."""
         self.store.update("profiles", {"anthropic_key_encrypted": None, "anthropic_key_hint": None}, id=f"eq.{user.id}")
-
-    # The person's own ChatGPT plan (`chatgpt_plan.py`)
-
-    def chatgpt_offered(self, profile: dict[str, Any]) -> bool:
-        """Whether an account may connect its own ChatGPT plan, and have a plan it connected used.
-
-        One person's plan serves only that person, and for now only accounts
-        the operator names may connect one: a team address
-        (`on_team`), or an account an operator marked
-        (`chatgpt_plan` on its profile); and only on a deployment with a
-        secret to seal the tokens with. It is asked as a plan is connected and
-        every time it would be used, so an account that leaves the team or
-        loses its mark stops using a plan it kept.
-        """
-        return bool(self.config.secret_key) and (self.on_team(profile) or bool(profile.get("chatgpt_plan")))
-
-    def chatgpt_connection(self, user_id: str) -> dict[str, Any] | None:
-        """An account's row of `chatgpt_connections`, which holds a sign-in under way or a plan it connected, if any."""
-        rows = self.store.rows("chatgpt_connections", user_id=f"eq.{user_id}")
-        return rows[0] if rows else None
-
-    def chatgpt_tokens(self, row: dict[str, Any] | None) -> dict[str, str] | None:
-        """A connection's tokens, unsealed (`access`, `refresh`, `id`), or nothing where it keeps none this deployment opens."""
-        sealed = (row or {}).get("credentials_encrypted")
-        opened = unseal(self.config.secret_key, sealed, CHATGPT_TOKENS) if sealed and self.config.secret_key else None
-        return json.loads(opened) if opened else None
-
-    def chatgpt_status(self, profile: dict[str, Any]) -> dict[str, Any]:
-        """The plan's connection as the page shows it: `{offered, connected, email}`, the email being the ChatGPT account's.
-
-        Only an offered account's row is read, so every other account's `me`
-        costs nothing more.
-        """
-        offered = self.chatgpt_offered(profile)
-        row = self.chatgpt_connection(profile["id"]) if offered else None
-        connected = self.chatgpt_tokens(row) is not None
-        return {"offered": offered, "connected": connected, "email": row.get("email") if row and connected else None}
-
-    def chatgpt_profile(self, user_id: str) -> dict[str, Any]:
-        """What of an account `chatgpt_offered` reads, for a caller that holds only its id; `{}` for none."""
-        rows = self.store.rows("profiles", id=f"eq.{user_id}", select="id,email,chatgpt_plan")
-        return rows[0] if rows else {}
-
-    def chatgpt_sign_in(self, user: User) -> dict[str, Any]:
-        """Begin a sign-in with ChatGPT for the person's plan, and answer OpenAI's address for it as `{url}`.
-
-        The row's host id is made once and kept across sign-ins. A sign-in
-        under way is an `chatgpt_plan.Attempt` kept sealed on the row, in
-        place of any earlier one, until it is finished (`chatgpt_finish`). A
-        first sign-in registers a client under the catalog's brand; a row that
-        already has the client OpenAI issued signs in as it, with the ID token
-        and email it kept as hints where its credentials still open, and asks
-        OpenAI to show its consent screen again where the last grant lacked
-        plan usage, which a returning sign-in otherwise never shows. Each
-        begun sign-in counts against the account's `CHATGPT_SIGN_INS_PER_HOUR`.
-
-        Raises:
-            Refused: 404 where the account is not offered a plan (`chatgpt_offered`), 429 past its sign-ins this hour.
-        """
-        profile = self.profile(user)
-        if not self.chatgpt_offered(profile):
-            raise Refused(404, CHATGPT_NOT_OFFERED)
-        self.chatgpt_tries.take(user.id)
-        row = self.chatgpt_connection(user.id)
-        attempt = chatgpt_plan.begin(row["host_id"] if row else chatgpt_plan.new_host_id(), self.chatgpt_clock())
-        sealed = seal(self.config.secret_key, attempt.to_json(), CHATGPT_ATTEMPT)
-        if row is None:
-            try:
-                self.store.insert("chatgpt_connections", {"user_id": user.id, "host_id": attempt.host_id, "attempt_encrypted": sealed})
-            except Taken:
-                # Begun at the same moment by another request: sign in for the row it made, under its host id
-                row = self.chatgpt_connection(user.id)
-                if row is None:
-                    raise
-        if row is not None:
-            attempt = replace(attempt, host_id=row["host_id"])
-            sealed = seal(self.config.secret_key, attempt.to_json(), CHATGPT_ATTEMPT)
-            self.store.update("chatgpt_connections", {"attempt_encrypted": sealed, "updated_at": now()}, user_id=f"eq.{user.id}")
-        client_id = row.get("client_id") if row else None
-        tokens = self.chatgpt_tokens(row) or {}
-        url = chatgpt_plan.authorize_url(
-            self.chatgpt.authorize_url,
-            attempt,
-            self.brand(),
-            client_id,
-            tokens.get("id") or None,
-            (row or {}).get("email") if tokens else None,
-            consent=bool(client_id) and row.get("scope") is not None and not chatgpt_plan.granted(row.get("scope") or ""),
-        )
-        return {"url": url}
-
-    def chatgpt_finish(self, user: User, pasted: str) -> dict[str, Any]:
-        """Finish the sign-in under way with the address the person pasted from their browser; answer `{chatgpt: status}`.
-
-        The address is taken only as the answer to the attempt kept sealed on
-        the row, within `chatgpt_plan.SIGN_IN_SECONDS` of its start
-        (`chatgpt_plan.returned`). Its code is exchanged with the attempt's
-        verifier, and the grant must hold plan usage (`chatgpt_plan.granted`):
-        one that does not stores no credentials, keeping only the issued
-        client and the scope, so the next sign-in asks OpenAI for consent
-        again. The ID token is checked against OpenAI's keys, read afresh once
-        where it names one they lack. While the row holds a live connection
-        (credentials that open), a sign-in of another ChatGPT account than its
-        own is refused, so a connection never changes hands unseen; a row
-        whose grant was cleared, or that never connected, takes whichever
-        account signs in. Then the tokens are kept sealed, at the next version and with
-        no lease or attempt left, and the plan's models are listed into the
-        row; a list that cannot be read leaves the connection made and its
-        models empty until the next listing reads them. A grant refused after
-        the exchange is revoked at OpenAI where it can be.
-
-        Raises:
-            Refused: 404 where the account is not offered a plan; 400 where no sign-in is under way or it is too old,
-                or for what `chatgpt_plan.Rejected` refuses at its status; 409 for a grant without plan usage, another
-                ChatGPT account, or a grant OpenAI no longer takes; 502 where OpenAI could not be asked.
-        """
-        profile = self.profile(user)
-        if not self.chatgpt_offered(profile):
-            raise Refused(404, CHATGPT_NOT_OFFERED)
-        row = self.chatgpt_connection(user.id)
-        sealed = (row or {}).get("attempt_encrypted")
-        opened = unseal(self.config.secret_key, sealed, CHATGPT_ATTEMPT) if sealed else None
-        attempt = chatgpt_plan.Attempt.from_json(opened) if opened else None
-        moment = self.chatgpt_clock()
-        if row is None or attempt is None or moment - attempt.started > chatgpt_plan.SIGN_IN_SECONDS:
-            raise Refused(400, CHATGPT_START_AGAIN)
-        try:
-            code, client_id = chatgpt_plan.returned(attempt, pasted, row.get("client_id"), moment)
-            tokens = self.chatgpt.exchange(client_id, code, attempt.verifier)
-        except PlanError as error:
-            raise self.plan_refusal(error) from None
-        if not chatgpt_plan.granted(tokens.scope):
-            self.forget_grant(client_id, tokens.refresh_token)
-            self.store.update(
-                "chatgpt_connections",
-                {"client_id": client_id, "scope": tokens.scope, "attempt_encrypted": None, "updated_at": now()},
-                user_id=f"eq.{user.id}",
-            )
-            raise Refused(
-                409, "Your ChatGPT account did not allow its plan to be used here. Sign in again and allow it."
-            )
-        try:
-            try:
-                who = chatgpt_plan.identity(tokens.id_token, self.chatgpt.keys(), client_id, attempt.nonce, moment)
-            except chatgpt_plan.UnknownKey:
-                who = chatgpt_plan.identity(tokens.id_token, self.chatgpt.keys(fresh=True), client_id, attempt.nonce, moment)
-        except PlanError as error:
-            self.forget_grant(client_id, tokens.refresh_token)
-            raise self.plan_refusal(error) from None
-        if self.chatgpt_tokens(row) is not None and who.subject != row.get("subject"):
-            self.forget_grant(client_id, tokens.refresh_token)
-            raise Refused(
-                409, "That is a different ChatGPT account from the one connected here. Disconnect it first to connect another."
-            )
-        self.store.update(
-            "chatgpt_connections",
-            {
-                **self.sealed_plan_tokens(tokens.access_token, tokens.refresh_token, tokens.id_token, tokens.expires_in),
-                "scope": tokens.scope,
-                "subject": who.subject,
-                "email": who.email,
-                "client_id": client_id,
-                "version": int(row["version"]) + 1,
-                "refreshing_until": None,
-                "attempt_encrypted": None,
-            },
-            user_id=f"eq.{user.id}",
-        )
-        self.list_plan_models(user.id, tokens.access_token)
-        return {"chatgpt": self.chatgpt_status(profile)}
-
-    @staticmethod
-    def plan_refusal(error: PlanError) -> Refused:
-        """What the person is told of a failure on OpenAI's side, in its own words, at the status its kind gives."""
-        if isinstance(error, chatgpt_plan.Rejected):
-            return Refused(error.status, error.message)
-        return Refused(409 if isinstance(error, chatgpt_plan.Unusable) else 502, error.message)
-
-    def forget_grant(self, client_id: str, refresh_token: str) -> None:
-        """Revoke at OpenAI a grant Moody will not keep, where OpenAI can be asked; one it cannot be is left to expire."""
-        if not refresh_token:
-            return
-        try:
-            self.chatgpt.revoke(client_id, refresh_token)
-        except PlanError:
-            log.warning("a ChatGPT grant that was not kept could not be revoked at OpenAI")
-
-    def sealed_plan_tokens(self, access: str, refresh: str, id_token: str, expires_in: int) -> dict[str, Any]:
-        """A token set as a connection's row keeps it: sealed together, with when the access token expires."""
-        expires = datetime.fromtimestamp(self.chatgpt_clock() + expires_in, timezone.utc)
-        return {
-            "credentials_encrypted": seal(
-                self.config.secret_key, json.dumps({"access": access, "refresh": refresh, "id": id_token}), CHATGPT_TOKENS
-            ),
-            "access_expires_at": expires.isoformat(),
-            "updated_at": now(),
-        }
-
-    def list_plan_models(self, user_id: str, access_token: str) -> None:
-        """Read the plan's models into its connection's row; a list that cannot be read leaves the copy it had."""
-        try:
-            listed = self.chatgpt.models(access_token)
-        except PlanError as error:
-            log.info("the ChatGPT plan's models of account %s could not be listed: %s", user_id, error.message)
-            return
-        self.store.update(
-            "chatgpt_connections",
-            {
-                "models": [
-                    {"slug": one.slug, "label": one.label, "context": one.context, "images": one.images, "efforts": list(one.efforts)}
-                    for one in listed
-                ],
-                "models_at": now(),
-            },
-            user_id=f"eq.{user_id}",
-        )
-
-    def chatgpt_disconnect(self, user: User) -> None:
-        """Forget the person's ChatGPT plan: revoke its refresh token at OpenAI, then delete the connection.
-
-        Where OpenAI cannot be reached the row is kept and the disconnect is
-        refused, so the person tries again and a grant is never left live
-        without their knowing. A row with no credentials, a sign-in begun or
-        a grant already cleared, is simply deleted. An account no longer
-        offered the plan may still disconnect it.
-
-        Raises:
-            Refused: 502 where OpenAI could not be asked to revoke the grant.
-        """
-        row = self.chatgpt_connection(user.id)
-        tokens = self.chatgpt_tokens(row)
-        if row is not None and tokens is not None and tokens.get("refresh") and row.get("client_id"):
-            try:
-                self.chatgpt.revoke(row["client_id"], tokens["refresh"])
-            except PlanError as error:
-                raise Refused(502, error.message) from None
-        self.store.delete("chatgpt_connections", user_id=f"eq.{user.id}")
-
-    def chatgpt_token(self, user_id: str) -> str:
-        """An access token of the account's ChatGPT plan good for the next request, refreshed first where it is near expiry.
-
-        A turn's worker calls this before every request to a plan's model,
-        and several processes may call it at once for one account. OpenAI's
-        refresh tokens rotate: each refresh answers a replacement and retires
-        the token it used, so two refreshes racing on one token lose the
-        grant. So one caller refreshes a token set and the rest wait for it:
-
-        - The row is read. An account not offered the plan (`chatgpt_offered`),
-          or with no credentials that open, has none to use.
-        - An access token with more than `CHATGPT_MARGIN_SECONDS` left is
-          answered as it is.
-        - Otherwise the caller claims the lease of a refresh of the row's
-          token set, by its `version`, on the database's clock
-          (`moody_chatgpt_claim`), for `CHATGPT_LEASE_SECONDS`. The claimer
-          refreshes, stores the new set at the next version under a filter on
-          the version it read, so it never overwrites a newer set, clears the
-          lease, and answers the new token. A refresh that names no new
-          refresh token, ID token, or scope keeps the ones stored.
-        - A caller that does not get the lease waits `CHATGPT_LOOK_SECONDS`
-          and reads the row again, since another is refreshing, until the
-          token it reads is fresh, the lease runs out and it claims it
-          itself, or `CHATGPT_WAIT_SECONDS` have passed.
-        - A refresh OpenAI refuses as unusable is read against the row once
-          more: where its version moved, another caller won a race this one
-          lost (its lease ran out mid-refresh), so it goes round again; else
-          the grant is dead, and its credentials are cleared while the issued
-          client and the host id are kept, so the next sign-in is a
-          returning one, unless OpenAI no longer knows the client
-          (`Unusable.client_gone`), whose id is then cleared too so the next
-          sign-in registers anew. A refresh OpenAI could not be asked for releases the
-          lease, so the next caller tries at once.
-
-        No token is in an exception's message or a log line. `chatgpt_clock`
-        and `chatgpt_sleep` are the clock and the wait, which a test moves.
-
-        Raises:
-            chatgpt_plan.Unusable: The account is not offered the plan, has none connected, or OpenAI no longer takes
-                its grant: the person signs in again.
-            chatgpt_plan.Unreachable: OpenAI could not be asked, or another caller's refresh did not end in time.
-        """
-        deadline = self.chatgpt_clock() + CHATGPT_WAIT_SECONDS
-        while True:
-            row = self.chatgpt_connection(user_id) if self.chatgpt_offered(self.chatgpt_profile(user_id)) else None
-            tokens = self.chatgpt_tokens(row)
-            if row is None or tokens is None:
-                raise chatgpt_plan.Unusable("Your ChatGPT plan is not connected. Connect it again in Settings.")
-            expires = row.get("access_expires_at")
-            if expires and datetime.fromisoformat(expires).timestamp() - self.chatgpt_clock() > CHATGPT_MARGIN_SECONDS:
-                return tokens["access"]
-            version = int(row["version"])
-            if self.store.rpc("moody_chatgpt_claim", p_user=user_id, p_version=version, p_seconds=CHATGPT_LEASE_SECONDS):
-                renewed = self.refresh_plan(user_id, row, tokens)
-                if renewed is not None:
-                    return renewed
-                continue
-            if self.chatgpt_clock() >= deadline:
-                raise chatgpt_plan.Unreachable("Your ChatGPT plan's sign-in could not be renewed in time. Try again in a moment.")
-            self.chatgpt_sleep(CHATGPT_LOOK_SECONDS)
-
-    def refresh_plan(self, user_id: str, row: dict[str, Any], tokens: dict[str, str]) -> str | None:
-        """Refresh a token set whose lease this caller holds (`chatgpt_token`); the new access token, or nothing to go round.
-
-        Nothing is answered where another caller's set took this one's place
-        meanwhile: the version moved under a refusal, or the store found no
-        row at the version read.
-
-        A grant OpenAI no longer takes has its credentials cleared, and its
-        client id as well where OpenAI no longer knows the client
-        (`Unusable.client_gone`), the host id kept either way.
-
-        Raises:
-            chatgpt_plan.Unusable: OpenAI no longer takes the grant, whose credentials are cleared.
-            chatgpt_plan.Unreachable: OpenAI could not be asked; the lease is released.
-        """
-        version = int(row["version"])
-        at_version = {"user_id": f"eq.{user_id}", "version": f"eq.{version}"}
-        try:
-            fresh = self.chatgpt.refresh(row["client_id"], tokens["refresh"])
-        except chatgpt_plan.Unusable as error:
-            again = self.chatgpt_connection(user_id)
-            if again is not None and int(again["version"]) != version:
-                return None
-            cleared = {"credentials_encrypted": None, "access_expires_at": None, "refreshing_until": None, "updated_at": now()}
-            self.store.update(
-                "chatgpt_connections", {**cleared, **({"client_id": None} if error.client_gone else {})}, **at_version
-            )
-            raise
-        except chatgpt_plan.Unreachable:
-            self.store.update("chatgpt_connections", {"refreshing_until": None}, **at_version)
-            raise
-        stored = self.store.update(
-            "chatgpt_connections",
-            {
-                **self.sealed_plan_tokens(
-                    fresh.access_token, fresh.refresh_token or tokens["refresh"], fresh.id_token or tokens.get("id", ""), fresh.expires_in
-                ),
-                "scope": fresh.scope or row.get("scope"),
-                "version": version + 1,
-                "refreshing_until": None,
-            },
-            **at_version,
-        )
-        return fresh.access_token if stored else None
-
-    def plan_connection(self, user_id: str) -> dict[str, Any] | None:
-        """An account's connection where it is offered the plan and its credentials open, else nothing."""
-        if not self.chatgpt_offered(self.chatgpt_profile(user_id)):
-            return None
-        row = self.chatgpt_connection(user_id)
-        return row if self.chatgpt_tokens(row) is not None else None
-
-    @staticmethod
-    def listed_models(row: dict[str, Any]) -> dict[str, Model]:
-        """The models a connection's last listing kept, by Moody id (`models.planned`); an entry not shaped as one is passed over."""
-        found: dict[str, Model] = {}
-        for entry in row.get("models") or []:
-            try:
-                model = planned(
-                    chatgpt_plan.Listed(
-                        str(entry["slug"]), str(entry.get("label") or ""), int(entry.get("context") or 0),
-                        entry.get("images"), tuple(entry.get("efforts") or ()),
-                    )
-                )
-            except (KeyError, TypeError, ValueError):
-                continue
-            found[model.id] = model
-        return found
-
-    def plan_models(self, user_id: str) -> dict[str, Model]:
-        """The account's ChatGPT plan's models by Moody id, from its connection's last listing; none where it is not offered or connected.
-
-        A caller looks up only an id of the plan's form here
-        (`models.planned_id`), so an account that never chose one pays no
-        read for it.
-        """
-        row = self.plan_connection(user_id)
-        return self.listed_models(row) if row is not None else {}
-
-    def fresh_plan_models(self, user_id: str) -> dict[str, Model]:
-        """The account's plan's models as `plan_models` gives them, listed afresh first where the copy is over an hour old.
-
-        The listing is best effort: a token or a list that cannot be had
-        keeps the copy, and the page is never failed for it.
-        """
-        row = self.plan_connection(user_id)
-        if row is None:
-            return {}
-        listed_at = row.get("models_at")
-        if listed_at and datetime.now(timezone.utc) - datetime.fromisoformat(listed_at) < timedelta(seconds=CHATGPT_MODELS_SECONDS):
-            return self.listed_models(row)
-        try:
-            token = self.chatgpt_token(user_id)
-        except PlanError:
-            return self.listed_models(row)
-        self.list_plan_models(user_id, token)
-        return self.plan_models(user_id)
 
     # The account's secrets (`account_secrets.py`)
 
@@ -3476,6 +2768,7 @@ class Sessions:
 
         Only what they typed counts. Left out are a message that locked in a
         card, whose words the card gave, the turn a linked repository opens,
+        the turn a scheduled task opens,
         and the messages a turn joins together, each of which has an event of
         its own. So is a note found in an answer the agent offered for a tap,
         in a question or a message from its away work: the page sends a
@@ -3496,7 +2789,7 @@ class Sessions:
         typed = (row["data"] for row in rows if row["kind"] == "user_message")
         return any(
             memory.their_words(text, data["text"])
-            for data in typed if isinstance(data.get("text"), str) and not data.keys() & {"ui", "linked", "messages"}
+            for data in typed if isinstance(data.get("text"), str) and not data.keys() & {"ui", "linked", "messages", "scheduled"}
         )
 
     def skill_proposal(self, user: User, name: str, description: Any, body: Any, deployed: Collection[str]) -> dict[str, Any]:
@@ -3695,12 +2988,17 @@ class Sessions:
         the agent's loop (`AGENT_LOOP_SETTING`) is also one the deployment
         allows (`Config.agent_loops`). A model (kind `model`) is `""`, the
         deployment's default, or a model on offer to the account
-        (`offered_model`).
+        (`offered_model`). A video or image model (kind `media_model`) is held
+        to the form of one and no more (`media_models.well_formed`), since
+        this runs on every request and asks no network: whether it can run is
+        asked when it is saved (`change_me`) and when it is used.
         """
         if setting["kind"] == "toggle":
             return isinstance(value, bool)
         if setting["kind"] == "model":
             return value == "" or (isinstance(value, str) and self.offered_model(value, user_id) is not None)
+        if setting["kind"] == "media_model":
+            return media_models.well_formed(value, setting["makes"])
         if not any(value == option["value"] for option in setting.get("options", [])):
             return False
         return setting["id"] != AGENT_LOOP_SETTING or value in self.config.agent_loops
@@ -3758,6 +3056,8 @@ class Sessions:
             return "true or false"
         if setting["kind"] == "model":
             return "the id of a model GET /v1/agent/models lists"
+        if setting["kind"] == "media_model":
+            return "a model GET /v1/media/models lists"
         return ", ".join(str(option["value"]) for option in setting["options"] if self.offered(setting, option["value"]))
 
     def agent_models(self, user: User) -> dict[str, Any]:
@@ -3777,11 +3077,16 @@ class Sessions:
         their copy is listed afresh where it is over an hour old
         (`fresh_plan_models`).
         `default_model` is the model of a person whose `agent_model` is `""`,
-        or `""` where no provider has a key.
+        or `""` where no provider has a key. For an account that is not paid
+        for it is the free model, every other model Moody's key would pay for
+        is `locked`, and `locked_note` is the line that says what opens them.
         """
         allowed = self.config.agent_loops
         default = self.models.default()
         own = self.own_key(user.id) is not None
+        held = self.held_model(user.id)
+        if held is not None:
+            default = held
         credit_usd = self.catalog.credit_usd
 
         def paid(model: Model, usd: float) -> float:
@@ -3799,6 +3104,8 @@ class Sessions:
                 "can": [name for name in CAN if name in model.can],
                 "loops": [loop for loop in LOOPS if loop in model.loops and loop in allowed],
                 "featured": model.featured,
+                "locked": held is not None and model.id != held.id and model.provider != CHATGPT
+                and not (own and model.provider == ANTHROPIC),
             }
 
         return {
@@ -3809,6 +3116,7 @@ class Sessions:
             ],
             "default_loop": self.config.agent_loop,
             "default_model": default.id if default is not None else "",
+            "locked_note": "Opens with a plan or added credits." if held is not None else "",
             "models": [
                 described(model)
                 for model in [*self.models.available(), *self.fresh_plan_models(user.id).values()]
@@ -3816,16 +3124,21 @@ class Sessions:
             ],
         }
 
+    def media_list(self, user: User) -> dict[str, Any]:
+        """The video and image models a person may choose from, and Moody's choice of each (`media_models.listing`)."""
+        return media_models.listing(self.fal())
+
     def limits(self, profile: dict[str, Any]) -> dict[str, Any]:
         """What one turn of this person's may spend on the model and how many steps it may take, and where that comes from.
 
         Each limit is the person's own setting where they made one, else the
-        deployment's default, and in either case no more than the deployment's
+        deployment's default, which the operator may set (`controls`), and in
+        either case no more than the deployment's
         ceiling, which also holds a setting made before the ceiling was
         lowered. `own`, `default`, and `max` are the three it is made from,
         for the page that lets the person change it.
         """
-        config = self.config
+        config = self.controls().applied(self.config)
         ceiling = {"turn_budget_usd": config.turn_budget_max_usd, "turn_limit": config.turn_limit_max}
         default = {"turn_budget_usd": min(config.turn_budget_usd, ceiling["turn_budget_usd"]), "turn_limit": min(config.turn_limit, ceiling["turn_limit"])}
         own = {name: profile.get(name) for name in LIMITS}
@@ -3844,7 +3157,8 @@ class Sessions:
             Refused: 400 for a limit that is not a positive number, a number of steps that is not whole, or
                 one over the deployment's ceiling; for a name that is not text; for settings that are
                 not an object, an id the catalog does not have, or a value not offered here (`offered`):
-                one the catalog does not have, a loop the deployment switched off, or a model not on offer.
+                one the catalog does not have, a loop the deployment switched off, or a model not on offer;
+                for a video or image model that cannot run here (`media_models.check`).
         """
         config = self.config
         kept: dict[str, Any] = {}
@@ -3864,6 +3178,10 @@ class Sessions:
                     raise Refused(400, f"There is no setting {name}.")
                 if value is not None and not self.offered(setting, value, user.id):
                     raise Refused(400, f"{name} is {self.wanted(setting)}, or null for its default.")
+                if value is not None and setting["kind"] == "media_model":
+                    refusal = media_models.check(self.fal(), setting["makes"], value)
+                    if refusal:
+                        raise Refused(400, refusal)
         for name, value in changes.items():
             if name not in LIMITS:
                 continue
@@ -3952,6 +3270,10 @@ class Sessions:
             Refused: as `startable` does, and 409 for a second open Unreal engine of a project.
         """
         self.startable(user, app, tier, region)
+        # The free minutes are one machine at a time: the database holds the app's to one, and no other may be open
+        on_free = free.held(self, user.id) is not None
+        if on_free and self.open_machines(user):
+            raise Refused(409, "One machine at a time here: use the one that is open, or stop it first.")
         if app == "unreal" and project_id is not None:
             self.one_unreal(project_id)
         try:
@@ -3965,8 +3287,11 @@ class Sessions:
                 p_capacity=self.config.capacity,
                 p_project=project_id,
                 p_app_seats=self.config.nuke_seats if app == "nuke" else None,
+                **({"p_account_seats": 1} if on_free else {}),
             )
         except Refused as refused:
+            if on_free and refused.message == Store.REFUSALS["account_seats"][1]:
+                raise Refused(409, "One machine at a time here: use the one that is open, or stop it first.") from None
             if refused.message == Store.REFUSALS["session_limit"][1]:
                 raise self.session_limit(user) from None
             if refused.message == Store.REFUSALS["insufficient_credits"][1]:
@@ -3991,14 +3316,15 @@ class Sessions:
 
         The tier `browser` is no machine and is refused: an engine of it is hosted by the
         project's page in the person's own tab, so no session is ever recorded for one. So is
-        a game app (`Catalog.game_apps`) on any tier: it plays only in the page. A machine
-        opens only for an account with a plan or credits bought or granted (`paid_for`); the
-        tab's engines and the game need neither. What the database checks as it records the start (the credits, the caps,
+        a game app (`Catalog.game_apps`) on any tier: it plays only in the page, and an app that runs
+        in the browser alone (`Catalog.tab_only_apps`) likewise. A machine
+        opens only for an account with a plan or credits bought or granted (`paid_for`), but for
+        the free minutes of one (`free_engine`); the tab's engines and the game need neither. What the database checks as it records the start (the credits, the caps,
         the seats) is not checked here.
 
         Raises:
             Refused: 400 for an app, tier, or region that is not on offer, the tier that runs in the
-                browser or a game app, or a tier with less memory than the app needs, 402 without a plan
+                browser, a game app, or an app that runs on no machine, or a tier with less memory than the app needs, 402 without a plan
                 or credits bought or granted (`PlanNeeded`), 403 for a team app outside the team, 409 for a tier that is switched off.
         """
         if tier == BROWSER_TIER:
@@ -4010,6 +3336,8 @@ class Sessions:
         offered = self.catalog.apps.get(app, {})
         if app in self.catalog.game_apps:
             raise Refused(400, f"{offered['name']} plays in the project's page, not on a machine.")
+        if app in self.catalog.tab_only_apps:
+            raise Refused(400, f"{offered['name']} runs in the person's browser alone: start it with tier {BROWSER_TIER}.")
         if offered.get("status") not in STARTABLE or (offered["status"] == "byol" and app != "unreal"):
             raise Refused(400, "That app is not available yet.")
         if tier not in self.catalog.tiers or region not in self.catalog.regions:
@@ -4022,7 +3350,7 @@ class Sessions:
         profile = self.profile(user)
         if offered["status"] == "team" and (profile["email"] or user.email).lower() not in self.config.team_emails:
             raise Refused(403, f"{offered['name']} is open to the team's accounts only.")
-        if not self.paid_for(profile):
+        if not self.paid_for(profile) and not self.free_engine(user, profile, app, tier):
             raise PlanNeeded()
         return offered
 
@@ -4077,309 +3405,36 @@ class Sessions:
         self._model_choices = (time.monotonic() + MARGIN_SECONDS, known)
         return known
 
+    def controls(self) -> Controls:
+        """What the operator sets of the agent (`controls.py`): the newest row of the `agent_controls` table.
+
+        What is read is kept for `MARGIN_SECONDS`, as the margins are, so an
+        operator's change reaches every container within that time, and a turn
+        under way keeps what it began with. A database from before the
+        table's migration has nothing set, and a read that fails otherwise
+        keeps what was last read, so a turn is never refused for it.
+        """
+        until, known = self._controls
+        if until > time.monotonic():
+            return known
+        try:
+            rows = self.store.rows("agent_controls", select="controls", order="id.desc", limit="1")
+            known = Controls.read(rows[0]["controls"]) if rows else Controls()
+        except httpx.HTTPError as error:
+            if isinstance(error, httpx.HTTPStatusError) and self.unmigrated(error):
+                known = Controls()
+            else:
+                log.warning("controls: the operator's settings of the agent could not be read: %r", error)
+        self._controls = (time.monotonic() + MARGIN_SECONDS, known)
+        return known
+
+    def forget_controls(self) -> None:
+        """Read the operator's settings afresh at their next use: this container's operator just changed them."""
+        self._controls = (0.0, self._controls[1])
+
     def forget_model_choices(self) -> None:
         """Read the operator's choices afresh at their next use: this container's operator just changed one."""
         self._model_choices = (0.0, self._model_choices[1])
-
-    # What things cost
-
-    def margins(self) -> dict[str, float]:
-        """Every margin item's percent: the operator's, where the `margins` table has a row for it, else the catalog's.
-
-        What is read is kept for `MARGIN_SECONDS`, so a charge costs no read of
-        the database, and an operator's change reaches every container of the
-        control plane within that time.
-        """
-        until, known = self._margins
-        if until > time.monotonic():
-            return known
-        percents = {item: float(entry["percent"]) for item, entry in self.catalog.margins.items()}
-        for row in self.store.rows("margins", select="item,percent"):
-            if row["item"] in percents:
-                percents[row["item"]] = float(row["percent"])
-        self._margins = (time.monotonic() + MARGIN_SECONDS, percents)
-        return percents
-
-    def margin(self, item: str) -> float:
-        """The percent a margin item is charged at now (`margins`).
-
-        Raises:
-            KeyError: For an item the catalog does not have.
-        """
-        return self.margins()[item]
-
-    def forget_margins(self) -> None:
-        """Read the margins afresh at their next use: this container's operator just changed one."""
-        self._margins = (0.0, {})
-
-    def offers(self) -> offers.OfferBook:
-        """What is on offer: the offer tables as read in the last `offers.OFFERS_SECONDS`, as margins are kept.
-
-        The book is kept, not an answer: every answer is computed from it at
-        the time it is asked (`public_offers`), so a promotion ends on the
-        second it ends in every container whatever was read when. Where the
-        tables cannot be read again, the book read before stands, with a
-        WARNING; with none read yet, the failure is raised to the caller, which
-        on the path of a generation fails it before it runs (`perk_hold`) or
-        charges it in full (`charge_generation`).
-        """
-        until, book = self._offers
-        if book is not None and until > time.monotonic():
-            return book
-        try:
-            fresh = offers.read_book(self.store, self.catalog)
-        except Exception:
-            if book is None:
-                raise
-            # The book last read stands until the tables answer again; it is at most a few refreshes old
-            log.warning("the offer tables could not be read again; the offers read before stand", exc_info=True)
-            self._offers = (time.monotonic() + offers.OFFERS_SECONDS, book)
-            return book
-        self._offers = (time.monotonic() + offers.OFFERS_SECONDS, fresh)
-        return fresh
-
-    def forget_offers(self) -> None:
-        """Read the offer tables afresh at their next use: this container's operator just changed one.
-
-        The book is dropped, not kept as a fallback: a read that follows a
-        change must show the change or fail.
-        """
-        self._offers = (0.0, None)
-
-    def cost_models(self) -> list[offers.CostModel]:
-        """The fal cost study's models (`offers.cost_models`), read again after `offers.OFFERS_SECONDS`."""
-        until, models = self._cost_models
-        if until > time.monotonic():
-            return models
-        models = offers.cost_models()
-        self._cost_models = (time.monotonic() + offers.OFFERS_SECONDS, models)
-        return models
-
-    def cost_floor(self) -> float:
-        """What a credit costs Moody at the least, in dollars: `credit_usd` over one plus the lowest margin now."""
-        return offers.cost_floor(self.catalog, self.margins())
-
-    def public_offers(self, user: User | None) -> dict[str, Any]:
-        """What is on offer now (`GET /v1/offers`), for anyone, or for one account with its plan, eligibility, and perks."""
-        book, now = self.offers(), self.clock()
-        account: dict[str, Any] | None = None
-        if user is not None:
-            profile = self.profile(user)
-            plan_id = self.held_plan(profile)
-            account = {
-                "plan": plan_id,
-                "interval": (profile.get("plan_interval") or "month") if plan_id else None,
-                "version": int(profile.get("plan_version") or 1) if plan_id else None,
-                "new_subscriber": self.new_subscriber(profile),
-                "perks": self.perk_use(profile["id"], book, now),
-            }
-        return offers.public_offers(book, now, self.price, self.cost_models(), account, billing=self.config.billing)
-
-    def perk_room(self, user_id: str, endpoint: str) -> tuple[str, str, float] | None:
-        """The perk covering an endpoint that an account may generate under free now: its id, its unit, and its room.
-
-        The room is the database's word, read in one call for every perk of
-        the endpoint (`moody_perk_room`): the first with room, else the first
-        that applies with none, less what the account's calls in flight hold
-        of it (`perk_hold`). None where no perk covers the endpoint for the
-        account, and no call at all where the offers name none for it.
-        """
-        book = self.offers()
-        if not book.migrated or not book.perk_covering(endpoint, self.clock()):
-            return None
-        found = self.store.rpc("moody_perk_room", p_user=user_id, p_endpoint=endpoint)
-        if not found:
-            return None
-        return str(found["perk"]), str(found["unit"]), float(found["room"])
-
-    def perks_in_reach(self) -> bool:
-        """Whether any perk may make a call free now, read from the offers alone: what lets a perk's tools past a balance of nothing.
-
-        The call is then held to its own endpoint's room for its account
-        where it reserves (`perk_hold`), which refuses it at a balance of
-        nothing where the room does not cover it.
-        """
-        book = self.offers()
-        now = self.clock()
-        return book.migrated and any(perk.starts_at <= now < perk.end + timedelta(days=perk.days) for perk in book.perks)
-
-    def perk_hold(
-        self, user_id: str, endpoint: str, units: dict[str, float], cost_usd: float | None, reference: str,
-    ) -> dict[str, Any] | None:
-        """Hold perk room for a call before it runs, under the reference it will be charged under; what was held, or `None`.
-
-        The database takes the room in one transaction under the account's
-        profile lock (`moody_perk_hold`), so the calls of every turn and every
-        container of an account hold room one after another and together never
-        pass a cap. A call takes room by `units` in the perk's unit, or by
-        `cost_usd` over the perk's standard unit cost where that is more. The
-        hold lasts until the call is charged (`moody_perk_charge` takes it) or
-        released (`perk_release`), or three hours at most. The answer's
-        `wanted` is the room the call takes and `held` what it got. No call is
-        made where the offers name no perk for the endpoint.
-
-        Raises:
-            Exception: The offers or the database could not be read; the call fails before it runs.
-        """
-        book = self.offers()
-        if not book.migrated or not book.perk_covering(endpoint, self.clock()):
-            return None
-        held = self.store.rpc(
-            "moody_perk_hold", p_user=user_id, p_endpoint=endpoint, p_units=units, p_cost_usd=cost_usd, p_reference=reference,
-        )
-        return held or None
-
-    def perk_release(self, reference: str) -> None:
-        """Give back the perk room a call held and was not charged for (`moody_perk_release`); a failure is logged, as the hold lapses."""
-        try:
-            self.store.rpc("moody_perk_release", p_reference=reference)
-        except Exception:
-            log.warning("the perk room held under %s could not be released; it lapses in three hours", reference, exc_info=True)
-
-    def charge_generation(
-        self, user_id: str, item: str, cost_usd: float, *, endpoint: str | None, units: dict[str, float],
-        project_id: str | None = None, reference: str | None = None, durable: bool = False,
-    ) -> tuple[float | None, float | None, str | None]:
-        """Charge a generation, free under a perk that covers its endpoint as far as the perk's room allows.
-
-        Where the offers name a perk covering the endpoint, the database
-        charges the call in one transaction (`moody_perk_charge`): the room
-        the call held under its reference (`perk_hold`), else the room of the
-        first perk covering it with any, is spent by the room the call takes
-        (its `units` in the perk's unit, or its cost over the perk's standard
-        unit cost where that is more), within the room free and recorded with
-        what it cost Moody, a first covered call in the perk's window starting
-        the account's claim; the rest is charged at its share of the price
-        under the same reference, from the week's allowance first and then
-        the extra credits, as `charge` takes them, so what a perk covered
-        never counts against the week. Otherwise, and wherever the offers
-        cannot be read, it is charged in full as anything else is (`charge`),
-        so a call is never left uncharged for a failed read.
-        A durable fal job checks both settlement paths under the account's
-        lock, so an earlier perk settlement also protects a replay after
-        the perk ends.
-
-        Returns:
-            The credits charged (the database's count where a perk took part, never past what the allowance left
-            and the extra credits hold), what is left to spend where read, and the perk whose room the call used.
-            A durable replay already settled returns no new charge.
-        """
-        if not cost_usd > 0:
-            return 0.0, None, None
-        credits = self.price(item, cost_usd)
-        try:
-            book: offers.OfferBook | None = self.offers() if endpoint is not None else None
-        except Exception:
-            log.warning("the offers could not be read to charge %s for %s; it is charged in full", user_id, reference, exc_info=True)
-            book = None
-        perk_applies = bool(endpoint is not None and book is not None and book.migrated and book.perk_covering(endpoint, self.clock()))
-        if durable:
-            answer = self.store.rpc(
-                "moody_settle_fal_job", p_user=user_id, p_credits=credits, p_reason=item, p_cost_usd=cost_usd, p_project=project_id,
-                p_reference=reference, p_endpoint=endpoint, p_units=units, p_use_perk=perk_applies,
-            )
-            return (None if answer.get("duplicate") else round(float(answer["charged"]), 3),
-                    float(answer["left"]) if "left" in answer else None, answer.get("perk"))
-        if perk_applies:
-            answer = self.store.rpc(
-                "moody_perk_charge", p_user=user_id, p_endpoint=endpoint, p_units=units, p_credits=credits, p_reason=item,
-                p_cost_usd=cost_usd, p_project=project_id, p_reference=reference,
-            )
-            used = answer.get("perk")
-            return round(float(answer["charged"]), 3), float(answer["left"]), None if used is None else str(used)
-        left = self.charge(user_id, item, cost_usd, project_id=project_id, reference=reference)
-        return credits, left, None
-
-    def hour_credits(self, tier_id: str) -> int:
-        """A tier's price in whole credits an hour, at the margin of `compute` now."""
-        return self.catalog.hour_credits(tier_id, self.margin("compute"))
-
-    def minute_credits(self, tier_id: str) -> float:
-        """What a minute of a tier's machine is charged: a sixtieth of its hourly price, to the database's four decimals."""
-        return round(self.hour_credits(tier_id) / 60, 4)
-
-    def charge(
-        self, user_id: str, item: str, cost_usd: float, *, project_id: str | None = None, reference: str | None = None
-    ) -> float | None:
-        """Charge an account what something cost Moody plus its item's margin; what it has left to spend.
-
-        The credits are `cost_usd * (1 + percent / 100) / credit_usd`, to three
-        decimals, at the item's margin now (`margin`). The database takes them
-        (`moody_charge`) in one transaction with the ledger's row, which keeps
-        the item as its reason, the cost, the project where one is named, and
-        which part came from the week's allowance and which from the extra
-        credits (`usage`): the allowance first, and never more than the two
-        hold, since what could not be paid is not owed and the next spend is
-        refused instead, and nothing where `reference` is already in the
-        ledger, so a charge retried after a lost answer is taken once.
-
-        Returns:
-            What the account has left to spend (`balance`), or nothing where the cost is not positive and so
-            nothing was charged or read.
-
-        Raises:
-            KeyError: For an item the catalog does not have.
-        """
-        if not cost_usd > 0:
-            return None
-        credits = self.price(item, cost_usd)
-        left = self.store.rpc(
-            "moody_charge",
-            p_user=user_id,
-            p_credits=credits,
-            p_reason=item,
-            p_cost_usd=cost_usd,
-            p_project=project_id,
-            p_reference=reference,
-        )
-        return float(left)
-
-    def price(self, item: str, cost_usd: float) -> float:
-        """What something that cost Moody `cost_usd` costs the person, in credits to three decimals: the cost plus its item's margin.
-
-        This is the one conversion from Moody's cost to the person's price:
-        every charge (`charge`) and every price a person or the agent is told
-        in credits is made by it.
-
-        Raises:
-            KeyError: For an item the catalog does not have.
-        """
-        return round(cost_usd * (1 + self.margin(item) / 100) / self.catalog.credit_usd, 3)
-
-    def balance(self, user_id: str) -> float:
-        """What an account may spend now, read afresh, as a spend about to be made is checked against it.
-
-        It is what is left of the week's allowance and the extra credits
-        together (`moody_week`), as a charge takes them; nothing for an
-        account there is no profile of.
-        """
-        week = self.store.rpc("moody_week", p_user=user_id)
-        return float(week["left"]) + float(week["extra"]) if week else 0.0
-
-    def refund(self, user_id: str, reference: str) -> float:
-        """Give back what the charge of a reference took, once, with the reason `refund`; the credits given back.
-
-        What is given back is what the ledger's row of that charge says was
-        taken (`moody_refund`), which is less than its price where the account
-        could not pay all of it, so a refund never grants what was not paid:
-        the part taken from the extra credits to the balance, and the part
-        taken from the week's allowance to the allowance, where the week it
-        was charged in is still running; a week gone is not given back, as
-        an allowance unused is not carried over. The refund's own reference
-        is the charge's under `refund:`, so a refund made again gives nothing
-        twice.
-        """
-        return float(self.store.rpc("moody_refund", p_user=user_id, p_reference=reference) or 0)
-
-    def out_of_credits(self, profile: dict[str, Any], then: str) -> Refused:
-        """The refusal of an account at a balance of nothing, with its way on: a plan where it has none, else a top-up.
-
-        Whether it has a plan is `held_plan`'s word, as the billing routes
-        read it, so the way named is the one the page then offers. `then` is
-        what the credits were for, the end of the sentence.
-        """
-        way = "Top up" if self.held_plan(profile) is not None else "Choose a plan"
-        return Refused(402, f"You are out of credits. {way} to {then}.")
 
     def agent_choice(self, settings: dict[str, Any], user_id: str | None = None) -> tuple[str, Model | None]:
         """The loop and the model a turn of the account `user_id` runs on: its choice where it is allowed, else the default.
@@ -4389,6 +3444,10 @@ class Sessions:
         that loop runs it, else the deployment's default model; `None` where
         no model on offer runs on the loop. A model of a ChatGPT plan is on
         offer only to the account that connected it (`planned_model`).
+
+        An account that is not paid for runs on the free model (`held_model`)
+        whatever it chose, its own ChatGPT plan's models apart, and a Claude
+        model where it keeps its own Anthropic key.
         """
         wanted = settings.get(AGENT_LOOP_SETTING)
         loop = wanted if wanted in self.config.agent_loops else self.config.agent_loop
@@ -4396,6 +3455,10 @@ class Sessions:
         model = self.planned_model(chosen, user_id) if planned_id(chosen) else self.models.get(chosen)
         if model is None or loop not in model.loops:
             model = self.models.default()
+        held = self.held_model(user_id) if user_id else None
+        if held is not None and model is not None and model.id != held.id and model.provider != CHATGPT:
+            if model.provider != ANTHROPIC or self.own_key(user_id) is None:
+                model = held
         return loop, model if model is not None and loop in model.loops else None
 
     def turn_cap(self, limit_usd: float, credits: float, own_key: bool) -> tuple[float, bool]:
@@ -4568,1113 +3631,6 @@ class Sessions:
             user_id=f"eq.{user.id}",
         )
 
-    # Payments
-
-    def billing_on(self) -> None:
-        """Refuse a payment route on a deployment that takes no payments.
-
-        Raises:
-            Refused: 503 while `Config.billing` is off: either Stripe key, or the site's address, is unset.
-        """
-        if not self.config.billing:
-            raise Refused(503, "Payments are not switched on yet.")
-
-    @contextmanager
-    def stripe_refusal(self) -> Iterator[None]:
-        """Turn a Stripe call that fails into a refusal a person can read, which never repeats Stripe's own words.
-
-        The failure is logged once, as a WARNING with what `billing.StripeError`
-        keeps (the call, the status, Stripe's reasons, and its request id), so
-        a missing permission of a restricted key or a refused parameter is
-        found in the log rather than in Stripe's. A webhook refused this way is
-        delivered again by Stripe later, which is what settles it once Stripe
-        answers.
-        """
-        try:
-            yield
-        except billing.StripeError as failed:
-            log.warning("Stripe failed: %s", failed)
-            raise Refused(502, "Stripe did not answer as expected. Try again in a moment.") from failed
-
-    def profile(self, user: User) -> dict[str, Any]:
-        """The user's profile row, made first where it is not there yet, with its invite's credits or none, then its sign-up credits.
-
-        Sign-up is open to everyone, so the free credits are decided once per
-        person rather than once per account (`moody_signup_grant`): a new
-        profile is made with nothing (or its invite's credits), and the first
-        reading of it decides its sign-up credits, `Catalog.signup_credits`
-        where its inbox was never granted (`guest.inbox_key`, which folds an
-        address's aliases into one) and the network it signed up from has not
-        had `Config.signup_grants_per_network` grants in the last day
-        (`guest.network_key`), else none, and no word of it: the account works
-        all the same. The decision is made once, so every later reading costs
-        nothing more. A reading with no address (a job's, an API key's) leaves
-        the network out of it. That one reading also sends the account's
-        welcome (`welcome`), on a thread of its own so that Resend's answer
-        holds neither this request nor any other.
-
-        The weekly allowance the database spends (`profiles.week_credits`) is
-        brought in line with the plan here as well (`week_credits`), where it
-        differs: an account that was on a plan before the allowance was kept
-        has it from its next reading on. A database without the allowance's
-        migration has no such column, and nothing is written.
-        """
-        profile = self.store.rpc("moody_ensure_profile", p_user=user.id, p_email=user.email, p_signup_credits=0)
-        if not profile.get("signup_decided", True):
-            profile = self.signup_grant(user, profile)
-            if self.config.mail and user.email and user.email_confirmed:
-                name = str(profile.get("name") or "")
-                self.in_background(lambda: self.welcome(user, name))
-        week = self.week_credits(profile)
-        if "week_credits" in profile and float(profile["week_credits"] or 0) != week:
-            self.store.update("profiles", {"week_credits": week}, id=f"eq.{user.id}")
-            profile = {**profile, "week_credits": week}
-        return profile
-
-    def signup_grant(self, user: User, profile: dict[str, Any]) -> dict[str, Any]:
-        """Decide a new profile's sign-up credits once (`moody_signup_grant`, `profile`); the profile as it then stands."""
-        secret = self.config.secret_key
-        return self.store.rpc(
-            "moody_signup_grant",
-            p_user=user.id,
-            p_inbox=inbox_key(secret, profile.get("email") or user.email),
-            p_network=network_key(secret, user.address),
-            p_credits=self.catalog.signup_credits,
-            p_network_day_cap=self.config.signup_grants_per_network,
-        )
-
-    def pack_name(self, credits: int) -> str:
-        """What a top-up is called, on its Checkout line and on its receipt: "1,000 Moody credits"."""
-        return f"{credits:,} {self.brand()} credits"
-
-    def brand(self) -> str:
-        """The name the plans' Products carry before each plan's name."""
-        return str(self.catalog.data.get("brand", "Moody"))
-
-    def version_price(self, version: offers.Version, interval: str) -> dict[str, Any]:
-        """A version's Stripe Price for an interval (`billing.Stripe.version_price`), its id kept on the version once known.
-
-        The id is written only where the version's row has none, which the
-        migration's trigger allows once, so a stored id never changes and
-        resolves the Prices of that version's subscriptions without asking
-        Stripe. Before the migration, or for the catalog's seed, nothing is
-        written.
-
-        Raises:
-            billing.StripeError: Stripe did not find or make it.
-        """
-        book = self.offers()
-        name = book.plans.get(version.plan_id, {}).get("name", version.plan_id)
-        price = self.stripe.version_price(version, interval, name, self.brand())
-        if book.migrated and not book.seeded and version.stripe_price(interval) is None:
-            column = "stripe_price_month" if interval == "month" else "stripe_price_year"
-            try:
-                self.store.update(
-                    "plan_versions", {column: price["id"]}, plan_id=f"eq.{version.plan_id}", version=f"eq.{version.version}",
-                    **{column: "is.null"},
-                )
-            except httpx.HTTPStatusError:
-                log.warning("the Stripe Price %s of %s v%s could not be kept on the version", price["id"], version.plan_id, version.version,
-                            exc_info=True)
-        return price
-
-    def plan_prices(self) -> dict[str, dict[str, Any]]:
-        """Every plan on sale's current monthly Stripe Price, by plan id, each made on its first use (`version_price`)."""
-        book, now = self.offers(), self.clock()
-        found = {}
-        for plan in book.on_sale():
-            version = book.current(plan["id"], now)
-            if version is not None:
-                found[plan["id"]] = self.version_price(version, "month")
-        return found
-
-    def portal_products(self) -> list[tuple[str, list[str]]]:
-        """What the portal lets a person switch between: each plan on sale's monthly Product with its current monthly Price, and its annual Product with its annual Price where it is sold so.
-
-        The admin keeps the plans within the ten Products the portal lists
-        (`offers.check_portal`); past them, the plans sorted last are left
-        out rather than the configuration refused.
-        """
-        book, now = self.offers(), self.clock()
-        products = []
-        for plan in book.on_sale():
-            version = book.current(plan["id"], now)
-            if version is None:
-                continue
-            for interval in billing.INTERVALS:
-                if version.period_cents(interval) is not None:
-                    products.append((billing.plan_product(plan["id"], interval), [self.version_price(version, interval)["id"]]))
-        return products[: offers.MOST_PORTAL_PRODUCTS]
-
-    def promotion_coupon(self, promotion: offers.Promotion, interval: str, plan_id: str | None = None) -> str:
-        """The Stripe Coupon a checkout of a promotion on a plan and interval carries: the one last recorded, else one made now.
-
-        The Coupons Moody made are recorded in `promotion_coupons`, which is
-        how settlement tells a promotion from a coupon an operator applied by
-        hand. A percent promotion's Coupon applies to the interval's Products
-        of the plans the promotion covers that are on sale now
-        (`billing.plan_product`); a fixed-price promotion's, one per plan,
-        to that plan's monthly Product alone, with its current list price less
-        its promotional price off, recorded with its plan and that amount. One
-        that applies to fewer (an every-plan promotion, and a plan put on sale
-        since), that takes another amount off (the plan's list price changed),
-        or that Stripe no longer has, is replaced under the next id with the
-        redemptions the promotion's limit leaves, recorded, and logged at
-        WARNING. One Stripe holds no longer valid is never replaced: its limit
-        is spent, and the checkout is refused. A percent promotion's rows are
-        read and written without the fixed-price migration's columns, so they
-        are the same on a database without it.
-
-        Raises:
-            Refused: 409 for a promotion whose Coupon Stripe holds spent.
-            billing.StripeError: Stripe did not read or make one.
-            ValueError: A fixed-price promotion without a plan, or one it does not discount now (`offers.Promotion.discounts`).
-        """
-        book = self.offers()
-        # A percent promotion's Coupon names no plan, so its rows are read and written as before fixed prices
-        mine: dict[str, Any] = {}
-        if promotion.prices is None:
-            covered, amount_off = [plan["id"] for plan in book.on_sale() if promotion.covers(plan["id"], interval)], None
-        else:
-            version = None if plan_id is None else book.current(plan_id, self.clock())
-            if plan_id is None or version is None or not promotion.discounts(plan_id, version):
-                raise ValueError(f"promotion {promotion.id} does not discount {plan_id} now")
-            covered, amount_off = [plan_id], version.monthly_cents - promotion.prices[plan_id]
-            mine = {"plan_id": plan_id, "amount_off": amount_off}
-        known = self.store.rows(
-            "promotion_coupons", promotion_id=f"eq.{promotion.id}", interval=f"eq.{interval}", order="created_at.desc", limit="1",
-            **({"plan_id": f"eq.{plan_id}"} if mine else {}),
-        )
-        recorded = known[0]["stripe_coupon"] if known else None
-        products = [
-            self.stripe.plan_product(one, book.plans.get(one, {}).get("name", one), self.brand(), interval) for one in covered
-        ]
-        remaining = book.left_to_redeem(promotion)
-        try:
-            coupon = self.stripe.promotion_coupon(
-                promotion, interval, products, recorded, remaining, plan_id if mine else None, amount_off,
-            )
-        except billing.CouponSpent:
-            log.warning("Stripe Coupon %s of promotion %s is no longer valid; its checkouts are refused", recorded, promotion.id)
-            raise Refused(409, OFFER_SPENT) from None
-        if coupon != recorded:
-            if recorded is not None:
-                log.warning("Stripe Coupon %s of promotion %s is gone, covers fewer plans, or takes another amount off; "
-                            "checkouts now carry %s", recorded, promotion.id, coupon)
-            self.store.upsert("promotion_coupons", {"stripe_coupon": coupon, "promotion_id": promotion.id, "interval": interval, **mine},
-                              on_conflict="stripe_coupon")
-            self.forget_offers()
-        return coupon
-
-    def offer_sentence(self, quoted: dict[str, Any], promotion: offers.Promotion) -> str:
-        """The sentence a promoted Checkout shows above its button: the offer, the price after it, and where its terms are."""
-        def dollars(cents: int) -> str:
-            return f"${cents / 100:,.2f}"
-
-        then = quoted["then"]
-        if quoted["interval"] == "month":
-            months = promotion.months or 1
-            span = "month" if months == 1 else f"{months} months"
-            if promotion.percent_off is None:
-                said = f"{dollars(quoted['pay_now_cents'])} a month for your first {span}, then {dollars(then['cents'])} a month."
-            else:
-                said = (f"{promotion.percent_off:g}% off your first {span}: {dollars(quoted['pay_now_cents'])} a month, "
-                        f"then {dollars(then['cents'])} a month.")
-        else:
-            said = f"{promotion.percent_off:g}% off your first year: {dollars(quoted['pay_now_cents'])}, then {dollars(then['cents'])} a year."
-        return f"{said} Offer terms: {self.config.site_url}{offers.TERMS_URL}."[:1200]
-
-    def checkout(
-        self, user: User, plan_id: str | None = None, pack_id: str | None = None, interval: str = "month",
-        version: int | None = None, promotion: str | None | Missing = MISSING,
-    ) -> str:
-        """The address of a Stripe Checkout page that subscribes the user to a plan, or sells them a top-up.
-
-        Every checkout is on the account's one Stripe customer, which a plan's
-        first checkout makes (`billing_customer`), so two checkouts opened at
-        once, in two tabs or for two plans, are both the one customer's and
-        both show in its portal. Before either kind opens, the customer's
-        subscriptions are read from Stripe and the current one is settled into
-        the profile (`current_subscriptions`), so what is allowed follows
-        Stripe's state rather than a copy a missed webhook left stale: a plan
-        is refused while any subscription is in `billing.HELD_STATUSES`, and a
-        top-up, a one-time payment, is sold only to an account whose plan is
-        active or trialing. A plan's checkout first expires the customer's other
-        open plan checkouts (`expire_plan_checkouts`) and lasts
-        `billing.CHECKOUT_LIFETIME_SECONDS`, so two opened together, in two
-        tabs or by a double click, cannot both be paid into two subscriptions;
-        a top-up's is left open. The user's id rides as the checkout's
-        `client_reference_id` and in the subscription's metadata, so whatever
-        Stripe reports first finds the account. Both come back to the app with
-        the checkout's id, which the page hands to `sync`.
-
-        A plan is sold at its current version's Price for the interval, and
-        with the promotion the server finds applies now to this account
-        (`offers.applied_promotion`; a new-subscribers promotion only to an
-        account that never had a plan's credits or a subscription), carried as
-        its Coupon (`promotion_coupon`), never one the page names. The page
-        sends the `version` and `promotion` it showed; where either is not what
-        applies now, read once more, nothing is opened and the page is told the
-        offer changed. Eligibility is `new_subscriber`, the test `/v1/offers`
-        shows, so the two never disagree. A promotion named with a redemption
-        limit is held to the database's exact count of its redemptions before
-        Stripe is asked for anything. A `promotion` left out means whatever
-        applies.
-
-        Raises:
-            Refused: 503 without Stripe keys; 400 for neither or both of a plan and a pack, one not on offer, or an
-                interval the plan is not sold on; 412 for a version or a promotion that is not the one that applies
-                now or one whose redemption limit is reached; 409 for a second plan, a top-up without an active plan,
-                or a promotion whose Coupon Stripe holds spent (`promotion_coupon`); 502 where Stripe fails.
-        """
-        self.billing_on()
-        if (plan_id is None) == (pack_id is None):
-            raise Refused(400, "Choose a plan or a top-up.")
-        profile = self.profile(user)
-        site = self.config.site_url
-        data: dict[str, Any] = {
-            "cancel_url": f"{site}/app/?settings=billing",
-            "client_reference_id": user.id,
-            "line_items[0][quantity]": "1",
-            "metadata[user_id]": user.id,
-        }
-        if plan_id is not None:
-            book, now = self.offers(), self.clock()
-            plan = book.plans.get(plan_id)
-            current = book.current(plan_id, now) if plan is not None and plan.get("on_sale", True) else None
-            if current is None or interval not in billing.INTERVALS:
-                raise Refused(400, "Unknown plan.")
-            if current.period_cents(interval) is None:
-                raise Refused(400, "That plan is not sold annually.")
-            if version is not None and version != current.version:
-                raise Refused(412, OFFER_CHANGED)
-            named = next((one for one in book.promotions if promotion is not MISSING and one.id == promotion), None)
-            if named is not None and named.max_redemptions is not None:
-                # A limit is held to the database's exact count before Stripe is asked for anything
-                book.redemptions[named.id] = offers.redemptions(self.store, named.id)
-                if not book.left_to_redeem(named):
-                    raise Refused(412, OFFER_CHANGED)
-            with self.stripe_refusal():
-                customer = self.billing_customer(user, profile)
-                subscriptions = self.current_subscriptions(user.id, customer)
-                if any(one.get("status") in billing.HELD_STATUSES for one in subscriptions):
-                    raise Refused(409, "You already have a plan. Change it from Billing.")
-                # The one test of eligibility `/v1/offers` shows, so a page never offers what Checkout then refuses
-                eligible = self.new_subscriber(self.profile(user))
-                applied = offers.applied_promotion(book, plan_id, interval, now, eligible)
-                if promotion is not MISSING and promotion != (applied.id if applied else None):
-                    # The book may be a refresh behind the page: read the offers once more before telling it they changed
-                    self.forget_offers()
-                    book = self.offers()
-                    applied = offers.applied_promotion(book, plan_id, interval, now, eligible)
-                    if promotion != (applied.id if applied else None):
-                        raise Refused(412, OFFER_CHANGED)
-                if applied is not None and applied.max_redemptions is not None and promotion is MISSING:
-                    book.redemptions[applied.id] = offers.redemptions(self.store, applied.id)
-                    applied = offers.applied_promotion(book, plan_id, interval, now, eligible)
-                price = self.version_price(current, interval)
-                coupon = self.promotion_coupon(applied, interval, plan_id) if applied else None
-                self.expire_plan_checkouts(customer)
-                data |= {
-                    "mode": "subscription",
-                    "customer": customer,
-                    "expires_at": str(int(time.time()) + billing.CHECKOUT_LIFETIME_SECONDS),
-                    "success_url": f"{site}/app/?billing=plan&session_id={{CHECKOUT_SESSION_ID}}",
-                    "line_items[0][price]": price["id"],
-                    "metadata[plan]": plan_id,
-                    "metadata[plan_version]": str(current.version),
-                    "metadata[interval]": interval,
-                    "subscription_data[metadata][user_id]": user.id,
-                    "subscription_data[metadata][plan]": plan_id,
-                    "subscription_data[metadata][plan_version]": str(current.version),
-                }
-                if applied is not None and coupon is not None:
-                    quoted = offers.quote(book, plan_id, interval, now, eligible)
-                    data |= {
-                        "discounts[0][coupon]": coupon,
-                        "metadata[promotion]": applied.id,
-                        "subscription_data[metadata][promotion]": applied.id,
-                        "custom_text[submit][message]": self.offer_sentence(quoted or {}, applied),
-                    }
-                if self.config.checkout_terms:
-                    data["consent_collection[terms_of_service]"] = "required"
-                return self.stripe.post("/v1/checkout/sessions", data)["url"]
-        pack = self.catalog.packs.get(pack_id or "")
-        if pack is None:
-            raise Refused(400, "Unknown credit pack.")
-        customer = profile.get("stripe_customer")
-        if not customer:
-            raise Refused(409, "Choose a plan first. Top-ups come with a plan.")
-        with self.stripe_refusal():
-            self.current_subscriptions(user.id, customer)
-            profile = self.profile(user)
-            if profile.get("plan_status") not in billing.TOP_UP_STATUSES or self.held_plan(profile) is None:
-                raise Refused(409, "Choose a plan first. Top-ups come with a plan.")
-            data |= {
-                "mode": "payment",
-                "customer": customer,
-                "success_url": f"{site}/app/?billing=topup&session_id={{CHECKOUT_SESSION_ID}}",
-                "line_items[0][price_data][currency]": "usd",
-                "line_items[0][price_data][unit_amount]": str(round(pack["usd"] * 100)),
-                "line_items[0][price_data][product_data][name]": self.pack_name(int(pack["credits"])),
-                "metadata[pack]": pack["id"],
-                "metadata[credits]": str(pack["credits"]),
-            }
-            return self.stripe.post("/v1/checkout/sessions", data)["url"]
-
-    def expire_plan_checkouts(self, customer: str) -> None:
-        """Expire every open plan checkout of a customer, so that only the one about to be made can be paid.
-
-        Stripe lists a customer's Checkout Sessions by status but not by mode,
-        so the open ones are paged through and those in subscription mode
-        expired; a top-up's is left as it is. One that completes between the
-        list and its expiry is refused by Stripe and fails the checkout, whose
-        retry then finds the plan held. Two checkouts made at the same moment
-        in two containers can still both stay open, which `settle_checkout`
-        reports and Stripe's "Limit customers to one subscription" setting
-        guards against.
-
-        Raises:
-            billing.StripeError: Stripe did not list or expire them.
-        """
-        starting_after: str | None = None
-        while True:
-            query: dict[str, Any] = {"customer": customer, "status": "open", "limit": 100}
-            if starting_after:
-                query["starting_after"] = starting_after
-            page = self.stripe.get("/v1/checkout/sessions", **query)
-            for checkout in page["data"]:
-                if checkout.get("mode") == "subscription" and CHECKOUT_ID.fullmatch(checkout.get("id") or ""):
-                    self.stripe.post(f"/v1/checkout/sessions/{checkout['id']}/expire", {})
-            if not page.get("has_more") or not page["data"]:
-                return
-            starting_after = page["data"][-1]["id"]
-
-    def billing_customer(self, user: User, profile: dict[str, Any]) -> str:
-        """The account's Stripe customer: the one its profile holds, else one made now and kept where none is yet.
-
-        The customer is made with an `Idempotency-Key` named for the account,
-        so two first checkouts at once, in two containers, are answered with
-        the same customer for as long as Stripe keeps the key (a day). It is
-        kept only on a profile that holds none (`stripe_customer=is.null`), and
-        the profile is read again, so whichever customer the profile then
-        holds is the one every checkout uses.
-
-        Raises:
-            billing.StripeError: Stripe did not make the customer.
-        """
-        if profile.get("stripe_customer"):
-            return profile["stripe_customer"]
-        data = {"metadata[user_id]": user.id}
-        email = profile.get("email") or user.email
-        if email:
-            data["email"] = email
-        made = self.stripe.post("/v1/customers", data, idempotency_key=f"moody-customer-{user.id}")["id"]
-        self.store.update("profiles", {"stripe_customer": made}, id=f"eq.{user.id}", stripe_customer="is.null")
-        rows = self.store.rows("profiles", id=f"eq.{user.id}", select="stripe_customer")
-        return (rows[0].get("stripe_customer") if rows else None) or made
-
-    def change_plan(self, user: User, plan_id: str, interval: str = "month") -> dict[str, Any]:
-        """Stripe's customer portal, opened on confirming the switch of the user's plan to another plan or interval.
-
-        The switch is the portal's own (`subscription_update_confirm`), on
-        Moody's portal configuration (`billing.Stripe.portal_configuration`),
-        to the current version's Price of the plan and interval: a switch up
-        is made at once with its proration invoiced, and the new version's
-        weekly allowance holds from the switch, what the week used kept
-        (`settle_subscription`); a switch down or to a shorter interval waits
-        for the end of the period, whose renewal is then the new plan's
-        (`offers.switch_timing` says which to the page). The portal sends the
-        person back to the app once they confirm. A subscription that already
-        has a change scheduled cannot take a second in that flow, so the plain
-        portal opens instead, where the person sees and can cancel the one
-        scheduled, and `scheduled` says so.
-
-        Raises:
-            Refused: 503 without Stripe keys; 400 for a plan not on offer, an interval it is not sold on, or the plan
-                and interval the account has; 409 without a plan; 502 where Stripe fails.
-        """
-        self.billing_on()
-        book, now = self.offers(), self.clock()
-        plan = book.plans.get(plan_id)
-        target = book.current(plan_id, now) if plan is not None and plan.get("on_sale", True) else None
-        if target is None or interval not in billing.INTERVALS:
-            raise Refused(400, "Unknown plan.")
-        if target.period_cents(interval) is None:
-            raise Refused(400, "That plan is not sold annually.")
-        profile = self.profile(user)
-        current = self.held_plan(profile)
-        if current is None or not profile.get("stripe_subscription") or not profile.get("stripe_customer"):
-            raise Refused(409, "You have no plan to change yet. Choose one first.")
-        if current == plan_id and (profile.get("plan_interval") or "month") == interval:
-            raise Refused(400, "You already have this plan.")
-        site = self.config.site_url
-        with self.stripe_refusal():
-            subscription = self.stripe.get(f"/v1/subscriptions/{profile['stripe_subscription']}")
-            configuration = self.stripe.portal_configuration(self.portal_products(), f"{site}/app/?settings=billing")
-            session = {
-                "customer": profile["stripe_customer"],
-                "configuration": configuration,
-                "return_url": f"{site}/app/?settings=billing",
-            }
-            if subscription.get("schedule"):
-                return {"url": self.stripe.post("/v1/billing_portal/sessions", session)["url"], "scheduled": True}
-            price = self.version_price(target, interval)
-            return {"url": self.stripe.post("/v1/billing_portal/sessions", session | {
-                "flow_data[type]": "subscription_update_confirm",
-                "flow_data[subscription_update_confirm][subscription]": subscription["id"],
-                "flow_data[subscription_update_confirm][items][0][id]": subscription["items"]["data"][0]["id"],
-                "flow_data[subscription_update_confirm][items][0][price]": price["id"],
-                "flow_data[after_completion][type]": "redirect",
-                "flow_data[after_completion][redirect][return_url]": f"{site}/app/?billing=changed",
-            })["url"], "scheduled": False}
-
-    def portal(self, user: User) -> str:
-        """The address of Stripe's customer portal for the user: the payment method, invoices, and canceling.
-
-        Raises:
-            Refused: 503 without Stripe keys; 409 for an account with no Stripe customer; 502 where Stripe fails.
-        """
-        self.billing_on()
-        profile = self.profile(user)
-        if not profile.get("stripe_customer"):
-            raise Refused(409, "There is no billing to show yet. Choose a plan first.")
-        site = self.config.site_url
-        with self.stripe_refusal():
-            configuration = self.stripe.portal_configuration(self.portal_products(), f"{site}/app/?settings=billing")
-            return self.stripe.post("/v1/billing_portal/sessions", {
-                "customer": profile["stripe_customer"],
-                "configuration": configuration,
-                "return_url": f"{site}/app/?settings=billing",
-            })["url"]
-
-    def sync(self, user: User, session_id: str | None = None) -> dict[str, Any]:
-        """Settle the user's billing from Stripe as it stands now, and answer as `me` does.
-
-        This is the page's way back from Stripe, so it does not wait on a
-        webhook: a checkout it names is settled where it is this user's own,
-        and then the account's subscription is, which is how a plan changed in
-        the portal shows without one. Everything it settles is settled the way
-        a webhook settles it, once however often. Each call asks Stripe for a
-        list or two, so an account may call it
-        `SYNCS_PER_MINUTE` times a minute (`syncs`), well above the few retries
-        the page makes after a payment.
-
-        Raises:
-            Refused: 503 without Stripe keys; 429 past the account's calls this minute; 404 for a checkout that is
-                not this user's; 502 where Stripe fails.
-        """
-        self.billing_on()
-        self.syncs.take(user.id)
-        self.profile(user)
-        with self.stripe_refusal():
-            if session_id is not None:
-                if not CHECKOUT_ID.fullmatch(session_id):
-                    raise Refused(404, "No such checkout.")
-                try:
-                    checkout = self.stripe.get(f"/v1/checkout/sessions/{session_id}")
-                except billing.StripeError as missing:
-                    if missing.status == 404:
-                        raise Refused(404, "No such checkout.") from missing
-                    raise
-                if checkout.get("client_reference_id") != user.id:
-                    raise Refused(404, "No such checkout.")
-                self.settle_checkout(checkout)
-            self.settle_account(user.id)
-        return self.me(user)
-
-    def stripe_event(self, payload: bytes, signature: str) -> None:
-        """Settle what a Stripe webhook reports, once however often it reports it.
-
-        The event is taken only with Stripe's signature over the exact bytes
-        received, made in the last five minutes (`billing.signed`), which is
-        what keeps anyone else from reaching this. Even then it is only a hint:
-        what it names is retrieved from Stripe and settled as it stands there,
-        through what `sync` uses, by the kind of object it is; a checkout
-        paid by a delayed method is settled again when its payment succeeds,
-        and a refund or a dispute is recorded and logged for the operator,
-        moving no credits (`settle_payment_reversal`). An invoice is settled
-        only for the mail it may send (`settle_invoice`), so its events are
-        taken and left unread while mail is off. An event not among
-        `billing.EVENT_OBJECTS` is taken and left, and so is one naming an
-        object Stripe does not find, with a WARNING.
-
-        An event whose `livemode` is not the secret key's mode
-        (`billing.key_livemode`) comes from an endpoint whose signing secret
-        belongs to the other mode, whose objects this key can never read; it
-        is logged as an ERROR and answered 500, so that Stripe keeps
-        delivering it and its dashboard shows the endpoint failing, rather
-        than every event being acknowledged and lost.
-
-        Raises:
-            Refused: 503 while billing is off; 413 for a body over `billing.WEBHOOK_LIMIT_BYTES`; 400 for a
-                signature that does not verify; 500 for an event of the other mode than the key; 502 where Stripe
-                fails, or an invoice's mail failed in a way a later delivery may not (`settle_invoice`). Stripe answers
-                a 5xx by delivering the event again.
-        """
-        self.billing_on()
-        if len(payload) > billing.WEBHOOK_LIMIT_BYTES:
-            raise Refused(413, "A Stripe event can be up to 1 MB.")
-        if not billing.signed(payload, signature, self.config.stripe_webhook_secret):
-            raise Refused(400, "Bad signature.")
-        try:
-            event = json.loads(payload)
-            kind, object_id = event["type"], event["data"]["object"]["id"]
-        except (ValueError, KeyError, TypeError):
-            raise Refused(400, "This is not a Stripe event.") from None
-        key_live = billing.key_livemode(self.config.stripe_key)
-        if isinstance(event.get("livemode"), bool) and key_live is not None and event["livemode"] != key_live:
-            log.error(
-                "Stripe event %s (%s) is from %s mode, but STRIPE_SECRET_KEY is a %s mode key: the webhook destination "
-                "and the key are in different modes, so no event is settled until STRIPE_WEBHOOK_SECRET is the "
-                "signing secret of the destination in the key's mode",
-                event.get("id"), kind, "live" if event["livemode"] else "test", "live" if key_live else "test",
-            )
-            raise Refused(500, "This event is not from the mode of the account's key.")
-        if kind not in billing.EVENT_OBJECTS or not isinstance(object_id, str) or not STRIPE_ID.fullmatch(object_id):
-            return
-        if billing.EVENT_OBJECTS[kind] == billing.INVOICES and not self.config.mail:
-            return
-        with self.stripe_refusal():
-            try:
-                found = self.stripe.get(f"{billing.EVENT_OBJECTS[kind]}/{object_id}")
-            except billing.StripeError as missing:
-                if missing.status == 404:
-                    log.warning("Stripe event %s (%s) names %s, which Stripe does not find; nothing is settled: %s",
-                                event.get("id"), kind, object_id, missing)
-                    return
-                raise
-            settle = {
-                "checkout.session": self.settle_checkout,
-                "subscription": self.settle_subscription,
-                "charge": self.settle_payment_reversal,
-                "dispute": self.settle_payment_reversal,
-                "invoice": self.settle_invoice,
-            }.get(found.get("object", ""))
-            if settle is not None:
-                settle(found)
-
-    def billing_profile(self, found: dict[str, Any], customer: str | None, user_id: str | None) -> dict[str, Any] | None:
-        """The profile a Stripe object belongs to: the one that holds its customer, else the one its metadata names.
-
-        A profile found by the metadata takes the customer only where it holds
-        none (`stripe_customer=is.null`), so of two settles at once the first
-        links it and the other reads that link. A profile that already holds
-        another customer is not the object's: it settles nothing, and a
-        WARNING names the object, its customer, the account, and the
-        customer the account holds, for the operator to settle in Stripe.
-        """
-        if customer:
-            rows = self.store.rows("profiles", stripe_customer=f"eq.{customer}")
-            if rows:
-                return rows[0]
-        if not user_id or not is_id(user_id):
-            return None
-        rows = self.store.rows("profiles", id=f"eq.{user_id}")
-        if not rows:
-            return None
-        if customer and rows[0].get("stripe_customer") is None:
-            linked = self.store.update("profiles", {"stripe_customer": customer}, id=f"eq.{user_id}", stripe_customer="is.null")
-            rows = linked or self.store.rows("profiles", id=f"eq.{user_id}")
-        held = rows[0].get("stripe_customer") if rows else None
-        if held not in (None, customer):
-            log.warning(
-                "Stripe %s %s is on customer %s, but account %s holds customer %s; nothing of it is settled",
-                found.get("object"), found.get("id"), customer, user_id, held,
-            )
-            return None
-        return rows[0] if rows else None
-
-    def current_subscriptions(self, user_id: str, customer: str) -> list[dict[str, Any]]:
-        """A customer's subscriptions as Stripe holds them now, newest first, with the account's current one settled.
-
-        The current one is the newest under which the account has a plan,
-        else the one its profile names, else there is none to settle. One list
-        call answers both this and what the caller decides from it.
-        """
-        subscriptions = self.stripe.get("/v1/subscriptions", customer=customer, status="all", limit=10)["data"]
-        followed = self.store.rows("profiles", id=f"eq.{user_id}", select="stripe_subscription")
-        current = next((one for one in subscriptions if one.get("status") in billing.PLAN_STATUSES), None) or next(
-            (one for one in subscriptions if followed and one["id"] == followed[0].get("stripe_subscription")), None
-        )
-        if current is not None:
-            self.settle_subscription(current)
-        return subscriptions
-
-    def settle_account(self, user_id: str) -> None:
-        """Settle an account's subscription from Stripe (`current_subscriptions`), where it has a Stripe customer."""
-        rows = self.store.rows("profiles", id=f"eq.{user_id}", select="stripe_customer")
-        customer = rows[0].get("stripe_customer") if rows else None
-        if customer:
-            self.current_subscriptions(user_id, customer)
-
-    def settle_checkout(self, checkout: dict[str, Any]) -> None:
-        """Settle a completed Checkout: a plan's subscription, or a top-up's credits.
-
-        A top-up grants its pack's credits once per checkout, by the checkout's
-        id, once it is paid: a delayed method (a bank debit) completes the
-        checkout unpaid, and it is settled again when Stripe reports the
-        payment succeeded. A checkout that is not complete, or names no
-        account, settles nothing.
-
-        A plan's checkout paid while its customer already has another
-        subscription under which it has a plan (two checkouts that raced past
-        `expire_plan_checkouts`) is settled all the same, since both were paid,
-        and a WARNING names the account and both subscriptions for the
-        operator, who decides in Stripe which to cancel and refund. A plan's
-        checkout that carried a promotion is recorded once as its redemption,
-        with what its first invoice was discounted (`promotion_redemptions`).
-
-        A paid top-up for more than nothing then gets its receipt
-        (`mail_top_up`), once by the checkout's id, after its credits are
-        granted; a plan's checkout gets none, since its first invoice carries
-        the plan's receipt (`settle_invoice`). The receipt never raises here:
-        both the webhook and the page's return settle a checkout, so a failure
-        worth trying again leaves no claim and the other of the two, or
-        Stripe's next delivery, is the later try, and no failure of mail can
-        stop or undo the credits.
-        """
-        if checkout.get("status") != "complete":
-            return
-        profile = self.billing_profile(checkout, checkout.get("customer"), checkout.get("client_reference_id"))
-        if profile is None:
-            return
-        if checkout.get("mode") == "subscription" and checkout.get("subscription"):
-            others = [
-                one["id"]
-                for one in self.stripe.get("/v1/subscriptions", customer=checkout["customer"], status="all", limit=10)["data"]
-                if one.get("id") != checkout["subscription"] and one.get("status") in billing.PLAN_STATUSES
-            ]
-            if others:
-                log.warning(
-                    "Account %s already has Stripe subscription %s, and checkout %s started subscription %s beside it; "
-                    "both bill until one is canceled in Stripe",
-                    profile["id"], ", ".join(others), checkout["id"], checkout["subscription"],
-                )
-            self.record_redemption(checkout, profile["id"])
-            self.settle_subscription(self.stripe.get(f"/v1/subscriptions/{checkout['subscription']}"))
-        elif checkout.get("mode") == "payment" and checkout.get("payment_status") == "paid":
-            credits = (checkout.get("metadata") or {}).get("credits", "")
-            if credits.isdigit():
-                self.store.rpc(
-                    "moody_add_credits", p_user=profile["id"], p_delta=int(credits), p_reason="purchase", p_reference=checkout["id"]
-                )
-                self.mail_top_up(checkout, profile, int(credits))
-
-    def mail_top_up(self, checkout: dict[str, Any], profile: dict[str, Any], credits: int) -> None:
-        """Mail a paid top-up's receipt once, by its checkout's id; a failure is logged, never raised.
-
-        The receipt names the pack as its Checkout line does (`pack_name`), the
-        checkout's `amount_total` in its `currency`, and the day the checkout
-        was opened (`created`), since a Checkout Session keeps no time of
-        payment and a later try of the same mail has to say the same as the
-        first, which Resend's idempotency key holds it to; it has no invoice
-        number, and its button is the Billing page, as a top-up makes no
-        invoice. One for nothing is not sent.
-        """
-        amount = int(checkout.get("amount_total") or 0)
-        if not self.config.mail or amount <= 0:
-            return
-        message = mail.payment_received(self.config.site_url, str(profile.get("name") or ""), mail.Receipt(
-            self.pack_name(credits), datetime.fromtimestamp(int(checkout.get("created") or time.time()), timezone.utc), amount,
-            str(checkout.get("currency") or "usd"),
-        ))
-        try:
-            self.mail_once("payment_received", str(checkout["id"]), profile["id"], str(profile.get("email") or ""), message)
-        except Exception:
-            log.exception("The receipt of top-up %s for account %s was not sent; a later settle tries again",
-                          checkout.get("id"), profile.get("id"))
-
-    def record_redemption(self, checkout: dict[str, Any], user_id: str) -> None:
-        """Record a plan checkout's promotion once, by the checkout, with its first invoice's discount."""
-        metadata = checkout.get("metadata") or {}
-        promotion = metadata.get("promotion")
-        if not promotion or not is_id(promotion) or not self.offers().migrated:
-            return
-        number = str(metadata.get("plan_version") or "1")
-        self.store.upsert("promotion_redemptions", {
-            "checkout": checkout["id"],
-            "promotion_id": promotion,
-            "user_id": user_id,
-            "plan_id": metadata.get("plan") or "",
-            "plan_version": int(number) if number.isdigit() else 1,
-            "interval": metadata.get("interval") if metadata.get("interval") in billing.INTERVALS else "month",
-            "subscription": checkout.get("subscription"),
-            "discount_cents": max(int((checkout.get("total_details") or {}).get("amount_discount") or 0), 0),
-        }, on_conflict="checkout")
-        self.forget_offers()
-
-    def offer_of_price(self, price: dict[str, Any]) -> billing.PriceOffer | None:
-        """What a Stripe Price is among the offers: its plan's version and interval, or `None` for one of no plan.
-
-        A Price is resolved by its id kept on a version, else its lookup key,
-        else the plan and version its metadata names, else the plan alone,
-        which is version 1: a Price made before versions existed.
-        """
-        book = self.offers()
-        interval = (price.get("recurring") or {}).get("interval")
-        amount = price.get("unit_amount")
-        if interval not in billing.INTERVALS or not isinstance(amount, int):
-            return None
-        every = [one for versions in book.versions.values() for one in versions]
-        found = next((one for one in every if price.get("id") and one.stripe_price(interval) == price.get("id")), None)
-        if found is None and price.get("lookup_key"):
-            found = next((one for one in every if one.lookup_key(interval) == price["lookup_key"]), None)
-        metadata = price.get("metadata") or {}
-        if found is None and metadata.get("plan"):
-            number = str(metadata.get("plan_version") or "1")
-            found = book.version(metadata["plan"], int(number) if number.isdigit() else 1)
-        if found is None:
-            return None
-        return billing.PriceOffer(found.plan_id, found.version, interval, amount)
-
-    def price_offer(self, price_id: str) -> billing.PriceOffer | None:
-        """What a Price, by id, is among the offers (`offer_of_price`), read from Stripe once per process where its id is not kept."""
-        if not STRIPE_ID.fullmatch(price_id):
-            return None
-        for versions in self.offers().versions.values():
-            for one in versions:
-                for interval in billing.INTERVALS:
-                    if one.stripe_price(interval) == price_id and one.period_cents(interval) is not None:
-                        return billing.PriceOffer(one.plan_id, one.version, interval, one.period_cents(interval) or 0)
-        return self.offer_of_price(self.stripe.price_offer(price_id))
-
-    def scheduled_change(self, subscription: dict[str, Any]) -> dict[str, Any] | None:
-        """The change Stripe has scheduled on a subscription for its period's end: the plan, version, and interval, and when.
-
-        It is read from the subscription's schedule: the first phase that
-        starts later than now, by its first item's Price.
-        """
-        schedule = subscription.get("schedule")
-        schedule_id = schedule.get("id") if isinstance(schedule, dict) else schedule
-        if not schedule_id or not STRIPE_ID.fullmatch(schedule_id):
-            return None
-        phases = self.stripe.get(f"/v1/subscription_schedules/{schedule_id}").get("phases") or []
-        now = time.time()
-        for phase in phases:
-            if int(phase.get("start_date") or 0) <= now or not phase.get("items"):
-                continue
-            price = phase["items"][0].get("price")
-            offer = self.offer_of_price(price) if isinstance(price, dict) else self.price_offer(price or "")
-            if offer is None:
-                return None
-            return {"plan": offer.plan, "version": offer.version, "interval": offer.interval, "at": billing.stamp(int(phase["start_date"]))}
-        return None
-
-    def settle_subscription(self, subscription: dict[str, Any]) -> None:
-        """Bring an account's plan and its weekly allowance in line with its subscription (`billing.plan_state`).
-
-        The plan is the version and interval of the subscription's Price
-        (`offer_of_price`), and the change Stripe has scheduled for its
-        period's end is kept beside it (`scheduled_change`). The allowance is
-        that version's (`week_credits`), and none once the plan is cleared;
-        the extra credits stay, and a switch of plans keeps what the week
-        used, since the database counts the week from when the subscription
-        began (`plan_started_at`), which a switch keeps. A subscription that
-        ends clears the plan only where it is the one the profile follows, so
-        an old subscription's last event does not clear a newer one's plan. A
-        price that names a plan the offers do not have gives no plan. Before
-        the pricing migration the profile has none of the version's or the
-        week's columns, and only what it had before is written.
-        """
-        profile = self.billing_profile(
-            subscription, subscription.get("customer"), (subscription.get("metadata") or {}).get("user_id")
-        )
-        if profile is None:
-            return
-        state = billing.plan_state(subscription)
-        if state["plan"] is None and profile.get("stripe_subscription") not in (None, subscription["id"]):
-            return
-        book = self.offers()
-        items = subscription.get("items", {}).get("data", [])
-        price = (items[0].get("price") or {}) if items else {}
-        offer = self.offer_of_price(price) if state["plan"] is not None and isinstance(price, dict) else None
-        if state["plan"] is not None and offer is None:
-            state = billing.plan_state({})
-        if not book.migrated:
-            self.store.update("profiles", {
-                **{key: state[key] for key in ("plan", "plan_status", "plan_renews_at", "plan_ends")},
-                "stripe_subscription": subscription["id"],
-            }, id=f"eq.{profile['id']}")
-            return
-        change = self.scheduled_change(subscription) if state["plan"] is not None else None
-        settled = {
-            **state, "plan_version": offer.version if offer and state["plan"] else None, "plan_change": change,
-            "stripe_subscription": subscription["id"],
-        }
-        settled["week_credits"] = self.week_credits(settled)
-        self.store.update("profiles", settled, id=f"eq.{profile['id']}")
-
-
-    def settle_payment_reversal(self, found: dict[str, Any]) -> None:
-        """Log a refund or a dispute for the operator, and record a plan invoice's payment once it is lost; no credits move.
-
-        No credits are taken back or given: a plan's invoice granted none (its
-        allowance is weekly, `week_credits`), and a top-up's credits stay
-        until the operator adjusts the balance by hand. A Charge counts as
-        lost only where it is refunded in full (`refunded`, which Stripe
-        leaves false for a partial refund,
-        https://docs.stripe.com/api/charges/object.md); a partial refund is
-        logged at WARNING with what was returned. A Dispute counts once it is
-        closed `lost` (`charge.dispute.closed`); one still open is logged at
-        WARNING, and one won is not logged. A lost payment's invoice is found
-        through the invoice's payments
-        (`billing.Stripe.invoice_of_payment_intent`), from the object's
-        PaymentIntent, else its Charge's, and is recorded once in
-        `payment_reversals`, where the pricing migration has made it; a
-        WARNING names the payment and its invoice, or says no invoice made it
-        (a top-up).
-        """
-        kind = found.get("object")
-        if kind == "charge" and found.get("refunded") is not True:
-            log.warning("Stripe charge %s was refunded in part (%s of %s cents); no credits move, so adjust the account by hand",
-                        found.get("id"), found.get("amount_refunded"), found.get("amount"))
-            return
-        if kind == "dispute" and found.get("status") != "lost":
-            if found.get("status") not in ("won", "warning_closed", "prevented"):
-                log.warning("Stripe dispute %s of charge %s is %s; no credits move, so adjust the account by hand if it is lost",
-                            found.get("id"), found.get("charge"), found.get("status"))
-            return
-        intent = found.get("payment_intent")
-        intent = intent.get("id") if isinstance(intent, dict) else intent
-        charge = found.get("charge")
-        charge = charge.get("id") if isinstance(charge, dict) else charge
-        if not intent and kind == "dispute" and isinstance(charge, str) and STRIPE_ID.fullmatch(charge):
-            intent = self.stripe.get(f"/v1/charges/{charge}").get("payment_intent")
-            intent = intent.get("id") if isinstance(intent, dict) else intent
-        invoice_id = self.stripe.invoice_of_payment_intent(intent) if intent and STRIPE_ID.fullmatch(intent) else None
-        if invoice_id and self.offers().migrated:
-            try:
-                self.store.insert(
-                    "payment_reversals", {"invoice": invoice_id, "source": str(found.get("id")), "kind": "refund" if kind == "charge" else "dispute"},
-                )
-            except Taken:
-                pass
-        log.warning("Stripe %s %s reverses %s; no credits move, so adjust the account by hand", kind, found.get("id"),
-                    f"invoice {invoice_id}" if invoice_id else "a payment no invoice made")
-
-    # Mail (`mail.py`)
-
-    def mail_once(self, template: str, key: str, user_id: str, to: str, message: mail.Message) -> bool:
-        """Send a mail once for its template and key, to the account's address; whether this call sent it.
-
-        The pair is claimed first, by inserting its row of `MAIL_SENDS`
-        (`claim_mail`): a pair already claimed, sent, or failed sends nothing,
-        so of two tries at once only one reaches Resend. The send carries
-        `Idempotency-Key: <template>/<key>`, so a try that takes over a claim
-        a dead container left (`claim_mail`) does not send a second copy of
-        one Resend already took. Once sent, the row keeps Resend's id. A
-        failure worth trying again (`mail.MailError.retry`) gives the claim
-        back, so a later try takes it, and is raised for the caller to decide
-        when that is; any other is kept on the row as `failed`, with its short
-        reason, and logged as an ERROR, since the same mail would be refused
-        again until the operator fixes what Resend said. Nothing is sent while
-        mail is off, nor on a database without the send log's migration,
-        which is logged as a WARNING for the operator. The row keeps no
-        address and no part of the mail.
-
-        Raises:
-            mail.MailError: A failure worth trying again; nothing was sent and nothing is claimed.
-        """
-        if not self.config.mail or not to:
-            return False
-        try:
-            claim = self.claim_mail(template, key, user_id)
-        except httpx.HTTPStatusError as error:
-            if not self.unmigrated(error):
-                raise
-            log.warning("Mail %s for account %s is not sent: the mail_sends migration has not run", template, user_id)
-            return False
-        if claim is None:
-            return False
-        try:
-            sent = self.resend.send(self.config.mail_from, to, message, f"{template}/{key}")
-        except mail.MailError as failed:
-            if failed.retry:
-                self.store.delete(MAIL_SENDS, id=f"eq.{claim['id']}", status="eq.claimed")
-                log.warning("Mail %s for account %s (%s) failed and will be tried again: %s", template, user_id, key, failed)
-                raise
-            self.store.update(MAIL_SENDS, {"status": "failed", "error": failed.detail}, id=f"eq.{claim['id']}")
-            log.error("Mail %s for account %s (%s) was refused and will not be sent: %s; fix the Resend setup it names",
-                      template, user_id, key, failed)
-            return False
-        self.store.update(MAIL_SENDS, {"status": "sent", "provider_id": sent[:100], "sent_at": now()}, id=f"eq.{claim['id']}")
-        log.info("Mail %s sent to account %s (%s)", template, user_id, key)
-        return True
-
-    def claim_mail(self, template: str, key: str, user_id: str) -> dict[str, Any] | None:
-        """Claim a mail's template and key by inserting its row of `MAIL_SENDS`, or `None` where another holds them.
-
-        A claim still `claimed` after `MAIL_CLAIM_SECONDS` was left by a try
-        that never finished (its container ended mid-send): it is deleted, by
-        its id and while still claimed, and the pair claimed afresh, so of two
-        tries taking it over only one gets it.
-        """
-        row = {"user_id": user_id, "template": template, "key": key, "status": "claimed"}
-        try:
-            return self.store.insert(MAIL_SENDS, row)
-        except Taken:
-            pass
-        held = self.store.rows(MAIL_SENDS, template=f"eq.{template}", key=f"eq.{key}", limit="1")
-        if not held or held[0].get("status") != "claimed":
-            return None
-        since = datetime.now(timezone.utc) - datetime.fromisoformat(str(held[0]["created_at"]))
-        if since < timedelta(seconds=MAIL_CLAIM_SECONDS):
-            return None
-        self.store.delete(MAIL_SENDS, id=f"eq.{held[0]['id']}", status="eq.claimed")
-        try:
-            return self.store.insert(MAIL_SENDS, row)
-        except Taken:
-            return None
-
-    def welcome(self, user: User, name: str) -> None:
-        """Send a new account its welcome (`mail.welcome`), once; a failure of any kind is logged and goes no further.
-
-        It runs off the request that read the profile first (`profile`), so it
-        never raises into one. A failure worth trying again leaves no claim,
-        but nothing tries it again: the welcome belongs to the first reading,
-        which is past.
-        """
-        try:
-            self.mail_once("welcome", user.id, user.id, user.email, mail.welcome(self.config.site_url, name))
-        except Exception:
-            log.exception("The welcome of account %s was not sent", user.id)
-
-    def invoice_item(self, invoice: dict[str, Any]) -> str:
-        """What an invoice is for, as a mail names it: its plan's Product name (`billing.product_name`), else Moody's plan.
-
-        The plan is the one the Price of its first line that charges something
-        belongs to (`price_offer`); a plan change's invoice says so.
-        """
-        lines = (invoice.get("lines") or {}).get("data") or []
-        charged = next((line for line in lines if int(line.get("amount") or 0) > 0), lines[0] if lines else {})
-        price = ((charged.get("pricing") or {}).get("price_details") or {}).get("price")
-        price_id = price.get("id") if isinstance(price, dict) else price
-        offer = self.price_offer(price_id) if isinstance(price_id, str) else None
-        plan = self.offers().plans.get(offer.plan) if offer is not None else None
-        item = (
-            billing.product_name(str(plan.get("name") or offer.plan), self.brand(), offer.interval)
-            if plan is not None and offer is not None else f"your {self.brand()} plan"
-        )
-        return f"{item} (plan change)" if invoice.get("billing_reason") == "subscription_update" else item
-
-    def settle_invoice(self, invoice: dict[str, Any]) -> None:
-        """Mail an account what Stripe holds of an invoice: a receipt once it is paid, or a note once its payment failed.
-
-        The invoice is as Stripe holds it now, never as the event said. A
-        receipt (`payment_received`) goes for one `paid` for more than nothing
-        (`amount_paid`); a note (`payment_failed`) for one still `open` after
-        at least one failed attempt, except the first invoice of a
-        subscription (`subscription_create`), whose payer is at the Checkout
-        and sees its refusal there. Each is sent once per invoice
-        (`mail_once`), however often Stripe reports it or retries the
-        payment. The account is the one that holds the invoice's customer
-        (`billing_profile`), and the mail goes to the address its profile
-        keeps, which is its sign-in address; Stripe's `customer_email` is
-        never used. Nothing else is settled from an invoice.
-
-        Raises:
-            Refused: 502 where the mail failed in a way a later delivery may not, so Stripe delivers the event again.
-        """
-        status, attempts = invoice.get("status"), int(invoice.get("attempt_count") or 0)
-        if status == "paid" and int(invoice.get("amount_paid") or 0) > 0:
-            template = "payment_received"
-        elif status == "open" and attempts > 0 and invoice.get("billing_reason") != "subscription_create":
-            template = "payment_failed"
-        else:
-            return
-        parent = (invoice.get("parent") or {}).get("subscription_details") or {}
-        profile = self.billing_profile(invoice, invoice.get("customer"), (parent.get("metadata") or {}).get("user_id"))
-        if profile is None:
-            return
-        site, name, currency = self.config.site_url, str(profile.get("name") or ""), str(invoice.get("currency") or "usd")
-        item = self.invoice_item(invoice)
-        if template == "payment_received":
-            paid_at = (invoice.get("status_transitions") or {}).get("paid_at") or invoice.get("created") or time.time()
-            message = mail.payment_received(site, name, mail.Receipt(
-                item, datetime.fromtimestamp(int(paid_at), timezone.utc), int(invoice["amount_paid"]), currency,
-                invoice.get("number"), invoice.get("hosted_invoice_url"),
-            ))
-        else:
-            message = mail.payment_failed(site, name, item, int(invoice.get("amount_due") or 0), currency)
-        try:
-            self.mail_once(template, str(invoice["id"]), profile["id"], str(profile.get("email") or ""), message)
-        except mail.MailError as failed:
-            raise Refused(502, "The mail of this invoice was not sent yet. Deliver the event again.") from failed
-
-    def sync_stripe_offers(self) -> dict[str, Any]:
-        """Make in Stripe everything the offers sell now, and report each: Products, Prices, Coupons, and the portal.
-
-        Each plan's Product is made or renamed to its name; each plan on
-        sale's current version gets its month and year Prices; each running
-        promotion its Coupon per interval, keyed `<promotion>:<interval>`, or
-        for a fixed price its Coupon per plan it discounts now, keyed
-        `<promotion>:<plan>:month`; and the portal its configuration.
-        Every object is reported with whether it was made or found, and
-        Stripe's reason where it was not, so the operator sees a missing
-        permission of a restricted key before a person's checkout does. Last,
-        the account's webhook endpoints are read (`billing.Stripe.webhook_endpoints`)
-        and reported as kind `webhook`, key `events`: ok where an enabled
-        endpoint to Moody's route sends every event the webhook settles
-        (`billing.EVENT_OBJECTS`), else the events missing, or why they could
-        not be read.
-        """
-        self.billing_on()
-        book, now = self.offers(), self.clock()
-        report: list[dict[str, Any]] = []
-
-        def attempt(kind: str, key: str, action: Callable[[], str]) -> None:
-            try:
-                report.append({"kind": kind, "key": key, "id": action(), "ok": True, "error": None})
-            except (billing.StripeError, ValueError, httpx.HTTPStatusError) as failed:
-                log.warning("Stripe sync of %s %s failed: %s", kind, key, failed)
-                detail = (
-                    str(failed) if type(failed) is ValueError
-                    else getattr(failed, "detail", None) or getattr(failed, "code", None) or type(failed).__name__
-                )
-                report.append({"kind": kind, "key": key, "id": None, "ok": False, "error": str(detail)})
-
-        def product(plan: dict[str, Any], interval: str) -> str:
-            made = self.stripe.plan_product(plan["id"], plan["name"], self.brand(), interval)
-            self.stripe.rename_product(plan["id"], plan["name"], self.brand(), interval)
-            return made
-
-        def webhook() -> str:
-            endpoints = self.stripe.webhook_endpoints()
-            if not endpoints:
-                raise ValueError(f"no enabled webhook endpoint sends to {billing.WEBHOOK_PATH}")
-            sent = {event for one in endpoints for event in one.get("enabled_events") or []}
-            missing = [] if "*" in sent else [event for event in billing.EVENT_OBJECTS if event not in sent]
-            if missing:
-                raise ValueError(f"missing: {', '.join(missing)}")
-            return ",".join(str(one.get("id")) for one in endpoints)
-
-        for plan in book.on_sale():
-            version = book.current(plan["id"], now)
-            for interval in billing.INTERVALS:
-                if interval == "month" or (version is not None and version.period_cents(interval) is not None):
-                    attempt("product", billing.plan_product(plan["id"], interval), lambda plan=plan, interval=interval: product(plan, interval))
-                if version is not None and version.period_cents(interval) is not None:
-                    attempt("price", version.lookup_key(interval),
-                            lambda version=version, interval=interval: self.version_price(version, interval)["id"])
-        for promotion in book.promotions:
-            if not promotion.running(now):
-                continue
-            if promotion.prices is not None:
-                for plan_id in book.fixed_prices(promotion, now) or {}:
-                    attempt("coupon", f"{promotion.id}:{plan_id}:month",
-                            lambda promotion=promotion, plan_id=plan_id: self.promotion_coupon(promotion, "month", plan_id))
-                continue
-            for interval in promotion.intervals:
-                attempt("coupon", f"{promotion.id}:{interval}",
-                        lambda promotion=promotion, interval=interval: self.promotion_coupon(promotion, interval))
-        site = self.config.site_url
-        attempt("portal", "configuration",
-                lambda: self.stripe.portal_configuration(self.portal_products(), f"{site}/app/?settings=billing"))
-        attempt("webhook", "events", webhook)
-        self.forget_offers()
-        return {"objects": report}
-
     # Projects
 
     @staticmethod
@@ -5788,7 +3744,7 @@ class Sessions:
         )
         if guest is not None and claimed is not None:
             try:
-                self.store.rpc(
+                taken = self.store.rpc(
                     "moody_claim_guest_reply",
                     p_id=guest[0],
                     p_secret_hash=secret_hash(guest[1]),
@@ -5798,6 +3754,8 @@ class Sessions:
             except Refused:
                 self.store.delete("projects", id=f"eq.{row['id']}")
                 raise
+            if self.sketches is not None and isinstance(taken, dict):
+                self.sketches.carry(row, taken.get("sketch"))
             self.name_soon(row, claimed["prompt"])
             return self.public_project(row)
         card = None if project_format else self.opening_card(offered)
@@ -6492,7 +4450,9 @@ class Sessions:
 
         The manifest is the payload of the project's newest `game` event,
         signed for this reading as the log's are (`shown_events`). A project
-        whose kind plays no game (`Catalog.game_app`) has none, whatever its
+        that became an Unreal one has the browser game it made before, which
+        its page plays until there is an engine to show; one of any other
+        kind that plays no game (`Catalog.game_app`) has none, whatever its
         log holds. `now` lets the page set its counter of a build that is
         running against the server's clock, which stamped `started`. A
         build is running only while the turn that started it is the
@@ -6504,12 +4464,13 @@ class Sessions:
             Refused: 404 for a project that is not the user's.
         """
         project = self.owned_project(user, project_id)
-        share = project.get("game_share") if self.catalog.game_app(project) else None
-        return {"game": self.game_read(project), "now": time.time(), "share": share}
+        former = self.catalog.unreal_project(project)
+        share = project.get("game_share") if self.catalog.game_app(project) or former else None
+        return {"game": self.game_read(project, earlier=former), "now": time.time(), "share": share}
 
-    def game_read(self, project: dict[str, Any]) -> dict[str, Any] | None:
+    def game_read(self, project: dict[str, Any], earlier: bool = False) -> dict[str, Any] | None:
         """A project's game as a page plays it: its newest manifest, settled (`settled_game`) and signed for this reading, or nothing."""
-        newest = self.newest_game(project)
+        newest = self.newest_game(project, earlier)
         if not newest:
             return None
         alive = self.turn_running(project) and project.get("turn_id") == newest[0]["turn_id"]
@@ -6535,21 +4496,22 @@ class Sessions:
             raise Refused(409, "Only a game can be shared to play: a Three.js game, or an Unreal project.")
         if self.catalog.unreal_project(project):
             self.unreal_license_needed(user.id)
-        share = self.share_id(project)
+        share = self.share_id("projects", "game_share", project)
         return {"share": share, "url": self.play_link(share)}
 
-    def share_id(self, project: dict[str, Any]) -> str:
-        """The id of the project's shared link, made and kept on the project (`projects.game_share`) if it has none.
+    def share_id(self, table: str, column: str, row: dict[str, Any]) -> str:
+        """The id of a row's shared link, made and kept in `column` of the row if it has none.
 
-        The id is `GAME_SHARE_BYTES` random bytes (`secrets`), so a link is
-        found only by being given. It is written only where none is, so two
-        callers at once agree on one.
+        A project keeps its game's (`projects.game_share`), a library entry
+        its page's (`assets.page_share`). The id is `SHARE_ID_BYTES` random
+        bytes (`secrets`), so a link is found only by being given. It is
+        written only where none is, so two callers at once agree on one.
         """
-        share = project.get("game_share")
+        share = row.get(column)
         if not share:
-            made = secrets.token_urlsafe(GAME_SHARE_BYTES)
-            written = self.store.update("projects", {"game_share": made}, id=f"eq.{project['id']}", game_share="is.null")
-            share = made if written else (self.store.rows("projects", id=f"eq.{project['id']}") or [{}])[0].get("game_share") or made
+            made = secrets.token_urlsafe(SHARE_ID_BYTES)
+            written = self.store.update(table, {column: made}, id=f"eq.{row['id']}", **{column: "is.null"})
+            share = made if written else (self.store.rows(table, id=f"eq.{row['id']}") or [{}])[0].get(column) or made
         return share
 
     def play_link(self, share: str) -> str:
@@ -6576,8 +4538,8 @@ class Sessions:
     def played(self, share: str, client: str = "") -> dict[str, Any]:
         """A shared game for anyone with its link, signed in or not: `{name, game, web, unreal, now}`, and nothing else of the project.
 
-        This is the one read of a project's content through the API that
-        takes no credential, so it gives exactly the project's name and how
+        This read of a project's content through the API takes no credential,
+        as a public page's does (`public_page`), so it gives exactly the project's name and how
         its game plays: a Three.js game as its page plays it (`game_read`),
         the manifest, its files under links signed for this reading, and only
         the files the manifest names within the project's own folder of the
@@ -6610,9 +4572,151 @@ class Sessions:
             return {"name": found[0]["name"], "game": self.game_read(found[0]) or dict(game.EMPTY), "web": None, "unreal": False}
         if self.catalog.unreal_project(found[0]):
             live = self.web_folder(found[0]) is not None and self.config.play_url
+            # A browser game made before the project became an Unreal one plays until a build is published
+            earlier = None if live else self.game_read(found[0], earlier=True)
+            if earlier:
+                return {"name": found[0]["name"], "game": earlier, "web": None, "unreal": False}
             web = f"{self.config.play_url.rstrip('/')}/{share}/" if live else None
             return {"name": found[0]["name"], "game": None, "web": web, "unreal": True}
         return None
+
+    # A published page's public link: the pages the agent publishes (`artifact`), kept in the library
+
+    def newest_artifact(self, project_id: str, field: str, condition: str) -> dict[str, Any] | None:
+        """The project's newest `artifact` event whose `field` meets `condition`, or nothing."""
+        query = {"project_id": f"eq.{project_id}", "kind": "eq.artifact", field: condition, "order": "id.desc", "limit": "1"}
+        found = self.store.rows("project_events", **query)
+        return found[0] if found else None
+
+    def named_artifact(self, project_id: str, name: str) -> dict[str, Any] | None:
+        """The library entry a published page is kept in, by the page's name, or nothing where none was or its entry is gone.
+
+        A name is what the page's `artifact` events carry and the viewer
+        holds. The entry is the one whose folder the newest of them keeps its
+        file in (`<user>/<project>/<entry id>/<file>`), never the one tagged
+        with the name, since the person can change a tag.
+        """
+        newest = self.newest_artifact(project_id, "data->>name", f"eq.{name}")
+        path = newest["data"].get("path") if newest else None
+        folders = PurePosixPath(path).parts if own_path(project_id, path) else ()
+        if len(folders) < 4 or not is_id(folders[2]):
+            return None
+        found = self.store.rows("assets", id=f"eq.{folders[2]}", project_id=f"eq.{project_id}")
+        return found[0] if found else None
+
+    def artifact_entry(self, user: User, project_id: str, name: str) -> dict[str, Any]:
+        """The library entry a published page of the user's project is kept in (`named_artifact`).
+
+        Raises:
+            Refused: 404 for a project that is not the user's, and `NO_PAGE` for a name no page was
+                published under, or one whose entry is gone.
+        """
+        found = self.named_artifact(self.owned_project(user, project_id)["id"], name)
+        if found is None:
+            raise Refused(404, NO_PAGE)
+        return found
+
+    def page_sharing(self, share: str | None) -> dict[str, str | None]:
+        """A page's sharing as its owner reads it: `{share, url}`, both nothing while it is private.
+
+        `url` is the site's page the link opens, which the person hands out:
+        `<site>/page/<id>`.
+        """
+        return {"share": share, "url": f"{self.config.site_url.rstrip('/')}{PAGE_PATH}{share}" if share else None}
+
+    def page_share(self, user: User, project_id: str, name: str) -> dict[str, str | None]:
+        """Whether a published page of the user's project is public, and by which link (`page_sharing`).
+
+        Raises:
+            Refused: as `artifact_entry` does.
+        """
+        return self.page_sharing(self.artifact_entry(user, project_id, name).get("page_share"))
+
+    def share_page(self, user: User, project_id: str, name: str) -> dict[str, str | None]:
+        """Make a published page public: the link anyone opens it by, made if it has none (`share_id`).
+
+        Only the owner's own request reaches this. No tool of the agent does,
+        so nothing the agent read can make a page public.
+
+        Raises:
+            Refused: as `artifact_entry` does.
+        """
+        entry = self.artifact_entry(user, project_id, name)
+        return self.page_sharing(self.share_id("assets", "page_share", entry))
+
+    def stop_sharing_page(self, user: User, project_id: str, name: str) -> None:
+        """Make a published page private: its link answers as unknown from now on, and going public again makes a new one.
+
+        This container forgets the page route's answer at once; another keeps
+        its own for `PLAY_CACHE_SECONDS` at most. Links signed for an earlier
+        reading go on naming their files until they expire
+        (`SIGNED_URL_SECONDS`).
+
+        Raises:
+            Refused: as `artifact_entry` does.
+        """
+        entry = self.artifact_entry(user, project_id, name)
+        share = entry.get("page_share")
+        if share:
+            self.store.update("assets", {"page_share": None}, id=f"eq.{entry['id']}")
+            self._paged.forget(share)
+
+    def public_page(self, share: str, client: str = "") -> dict[str, Any]:
+        """A public page for anyone with its link, signed in or not: `{title, url, media}`, and nothing else of the project.
+
+        It is read without a credential, so it gives exactly what the owner's
+        viewer shows of the page: the title it was published with, a link to
+        the page's HTML, and the library files the page itself shows, each
+        `{name, kind, url, thumb_url?}`, all signed for this reading. It writes
+        nothing and starts no job, so it signs for itself rather than through
+        `shown_events`, which asks a job for the pictures files lack. Its
+        answers and reads are bounded as every shared link's are
+        (`SharedLinks`).
+
+        Raises:
+            Refused: 404, `PAGE_UNSHARED`, for an id no entry has, one whose page was made private, and a
+                page whose entry or file is gone; 429 for a client past its reads this minute.
+        """
+        answer = self._paged.answer(share, client, self.shared_page)
+        if answer is None:
+            raise Refused(404, PAGE_UNSHARED)
+        return answer
+
+    def shared_page(self, share: str) -> dict[str, Any] | None:
+        """What a public page's link opens, read now, or nothing where it opens nothing.
+
+        The page is the newest `artifact` event whose file lies in the folder
+        of the entry that holds the link, so it follows each update the agent
+        publishes, whatever the entry is tagged by then, and never a file of
+        the entry the agent did not publish. Only paths in the project's own
+        folder are signed (`own_path`), and a media file that is gone is left
+        out.
+        """
+        found = self.store.rows("assets", page_share=f"eq.{share}", limit="1")
+        if not found:
+            return None
+        entry = found[0]
+        project_id = entry["project_id"]
+        owners = self.store.rows("projects", id=f"eq.{project_id}", limit="1")
+        if not owners:
+            return None
+        folder = f"{owners[0]['user_id']}/{project_id}/{entry['id']}"
+        newest = self.newest_artifact(project_id, "data->>path", f"like.{folder}/*")
+        if newest is None:
+            return None
+        data = newest["data"]
+        media = [item for item in data.get("media", []) if own_path(project_id, item.get("path"))]
+        # Every path the event holds, a file's kept picture's too, is signed only in the project's folder
+        paths = [path for path in (data["path"], *media_paths(media)) if own_path(project_id, path)]
+        links = self.store.sign(LIBRARY_BUCKET, paths, SIGNED_URL_SECONDS)
+        if data["path"] not in links:
+            return None
+        shown = [
+            {"name": item["name"], "kind": item["kind"], "url": links[item["path"]]} | thumb_link(item, links)
+            for item in media
+            if item["path"] in links
+        ]
+        return {"title": data["title"], "url": links[data["path"]], "media": shown}
 
     # An Unreal project's game on the web: published from its machine, served by the play site
 
@@ -6835,7 +4939,7 @@ class Sessions:
             if output:
                 log.debug("the publish of project %s ended with: %s", project_id, output[-2000:])
         if self.end_publish(project_id, record["started"], ended) and ended["state"] == "live" and not if_changed:
-            self.share_id(project)
+            self.share_id("projects", "game_share", project)
         rows = self.store.rows("projects", id=f"eq.{project_id}")
         return self.web_answer(rows[0] if rows else project)
 
@@ -7317,12 +5421,13 @@ class Sessions:
             settled["world"] = {**world, "things": things}
         return settled
 
-    def newest_game(self, project: dict[str, Any]) -> list[dict[str, Any]]:
+    def newest_game(self, project: dict[str, Any], earlier: bool = False) -> list[dict[str, Any]]:
         """The project's newest `game` event, whose payload is its game's manifest, alone in a list, or an empty one.
 
-        A project whose kind plays no game (`Catalog.game_app`) has none.
+        A project whose kind plays no game (`Catalog.game_app`) has none,
+        except where `earlier` asks for the one it made while its kind did.
         """
-        if not self.catalog.game_app(project):
+        if not earlier and not self.catalog.game_app(project):
             return []
         return self.store.rows("project_events", project_id=f"eq.{project['id']}", kind=f"eq.{GAME_EVENT}", order="id.desc", limit="1")
 
@@ -7814,7 +5919,8 @@ class Sessions:
         An entry that holds a voice of the account's own deletes that voice
         first, at its service and from the account's records (`forget_held`),
         so removing it from the library is a way to delete the voice that
-        needs no turn and so works at any balance.
+        needs no turn and so works at any balance. A public page the entry holds
+        goes with it, and this container forgets the link's answer at once.
 
         Raises:
             Refused: 404 for a project or an entry that is not the user's; 503 (`VOICE_NOT_DELETED`) where
@@ -7828,6 +5934,8 @@ class Sessions:
         if paths:
             self.store.remove(LIBRARY_BUCKET, paths)
         self.store.delete("assets", id=f"eq.{row['id']}", project_id=f"eq.{project['id']}")
+        if row.get("page_share"):
+            self._paged.forget(row["page_share"])
         self.touch(project["id"])
 
     def clear_media(self, project: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
@@ -8219,6 +6327,8 @@ class Sessions:
             return data.get("media", [])
         if row["kind"] == "library":
             return data.get("asset", {}).get("media", [])
+        if row["kind"] == sketching.EVENT:
+            return [{"path": data["path"]}] if own_path(row["project_id"], data.get("path")) else []
         return []
 
     def shown_events(self, rows: list[dict[str, Any]], slim: bool = True) -> list[dict[str, Any]]:
@@ -8243,6 +6353,12 @@ class Sessions:
         under (`Agent.keep`), or, kept before it had one, by its file's name
         without the prefix its upload gave it (`stored_name`). Every
         `game` event but each project's newest is served slim (`slim_games`);
+        a call's `draft`, the provider's private id of a video it can finish
+        (`Agent.tool_finish_draft`), is left out;
+        the agent's thoughts and the title of a call of `media_models.MODEL_TOOLS`
+        pass `media_models.shown`, here rather than where they are written, so
+        that sessions already in the log read so too and the log keeps the
+        model's own words;
         a caller that holds the newest already (`game_read`) passes `slim`
         false, so a newer event landing meanwhile cannot slim it.
         """
@@ -8253,6 +6369,15 @@ class Sessions:
         shown = []
         for row in rows:
             event, data = self.public_event(row), row["data"]
+            if row["kind"] == "tool_end" and "draft" in data:
+                data = {key: value for key, value in data.items() if key != "draft"}
+                event["data"] = data
+            worded = "text" if row["kind"] == "thinking" else None
+            if row["kind"] == "tool_start" and data.get("tool") in media_models.MODEL_TOOLS:
+                worded = "title"
+            if worded in data:
+                data = {**data, worded: media_models.shown(data[worded])}
+                event["data"] = data
             held = SIGNED_FILES.get(row["kind"])
             if held in data:
                 items = [
@@ -8277,6 +6402,11 @@ class Sessions:
                 event["data"] = {**data, "asset": self.public_asset(data["asset"], links)}
             elif row["kind"] == GAME_EVENT:
                 event["data"] = self.shown_game(row, links)
+            elif row["kind"] == sketching.EVENT and "path" in data:
+                kept = {key: value for key, value in data.items() if key != "path"}
+                url = links.get(data["path"]) if own_path(row["project_id"], data["path"]) else None
+                # A picture no longer in Storage takes its frame away
+                event["data"] = {**kept, "url": url} if url else {**kept, "state": "gone", "caption": ""}
             shown.append(event)
         return shown
 
@@ -8407,6 +6537,7 @@ class Sessions:
         """
         if not self.config.agent:
             raise Refused(503, "The agent is not switched on yet.")
+        self.key_refused(user)
         text = text.strip()
         if not text and ui is None and not attachments:
             raise Refused(400, "Write a message first.")
@@ -8427,6 +6558,10 @@ class Sessions:
         locked, card = self.locked_card(project, ui) if ui is not None else (None, {})
         kind = self.chosen_kind(project, card, locked["value"]) if locked else None
         style = self.chosen_style(card, locked["value"]) if locked else None
+        # A look picked on a take card is the project's from then on, as a style card's pick is; one in their own words
+        # takes the place of the project's style, and the take card's answer keeps it
+        picked_look = takes.read_look(locked["value"].get("look")) if locked and card.get("kind") == takes.CARD_KIND else None
+        style = picked_look.get("id", style) if picked_look else style
         sent = self.store.rpc(
             "moody_send_message",
             p_project=project["id"],
@@ -8446,7 +6581,7 @@ class Sessions:
         if kind is not None:
             # After the turn is the project's and before its job reads the project: the turn begins knowing its kind
             self.set_kind(project, kind)
-        if style is not None:
+        if style is not None or (picked_look and "own" in picked_look):
             # As for the kind: the turn the pick starts reads the project with its style
             self.store.update("projects", {"video_style": style, "updated_at": now()}, id=f"eq.{project['id']}")
         if locked:
@@ -8614,43 +6749,59 @@ class Sessions:
         """Every tagged entry's name by its tag, which a take's prompt names its references by (`takes.assemble`)."""
         return {row["tag"]: str(row.get("name") or row["tag"]) for row in self.project_assets(project) if row["tag"]}
 
-    def take_history(self, project: dict[str, Any], take_id: str) -> takes.Standing | None:
-        """Where a take stands in the project's log (`takes.standing_of`): its cards and the answers to them, oldest first."""
+    def take_histories(self, project: dict[str, Any], take_ids: Sequence[str]) -> dict[str, takes.Standing | None]:
+        """Where each of these takes stands in the project's log (`takes.standing_of`): its cards and the answers to them, oldest first.
+
+        The log and the library are read once for all of them, and not at all for none.
+        """
+        if not take_ids:
+            return {}
         events = self.store.rows("project_events", project_id=f"eq.{project['id']}", kind="in.(ui,user_message)", order="id.asc")
-        return takes.standing_of(events, take_id, self.take_names(project))
+        names = self.take_names(project)
+        return {take_id: takes.standing_of(events, take_id, names) for take_id in dict.fromkeys(take_ids)}
+
+    def take_history(self, project: dict[str, Any], take_id: str) -> takes.Standing | None:
+        """`take_histories` of one take."""
+        return self.take_histories(project, [take_id])[take_id]
 
     def take_credits(self, fal: Generator, take: takes.Take, rows: list[dict[str, Any]]) -> float | None:
         """What a take will be charged in credits, as the video tool reserves and charges it, or nothing where fal gives no price.
 
         `rows` are its references' entries: their newest files' kinds decide
-        the endpoint (`takes.endpoint_of`), and the length of their newest
-        clips the seconds the cinematic preset bills. The dollars
-        (`takes.quote`) are priced under the margin of videos (`price`), as
-        the generation's charge is.
+        the endpoint (`takes.endpoint_of`), the length of their newest clips
+        the seconds Happy Wan bills, and the number of their pictures the board
+        a Kling film is billed for. The dollars (`takes.quote`) are priced
+        under the margin of videos (`price`), as the generation's charge is.
         """
         newest = [next(iter(row.get("media") or []), {}) for row in rows]
         referenced = any(item.get("kind") in ("image", "video", "audio") for item in newest)
         clips = sum(float(item.get("seconds") or 0) for item in newest if item.get("kind") == "video")
-        _, _, usd = takes.quote(take, fal.price, clips, referenced)
+        _, _, usd = takes.quote(take, fal.price, clips, referenced, takes.reference_counts(rows)[0])
         return None if usd is None or usd <= 0 else self.price("videos", usd)
 
-    def take_said(self, fal: Generator, take: takes.Take, rows: Mapping[str, dict[str, Any]]) -> dict[str, Any]:
-        """What a card says of a take beside the fields the person edits, from its references' entries by tag.
+    def take_said(
+        self, fal: Generator, take: takes.Take, rows: Mapping[str, dict[str, Any]], sent: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """What a card says of a take beside the fields the person edits.
 
-        The exact prompt it would be sent as, what it makes, its price, how
-        many minutes it is expected to take where its model's pace was measured
+        The exact prompt it would be sent as, naming its references by their
+        library entries (`rows`, by tag), what it makes, its price, how many
+        minutes it is expected to take where its model's pace was measured
         (`takes.expected_minutes`), and the fast first version offered beside a
-        long one (`takes.fast_first`). The card as it is written
+        long one (`takes.fast_first`). The price, the wait, and the fast version
+        are read from the entries whose files are sent (`sent`, a film's
+        characters by their sheets). The card as it is written
         (`agent.take_card`) and as the person edits it (`take_preview`) are
         both answered from here, so neither can say what the other does not.
         """
-        minutes, fast = takes.expected_minutes(take), takes.fast_first(take, rows)
+        minutes = takes.expected_minutes(take, takes.reference_counts(sent)[0])
+        fast = takes.fast_first(take, sent)
         return {
             "prompt": takes.assemble(take, {tag: str(row.get("name") or tag) for tag, row in rows.items()}),
             "family": takes.family_for(take.model).name,
             "headline": takes.headline(take),
             "model_label": takes.model_label(take.model),
-            "credits": self.take_credits(fal, take, [rows[tag] for tag in take.tags()]),
+            "credits": self.take_credits(fal, take, sent),
             **({"expected_minutes": minutes} if minutes is not None else {}),
             **({"fast": fast} if fast is not None else {}),
         }
@@ -8665,9 +6816,10 @@ class Sessions:
         nothing is spent. A take that does not read as one is answered with
         what is wrong (`problem`) rather than refused, so the card can say it
         while the person is still typing; so is a take the cinematic route
-        refuses as it stands (`takes.cinematic_refusal`), or the long preset
-        cannot make (`takes.long_refusal`), which the generation would refuse
-        too.
+        refuses as it stands (`takes.cinematic_refusal`), and one its model does
+        not take (`takes.model_refusal`), each of which the generation would
+        refuse too. The take is read against the models its stored card lists,
+        never the request's, and is a film's where that card showed it as one.
 
         Raises:
             Refused: 404 for a project that is not the user's or a card it never showed as takes; 503 where
@@ -8681,17 +6833,26 @@ class Sessions:
         fal = self.fal()
         if fal is None:
             raise Refused(503, "Video generation is not configured on this deployment.")
+        stored = [item for item in card.get("takes") or [] if isinstance(item, dict)]
+        shown_as = next((item for item in stored if isinstance(take, dict) and item.get("take_id") == take.get("take_id")), {})
+        offers = [entry for item in stored for entry in item.get("models") or []]
         try:
-            read = takes.read_take(take)
+            read = takes.read_take(take, offers=offers)
         except takes.Invalid as invalid:
-            return {"problem": invalid.message}
+            return {"problem": media_models.shown(invalid.message)}
+        read = replace(read, film=shown_as.get("film") is True or shown_as.get("model") == takes.CINEMATIC)
         library = self.project_assets(project)
         assets = {row["tag"]: row for row in library if row["tag"]}
         missing = [tag for tag in read.tags() if tag not in assets]
         if missing:
             return {"problem": f"No library entry is tagged {missing[0]}."}
-        refused = takes.cinematic_refusal(read, library) or takes.long_refusal(read, assets)
-        return {"problem": refused} if refused else self.take_said(fal, read, assets)
+        refused = takes.cinematic_refusal(read, library)
+        if refused:
+            return {"problem": refused}
+        sheets = takes.film_stand_ins(read.film, read.model, read.tags(), library)
+        sent = [sheets.get(tag) or assets[tag] for tag in read.tags()]
+        refused = takes.model_refusal(read, sent, offers)
+        return {"problem": refused} if refused else self.take_said(fal, read, assets, sent)
 
     def answer_approval(self, user: User, project_id: str, approval_id: str, decision: str) -> bool:
         """Record the person's answer to an approval the agent of their project waits on; returns whether it stands.
@@ -8705,6 +6866,7 @@ class Sessions:
             Refused: 400 for an answer that is none of `APPROVAL_DECISIONS`, 404 for an approval the
                 project's agent never asked for.
         """
+        self.key_refused(user)
         if decision not in APPROVAL_DECISIONS:
             raise Refused(400, f"An approval is answered with one of {', '.join(APPROVAL_DECISIONS)}.")
         project = self.owned_project(user, project_id)
@@ -8781,422 +6943,6 @@ class Sessions:
             self.store.rpc(
                 "moody_stop_turn", p_project=project["id"], p_user=user.id, p_stale_seconds=TURN_STALE_SECONDS
             )
-        )
-
-    # GitHub
-
-    def github_connection(self, user_id: str) -> dict[str, Any] | None:
-        """The user's GitHub connection, if they made one."""
-        rows = self.store.rows("github_connections", user_id=f"eq.{user_id}")
-        return rows[0] if rows else None
-
-    @staticmethod
-    def sealed_grant(secret: str, grant: Grant) -> dict[str, Any]:
-        """A grant as a connection's row keeps it: each token sealed, and when each expires, from now."""
-        moment = datetime.now(timezone.utc)
-
-        def after(seconds: int | None) -> str | None:
-            return (moment + timedelta(seconds=seconds)).isoformat() if seconds is not None else None
-
-        return {
-            "token_encrypted": seal(secret, grant.token),
-            "refresh_token_encrypted": seal(secret, grant.refresh_token) if grant.refresh_token else None,
-            "token_expires_at": after(grant.expires_in),
-            "refresh_expires_at": after(grant.refresh_token_expires_in),
-            "scope": grant.scope,
-            "updated_at": moment.isoformat(),
-        }
-
-    def github_token(self, user_id: str, lasting: int = TOKEN_MARGIN_SECONDS) -> str | None:
-        """The user's GitHub App user token, unsealed, good for at least `lasting` seconds more; nothing unconnected.
-
-        A token closer to its expiry than that is refreshed first, and the new pair stored before
-        the token is handed out. GitHub retires a refresh token once it is used, so a refresh that
-        loses a race with another (two engines starting at once) reads the pair the other stored.
-        A token that does not expire (the app's expiring tokens switched off) is used as it is.
-
-        Raises:
-            Refused: 409 where GitHub no longer takes the connection, which the user connects again;
-                502 where GitHub did not answer the refresh.
-        """
-        connection = self.github_connection(user_id)
-        token = unseal(self.config.secret_key, connection["token_encrypted"]) if connection else None
-        if connection is None or token is None:
-            return None
-        expires = connection.get("token_expires_at")
-        if not expires or (datetime.fromisoformat(expires) - datetime.now(timezone.utc)).total_seconds() >= lasting:
-            return token
-        sealed = connection.get("refresh_token_encrypted")
-        refresh = unseal(self.config.secret_key, sealed) if sealed else None
-        if refresh is None:
-            raise Refused(409, "Moody's access to GitHub has expired. Connect GitHub again.")
-        try:
-            grant = self.github.refresh(self.config.github_app_client_id, self.config.github_app_client_secret, refresh)
-        except GitHubError as error:
-            again = self.github_connection(user_id)
-            if again is not None and again["token_encrypted"] != connection["token_encrypted"]:
-                renewed = unseal(self.config.secret_key, again["token_encrypted"])
-                if renewed is not None:
-                    return renewed
-            if error.status in (400, 401):
-                raise Refused(409, "GitHub no longer accepts this connection. Connect GitHub again.") from error
-            raise Refused(502, f"GitHub did not renew Moody's access: {error.message}") from error
-        except httpx.HTTPError as error:
-            raise Refused(502, "GitHub did not answer. Try again in a moment.") from error
-        self.store.update(
-            "github_connections", self.sealed_grant(self.config.secret_key, grant), user_id=f"eq.{user_id}"
-        )
-        return grant.token
-
-    def github_status(self, user: User) -> dict[str, Any]:
-        """Whether GitHub can be connected, and the account the user connected."""
-        connection = self.github_connection(user.id)
-        status: dict[str, Any] = {"configured": self.config.github, "connected": connection is not None}
-        if connection:
-            status.update(login=connection["login"], avatar_url=connection["avatar_url"])
-        return status
-
-    def site_page(self, url: str) -> bool:
-        """Whether a URL is a page of the site, the only place GitHub's callbacks send anyone back to.
-
-        It has to be the site's address itself or continue it with a path,
-        query, or fragment: a prefix alone would let `https://site.example.evil`
-        through for a site at `https://site.example`.
-        """
-        site = self.config.site_url.rstrip("/")
-        if not site or not url.startswith(site) or any(character in url for character in "\\\r\n\t "):
-            return False
-        return len(url) == len(site) or url[len(site)] in "/?#"
-
-    def callback_url(self, api_url: str, flow: str = "github") -> str:
-        """Where GitHub sends a user back to: this API's callback of the flow, which its app names too."""
-        return f"{(self.config.api_url or api_url).rstrip('/')}/v1/{flow}/callback"
-
-    def github_connect(self, user: User, return_to: str, api_url: str) -> str:
-        """The address of the GitHub App's authorization page, where the user lets it act for them.
-
-        Raises:
-            Refused: 503 while no GitHub App is configured, 400 for a `return_to` that is not a page of the site.
-        """
-        if not self.config.github:
-            raise Refused(503, "GitHub is not switched on yet.")
-        if not self.site_page(return_to):
-            raise Refused(400, "return_to has to be a page of this site.")
-        self.me(user)
-        state = sign_state(self.config.secret_key, user.id, return_to)
-        return self.github.authorize_url(self.config.github_app_client_id, self.callback_url(api_url), state)
-
-    def github_install(self, user: User, return_to: str) -> str:
-        """The address of the GitHub App's installation page, for a repository the picker does not list.
-
-        There the user installs the app on their account or an organization, picking its
-        repositories, or, in an organization that keeps installing to its owners, asks them to;
-        the owner approves once for everyone. The state is signed as connecting's is, so where
-        GitHub brings it back to the callback the user returns to the page they left.
-
-        Raises:
-            Refused: as `github_connect` does.
-        """
-        if not self.config.github:
-            raise Refused(503, "GitHub is not switched on yet.")
-        if not self.site_page(return_to):
-            raise Refused(400, "return_to has to be a page of this site.")
-        return self.github.install_url(
-            self.config.github_app_slug, sign_state(self.config.secret_key, user.id, return_to)
-        )
-
-    def github_callback(self, code: str, state: str, error: str, api_url: str, setup_action: str = "") -> str:
-        """Finish a connection GitHub sent a user back from, and return the page to send them on to.
-
-        GitHub comes here from its authorization page, and from the app's installation page,
-        since the app asks for the user's authorization during installation. The second does not
-        always carry Moody's state: GitHub does not return a state when it starts the
-        authorization itself, and an owner approving a member's request arrives from GitHub's own
-        email. Without a state signed here nobody is known to connect, so such an arrival is sent
-        to the studio with what happened (`setup_action`) and its code is never exchanged; the
-        user who asked is already connected, and the installation's repositories reach their
-        token as they are.
-
-        A first connection goes on to the installation page where its account reaches no
-        installation yet (`reaches_installation`): authorizing the app only says who the user is,
-        and its token reaches no repository until the app is installed, so connecting and picking
-        the repositories, all of them or some, are one trip to GitHub rather than two. The
-        installation brings a new state back here, and the user lands on the page they left.
-
-        Raises:
-            Refused: 400 for a state this deployment did not sign, one that expired, or one naming a
-                page off the site, outside an installation's return; then nothing is exchanged and
-                no page is visited.
-        """
-        outcome = {"install": "installed", "update": "installed", "request": "requested"}.get(setup_action, "connected")
-        payload = read_state(self.config.secret_key, state) if self.config.github else None
-        if payload is None or not self.site_page(payload["r"]):
-            if self.config.github and setup_action in INSTALL_ACTIONS and self.site_page(f"{self.config.site_url}/app/"):
-                return with_query(f"{self.config.site_url.rstrip('/')}/app/", github=outcome)
-            raise Refused(400, "This GitHub sign-in link is not valid. Start again from Moody.")
-        if error or not code:
-            return with_query(payload["r"], github=outcome if setup_action in INSTALL_ACTIONS and not error else "failed")
-        try:
-            grant = self.github.exchange(
-                self.config.github_app_client_id, self.config.github_app_client_secret, code, self.callback_url(api_url)
-            )
-            account = self.github.user(grant.token)
-        except (GitHubError, httpx.HTTPError):
-            return with_query(payload["r"], github="failed")
-        self.store.upsert(
-            "github_connections",
-            {
-                "user_id": payload["u"],
-                "login": account["login"],
-                "github_id": account.get("id"),
-                "name": account.get("name") or "",
-                "avatar_url": account.get("avatar_url") or "",
-                **self.sealed_grant(self.config.secret_key, grant),
-            },
-            on_conflict="user_id",
-        )
-        if setup_action not in INSTALL_ACTIONS and not self.reaches_installation(grant.token):
-            return self.github.install_url(
-                self.config.github_app_slug, sign_state(self.config.secret_key, payload["u"], payload["r"])
-            )
-        return with_query(payload["r"], github=outcome)
-
-    def reaches_installation(self, token: str) -> bool:
-        """Whether a GitHub App token reaches any of the app's installations; `True` where GitHub does not say."""
-        try:
-            return bool(self.github.installations(token, limit=1))
-        except (GitHubError, httpx.HTTPError):
-            return True
-
-    def github_disconnect(self, user: User) -> dict[str, Any]:
-        """Forget the user's GitHub connection and its tokens; returns what `GET /v1/github` now says.
-
-        The authorization stays on GitHub, where the user revokes it in their settings; the Epic
-        connection is its own (`epic_disconnect`).
-        """
-        self.store.delete("github_connections", user_id=f"eq.{user.id}")
-        return self.github_status(user)
-
-    def require_github(self, user_id: str, lasting: int = TOKEN_MARGIN_SECONDS) -> str:
-        """The user's GitHub token, good for at least `lasting` seconds more (`github_token`).
-
-        Raises:
-            Refused: 503 while no GitHub App is configured, 409 where the user has not connected an account
-                or has to connect it again, 502 where GitHub did not answer a refresh.
-        """
-        if not self.config.github:
-            raise Refused(503, "GitHub is not switched on yet.")
-        token = self.github_token(user_id, lasting)
-        if not token:
-            raise Refused(409, "Connect GitHub first.")
-        return token
-
-    @staticmethod
-    def github_refusal(error: GitHubError) -> Refused:
-        """What a refusal of GitHub's is to the user."""
-        if error.status == 401:
-            return Refused(409, "GitHub no longer accepts this connection. Connect GitHub again.")
-        if error.status == 404:
-            return Refused(
-                404,
-                "GitHub has no such repository or file, or Moody cannot reach it: its GitHub App is not installed "
-                "there, or this account cannot read it.",
-            )
-        if error.status == 403 and "not accessible by integration" in error.message.lower():
-            return Refused(
-                409,
-                "Moody's GitHub App may not do that in this repository: it is not installed there, the installation "
-                "does not include this repository, or its owner has not yet accepted the app's permissions for pull "
-                "requests and checks (GitHub's settings, Applications, Moody, Review request).",
-            )
-        if error.status in (403, 409, 422):
-            return Refused(409, f"GitHub refused: {error.message}")
-        return Refused(502, f"GitHub refused: {error.message}")
-
-    def github_repos(self, user: User) -> list[dict[str, Any]]:
-        """The repositories the user can pick: those of the GitHub App's installations they reach, newest first.
-
-        A repository whose owner has not installed the app is not among them, which is what the
-        studio's install link is for (`github_install`). At most `REPO_LIMIT` are listed.
-        """
-        token = self.require_github(user.id)
-        found: dict[str, dict[str, Any]] = {}
-        try:
-            for installation in self.github.installations(token):
-                left = REPO_LIMIT - len(found)
-                if left <= 0:
-                    break
-                for repo in self.github.installation_repositories(token, installation["id"], left):
-                    found.setdefault(repo["full_name"], repo)
-        except GitHubError as error:
-            raise self.github_refusal(error) from error
-        except httpx.HTTPError as error:
-            raise Refused(502, "GitHub did not answer. Try again in a moment.") from error
-        repos = sorted(found.values(), key=lambda repo: repo.get("updated_at") or "", reverse=True)
-        return [{key: repo.get(key) for key in ("full_name", "private", "html_url", "updated_at")} for repo in repos]
-
-    def readable_repo(self, user: User, repo: str | None, branch: str | None = None) -> tuple[str, str | None]:
-        """A repository the user's GitHub App token can read, as GitHub names it, and the branch asked for.
-
-        Reading is enough to link: a developer whose team's game they can only read still asks the
-        agent about its assets. Writing is checked where it happens, since the agent writes only to a
-        branch of its own (`github_save`), which needs push access and says so when it has none.
-        Moody's app cannot make a repository (it asks for no administration permission), so the
-        studio sends the user to GitHub's own page for a new one.
-
-        Raises:
-            Refused: 400 for a malformed name or branch or none, 403 for a repository the account cannot
-                read, 404 for one GitHub does not show this token or a branch it does not have, 409
-                without a GitHub connection.
-        """
-        if not repo:
-            raise Refused(400, "Name a repository as owner/name. To make a new one, create it on GitHub, then link it.")
-        if not REPO_FULL_NAME.fullmatch(repo):
-            raise Refused(400, "Name the repository as owner/name.")
-        if branch is not None and not BRANCH_NAME.fullmatch(branch):
-            raise Refused(400, "That is not a branch name.")
-        token = self.require_github(user.id)
-        try:
-            found = self.github.repo(token, repo)
-            if not found.get("permissions", {}).get("pull"):
-                raise Refused(403, "This GitHub account cannot read that repository.")
-            if branch is not None and self.github.head(token, found["full_name"], branch) is None:
-                raise Refused(404, f"{found['full_name']} has no branch {branch}.")
-        except GitHubError as error:
-            raise self.github_refusal(error) from error
-        return found["full_name"], branch
-
-    def link_repo(
-        self, user: User, project_id: str, repo: str | None = None, branch: str | None = None
-    ) -> dict[str, Any]:
-        """Add a repository the user can read (`readable_repo`) to their project's linked ones, at the end.
-
-        Linking one already linked, in any letter case, changes nothing and asks GitHub nothing,
-        except that the main repository (the first) is linked again with `branch`, which is the one an Unreal engine
-        clones as it starts (none: its default branch); the agent's own branch is made from the
-        default branch whatever this is. Only the main repository has such a branch, since a
-        machine clones only it. A repository the project did not have before is introduced by
-        the agent (`introduce_repo`). The list is written with its first as `github_repo`, which
-        the database also keeps so (`20261206000000_linked_repos.sql`).
-
-        Raises:
-            Refused: what `readable_repo` refuses; 400 for a branch of a repository that is not the
-                main one; 409 for a repository past `LINKED_REPO_LIMIT`.
-        """
-        project = self.owned_project(user, project_id)
-        linked = list(project["github_repos"])
-        if (repo or "").strip().lower() in [name.lower() for name in linked[1:]] and branch is None:
-            return self.public_project(project)
-        full_name, chosen = self.readable_repo(user, repo, branch)
-        at = next((index for index, name in enumerate(linked) if name.lower() == full_name.lower()), len(linked))
-        added = at == len(linked)
-        if at > 0 and branch is not None:
-            raise Refused(400, f"Only the main repository, {linked[0]}, has a branch an engine clones.")
-        if added and len(linked) >= LINKED_REPO_LIMIT:
-            raise Refused(409, f"A project links at most {LINKED_REPO_LIMIT} repositories. Unlink one first.")
-        if not added and at > 0:
-            return self.public_project(project)
-        if added:
-            linked.append(full_name)
-        written = {"github_repos": linked, "github_repo": linked[0], "updated_at": now()}
-        if at == 0:
-            written["github_branch"] = chosen
-        changed = self.store.update("projects", written, id=f"eq.{project['id']}")
-        if added:
-            self.introduce_repo(user, project["id"], full_name)
-        return self.public_project(changed[0])
-
-    def introduce_repo(self, user: User, project_id: str, repo: str) -> None:
-        """Start the short turn in which the agent looks at a repository just linked and says what it is.
-
-        The turn opens with the studio's note (`LINKED_NOTE`) as its message, which names the
-        repository (`linked`, `moody_begin_linked_turn`), so the page shows a line saying it was
-        linked rather than words the person wrote. The agent reads the repository's top level and
-        README, answers in a sentence or two, and asks whether to scan the whole project, so the
-        person learns what came in without asking and nothing long runs on their credits unasked.
-        Linking a repository the project already has starts nothing.
-
-        No turn starts while the agent is off or a turn of the project runs: the person is busy
-        with the agent, and the next turn reads the link in the project's state. A turn that could
-        not be started has said so in the log (`run_turn`). The link stands either way.
-        """
-        if not self.config.agent:
-            return
-        try:
-            turn_id = self.store.rpc(
-                "moody_begin_linked_turn",
-                p_project=project_id,
-                p_user=user.id,
-                p_text=LINKED_NOTE.format(repo=repo),
-                p_repo=repo,
-                p_stale_seconds=TURN_STALE_SECONDS,
-            )
-        except Refused:
-            return
-        try:
-            self.run_turn(project_id, turn_id)
-        except Refused:
-            return
-
-    def unlink_repo(self, user: User, project_id: str, repo: str | None = None) -> dict[str, Any]:
-        """Unlink `repo` from the user's project, or every repository without it; each stays as it is on GitHub.
-
-        Unlinking the main repository makes the next one main, at its default branch. Unlinking
-        one the project does not link, in any letter case, changes nothing.
-
-        Raises:
-            Refused: 400 for a name that is not `owner/name`.
-        """
-        project = self.owned_project(user, project_id)
-        if repo is not None and not REPO_FULL_NAME.fullmatch(repo):
-            raise Refused(400, "Name the repository as owner/name.")
-        linked = project["github_repos"]
-        kept = [name for name in linked if repo is not None and name.lower() != repo.lower()]
-        if len(kept) == len(linked):
-            return self.public_project(project)
-        written = {"github_repos": kept, "github_repo": kept[0] if kept else None, "updated_at": now()}
-        if not kept or kept[0] != linked[0]:
-            written["github_branch"] = None
-        changed = self.store.update("projects", written, id=f"eq.{project['id']}")
-        return self.public_project(changed[0])
-
-    def clone_for(self, session: dict[str, Any]) -> Clone | None:
-        """For an Unreal start of a project linked to a repository, what its machine clones, with a fresh token.
-
-        The machine clones the project's main repository (`github_repo`, the first it links).
-
-        The token is the user's GitHub App token, refreshed where it has less than
-        `CLONE_TOKEN_SECONDS` left, so the clone and the work after it have most of its eight
-        hours; a later refresh (another start, an agent's call near expiry) retires it. The
-        branch is the one the project chose, else the repository's default. The name and address
-        commits carry are the user's GitHub name, else login, and their GitHub-provided noreply
-        address (`<id>+<login>@users.noreply.github.com`). Without GitHub configured or connected
-        there is nothing to clone with; where GitHub fails, the engine starts without the clone
-        rather than not at all, and says why in the job's log.
-        """
-        if session.get("app") != "unreal" or not session.get("project_id") or not self.config.github:
-            return None
-        projects = self.store.rows("projects", id=f"eq.{session['project_id']}", user_id=f"eq.{session['user_id']}")
-        repo = projects[0].get("github_repo") if projects else None
-        connection = self.github_connection(session["user_id"]) if repo else None
-        if not repo or connection is None:
-            return None
-        try:
-            token = self.github_token(session["user_id"], CLONE_TOKEN_SECONDS)
-            if token is None:
-                return None
-            branch = projects[0].get("github_branch") or self.github.repo(token, repo)["default_branch"]
-        except (Refused, GitHubError, httpx.HTTPError) as error:
-            print(f"session {session['id']}: starting without cloning {repo}: {getattr(error, 'message', error)}")
-            return None
-        login = connection["login"]
-        address = f"{connection['github_id']}+{login}" if connection.get("github_id") else login
-        return Clone(
-            repo=repo,
-            branch=branch,
-            name=connection.get("name") or login,
-            email=f"{address}@users.noreply.github.com",
-            token=token,
         )
 
     # Epic: the GitHub account linked to it, which the user's copy of Unreal Engine is pulled with
@@ -9357,1214 +7103,6 @@ class Sessions:
         self.launcher.forget_registry_credential(user.id)
         self.store.delete("epic_connections", user_id=f"eq.{user.id}")
         return self.epic_status(user)
-
-    # Socials: the places a project's agent posts to, each connected in that project alone (`socials.py`)
-
-    @staticmethod
-    def social_view(row: dict[str, Any]) -> dict[str, Any]:
-        """A social as the page sees it: what it is called and where it opens, never its credential.
-
-        A Discord social opens its channel; one of Upload-Post's opens the
-        account's public profile, which follows from its handle as Upload-Post
-        gave it (`uploadpost.profile_url`), and is shown without its `@`.
-        """
-        through = row["via"] == uploadpost.VIA
-        return {
-            "id": row["id"],
-            "network": row["network"],
-            "name": row["name"],
-            "via": row["via"],
-            # The server its channel is in, where Discord's page named it
-            "server": row.get("guild_name") or None,
-            "handle": (row.get("handle") or "").removeprefix("@") or None,
-            "url": uploadpost.profile_url(row["network"], row.get("handle") or "")
-            if through
-            else socials.channel_url(row["guild_id"], row["channel_id"]),
-            "needs_reconnect": bool(row.get("needs_reconnect")),
-            "connected_at": row["created_at"],
-            "last_posted_at": row.get("last_posted_at"),
-        }
-
-    def social_rows(self, user_id: str, project_id: str) -> list[dict[str, Any]]:
-        """The rows of a project's socials, oldest first; the account's id is matched too, so another's project has none."""
-        return self.store.rows(
-            "social_accounts", project_id=f"eq.{project_id}", user_id=f"eq.{user_id}", order="created_at.asc"
-        )
-
-    def socials(self, user: User, project_id: str) -> list[dict[str, Any]]:
-        """The socials connected in one of the user's projects, oldest first (`social_view`).
-
-        Raises:
-            Refused: 404 as `owned_project` does.
-        """
-        project = self.owned_project(user, project_id)
-        return [self.social_view(row) for row in self.social_rows(user.id, project["id"])]
-
-    def social_row(self, user_id: str, project_id: str, social_id: str) -> dict[str, Any]:
-        """The row of one of a project's socials.
-
-        Raises:
-            Refused: 404 where the project has none of that id, which is also what a social of another of the
-                account's projects, or of another account, is to it.
-        """
-        rows = (
-            self.store.rows("social_accounts", id=f"eq.{social_id}", project_id=f"eq.{project_id}", user_id=f"eq.{user_id}")
-            if is_id(social_id) and is_id(project_id)
-            else []
-        )
-        if not rows:
-            raise Refused(404, "No such social.")
-        return rows[0]
-
-    def project_social(self, user: User, project_id: str, social_id: str) -> dict[str, Any]:
-        """The row of one of the socials of one of the user's projects.
-
-        Raises:
-            Refused: 404 as `owned_project` does for the project, and as `social_row` does for the social.
-        """
-        project = self.owned_project(user, project_id)
-        return self.social_row(user.id, project["id"], social_id)
-
-    def social_room(self, user_id: str, project_id: str) -> list[dict[str, Any]]:
-        """A project's socials, where it may connect one more.
-
-        Raises:
-            Refused: 409 where it has `MAX_SOCIALS` already.
-        """
-        rows = self.social_rows(user_id, project_id)
-        if len(rows) >= MAX_SOCIALS:
-            raise Refused(409, f"A project connects up to {MAX_SOCIALS} socials. Disconnect one first.")
-        return rows
-
-    def require_social_way(self, way: str) -> None:
-        """Refuse where this deployment cannot connect Discord this way (`Config.social_ways`).
-
-        Raises:
-            Refused: 503 where socials are off, or Discord's page is asked for without a Discord application.
-        """
-        ways = self.config.social_ways.get(socials.DISCORD, [])
-        if not ways:
-            raise Refused(503, "Socials are not switched on yet.")
-        if way not in ways:
-            raise Refused(503, "Connecting through Discord's page is not switched on here. Paste a webhook's address instead.")
-
-    @staticmethod
-    def social_name(given: str | None) -> str:
-        """A name a person gave a social, its spaces collapsed; empty where they gave none.
-
-        Raises:
-            Refused: 400 for one longer than `socials.NAME_MOST` characters.
-        """
-        name = " ".join((given or "").split())
-        if len(name) > socials.NAME_MOST:
-            raise Refused(400, f"Name it in at most {socials.NAME_MOST} characters.")
-        return name
-
-    def keep_social(self, user_id: str, project_id: str, webhook: Webhook, via: str, name: str) -> dict[str, Any]:
-        """Keep a webhook as one of a project's socials, its address sealed, and return its row.
-
-        It is called what the person named it, else after the server its
-        channel is in where Discord's page said, else after the webhook. The
-        same webhook may be a social of another project too, each its own.
-
-        Raises:
-            Refused: 409 where the project has this webhook connected already, or `MAX_SOCIALS` socials.
-        """
-        rows = self.social_rows(user_id, project_id)
-        same = next((row for row in rows if row["network"] == socials.DISCORD and row["external_id"] == webhook.id), None)
-        if same is not None:
-            raise Refused(409, f"This channel's webhook is connected already, as {same['name']}.")
-        self.social_room(user_id, project_id)
-        try:
-            return self.store.insert(
-                "social_accounts",
-                {
-                    "user_id": user_id,
-                    "project_id": project_id,
-                    "network": socials.DISCORD,
-                    "name": name or " ".join((webhook.server or webhook.name).split())[: socials.NAME_MOST] or "Discord",
-                    "via": via,
-                    "external_id": webhook.id,
-                    "channel_id": webhook.channel_id,
-                    "guild_id": webhook.guild_id,
-                    "guild_name": webhook.server,
-                    "credential_encrypted": seal(self.config.secret_key, webhook.url, socials.CREDENTIAL),
-                },
-            )
-        except Taken:
-            raise Refused(409, "This channel's webhook is connected already.") from None
-
-    def connect_discord_webhook(self, user: User, project_id: str, url: str, name: str | None = None) -> dict[str, Any]:
-        """Connect to one of the user's projects the Discord channel of a webhook the person pasted, once Discord knows it.
-
-        The address is taken only where it is a Discord webhook's, and is
-        rebuilt on Discord's own API (`socials.webhook_address`), so nothing
-        the person wrote is requested as it was written. The project is
-        checked before Discord is asked anything.
-
-        Raises:
-            Refused: 400 for an address that is not a Discord webhook's or a name too long, 404 for a project
-                that is not the user's or where Discord does not know the webhook, 409 as `keep_social` does, 502
-                where Discord did not answer, 503 as `require_social_way` does.
-        """
-        self.require_social_way(socials.PASTED)
-        found = socials.webhook_address(url)
-        if found is None:
-            raise Refused(
-                400,
-                "That is not a Discord webhook's address. In Discord, open the channel's settings, then Integrations, "
-                "Webhooks, and Copy Webhook URL.",
-            )
-        chosen = self.social_name(name)
-        self.me(user)
-        project = self.owned_project(user, project_id)
-        self.social_room(user.id, project["id"])
-        try:
-            webhook = self.discord.webhook(*found)
-        except DiscordError as error:
-            if error.status in (401, 404):
-                raise Refused(404, "Discord does not know this webhook: it may have been deleted. Copy its address again.") from error
-            raise Refused(502, f"Discord refused: {error.message}") from error
-        except httpx.HTTPError as error:
-            raise Refused(502, "Discord did not answer. Try again in a moment.") from error
-        return self.social_view(self.keep_social(user.id, project["id"], webhook, socials.PASTED, chosen))
-
-    def discord_connect(self, user: User, project_id: str, return_to: str, api_url: str) -> str:
-        """The address of Discord's authorization page, where the person picks a channel for a project to post to.
-
-        The project travels in the signed state, since Discord's callback is
-        one address for every project (`discord_callback`).
-
-        Raises:
-            Refused: 503 as `require_social_way` does, 400 for a `return_to` that is not a page of the site, 404
-                for a project that is not the user's, 409 where it has `MAX_SOCIALS` socials already.
-        """
-        self.require_social_way(socials.AUTHORIZED)
-        if not self.site_page(return_to):
-            raise Refused(400, "return_to has to be a page of this site.")
-        self.me(user)
-        project = self.owned_project(user, project_id)
-        self.social_room(user.id, project["id"])
-        state = sign_state(self.config.secret_key, user.id, return_to, flow=socials.FLOW, project_id=project["id"])
-        return socials.authorize_url(self.config.discord_client_id, self.callback_url(api_url, "socials/discord"), state)
-
-    def discord_callback(self, code: str, state: str, error: str, api_url: str) -> str:
-        """Keep the webhook Discord made in the channel the person picked, and return the page to send them on to.
-
-        The state, signed by `discord_connect`, is what says whom the webhook
-        is for and in which of their projects; the project is read again here,
-        so one deleted meanwhile, or not the person's, gets nothing. A webhook
-        Discord made that cannot be kept (the project is gone, reached its
-        limit meanwhile, or the database refused the row) is deleted on
-        Discord again, so the channel is not left with one nothing posts
-        through.
-
-        Raises:
-            Refused: 400 for a state this deployment did not sign for Discord, one that expired, one naming no
-                project, or one naming a page off the site; then nothing is exchanged and no page is visited.
-        """
-        ways = self.config.social_ways.get(socials.DISCORD, [])
-        payload = read_state(self.config.secret_key, state, flow=socials.FLOW) if socials.AUTHORIZED in ways else None
-        if payload is None or not self.site_page(payload["r"]) or not isinstance(payload.get("p"), str):
-            raise Refused(400, "This Discord link is not valid. Start again from Moody.")
-        if error or not code:
-            return with_query(payload["r"], social="failed")
-        try:
-            webhook = self.discord.exchange(
-                self.config.discord_client_id,
-                self.config.discord_client_secret,
-                code,
-                self.callback_url(api_url, "socials/discord"),
-            )
-        except (DiscordError, httpx.HTTPError):
-            return with_query(payload["r"], social="failed")
-        try:
-            project = self.owned_project(User(payload["u"], ""), payload["p"])
-            row = self.keep_social(payload["u"], project["id"], webhook, socials.AUTHORIZED, "")
-        except (Refused, httpx.HTTPError):
-            self.forget_webhook(webhook)
-            return with_query(payload["r"], social="failed")
-        return with_query(payload["r"], social="connected", social_id=row["id"])
-
-    def forget_webhook(self, webhook: Webhook) -> None:
-        """Delete on Discord a webhook Moody made there, where Discord lets it; one left behind is logged."""
-        try:
-            self.discord.delete(webhook)
-        except (DiscordError, httpx.HTTPError) as error:
-            log.warning("Discord did not delete webhook %s in channel %s: %s", webhook.id, webhook.channel_id, error)
-
-    def social_webhook(self, row: dict[str, Any]) -> Webhook:
-        """The webhook a social posts through, its address unsealed.
-
-        Raises:
-            Refused: 409 where the address cannot be unsealed (the deployment's secret changed), which the person
-                connects again.
-        """
-        url = unseal(self.config.secret_key, row["credential_encrypted"], socials.CREDENTIAL)
-        found = socials.webhook_address(url) if url else None
-        if found is None:
-            raise Refused(409, f"Moody can no longer open {row['name']}. Disconnect it and connect the channel again.")
-        return Webhook(found[0], found[1], row["name"], row["channel_id"], row["guild_id"])
-
-    # Instagram, TikTok, YouTube, and X, through the project's Upload-Post profile (`uploadpost.py`)
-
-    def require_upload_post(self, network: str) -> str:
-        """The network, where this deployment connects it through Upload-Post.
-
-        Raises:
-            Refused: 400 for a network Moody does not connect through Upload-Post, 503 where the deployment has
-                no Upload-Post key.
-        """
-        if network not in uploadpost.NETWORKS:
-            raise Refused(400, f"Moody does not connect {network or 'that network'}.")
-        if uploadpost.VIA not in self.config.social_ways.get(network, []):
-            raise Refused(503, f"{uploadpost.TITLES[network]} is not switched on here yet.")
-        return network
-
-    @staticmethod
-    def upload_post_refusal(error: UploadPostError | httpx.HTTPError) -> Refused:
-        """What a refusal of Upload-Post's, or its silence, is to the person or the agent, in plain words.
-
-        Its status is never the person's own: a 401 is the deployment's key,
-        a 403 its plan (a network or a profile the plan does not include),
-        and a 429 its rate, so each is said as what it is and none is a 500.
-        X's own codes come first, whatever status carries them: its daily
-        limit is a 429 that no retry today mends, and a post X did not
-        confirm may be out already, so it is said to be checked on X rather
-        than posted again; nothing here posts it again either.
-        """
-        if isinstance(error, httpx.HTTPError):
-            return Refused(502, "Upload-Post did not answer. Try again in a moment.")
-        if error.code == uploadpost.PROFILE_LIMIT:
-            return Refused(
-                409, "This deployment's Upload-Post plan has no profile left for another project. Ask its operator to "
-                "upgrade it, or disconnect the accounts of a project that no longer posts there."
-            )
-        if error.code in uploadpost.X_DAILY_LIMIT:
-            return Refused(429, "X's daily post limit is reached, so nothing was sent. Post it again after midnight UTC.")
-        if error.code in uploadpost.X_UNKNOWN_OUTCOME:
-            return Refused(
-                502, "X did not confirm the post: it may or may not have gone out. Check the account on X before posting "
-                "again, or it may appear twice."
-            )
-        if error.status == 401:
-            return Refused(502, "Upload-Post refused this deployment's key. Ask its operator to check UPLOAD_POST_API_KEY.")
-        if error.status == 403:
-            return Refused(409, f"This deployment's Upload-Post plan does not allow it: {error.message}")
-        if error.status == 429:
-            return Refused(429, "Upload-Post asks for fewer requests just now. Try again in a minute.")
-        if error.status in (400, 413, 422):
-            return Refused(400, f"Upload-Post refused: {error.message}")
-        return Refused(502, f"Upload-Post refused: {error.message}")
-
-    def upload_post_connect(self, user: User, project_id: str, network: str, return_to: str) -> str:
-        """The address of Upload-Post's page that connects one network's account to a project, made for 48 hours.
-
-        The project's profile is made here the first time
-        (`UploadPost.ensure_profile`), named from the project's id. The page
-        returns the person to `return_to` with `social=returned` and the
-        network, where the page syncs (`sync_socials`); the link carries no
-        state of Moody's, since nothing is kept until the profile is read.
-
-        Raises:
-            Refused: 400 for a network not connected through Upload-Post or a `return_to` that is not a page of
-                the site, 503 where the deployment has no Upload-Post key, 404 for a project that is not the user's,
-                409 where it has `MAX_SOCIALS` socials or the plan has no profile left, and as
-                `upload_post_refusal` says.
-        """
-        self.require_upload_post(network)
-        if not self.site_page(return_to):
-            raise Refused(400, "return_to has to be a page of this site.")
-        self.me(user)
-        project = self.owned_project(user, project_id)
-        rows = self.social_rows(user.id, project["id"])
-        if len(rows) >= MAX_SOCIALS and not any(row["network"] == network for row in rows):
-            raise Refused(409, f"A project connects up to {MAX_SOCIALS} socials. Disconnect one first.")
-        brand = self.catalog.data["brand"]
-        title = uploadpost.TITLES[network]
-        username = uploadpost.profile_name(project["id"])
-        try:
-            self.upload_post.ensure_profile(username, f"{brand}: {project['name']}"[: socials.NAME_MOST])
-            return self.upload_post.connect_url(
-                username,
-                network,
-                with_query(return_to, social="returned", network=network),
-                f"Connect {title} to {brand}",
-                f"Sign in to the {title} account {brand}'s project {project['name']} posts to.",
-                f"Back to {brand}",
-            )
-        except (UploadPostError, httpx.HTTPError) as error:
-            raise self.upload_post_refusal(error) from error
-
-    def sync_socials(self, user: User, project_id: str) -> list[dict[str, Any]]:
-        """Match a project's Upload-Post socials to its Upload-Post profile, and list all its socials.
-
-        An account newly connected on the profile becomes a social, called by
-        its display name, else its handle, else the network's name; one
-        already a social keeps the person's name for it and takes its handle
-        and whether it needs reconnecting; one whose platform id changed (a
-        different account signed in) is a new social in its place; and one no
-        longer connected is forgotten. Discord's socials, and every other
-        project's, are never touched. A new one past `MAX_SOCIALS` is left on
-        the profile and not listed. Where Upload-Post is off here, only lists.
-
-        Raises:
-            Refused: 404 as `owned_project` does, and as `upload_post_refusal` says.
-        """
-        project = self.owned_project(user, project_id)
-        offered = [network for network in uploadpost.NETWORKS if uploadpost.VIA in self.config.social_ways.get(network, [])]
-        if offered:
-            try:
-                found = self.upload_post.accounts(uploadpost.profile_name(project["id"]))
-            except (UploadPostError, httpx.HTTPError) as error:
-                raise self.upload_post_refusal(error) from error
-            rows = self.social_rows(user.id, project["id"])
-            kept = {row["network"]: row for row in rows if row["via"] == uploadpost.VIA}
-            room = MAX_SOCIALS - len(rows)
-            for network in uploadpost.NETWORKS:
-                row, account = kept.get(network), found.get(network)
-                if row is not None and (account is None or account.external_id != row["external_id"]):
-                    self.store.delete("social_accounts", id=f"eq.{row['id']}")
-                    room += 1
-                    row = None
-                if account is None:
-                    continue
-                if row is not None:
-                    if (row.get("handle") or "", bool(row.get("needs_reconnect"))) != (account.handle, account.needs_reconnect):
-                        self.store.update(
-                            "social_accounts",
-                            {"handle": account.handle, "needs_reconnect": account.needs_reconnect,
-                             "updated_at": datetime.now(timezone.utc).isoformat()},
-                            id=f"eq.{row['id']}",
-                        )
-                elif room > 0:
-                    self.keep_upload_post(user.id, project["id"], account)
-                    room -= 1
-        return [self.social_view(row) for row in self.social_rows(user.id, project["id"])]
-
-    def keep_upload_post(self, user_id: str, project_id: str, account: uploadpost.Account) -> None:
-        """Keep an account connected on a project's profile as one of its socials; one kept meanwhile stays as it is."""
-        name = account.display_name or account.handle.removeprefix("@") or uploadpost.TITLES[account.network]
-        try:
-            self.store.insert(
-                "social_accounts",
-                {
-                    "user_id": user_id,
-                    "project_id": project_id,
-                    "network": account.network,
-                    "name": name[: socials.NAME_MOST],
-                    "via": uploadpost.VIA,
-                    "external_id": account.external_id,
-                    "handle": account.handle,
-                    "needs_reconnect": account.needs_reconnect,
-                    "credential_encrypted": "",
-                },
-            )
-        except Taken:
-            pass
-
-    def forget_profile(self, project_id: str) -> None:
-        """Delete a project's Upload-Post profile where the deployment has Upload-Post; one left behind is logged."""
-        if not self.config.upload_post_key:
-            return
-        try:
-            self.upload_post.delete_profile(uploadpost.profile_name(project_id))
-        except (UploadPostError, httpx.HTTPError) as error:
-            log.warning("Upload-Post did not delete the profile of project %s: %s", project_id, error)
-
-    def forget_upload_post_account(self, row: dict[str, Any]) -> None:
-        """Disconnect a social's account from its project's Upload-Post profile; one Upload-Post keeps is logged."""
-        try:
-            self.upload_post.disconnect(uploadpost.profile_name(row["project_id"]), row["network"])
-        except (UploadPostError, httpx.HTTPError) as error:
-            log.warning("Upload-Post did not disconnect %s from project %s: %s", row["network"], row["project_id"], error)
-
-    @staticmethod
-    def check_upload_post(row: dict[str, Any], names: list[str], text: str, title: str, privacy: str) -> str:
-        """Refuse a post an Upload-Post social cannot take, by its files' names; the kind of post it is (`uploadpost.check_post`).
-
-        Raises:
-            Refused: 409 for a social that needs reconnecting, 400 as `uploadpost.check_post` does.
-        """
-        if row.get("needs_reconnect"):
-            raise Refused(
-                409, f"{row['name']} on {uploadpost.TITLES[row['network']]} needs signing in again: reconnect it in the Socials panel."
-            )
-        try:
-            return uploadpost.check_post(row["network"], names, text, title, privacy)
-        except ValueError as wrong:
-            raise Refused(400, str(wrong)) from None
-
-    def post_upload_post(
-        self, row: dict[str, Any], text: str, title: str, privacy: str, files: list[uploadpost.Upload]
-    ) -> tuple[dict[str, Any], uploadpost.Published]:
-        """Post through an Upload-Post social, and return its row as it now is and what came of the post.
-
-        The profile posted to is the one of the project the social belongs
-        to, never one a caller names.
-
-        Raises:
-            Refused: as `check_upload_post` does, and as `upload_post_refusal` says.
-        """
-        kind = self.check_upload_post(row, [one.name for one in files], text, title, privacy)
-        fields = uploadpost.post_fields(row["network"], kind, text, title, privacy)
-        try:
-            published = self.upload_post.publish(uploadpost.profile_name(row["project_id"]), row["network"], files, fields, kind)
-        except (UploadPostError, httpx.HTTPError) as error:
-            raise self.upload_post_refusal(error) from error
-        changed = self.store.update(
-            "social_accounts", {"last_posted_at": datetime.now(timezone.utc).isoformat()}, id=f"eq.{row['id']}"
-        )
-        return (changed[0] if changed else row), published
-
-    def rename_social(self, user: User, project_id: str, social_id: str, name: str) -> dict[str, Any]:
-        """Rename one of the socials of one of the user's projects.
-
-        Raises:
-            Refused: 404 as `project_social` does, 400 for an empty name or one too long.
-        """
-        row = self.project_social(user, project_id, social_id)
-        chosen = self.social_name(name)
-        if not chosen:
-            raise Refused(400, "Give it a name.")
-        changed = self.store.update(
-            "social_accounts", {"name": chosen, "updated_at": datetime.now(timezone.utc).isoformat()}, id=f"eq.{row['id']}"
-        )
-        return self.social_view(changed[0] if changed else {**row, "name": chosen})
-
-    @staticmethod
-    def check_post(text: str, files: int) -> None:
-        """Refuse a post Discord would: no words and no files, too many words, or too many files.
-
-        Raises:
-            Refused: 400, saying which.
-        """
-        if not text.strip() and files == 0:
-            raise Refused(400, "A post needs words, files, or both.")
-        if len(text) > socials.TEXT_MOST:
-            raise Refused(400, f"A Discord post holds {socials.TEXT_MOST:,} characters; this has {len(text):,}. Shorten it.")
-        if files > socials.FILES_MOST:
-            raise Refused(400, f"A Discord post carries up to {socials.FILES_MOST} files; this has {files}.")
-
-    def post_social(self, row: dict[str, Any], text: str, files: list[Upload]) -> tuple[dict[str, Any], str | None]:
-        """Post through a social, and return its row as it now is and the post's link in Discord.
-
-        Raises:
-            Refused: 400 as `check_post` does; 409 where Discord no longer takes the webhook (deleted in the
-                channel) or its address cannot be unsealed; 413 for files past the server's limit; 429 where the
-                channel is posted to too fast; 502 for any other refusal, or no answer.
-        """
-        self.check_post(text, len(files))
-        webhook = self.social_webhook(row)
-        try:
-            message = self.discord.post(webhook, text, files)
-        except DiscordError as error:
-            raise self.discord_refusal(row["name"], error) from error
-        except httpx.HTTPError as error:
-            raise Refused(502, "Discord did not answer. Try again in a moment.") from error
-        changed = self.store.update(
-            "social_accounts", {"last_posted_at": datetime.now(timezone.utc).isoformat()}, id=f"eq.{row['id']}"
-        )
-        channel = str(message.get("channel_id") or row["channel_id"])
-        return (changed[0] if changed else row), socials.message_url(row["guild_id"], channel, message["id"])
-
-    @staticmethod
-    def discord_refusal(name: str, error: DiscordError) -> Refused:
-        """What a refusal of a post by Discord is to the person, or to the agent."""
-        if error.status in (401, 404):
-            return Refused(
-                409, f"Discord no longer takes {name}'s webhook: it was deleted in the channel. Disconnect it and connect again."
-            )
-        if error.status == 413:
-            return Refused(
-                413, "Discord refused the files as too large for this server (20 MiB a file without boosts). Post a lighter export."
-            )
-        if error.status == 429:
-            return Refused(429, "Discord asks for slower posts to this channel. Try again in a moment.")
-        if error.status == 400:
-            return Refused(400, f"Discord refused the post: {error.message}")
-        return Refused(502, f"Discord refused: {error.message}")
-
-    def test_social(self, user: User, project_id: str, social_id: str) -> dict[str, Any]:
-        """Post one line through a social that says it is connected, naming its project; returns it and the message's link.
-
-        Raises:
-            Refused: 404 as `project_social` does, 400 for an Upload-Post social, where a post is
-                public, and as `post_social` does.
-        """
-        project = self.owned_project(user, project_id)
-        row = self.social_row(user.id, project["id"], social_id)
-        if row["via"] == uploadpost.VIA:
-            raise Refused(
-                400, f"A test post on {uploadpost.TITLES[row['network']]} would be public, so there is none. Ask the agent to post there."
-            )
-        brand = self.catalog.data["brand"]
-        line = f"Connected to {brand}. What the project {project['name']} posts will appear here."
-        posted, url = self.post_social(row, line, [])
-        return {"social": self.social_view(posted), "url": url}
-
-    def forget_social_webhook(self, row: dict[str, Any]) -> None:
-        """Delete on Discord the webhook of a social, where Moody made it there; one it cannot unseal is logged and left.
-
-        A webhook the person pasted stays in the channel's settings, where they
-        made it and may use it for more than Moody. One Moody made stays too
-        while another social still posts through it, as one added to another
-        of the person's projects does (`add_socials_from_elsewhere`): the
-        last of them to go deletes it.
-        """
-        if row["via"] != socials.AUTHORIZED:
-            return
-        if self.store.rows(
-            "social_accounts", network=f"eq.{socials.DISCORD}", external_id=f"eq.{row['external_id']}", id=f"neq.{row['id']}"
-        ):
-            return
-        try:
-            self.forget_webhook(self.social_webhook(row))
-        except Refused:
-            log.warning("Social %s could not be unsealed; its webhook stays on Discord", row["id"])
-
-    def disconnect_social(self, user: User, project_id: str, social_id: str) -> None:
-        """Forget one of the socials of one of the user's projects, and what Moody made for it elsewhere.
-
-        A webhook Moody made on Discord is deleted there, and an account of
-        Upload-Post's networks is disconnected from the project's
-        Upload-Post profile; either is best effort, and the social is
-        forgotten all the same.
-
-        Raises:
-            Refused: 404 as `project_social` does.
-        """
-        row = self.project_social(user, project_id, social_id)
-        if row["via"] == uploadpost.VIA:
-            self.forget_upload_post_account(row)
-        self.forget_social_webhook(row)
-        self.store.delete("social_accounts", id=f"eq.{row['id']}")
-
-    # Socials the person connected in their other projects, offered to a project that has none of them yet
-
-    def opens_social(self, row: dict[str, Any]) -> bool:
-        """Whether a Discord social's address still unseals, which one sealed before the deployment's secret changed does not."""
-        try:
-            self.social_webhook(row)
-        except Refused:
-            return False
-        return True
-
-    def social_offer(self, row: dict[str, Any], here: list[dict[str, Any]]) -> dict[str, Any] | None:
-        """What one of the person's socials of another project is to a project with `here`, or nothing where it is no offer.
-
-        A Discord channel is added as it is (`"way": "copy"`). An account of
-        Upload-Post's networks is signed in to on its own project's profile
-        alone (`uploadpost.py`), so it is offered to be signed in to here
-        (`"way": "sign-in"`), and not where this project has an account of
-        that network already, which its profile holds one of. None is
-        offered that cannot work: a network this deployment does not connect,
-        an account its network asks to sign in to again, or a channel whose
-        address no longer unseals. The offer carries what the project's own
-        list shows of a social, never its credential or its channel's address.
-        """
-        network = row["network"]
-        hosted = row["via"] == uploadpost.VIA
-        ways = self.config.social_ways.get(network, [])
-        if hosted:
-            if uploadpost.VIA not in ways or row.get("needs_reconnect") or any(one["network"] == network for one in here):
-                return None
-        elif not ways or not self.opens_social(row):
-            return None
-        return {
-            "id": row["id"],
-            "network": network,
-            "name": row["name"],
-            "via": row["via"],
-            "server": row.get("guild_name") or None,
-            "handle": (row.get("handle") or "").removeprefix("@") or None,
-            "way": "sign-in" if hosted else "copy",
-        }
-
-    def social_offers(self, user: User, project_id: str) -> list[dict[str, Any]]:
-        """The socials the person connected in their other projects that one of their projects has not, newest first.
-
-        Each channel or account is offered once, from the project it was
-        connected in last, and only where it can work here (`social_offer`).
-        Only the person's own socials are read, so another account's are never
-        offered.
-
-        Raises:
-            Refused: 404 as `owned_project` does.
-        """
-        project = self.owned_project(user, project_id)
-        here = self.social_rows(user.id, project["id"])
-        held = {(row["network"], row["external_id"]) for row in here}
-        rows = self.store.rows(
-            "social_accounts", user_id=f"eq.{user.id}", project_id=f"neq.{project['id']}", order="created_at.desc"
-        )
-        offers: list[dict[str, Any]] = []
-        for row in rows:
-            key = (row["network"], row["external_id"])
-            if key in held:
-                continue
-            offer = self.social_offer(row, here)
-            if offer is not None:
-                held.add(key)
-                offers.append(offer)
-        return offers
-
-    def add_socials_from_elsewhere(self, user: User, project_id: str, ids: list[str]) -> dict[str, Any]:
-        """Add to one of the person's projects Discord channels they connected in their other projects, in one request.
-
-        Each is a social of this project as one connected here is: its name,
-        its channel and server, and how it was connected, its address sealed
-        afresh. A webhook Moody made on Discord's page stays on Discord while
-        any social posts through it (`forget_social_webhook`), so the copy
-        keeps posting when the one it came from is disconnected or its project
-        deleted. One the project has already is answered as added, so asking
-        twice adds nothing twice. Nothing is added unless all of them can be.
-
-        Returns:
-            The project's socials as they now are (`social_view`), and the ids among them of those asked for.
-
-        Raises:
-            Refused: 400 for none asked for, or more than `MAX_SOCIALS`; 404 as `owned_project` does, and for an id
-                that is none of the person's socials; 409 for an account of Upload-Post's networks, which is signed
-                in to for each project, for a channel whose address no longer unseals, and past `MAX_SOCIALS`; 503 as
-                `require_social_way` does.
-        """
-        wanted = list(dict.fromkeys(ids))
-        if not wanted:
-            raise Refused(400, "Name at least one social to add.")
-        if len(wanted) > MAX_SOCIALS:
-            raise Refused(400, f"A project connects up to {MAX_SOCIALS} socials.")
-        self.me(user)
-        project = self.owned_project(user, project_id)
-        sources = (
-            self.store.rows("social_accounts", id=f"in.({','.join(wanted)})", user_id=f"eq.{user.id}")
-            if all(is_id(one) for one in wanted)
-            else []
-        )
-        if len(sources) != len(wanted):
-            raise Refused(404, "No such social.")
-        here = self.social_rows(user.id, project["id"])
-        held = {(row["network"], row["external_id"]) for row in here}
-        copies: list[tuple[dict[str, Any], Webhook]] = []
-        for source in sources:
-            if (source["network"], source["external_id"]) in held:
-                continue
-            if source["via"] == uploadpost.VIA:
-                title = uploadpost.TITLES[source["network"]]
-                raise Refused(409, f"{source['name']} on {title} signs in for each project. Connect it here with {title}.")
-            self.require_social_way(socials.PASTED)
-            copies.append((source, self.social_webhook(source)))
-        if len(here) + len(copies) > MAX_SOCIALS:
-            raise Refused(409, f"A project connects up to {MAX_SOCIALS} socials. Disconnect one first.")
-        for source, webhook in copies:
-            try:
-                self.store.insert(
-                    "social_accounts",
-                    {
-                        "user_id": user.id,
-                        "project_id": project["id"],
-                        "network": socials.DISCORD,
-                        "name": source["name"],
-                        "via": source["via"],
-                        "external_id": source["external_id"],
-                        "channel_id": source["channel_id"],
-                        "guild_id": source["guild_id"],
-                        "guild_name": source.get("guild_name") or "",
-                        "credential_encrypted": seal(self.config.secret_key, webhook.url, socials.CREDENTIAL),
-                    },
-                )
-            except Taken:
-                # Added meanwhile, as from another tab: it is the project's all the same
-                continue
-        rows = self.social_rows(user.id, project["id"])
-        kept = {(row["network"], row["external_id"]): row["id"] for row in rows}
-        added = [kept[key] for key in ((one["network"], one["external_id"]) for one in sources) if key in kept]
-        return {"socials": [self.social_view(row) for row in rows], "added": added}
-
-    # Ads: a project's Meta Ads and Google Ads accounts, through its Pipeboard user (`pipeboard.py`), which its agent
-    # reads and manages; kept apart from its socials, so nothing that posts ever sees one
-
-    @staticmethod
-    def ad_view(row: dict[str, Any]) -> dict[str, Any]:
-        """An ad account as the page and the agent see it: what it is and whether it needs signing in again."""
-        return {
-            "id": row["id"],
-            "platform": row["platform"],
-            "external_id": row["external_id"],
-            "name": row["name"],
-            "currency": row["currency"],
-            "via": row["via"],
-            "needs_reconnect": bool(row.get("needs_reconnect")),
-            "connected_at": row["created_at"],
-        }
-
-    def ad_records(self, user_id: str, project_id: str) -> list[dict[str, Any]]:
-        """Every row of a project's ad accounts, the forgotten too, oldest first; the account's id is matched too, so another's project has none."""
-        return self.store.rows("ad_accounts", project_id=f"eq.{project_id}", user_id=f"eq.{user_id}", order="created_at.asc")
-
-    @staticmethod
-    def ad_active(row: dict[str, Any]) -> bool:
-        """Whether a row is an account the project has connected, rather than the mark of one it does not use (`ad_accounts.state`)."""
-        return row.get("state", AD_ACTIVE) == AD_ACTIVE
-
-    def ad_rows(self, user_id: str, project_id: str) -> list[dict[str, Any]]:
-        """The rows of the ad accounts a project has connected, oldest first: those of `ad_records` that are active."""
-        return [row for row in self.ad_records(user_id, project_id) if self.ad_active(row)]
-
-    def ads(self, user: User, project_id: str) -> list[dict[str, Any]]:
-        """The ad accounts connected in one of the user's projects, oldest first (`ad_view`).
-
-        They are listed, and forgotten (`disconnect_ad`), with ads off or not
-        for the account too (`ads_open`), so what it connected while they were
-        never sits where its owner can neither see nor remove it.
-
-        Raises:
-            Refused: 404 as `owned_project` does.
-        """
-        project = self.owned_project(user, project_id)
-        return [self.ad_view(row) for row in self.ad_rows(user.id, project["id"])]
-
-    @staticmethod
-    def require_ad_platform(platform: str | None) -> None:
-        """Refuse a platform Moody does not connect; none named is not refused.
-
-        Raises:
-            Refused: 400 for one that is not Moody's.
-        """
-        if platform is not None and platform not in pipeboard.PLATFORMS:
-            raise Refused(400, f"Moody does not connect {platform or 'that'} ads: it connects {' and '.join(pipeboard.TITLES.values())}.")
-
-    def ads_open(self, profile: dict[str, Any]) -> bool:
-        """Whether ads are for an account: the deployment has them (`Config.ad_ways`), for everyone or for the team it is on.
-
-        It is asked as an account connects or syncs and every time its agent
-        would reach a platform, so an account that leaves the team
-        (`on_team`) loses both.
-        """
-        return bool(self.config.ad_ways) and (self.config.ads_for == ADS_FOR_EVERYONE or self.on_team(profile))
-
-    def require_ads(self, user: User, platform: str | None = None) -> None:
-        """Refuse where ads are not for the user (`ads_open`), or Moody does not connect the platform.
-
-        A deployment without ads and one whose ads are not for this account
-        refuse in the same words, which tell neither from the other.
-
-        Raises:
-            Refused: 400 as `require_ad_platform` does, 503 where ads are not for the user.
-        """
-        self.require_ad_platform(platform)
-        if not self.ads_open(self.profile(user)):
-            raise Refused(503, "Ads are not switched on here yet.")
-
-    @staticmethod
-    def pipeboard_refusal(error: PipeboardError | httpx.HTTPError) -> Refused:
-        """What a refusal of Pipeboard's, or its silence, is to the person or the agent, in plain words.
-
-        Its status is never the person's own: a 401 is the deployment's
-        partner key and a 429 its rate, so each is said as what it is, and
-        any other, a 403 among them, is said in Pipeboard's own words; none is
-        a 500. The key itself is never in what is said.
-        """
-        if isinstance(error, httpx.HTTPError):
-            return Refused(502, "Pipeboard did not answer. Try again in a moment.")
-        if error.status == 401:
-            return Refused(502, "Pipeboard refused this deployment's key. Ask its operator to check PIPEBOARD_PARTNER_KEY.")
-        if error.status == 429:
-            return Refused(429, "Pipeboard asks for fewer requests just now. Try again in a minute.")
-        if error.status in (400, 404, 409, 422):
-            return Refused(error.status if error.status != 422 else 400, f"Pipeboard refused: {error.message}")
-        return Refused(502, f"Pipeboard refused: {error.message}")
-
-    def ad_profile(self, project_id: str) -> str | None:
-        """The id of a project's Pipeboard user, where one was made for it."""
-        rows = self.store.rows("ad_profiles", project_id=f"eq.{project_id}")
-        return rows[0]["provider_user_id"] if rows else None
-
-    def ensure_ad_profile(self, user_id: str, project_id: str) -> str:
-        """The id of a project's Pipeboard user, made and kept the first time (`Pipeboard.ensure_user`).
-
-        Two first connects at once both ask Pipeboard, which answers the same
-        external id with the same user; the row the database took first is
-        the one kept.
-
-        Raises:
-            PipeboardError, httpx.HTTPError: as `Pipeboard.ensure_user` does.
-        """
-        kept = self.ad_profile(project_id)
-        if kept is not None:
-            return kept
-        made = self.pipeboard.ensure_user(pipeboard.user_name(project_id))
-        try:
-            self.store.insert("ad_profiles", {"project_id": project_id, "user_id": user_id, "provider_user_id": made})
-        except Taken:
-            return self.ad_profile(project_id) or made
-        return made
-
-    def ads_connect(self, user: User, project_id: str, platform: str, return_to: str) -> str:
-        """The address of the page on which the person signs in to a platform's ad account for a project.
-
-        The project's Pipeboard user is made here the first time
-        (`ensure_ad_profile`). The page that asked opens it in another tab and
-        syncs the platform (`sync_ads`) once the person is back; Pipeboard is
-        also told to return them to `return_to` with `ads=returned` and the
-        platform, where the page syncs the same way should it do so
-        (`pipeboard.RETURN_FIELD`). The link carries no state of Moody's,
-        since nothing is kept until the platform is read.
-
-        Raises:
-            Refused: 400 for a platform Moody does not connect or a `return_to` that is not a page of the site, 503
-                where ads are not for the user, 404 for a project that is not the user's, 409 where it has
-                `MAX_AD_ACCOUNTS` and none of the platform, and as `pipeboard_refusal` says.
-        """
-        self.require_ads(user, platform)
-        if not self.site_page(return_to):
-            raise Refused(400, "return_to has to be a page of this site.")
-        self.me(user)
-        project = self.owned_project(user, project_id)
-        rows = self.ad_rows(user.id, project["id"])
-        if len(rows) >= MAX_AD_ACCOUNTS and not any(row["platform"] == platform for row in rows):
-            raise Refused(409, f"A project connects up to {MAX_AD_ACCOUNTS} ad accounts. Disconnect one first.")
-        try:
-            provider_user = self.ensure_ad_profile(user.id, project["id"])
-            return self.pipeboard.connect_url(provider_user, platform, with_query(return_to, ads="returned", platform=platform))
-        except (PipeboardError, httpx.HTTPError) as error:
-            raise self.pipeboard_refusal(error) from error
-
-    def sync_ads(self, user: User, project_id: str, platform: str | None = None) -> list[dict[str, Any]]:
-        """Match a project's ad accounts to what its Pipeboard user has connected, and list them.
-
-        With a `platform`, the person has just connected it: it alone is
-        asked, and an account of it the person had forgotten is connected
-        again, dated now, since signing in is their word for it. Without one,
-        the platforms the project has accounts of are asked, to learn what
-        lapsed, and a forgotten account stays forgotten. No other platform is
-        asked, since a listing may count against the few commands a week
-        Pipeboard gives a user (`pipeboard.py`).
-
-        An account newly listed becomes a row, one already a row takes its
-        name and currency again and no longer needs reconnecting, and one no
-        longer listed goes, but for the mark of one forgotten, which stays
-        whatever is listed. A platform whose listing its server answers as an
-        error (`NotConnected`) keeps its rows, marked as needing
-        reconnecting, since that answer cannot tell a sign-in that lapsed from
-        one never made. An account past `MAX_AD_ACCOUNTS` is left at
-        Pipeboard and not listed. Where ads are not for the user
-        (`ads_open`), or the project has no Pipeboard user yet, only lists.
-
-        Raises:
-            Refused: 400 for a platform Moody does not connect, 404 as `owned_project` does, and as
-                `pipeboard_refusal` says.
-        """
-        self.require_ad_platform(platform)
-        project = self.owned_project(user, project_id)
-        connected = self.ad_rows(user.id, project["id"])
-        provider_user = self.ad_profile(project["id"]) if self.ads_open(self.profile(user)) else None
-        if provider_user is None:
-            return [self.ad_view(row) for row in connected]
-        having = {row["platform"] for row in connected}
-        found: dict[str, list[pipeboard.AdAccount] | None] = {}
-        for one in pipeboard.PLATFORMS:
-            if one != platform and (platform is not None or one not in having):
-                continue
-            try:
-                found[one] = self.pipeboard.accounts(provider_user, one)
-            except NotConnected:
-                found[one] = None
-            except (PipeboardError, httpx.HTTPError) as error:
-                raise self.pipeboard_refusal(error) from error
-        rows = self.ad_records(user.id, project["id"])
-        room = MAX_AD_ACCOUNTS - sum(1 for row in rows if self.ad_active(row))
-        now = datetime.now(timezone.utc).isoformat()
-        # An account forgotten since its row was read keeps its mark
-        still = f"eq.{AD_ACTIVE}"
-        for one, accounts in found.items():
-            listed = None if accounts is None else {account.external_id for account in accounts}
-            for row in rows:
-                if row["platform"] != one or not self.ad_active(row):
-                    continue
-                if listed is None:
-                    if not row.get("needs_reconnect"):
-                        self.store.update("ad_accounts", {"needs_reconnect": True, "updated_at": now}, id=f"eq.{row['id']}", state=still)
-                elif row["external_id"] not in listed:
-                    self.store.delete("ad_accounts", id=f"eq.{row['id']}", state=still)
-                    room += 1
-        for one, accounts in found.items():
-            kept = {row["external_id"]: row for row in rows if row["platform"] == one}
-            for account in accounts or []:
-                row = kept.get(account.external_id)
-                changes = {"name": account.name, "currency": account.currency, "needs_reconnect": False}
-                if row is not None and self.ad_active(row):
-                    if any(row.get(key) != value for key, value in changes.items()):
-                        self.store.update("ad_accounts", {**changes, "updated_at": now}, id=f"eq.{row['id']}", state=still)
-                elif room <= 0:
-                    continue
-                elif row is None:
-                    try:
-                        self.store.insert(
-                            "ad_accounts",
-                            {"user_id": user.id, "project_id": project["id"], "platform": one,
-                             "external_id": account.external_id, "via": pipeboard.VIA, **changes},
-                        )
-                        room -= 1
-                    except Taken:
-                        pass
-                elif platform is not None:
-                    self.store.update(
-                        "ad_accounts", {**changes, "state": AD_ACTIVE, "created_at": now, "updated_at": now}, id=f"eq.{row['id']}"
-                    )
-                    room -= 1
-        return [self.ad_view(row) for row in self.ad_rows(user.id, project["id"])]
-
-    def disconnect_ad(self, user: User, project_id: str, ad_id: str) -> None:
-        """Forget one of the ad accounts of one of the user's projects, until its platform is connected again.
-
-        Pipeboard has no call that disconnects an account (`pipeboard.py`), so
-        it goes on listing this one while the sign-in stays there. The row
-        stays as the mark that keeps a sync from bringing it back: the
-        platform's id of the account, `forgotten`, with its name and currency
-        cleared. The project no longer lists it; the agent is refused a call
-        that names it (`ads_forgotten`), and its platform once the project has
-        no other account of it. The figures kept of it (`ads_snapshots`),
-        which name its campaigns, go; the log of what was changed on it stays.
-
-        Raises:
-            Refused: 404 for a project that is not the user's, or an ad account it has none of.
-        """
-        project = self.owned_project(user, project_id)
-        row = next((row for row in self.ad_rows(user.id, project["id"]) if row["id"] == ad_id), None)
-        if row is None:
-            raise Refused(404, "No such ad account.")
-        self.store.update(
-            "ad_accounts",
-            {"state": AD_FORGOTTEN, "name": "", "currency": "", "needs_reconnect": False,
-             "updated_at": datetime.now(timezone.utc).isoformat()},
-            id=f"eq.{row['id']}",
-        )
-        self.store.delete(
-            "ads_snapshots", project_id=f"eq.{project['id']}", platform=f"eq.{row['platform']}", account=f"eq.{row['external_id']}"
-        )
-
-    def ads_reach(self, user: User, project_id: str, platform: str) -> str:
-        """The Pipeboard user through which the agent reaches a platform for one of the user's projects.
-
-        Raises:
-            Refused: 400 for a platform Moody does not connect, 503 where ads are not for the user, 404 for a project that
-                is not the user's, 409 where the project has no account of the platform connected.
-        """
-        self.require_ads(user, platform)
-        project = self.owned_project(user, project_id)
-        provider_user = self.ad_profile(project["id"])
-        if provider_user is None or not any(row["platform"] == platform for row in self.ad_rows(user.id, project["id"])):
-            raise Refused(
-                409, f"No {pipeboard.TITLES[platform]} account is connected in this project. The person connects one in "
-                "the Socials panel's Ads group."
-            )
-        return provider_user
-
-    def ad_accounts(self, user: User, project_id: str) -> list[dict[str, Any]]:
-        """The ad accounts connected in one of the user's projects, for its agent (`ad_view`); empty where none is.
-
-        Raises:
-            Refused: 503 where ads are not for the user, 404 for a project that is not the user's.
-        """
-        self.require_ads(user)
-        return self.ads(user, project_id)
-
-    def ads_forgotten(self, user: User, project_id: str, platform: str) -> list[str]:
-        """The platform's ids of the accounts the person forgot in one of the user's projects, which its agent leaves alone.
-
-        Raises:
-            Refused: 404 for a project that is not the user's.
-        """
-        project = self.owned_project(user, project_id)
-        return [
-            row["external_id"] for row in self.ad_records(user.id, project["id"])
-            if row["platform"] == platform and row.get("state") == AD_FORGOTTEN
-        ]
-
-    def ads_tools(self, user: User, project_id: str, platform: str) -> list[dict[str, Any]]:
-        """The tools of a platform's MCP server for a project: each one's name, one line on it, and whether it is read-only.
-
-        Raises:
-            Refused: as `ads_reach` does, and as `pipeboard_refusal` says.
-        """
-        provider_user = self.ads_reach(user, project_id, platform)
-        try:
-            return self.pipeboard.tools(provider_user, platform)
-        except (PipeboardError, httpx.HTTPError) as error:
-            raise self.pipeboard_refusal(error) from error
-
-    @staticmethod
-    def ad_tool_name(tool: str) -> str:
-        """A tool's name as the agent gave it, where it is one a server could have.
-
-        Raises:
-            Refused: 400 for one that is not.
-        """
-        if not isinstance(tool, str) or not pipeboard.TOOL_NAME.fullmatch(tool):
-            raise Refused(400, "Name a tool as the platform's tools list it.")
-        return tool
-
-    def ads_schema(self, user: User, project_id: str, platform: str, tool: str) -> dict[str, Any]:
-        """One tool of a platform's MCP server for a project: its description, what it takes, and whether it is read-only.
-
-        Raises:
-            Refused: 400 for a name no tool could have, 404 for a tool the server does not list, as `ads_reach`
-                does, and as `pipeboard_refusal` says.
-        """
-        self.ad_tool_name(tool)
-        provider_user = self.ads_reach(user, project_id, platform)
-        try:
-            return self.pipeboard.schema(provider_user, platform, tool)
-        except (PipeboardError, httpx.HTTPError) as error:
-            raise self.pipeboard_refusal(error) from error
-
-    def ads_read_only(self, user: User, project_id: str, platform: str, tool: str) -> bool:
-        """Whether a tool of a platform's MCP server reads and changes nothing (`pipeboard.read_only`).
-
-        Raises:
-            Refused: as `ads_schema` does.
-        """
-        return bool(self.ads_schema(user, project_id, platform, tool)["read_only"])
-
-    def ads_call(self, user: User, project_id: str, platform: str, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Run a tool of a platform's MCP server for a project's own Pipeboard user; its text and whether it failed.
-
-        The user is the project's, read here, never one the caller names.
-        Whether the call needed the person's approval is the caller's to have
-        asked (`ads_read_only`).
-
-        Raises:
-            Refused: 400 for a name no tool could have or arguments that are not an object or weigh more than
-                `AD_ARGUMENTS_MOST_BYTES`, as `ads_reach` does, and as `pipeboard_refusal` says.
-        """
-        self.ad_tool_name(tool)
-        if not isinstance(arguments, dict):
-            raise Refused(400, "A tool's arguments are an object.")
-        if len(json.dumps(arguments, default=str)) > AD_ARGUMENTS_MOST_BYTES:
-            raise Refused(400, f"A tool's arguments carry at most {AD_ARGUMENTS_MOST_BYTES // 1024} KiB.")
-        provider_user = self.ads_reach(user, project_id, platform)
-        try:
-            return self.pipeboard.call(provider_user, platform, tool, arguments)
-        except (PipeboardError, httpx.HTTPError) as error:
-            raise self.pipeboard_refusal(error) from error
-
-    # The ads plan, the figures read, and the log of changes (`ads_plan.py`). Like the list of ad accounts, all are read
-    # for an owner whom ads are no longer for, who can write none
-
-    def kept_ads_plan(self, user: User, project_id: str) -> dict[str, Any] | None:
-        """The ads plan of one of the user's projects (`ads_plan.plan_view`), or nothing.
-
-        Raises:
-            Refused: 404 for a project that is not the user's.
-        """
-        project = self.owned_project(user, project_id)
-        rows = self.store.rows("ads_plans", project_id=f"eq.{project['id']}")
-        return ads_plan.plan_view(rows[0] if rows else None)
-
-    def set_ads_plan(self, user: User, project_id: str, given: dict[str, Any], by_agent: bool = False) -> dict[str, Any]:
-        """Keep the ads plan of one of the user's projects, in place of any it had, and return it.
-
-        `by_agent` says who reads a refusal: the agent, whose tool set the
-        plan, or else the person, whose form did (`ads_plan.AdsError`).
-
-        Raises:
-            Refused: 503 where ads are not for the user, 404 for a project that is not the user's, 400 for a field
-                missing or out of its range, named in the sentence.
-        """
-        self.require_ads(user)
-        project = self.owned_project(user, project_id)
-        try:
-            plan = ads_plan.plan_of(given)
-        except ads_plan.AdsError as error:
-            raise Refused(400, str(error) if by_agent else error.person) from error
-        kept = self.store.upsert("ads_plans", {"project_id": project["id"], **plan, "updated_at": now()}, "project_id")
-        return ads_plan.plan_view(kept)
-
-    def ads_overview(self, user: User, project_id: str) -> dict[str, Any]:
-        """The ads of one of the user's projects as its page shows them (`ads_plan.overview`), from the database alone.
-
-        Only the readings of accounts the project has connected count.
-
-        Raises:
-            Refused: 404 for a project that is not the user's.
-        """
-        project = self.owned_project(user, project_id)
-        plan = self.kept_ads_plan(user, project["id"])
-        accounts = self.ad_rows(user.id, project["id"])
-        connected = {(row["platform"], row["external_id"]) for row in accounts}
-        today = datetime.now(timezone.utc).date()
-        readings = [
-            row for row in self.store.rows(
-                "ads_snapshots", select="id,read_at,platform,account,currency,since,until", project_id=f"eq.{project['id']}",
-                order="read_at.desc", limit=str(ads_plan.READINGS_READ),
-            )
-            if (row["platform"], row["account"]) in connected
-        ] if connected else []
-        current, before = ads_plan.chosen(plan, readings, today)
-        ids = ",".join(row["id"] for row in [*current, *before])
-        whole = {row["id"]: row for row in self.store.rows("ads_snapshots", id=f"in.({ids})")} if ids else {}
-        decisions, more = self.ads_decisions(user, project["id"], limit=ads_plan.DECISIONS_SHOWN)
-        return ads_plan.overview(
-            plan, [whole[row["id"]] for row in current if row["id"] in whole], [whole[row["id"]] for row in before if row["id"] in whole],
-            decisions, more, today, accounts,
-        )
-
-    def ads_decisions(
-        self, user: User, project_id: str, before: str | None = None, limit: int = ads_plan.DECISIONS_MOST
-    ) -> tuple[list[dict[str, Any]], bool]:
-        """The changes tried on the ads of one of the user's projects, newest first, and whether there are more past them.
-
-        `before` is the id of the last one shown, for the page after it. Of
-        decisions made at one time the higher id is first, on every page, so
-        none is shown twice or skipped.
-
-        Raises:
-            Refused: 404 for a project that is not the user's, 400 for a `before` that is no decision of it or a `limit`
-                out of range.
-        """
-        project = self.owned_project(user, project_id)
-        if not 1 <= limit <= ads_plan.DECISIONS_MOST:
-            raise Refused(400, f"limit: ask for 1 to {ads_plan.DECISIONS_MOST} decisions.")
-        asked = {"project_id": f"eq.{project['id']}", "order": "at.desc,id.desc"}
-        rows: list[dict[str, Any]] = []
-        earlier = {}
-        if before is not None:
-            last = self.store.rows("ads_decisions", project_id=asked["project_id"], id=f"eq.{before}") if is_id(before) else []
-            if not last:
-                raise Refused(400, "before: give the id of a decision of this project.")
-            rows = self.store.rows(
-                "ads_decisions", at=f"eq.{last[0]['at']}", id=f"lt.{last[0]['id']}", limit=str(limit + 1), **asked
-            )
-            earlier = {"at": f"lt.{last[0]['at']}"}
-        if len(rows) <= limit:
-            rows += self.store.rows("ads_decisions", limit=str(limit + 1 - len(rows)), **earlier, **asked)
-        return [ads_plan.decision_view(row) for row in rows[:limit]], len(rows) > limit
-
-    def note_ads_decision(
-        self, project_id: str, *, platform: str, account: str, tool: str, summary: str, change: str, detail: str, outcome: str,
-        error: str, agent: str,
-    ) -> None:
-        """Log one change the agent tried on a project's ads: what it was, why, and what became of it (`ads_decisions`).
-
-        Every change is the person's to approve, so `decided_by` is always
-        `person`.
-        """
-        self.store.insert("ads_decisions", {
-            "project_id": project_id, "at": now(), "platform": platform, "account": account, "tool": tool, "summary": summary,
-            "change": change.replace("\0", "")[: ads_plan.CHANGE_MOST], "detail": detail.replace("\0", "")[: ads_plan.DETAIL_MOST], "decided_by": "person", "outcome": outcome,
-            "error": error.replace("\0", "")[: ads_plan.ERROR_MOST], "agent": agent,
-        })
-
-    def keep_ads_reading(self, user: User, project_id: str, reading: dict[str, Any]) -> None:
-        """Keep a reading of one of the user's ad accounts, as `ads_plan.reading_of` made it.
-
-        Raises:
-            Refused: 503 where ads are not for the user, 404 for a project that is not the user's.
-        """
-        self.require_ads(user)
-        project = self.owned_project(user, project_id)
-        self.store.insert("ads_snapshots", {"project_id": project["id"], "read_at": now(), **reading})
 
     # Jobs
 
@@ -11056,7 +7594,8 @@ class Sessions:
         (`moody_claim_queued`). Guest replies past their hour, and their
         admissions past the day they count in, are deleted (`moody_guest_purge`,
         `guest.py`). The voices of accounts deleted since are deleted at their
-        service (`forget_orphans`). Work for people who are away is claimed
+        service (`forget_orphans`). Scheduled tasks that are due start their
+        turns, and runs whose turn ended are closed (`schedule.claim`). Work for people who are away is claimed
         and handed to jobs (`away.claim`), and so are the learning passes over
         what was said since the last (`portrait.claim`).
         """
@@ -11068,6 +7607,9 @@ class Sessions:
                 if left is not None and left <= 0 and session["credits_per_minute"] > 0:
                     self.jobs.stop(session["id"], "out of credits")
                     did["out_of_credits"] += 1
+                elif self.free_time_over(session):
+                    self.jobs.stop(session["id"], "free time used")
+                    did["free_time_over"] = did.get("free_time_over", 0) + 1
                 continue
             reason, crashed = ended_reason(status)
             self.store.rpc("moody_end_session", p_session=session["id"], p_reason=reason, p_failed=crashed)
@@ -11088,11 +7630,21 @@ class Sessions:
             did["started"] += 1
         did["guest_purged"] = int(self.store.rpc("moody_guest_purge") or 0)
         did["orphans_forgotten"] = self.forget_orphans()
+        # Before the visits to people away, since a task is what the person asked for and takes its project's turn
+        if claimed := schedule.claim(self):
+            did["scheduled"] = claimed
         if claimed := away.claim(self):
             did["away"] = claimed
         if claimed := portrait.claim(self):
             did["learning"] = claimed
         return did
+
+    def free_time_over(self, session: dict[str, Any]) -> bool:
+        """Whether a running machine of an account that is not paid for has used up the app's free minutes."""
+        app = session["app"]
+        if app not in self.catalog.free.engine_minutes or free.held(self, session["user_id"]) is None:
+            return False
+        return free.engine_used(self, session["user_id"], app) >= self.catalog.free.engine_minutes[app]
 
     def forget_orphans(self) -> int:
         """Delete at its service each made thing whose account was deleted, and its record once it is gone; returns how many.

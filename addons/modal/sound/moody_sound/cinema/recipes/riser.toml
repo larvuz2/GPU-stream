@@ -1,0 +1,158 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[riser-ascent]
+name = "Ascent"
+line = "Tremolo strings that climb two octaves, a timpani roll, and a cymbal, with a synthesizer pulling the last second up."
+when = "The last stretch before the biggest picture; eight seconds of players who know what is coming."
+instead = "Over riser-8 where it should be an orchestra; over riser-vertigo where the audience should hope and not fear."
+mood = ["epic", "anticipation", "hopeful"]
+words = ["strings", "timpani", "cymbal", "orchestral", "classic", "buildup"]
+see = "Push in, slowly and then all at once, and cut on the last frame."
+root = "D"
+seconds = 8
+lands = "end"
+at = 8
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-strings", play = "strings tremolo", notes = "0s D3,A3,D4 2.1 mp; 2s E3,A3,E4 2.1 mf; 4s F3,C4,F4 1.6 f; 5.5s A3,D4,A4 1.3 f; 6.7s C4,F4,C5 0.7 ff; 7.3s D4,A4,D5 0.7 fff", loose = true, gain = 0, fx = ["low 0:900 4:3000 7.9:11000", "double 14"], level = "0:-22 5:-9 7.95:0 8:-60", space = "stage -5, hall -9" },
+  { as = "body-synth", patch = "wall", notes = "D2,A2,D3 8 f", move = { "A Filter 1 Cutoff" = "0:90 5:400 8:3400" }, set = { "A Filter EG Sustain" = 0, "A Filter 1 FEG Mod Amount" = 0, "A Amp EG Attack" = "2 s", "A Amp EG Release" = "20 ms" }, gain = -6, fx = ["drive 6", "width 1.3 over=300"], level = "0:-30 5:-12 7.95:0 8:-60", space = "hall -10" },
+  { as = "body-timpani", play = "timpani roll", notes = "D2 8 ff", gain = -5, level = "0:-40 2:-28 7.95:0 8.02:-60", space = "stage -6" },
+  { as = "air-cymbal", sample = "cymbal-rise-7s", peak = 7.93, gain = -7, fx = ["high 400"], level = "7.93:0 8.01:-60", space = "stage -7" },
+  { as = "air", noise = "white", fx = ["high 0:800 8:5000", "low 0:2000 8:15000"], level = "0:-50 7.95:0 8:-60", gain = -17 },
+  { as = "sub", tone = "0:36.7 5:36.7 8:73.4", fx = ["drive 6"], level = "0:-44 7.9:0 8:-60", gain = -9 },
+]
+
+[riser-vertigo]
+arc = "0:-9 4:-5 7:0"
+name = "Vertigo"
+line = "Every string player sliding upward at a different speed, cellos to violins, until the chord is a scream."
+when = "A mind that gives way, a truth nobody wanted, the second before the accident."
+instead = "Over riser-strings where the whole section should slide and the room be real."
+mood = ["fear", "madness", "tension"]
+words = ["strings", "glissando", "slide", "cluster", "horror", "scream"]
+see = "Dolly and zoom against each other; lose the vertical."
+root = "D"
+seconds = 7
+lands = "end"
+at = 7
+bounds = { max_harsh = 5 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-cellos", play = "cellos tremolo", notes = "D2,Eb2,A2,Bb2 7 f", make = ["bend 0:0 2:1.2 7:13"], gain = -2, fx = ["drive 7", "low 0:900 7:9000", "double 25 mix=0.8"], level = "0:-20 4:-8 6.95:0 7:-60", space = "stage -6, hall -10" },
+  { as = "body-violas", play = "violas tremolo", notes = "D3,E3,F3,A3 7 f", make = ["bend 0:0 3:1.5 7:17"], gain = 0, fx = ["low 0:1200 7:10000", "double 25 mix=0.8"], level = "0:-24 4:-9 6.95:0 7:-60", space = "stage -5, hall -9" },
+  { as = "body-violins", play = "violins tremolo", notes = "A3,Bb3,D4,Eb4 7 f", make = ["bend 0:0 2.5:1 7:20"], gain = -3, fx = ["low 0:1500 7:9000", "double 30 mix=0.8", "pan 0:-0.3 7:0.3"], level = "0:-32 3:-14 6.95:0 7:-60", space = "stage -4, hall -8" },
+  { as = "body-metal", sample = "cymbal-bowed-2", end = 7, make = ["stretch seconds=7 window=0.25", "bend 0:-12 7:3", "fade 2 0.02"], gain = -11, level = "0:-26 6.95:0 7:-60", space = "hall -6" },
+  { as = "sub", play = "gm contrabass", notes = "D1 7 f", fixed = false, make = ["bend 0:0 7:2"], gain = -6, fx = ["drive 10", "low 700"], level = "0:-20 6.95:0 7:-60" },
+]
+
+[riser-foundry]
+name = "Foundry"
+line = "Bowed cymbals and a brake drum drawn out and sharpened, over a motor of low brass that speeds up."
+when = "Machines that start, a heist that goes wrong, steel under load."
+instead = "Over riser-4 where the climb should be metal and not air; over riser-ascent where there is nothing to hope for."
+mood = ["industrial", "threat", "tension", "cold"]
+words = ["metal", "machine", "engine", "bowed", "industrial", "hybrid"]
+see = "Cut faster with its motor; the last four cuts are its last second."
+root = "D"
+seconds = 6
+lands = "end"
+at = 6
+bounds = { max_harsh = 6, max_brittle = 3 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-metal", sample = "brake-drum-bowed", tuned = true, make = ["stretch seconds=6 window=0.18", "bend 0:-14 4:-9 6:0"], gain = 0, fx = ["drive 7", "low 0:1200 6:8000", "width 1.1 over=400"], level = "0:-24 5.95:0 6:-60", space = "tunnel -6, hall -9" },
+  { as = "body-cymbal", sample = "cymbal-bowed-3", make = ["stretch seconds=6 window=0.2", "bend 0:-19 6:-3"], gain = -5, fx = ["high 250"], level = "0:-30 5.95:0 6:-60", space = "hall -7" },
+  { as = "body-motor", play = "low brass rise", notes = "D1,D2 6 ff", gain = -3, fx = ["drive 14", "low 0:300 6:4200", "throb 26 0:3 3:6 6:19 shape=1.6"], level = "0:-20 5.95:0 6:-60", space = "tunnel -9" },
+  { as = "air", sample = "gong-rise-8s", peak = 5.93, gain = -8, fx = ["high 200"], level = "5.93:0 6.01:-60", space = "hall -10" },
+  { as = "sub", tone = "0:36.7 6:49", fx = ["drive 7", "throb 14 0:3 3:6 6:19 shape=1.6"], level = "0:-30 5.95:0 6:-60", gain = -5 },
+]
+
+[riser-voltage]
+name = "Voltage"
+line = "Hard-synced saws bent up two octaves, noise, and a stutter that doubles and doubles again."
+when = "Technology, sport, a product that is about to be shown, the drop of a beat."
+arc = "0:-8 3:-4 6:0"
+instead = "Over riser-16 where it should take six seconds and be torn; over riser-ascent where no orchestra belongs."
+mood = ["energy", "modern", "urgent"]
+words = ["synth", "electronic", "drop", "edm", "stutter", "tech"]
+see = "Strobe with the stutter, and go dark on the cut."
+root = "D"
+seconds = 6
+lands = "end"
+at = 6
+bounds = { max_harsh = 5, max_brittle = 3 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-siren", patch = "siren", notes = "D2,A2 6 ff", make = ["bend 0:0 3:5 6:24"], ring = 0.2, gain = 0, fx = ["drive 7", "low 0:500 4:3500 6:13000", "double 20 mix=0.8", "throb 16 0:4 3:8 4.5:16 5.5:24 shape=0.7"], level = "0:-30 3:-14 5.95:0 6:-60", space = "plate -9, hall -12" },
+  { as = "body-wall", patch = "wall", notes = "D1,D2,F2,A2 6 ff", set = { "A Filter 1 FEG Mod Amount" = 0, "A Amp EG Release" = "20 ms" }, move = { "A Filter 1 Cutoff" = "0:90 4:700 6:6000" }, gain = -3, fx = ["drive 6", "width 1.3 over=300", "high 0:40 5:60 6:400"], level = "0:-34 3:-16 5.95:0 6:-60" },
+  { as = "air", noise = "white", fx = ["high 0:300 6:3500 q=0.3", "low 0:1500 6:16000", "throb 14 0:4 3:8 4.5:16 5.5:24 shape=0.7"], level = "0:-40 5.95:0 6:-60", gain = -11, space = "hall -8" },
+  { as = "sub", tone = "0:36.7 5:36.7 6:110", fx = ["drive 6"], level = "0:-40 3:-20 5.5:0 5.97:-16 6:-60", gain = -7 },
+]
+
+[riser-revelation]
+name = "Revelation"
+line = "Voices, horns, and high strings that open chord over chord into light, without a drum or a noise."
+when = "The reveal that is good news: the valley, the cure, the face after the years."
+instead = "Over riser-shimmer where people should sing it; over riser-ascent where nothing threatens."
+mood = ["awe", "hopeful", "warm", "sacred"]
+words = ["choir", "horns", "light", "sunrise", "wonder", "beauty"]
+see = "Open the exposure or lift the camera over the edge, and hold what it finds."
+root = "D"
+seconds = 8
+lands = "end"
+at = 8
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-choir", play = "gm choir aahs", notes = "0s D3,A3,D4 2.6 mp; 2.5s G3,B3,D4 2.1 mf; 4.5s A3,C#4,E4 1.8 f; 6.2s D4,F#4,A4 1.8 ff", loose = true, gain = 0, fx = ["double 18 mix=0.8", "low 0:1500 8:9000"], level = "0:-20 5:-8 7.9:0 8.05:-60", space = "stage -6, cathedral -6" },
+  { as = "body-horns", play = "french horn", notes = "0s D3 2.6 p; 2.5s D3,G3 2.1 mf; 4.5s E3,A3 1.8 f; 6.2s A3,D4,F#4 1.8 ff", loose = true, gain = -1, fx = ["drive 4", "low 0:900 8:6000", "double 10"], level = "0:-20 5:-8 7.9:0 8.05:-60", space = "stage -5, cathedral -9" },
+  { as = "body-strings", play = "strings", notes = "0s D4,A4 2.6 p; 2.5s D4,G4,B4 2.1 mf; 4.5s E4,A4,C#5 1.8 f; 6.2s F#4,A4,D5,F#5 1.8 ff", loose = true, gain = -2, fx = ["double 14", "low 0:2000 8:12000"], level = "0:-24 5:-9 7.9:0 8.05:-60", space = "stage -5, cathedral -8" },
+  { as = "air", play = "glass chimes", notes = "4.5s A5 2 p; 5.3s C#6 2 p; 6.2s D6 2 mp; 6.7s F#6 1.5 mp; 7.1s A6 1 mf; 7.5s D7 0.6 mf", gain = -14, level = "0:0 7.9:0 8.05:-60", space = "halo -4, cathedral -6" },
+  { as = "sub", play = "gm contrabass", notes = "0s D1 2.5 mf; 2.5s G1 2 mf; 4.5s A1 1.7 f; 6.2s D1,D2 1.8 ff", loose = true, gain = -5, fx = ["low 900"], level = "0:-16 7.9:0 8.05:-60", space = "stage -8" },
+]
+
+[riser-undertow]
+name = "Undertow"
+line = "One low piano string turned around, a breath of bowed cymbal, and a murmur of voices that come close in four seconds."
+when = "A thought that arrives, a memory, a hand on a shoulder; drama that has no trailer in it."
+instead = "Over reverse-piano where more than the piano should arrive; over every other riser wherever somebody is speaking."
+mood = ["intimate", "memory", "uneasy", "soft"]
+words = ["piano", "reverse", "breath", "quiet", "drama", "close"]
+see = "Rack the focus, and land on the face."
+root = "D"
+seconds = 4.2
+lands = "end"
+at = 4.2
+lufs = -21
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-piano", play = "reversed piano", notes = "0.2s D2,A2,F3 4 f", gain = 0, fx = ["low 0:800 4.2:5000"], level = "0:0 4.15:0 4.25:-60", space = "stage -7, cathedral -9" },
+  { as = "body-voices", play = "frozen choir", notes = "D3,F3,A3 4.2 mf", gain = -7, fx = ["low 0:600 4.2:3500", "sway 3 0.7"], level = "0:-30 4.1:0 4.25:-60", space = "cathedral -5" },
+  { as = "air", sample = "cymbal-bowed-1", make = ["reverse", "speed -5"], end = 4.15, gain = -13, fx = ["high 400", "low 9000"], level = "0:-30 4.1:0 4.2:-60", space = "hall -5" },
+  { as = "sub", tone = "0:36.7 4:36.7", fx = ["drive 5"], level = "0:-50 4.1:0 4.2:-60", gain = -7 },
+]
+
+[riser-endless]
+name = "Endless"
+line = "Strings and sines that climb for twelve seconds and never arrive: as one voice leaves at the top, another comes in below."
+when = "Time that runs out, a plane that does not pull up, a scene that only gets tighter."
+arc = "0:-9 6:-5 12:0"
+instead = "Over every other riser where the pressure has to last, and no cut is near; set the seconds to the scene."
+mood = ["tension", "anxious", "relentless"]
+words = ["infinite", "dunkirk", "endless", "pressure", "long"]
+see = "A spiral, a stair, or a slow roll of the horizon that never levels."
+root = "D"
+seconds = 12
+lands = "end"
+at = 12
+bounds = { min_climb = 3, min_brightens = -1.2 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-low", play = "cellos tremolo", notes = "D2,D3 12 f", make = ["bend 0:0 12:12"], ring = 0.5, gain = -1, fx = ["double 16"], level = "0:-14 4:0 9:-4 12:-30", space = "stage -6, hall -9" },
+  { as = "body-middle", play = "violas tremolo", notes = "D3,A3 12 f", make = ["bend 0:0 12:12"], ring = 0.5, gain = -1, fx = ["double 16"], level = "0:-3 6:0 12:-14", space = "stage -6, hall -9" },
+  { as = "body-next", play = "cellos tremolo", notes = "D2 12 f", make = ["bend 0:-5 12:7"], ring = 0.5, gain = -1, fx = ["double 16"], level = "0:-50 6:-14 11.9:0 12:-60", space = "stage -6, hall -9" },
+  { as = "body-high", play = "violins tremolo", notes = "D4,A4 12 f", make = ["bend 0:0 12:12"], ring = 0.5, gain = -6, fx = ["double 20"], level = "0:0 5:-5 12:-26", space = "stage -4, hall -6" },
+  { as = "body-tick", patch = "pluck", notes = "0s D2 0.3 f; 1s D2 0.3 f; 2s D2 0.3 f; 3s D2 0.3 f; 4s D2 0.3 f; 5s D2 0.3 f; 6s D2 0.3 f; 7s D2 0.3 f; 8s D2 0.3 ff; 8.5s D2 0.3 ff; 9s D2 0.3 ff; 9.5s D2 0.3 ff; 10s D2 0.2 ff; 10.25s D2 0.2 ff; 10.5s D2 0.2 ff; 10.75s D2 0.2 ff; 11s D2 0.2 fff; 11.25s D2 0.2 fff; 11.5s D2 0.2 fff; 11.75s D2 0.2 fff", gain = -7, fx = ["drive 7", "low 0:700 12:4000"], space = "stage -9" },
+  { as = "sub", tone = "0:36.7 12:55", fx = ["drive 7"], level = "0:-24 11.9:0 12:-60", gain = -7 },
+]

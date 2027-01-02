@@ -27,8 +27,12 @@ every one of them:
   prices, and the opening words of a message. Nothing here selects a secret,
   a key, a token, or a Sandbox id, so none can reach an answer; a message is
   read whole and answered only by its opening words (`opening`). Every answer
-  is marked `Cache-Control: no-store` (`api.py`). Every route reads but three,
-  the offers' aside (`offers.py`). One sets the margin of one item of the catalog's `margins`
+  is marked `Cache-Control: no-store` (`api.py`). Every route reads but four,
+  the offers' aside (`offers.py`). One keeps the agent's settings
+  (`PUT /v1/admin/agent`, `workings.py`), which `controls.py` bounds: they can
+  spend more of a turn's budget and drop a step the agent is held to, and can
+  reach no secret, no other limit, and no approval a tool already asks for.
+  One sets the margin of one item of the catalog's `margins`
   (`PUT /v1/admin/pricing/{item}`, `Reports.set_margin`): the percent over
   what a thing cost Moody that its charges add. It is bounded where it is
   taken, an item the catalog names and a percent from 0 to 100 (which the
@@ -39,7 +43,7 @@ every one of them:
   the ledger with the reason `grant`, whose rows are the record of every such
   grant (`Reports.grants`). So the password can raise a balance, by at most
   that much a request, and can lower none or change anything else of an account.
-  The third chooses the default model or the builder model, the `balanced`
+  The last chooses the default model or the builder model, the `balanced`
   tier (`PUT /v1/admin/models/{role}`, `Reports.set_agent_model`): only a
   Claude model on offer (`models.Models`), each of which has a price, so a
   wrong choice costs what that model costs and nothing runs unpriced.
@@ -55,6 +59,10 @@ messages and usage of the last 30 days are read even for a shorter one. A
 period of 90 days on a busy deployment reads every event of the kinds below for
 that long, which is where a Postgres function would pay for itself, and the
 place to add one.
+
+The first minutes (`Reports.first_minutes`) are read from the same log: how
+long the person of each opened project waited for its first words and its
+first real thing.
 
 A turn is what the operator calls a session of the agent: the events that share
 its `turn_id`, from the `user_message` that began it (`moody_begin_turn`) to the
@@ -110,10 +118,13 @@ from typing import Any, Callable
 
 import httpx
 
+import free
 import offers
 import signup_source
+from fal_queue import OUTAGE_CATEGORIES
 from models import ANTHROPIC, ROLES, Models
 from service import Catalog, Refused, Sessions, Store, is_id
+from service_payments import FUNDED
 from turn import STOPPED
 
 # The periods a report covers, in whole UTC days, today's included
@@ -131,10 +142,19 @@ LOCKOUT_FAILURES = 5
 LOCKOUT_SECONDS = 60
 # The most clients whose failures are remembered; past it the count starts over
 CLIENTS_REMEMBERED = 10_000
+# How long a person may wait for the first words and the first real thing: the two marks the first minutes are held to
+FIRST_MINUTE = 60
+THIRD_MINUTE = 180
+# The events that show a person the first words of a turn or its first real thing
+FIRST_KINDS = ("text", "ui", "preview", "artifact", "game", "library")
 # The events a turn's figures are read from beyond its message and usage
-TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine")
+TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine", "preview", "artifact", "library")
+# How long after one turn another still belongs to an account's first visit
+FIRST_VISIT_GAP = timedelta(hours=1)
+# The services whose refusal of Moody's account is an outage the operator sees (`Period.outages`)
+GENERATION, MODEL = "generation", "model"
 # The tools that generate, whose results report what fal estimates they cost
-GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue")
+GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run", "media_edit", "audio_stems", "shot_redo", "shot_dialogue", "finish_draft")
 # The tools that spend: the generators, and a treg call or a call to a connected service, whose result reports what
 # the service charged where it says
 SPENDERS = (*GENERATORS, "treg_call", "brand_kit", "connector_call")
@@ -143,7 +163,7 @@ GENERATION_COST = re.compile(r"(?<!under )\$(\d+(?:\.\d+)?)")
 # The connector of the tools that drive an engine without naming its app
 ENGINES = "engine"
 # The outside service each of the agent's tools reaches, by the name its `tool_start` gives it (Moody's names:
-# `agent.TOOLS`, `turn.BUILT_INS`). A tool not named here reaches nothing outside Moody: the plan, the library, a
+# `agent_tools.TOOLS`, `turn.BUILT_INS`). A tool not named here reaches nothing outside Moody: the plan, the library, a
 # skill, a card, a question. An engine's tools reach the engine, by its app where the tool is that app's own.
 CONNECTORS: dict[str, str] = {
     **{name: "fal" for name in (*GENERATORS, "fal_models", "fal_model")},
@@ -333,6 +353,8 @@ class TurnFacts:
     text: str = ""
     # Whether the message locked in a card the agent showed
     card: bool = False
+    # Whether a scheduled task began it, so it says nothing of the person being there
+    scheduled: bool = False
     loop: str = ""
     model: str = ""
     input_tokens: int = 0
@@ -352,12 +374,20 @@ class TurnFacts:
     errors: list[dict[str, Any]] = field(default_factory=list)
     stopped_call: bool = False
     ended: datetime | None = None
+    # When the turn first showed or kept something it made: a preview, a page, or a library entry
+    seen: datetime | None = None
+    # When fal or the model's provider refused Moody's account in the turn, and when each last did its work, by
+    # service (`GENERATION`, `MODEL`)
+    refused: list[tuple[str, datetime]] = field(default_factory=list)
+    worked: list[tuple[str, datetime]] = field(default_factory=list)
 
     def take(self, row: dict[str, Any]) -> None:
         """Count one event of the turn, after its message, in the order the log wrote them."""
         kind, data = row["kind"], row["data"] if isinstance(row["data"], dict) else {}
         if kind == "usage":
             self.reported = True
+            if not data.get("own_key") and data.get("output_tokens") and all(name != MODEL for name, _ in self.refused):
+                self.note(self.worked, MODEL, row)
             self.loop = str(data.get("loop") or self.loop)
             self.model = str(data.get("model") or self.model)
             self.input_tokens += int(data.get("input_tokens") or 0)
@@ -373,6 +403,12 @@ class TurnFacts:
             summary = str(data.get("summary") or "")
             self.stopped_call = self.stopped_call or summary == STOPPED
             tool = self.calls.get(str(data.get("call_id") or ""))
+            recovery = data.get("recovery")
+            found = recovery if isinstance(recovery, list) else [recovery]
+            if any(isinstance(one, dict) and one.get("category") in OUTAGE_CATEGORIES for one in found):
+                self.note(self.refused, GENERATION, row)
+            elif tool in GENERATORS and data.get("ok") and data.get("cost_usd"):
+                self.note(self.worked, GENERATION, row)
             if tool in SPENDERS and data.get("ok"):
                 self.generations += tool in GENERATORS
                 self.generation_usd += generation_cost(data)
@@ -385,9 +421,19 @@ class TurnFacts:
             self.engine_apps.add(str(data["engine"]["app"]))
         elif kind == "error":
             limit = data.get("limit")
+            if data.get("outage") == MODEL:
+                self.note(self.refused, MODEL, row)
             self.errors.append({"message": str(data.get("message") or ""), "limit": limit if isinstance(limit, str) else None})
         elif kind == "turn_end":
             self.ended = parse_time(row["created_at"])
+        elif kind in ("preview", "artifact") or (kind == "library" and "asset" in data):
+            self.seen = self.seen or parse_time(row["created_at"])
+
+    @staticmethod
+    def note(times: list[tuple[str, datetime]], service: str, row: dict[str, Any]) -> None:
+        """Add an event's time to a service's, where the row says when it was."""
+        if when := parse_time(row.get("created_at")):
+            times.append((service, when))
 
     @property
     def cost_usd(self) -> float:
@@ -422,6 +468,77 @@ class TurnFacts:
         if self.ended is None:
             return None
         return round((self.ended - self.started).total_seconds(), 1)
+
+
+def first_visits(period: Period, rows: dict[str, dict[str, Any]]) -> None:
+    """What each account new in the period got from its first visit, into its row's `first`.
+
+    A first visit is the account's first turn and those begun within
+    `FIRST_VISIT_GAP` of the one before. `made` is whether it showed or kept
+    anything (`TurnFacts.seen`), `minutes` from its first message to the first
+    such thing, and `ended` how its last turn ended (`TurnFacts.outcome`).
+    `None` for an account older than the period, whose first turns are not
+    read, and for one that never sent a message.
+    """
+    visits: dict[str, list[TurnFacts]] = {}
+    for turn in period.turns:
+        user_id = period.user_of(turn)
+        row = rows.get(user_id)
+        if row is None or not period.within(parse_time(row["signed_up"])):
+            continue
+        visit = visits.setdefault(user_id, [])
+        if not visit or turn.started - visit[-1].started <= FIRST_VISIT_GAP:
+            visit.append(turn)
+    for user_id, visit in visits.items():
+        seen = next((turn.seen for turn in visit if turn.seen is not None), None)
+        rows[user_id]["first"] = {
+            "made": seen is not None,
+            "minutes": None if seen is None else round((seen - visit[0].started).total_seconds() / 60, 1),
+            "ended": visit[-1].outcome,
+        }
+
+
+def first_word(event: dict[str, Any]) -> datetime | None:
+    """When an event first said something to the person, or nothing where it says nothing to them.
+
+    The agent's own words count, from when they were first on the page
+    (`first_shown`, where the block was shown while it was written), and so
+    does a card it asked with. A subagent's words and a helper's reply do not.
+    """
+    data = event["data"]
+    if event["kind"] == "ui":
+        return parse_time(event["created_at"])
+    if event["kind"] != "text" or data.get("agent_id") or data.get("reply_to") or not str(data.get("text") or "").strip():
+        return None
+    return parse_time(data.get("first_shown") or event["created_at"])
+
+
+def first_thing(event: dict[str, Any]) -> datetime | None:
+    """When an event put something real in front of the person, or nothing where it put nothing.
+
+    A preview, a page, a game, a card with files on it, and a library entry
+    with files are real things: each can be seen, played, heard, or opened.
+    The studio's own rough sketch is not one, and nor are words, a plan, or an
+    engine's screen.
+    """
+    kind, data = event["kind"], event["data"]
+    real = (
+        kind in ("preview", "artifact", "game")
+        or (kind == "ui" and data.get("media"))
+        or (kind == "library" and (data.get("asset") or {}).get("media"))
+    )
+    return parse_time(event["created_at"]) if real else None
+
+
+def waited(seconds: list[float | None]) -> dict[str, Any]:
+    """What a set of waits came to: how many had the thing, their median, and the share of all within each mark."""
+    had = [value for value in seconds if value is not None]
+    return {
+        "reached": len(had),
+        "median_seconds": round(statistics.median(had), 1) if had else None,
+        "within_minute": round(sum(value <= FIRST_MINUTE for value in had) / len(seconds), 3) if seconds else None,
+        "within_three": round(sum(value <= THIRD_MINUTE for value in had) / len(seconds), 3) if seconds else None,
+    }
 
 
 class Period:
@@ -506,7 +623,7 @@ class Period:
             if row["kind"] == "user_message":
                 data = row["data"] if isinstance(row["data"], dict) else {}
                 started = parse_time(row["created_at"]) or self.now
-                found[turn_id] = TurnFacts(turn_id, row["project_id"], started, str(data.get("text") or ""), "ui" in data)
+                found[turn_id] = TurnFacts(turn_id, row["project_id"], started, str(data.get("text") or ""), "ui" in data, "scheduled" in data)
             elif turn_id in found:
                 found[turn_id].take(row)
         return sorted(found.values(), key=lambda turn: turn.started)
@@ -515,6 +632,29 @@ class Period:
     def turns(self) -> list[TurnFacts]:
         """The turns begun in the period, oldest first."""
         return [turn for turn in self.all_turns if self.within(turn.started)]
+
+    @cached_property
+    def outages(self) -> list[dict[str, Any]]:
+        """Each service refusing Moody's account now, as the log shows it: since when, the latest, and how often.
+
+        A service is refusing where the period holds a refusal after the last
+        time it did its work: a generation that was charged, or a request of
+        a turn on Moody's key that the model answered. `since` is the first
+        refusal of that run within the period, so a longer outage shows its
+        start in a longer period.
+        """
+        found = []
+        for service in (GENERATION, MODEL):
+            worked = max((when for turn in self.turns for name, when in turn.worked if name == service), default=None)
+            refused = sorted(
+                when for turn in self.turns for name, when in turn.refused
+                if name == service and (worked is None or when > worked)
+            )
+            if refused:
+                found.append(
+                    {"service": service, "since": stamp(refused[0]), "latest": stamp(refused[-1]), "refusals": len(refused)}
+                )
+        return found
 
     def user_of(self, turn: TurnFacts) -> str:
         """Whose turn it is: its project's user."""
@@ -703,11 +843,16 @@ class Reports:
         for (the visits not delivered), and the credits the delivered ones
         charged. A charged visit's cost is in `cost_usd` alone, so nothing here
         counts it twice.
+
+        `outages` is what refuses Moody's account now (`Period.outages`), none
+        where nothing does.
         """
         period = self.period(days)
         turns, now = period.turns, period.now
         latest: dict[str, datetime] = {}
         for turn in period.all_turns:
+            if turn.scheduled:
+                continue
             user = period.user_of(turn)
             latest[user] = max(latest.get(user, turn.started), turn.started)
         disciplines = Counter(project["discipline"] for project in period.projects.values())
@@ -731,7 +876,7 @@ class Reports:
                 {
                     "day": day.isoformat(),
                     "turns": len(that_day),
-                    "active_users": len({period.user_of(turn) for turn in that_day}),
+                    "active_users": len({period.user_of(turn) for turn in that_day if not turn.scheduled}),
                     "spend_usd": money(sum(turn.cost_usd for turn in that_day)),
                 }
             )
@@ -739,6 +884,7 @@ class Reports:
             "days": period.days,
             "since": stamp(period.since),
             "generated_at": stamp(now),
+            "outages": period.outages,
             "users": {
                 "total": len(period.profiles),
                 "new": sum(period.within(parse_time(row["created_at"])) for row in period.profiles.values()),
@@ -795,7 +941,7 @@ class Reports:
             "daily": daily,
         }
 
-    def users(self, days: int = DEFAULT_PERIOD) -> dict[str, Any]:
+    def users(self, days: int = DEFAULT_PERIOD, sessions: Sessions | None = None) -> dict[str, Any]:
         """One row per account, most recently active first.
 
         Who it is and since when, when it was last active (the latest of a
@@ -807,9 +953,15 @@ class Reports:
         (`signup_source.view`, `None` where nothing is kept), and, for the
         period: its turns, their tokens and costs, its tool calls, its engines
         and their minutes and credits. The loop and the model are those of its
-        latest turn of the last 30 days that reported them. `sources` is how
+        latest turn of the last 30 days that reported them. `first` is what an
+        account new in the period got from its first visit (`first_visits`).
+        `sources` is how
         many of these accounts gave each answer, skipped it, or were not asked
-        yet, most frequent first (`signup_source.tally`).
+        yet, most frequent first (`signup_source.tally`). With `sessions`, each
+        row's `free` is `None` for an account that is paid for and whether its
+        free video was made for one that is not, and `testers` sums those
+        accounts: how many, their videos, and what their models and generations
+        cost in the period.
         """
         period = self.period(days)
         rows: dict[str, dict[str, Any]] = {}
@@ -833,6 +985,7 @@ class Reports:
                 "engine_credits": period.credits_spent.get(user_id, 0),
                 "loop": None,
                 "model": None,
+                "first": None,
             }
         latest: dict[str, datetime] = {}
 
@@ -849,7 +1002,8 @@ class Reports:
             if user_id not in rows:
                 continue
             row = rows[user_id]
-            active(user_id, turn.started)
+            if not turn.scheduled:
+                active(user_id, turn.started)
             if turn.reported:
                 row["loop"], row["model"] = turn.loop or None, turn.model or None
             if period.within(turn.started):
@@ -868,9 +1022,36 @@ class Reports:
             row["last_active"] = stamp(latest.get(user_id))
             row["model_usd"], row["generation_usd"] = money(row["model_usd"]), money(row["generation_usd"])
             row["engine_minutes"] = round(row["engine_minutes"], 1)
+        first_visits(period, rows)
         ordered = sorted(rows.values(), key=lambda row: (row["last_active"] or "", row["signed_up"] or ""), reverse=True)
         sources = signup_source.tally(period.signup_sources, rows, self.catalog.signup_sources)
-        return {"days": period.days, "users": ordered, "sources": sources}
+        report = {"days": period.days, "users": ordered, "sources": sources}
+        if sessions is not None:
+            report["testers"] = self.testers(sessions, period, ordered)
+        return report
+
+    def testers(self, sessions: Sessions, period: Period, rows: list[dict[str, Any]]) -> dict[str, Any]:
+        """Mark each row of the users report free or paid (`Sessions.paid_for`), and sum the free ones."""
+        funded: dict[str, float] = {}
+        for entry in self.store.every("credit_ledger", reason=f"in.({','.join(FUNDED)})", select="user_id,delta", order="id.asc"):
+            funded[entry["user_id"]] = funded.get(entry["user_id"], 0.0) + float(entry["delta"])
+        try:
+            made = {row["user_id"] for row in self.store.every(free.TABLE, order="user_id.asc") if row.get("made_at")}
+        except httpx.HTTPStatusError as error:
+            if not sessions.unmigrated(error):
+                raise
+            made = set()
+        found = []
+        for row in rows:
+            paid = sessions.has_plan(period.profiles[row["id"]]) or funded.get(row["id"], 0.0) > 0
+            row["free"] = None if paid else {"video_made": row["id"] in made}
+            if not paid:
+                found.append(row)
+        return {
+            "accounts": len(found),
+            "videos_made": sum(row["free"]["video_made"] for row in found),
+            "cost_usd": money(sum(row["model_usd"] + row["generation_usd"] for row in found)),
+        }
 
     def turns(self, days: int = DEFAULT_PERIOD, user: str | None = None, limit: int = TURN_ROWS) -> dict[str, Any]:
         """One row per turn of the agent in the period, newest first, up to `limit`, of one user's where `user` names one.
@@ -941,6 +1122,76 @@ class Reports:
             for run in period.engines
         ]
         return {"days": period.days, "sessions": rows}
+
+    def first_minutes(self, days: int, sessions: Sessions) -> dict[str, Any]:
+        """How long people waited for the first words and the first real thing of each project they opened.
+
+        A project's opening turn is the one its person's first message began,
+        for the projects made in the period (`days` 0 is every project there
+        is), timed from that message to the first event of the turn that says
+        something (`first_word`) and to the first that shows something real
+        (`first_thing`). A turn that ended without one never reached it, and
+        counts against the shares, which are of all the opening turns. The
+        team's own accounts and guests are left out, as are a project whose
+        first message began no turn (a guest's claimed one) and one opened so
+        lately that the longer mark has not passed. It is read from the log, so
+        it covers the projects of before it was measured, where a block of
+        words is timed at when it was whole.
+
+        Raises:
+            Refused: 400 for a period that is neither 0 nor one of `PERIODS`.
+        """
+        if days and days not in PERIODS:
+            raise Refused(400, f"days is 0, for all time, or one of {', '.join(map(str, PERIODS))}.")
+        period = self.period(days or PERIODS[-1])
+        since = {"created_at": f"gte.{period.since.isoformat()}"} if days else {}
+        people = {
+            user_id for user_id, profile in period.profiles.items() if profile.get("email") and not sessions.on_team(profile)
+        }
+        projects = {
+            row["id"]
+            for row in self.store.every("projects", **since, select="id,user_id", order="id.asc")
+            if row["user_id"] in people
+        }
+        messages = self.store.every(
+            "project_events", kind="eq.user_message", **since, select="id,project_id,turn_id,created_at", order="id.asc"
+        )
+        opened: dict[str, dict[str, Any]] = {}
+        for row in messages:
+            if row["project_id"] in projects:
+                opened.setdefault(row["project_id"], row)
+        latest = period.now - timedelta(seconds=THIRD_MINUTE)
+        turns = {
+            row["turn_id"]: parse_time(row["created_at"])
+            for row in opened.values()
+            if row["turn_id"] and parse_time(row["created_at"]) <= latest
+        }
+        words: dict[str, datetime] = {}
+        things: dict[str, datetime] = {}
+        ids = list(turns)
+        for start in range(0, len(ids), IDS_PER_READ):
+            for event in self.store.every(
+                "project_events",
+                turn_id=f"in.({','.join(ids[start:start + IDS_PER_READ])})",
+                kind=f"in.({','.join(FIRST_KINDS)})",
+                select="id,turn_id,kind,data,created_at",
+                order="id.asc",
+            ):
+                for found, read in ((words, first_word), (things, first_thing)):
+                    when = read(event)
+                    if when is not None and (event["turn_id"] not in found or when < found[event["turn_id"]]):
+                        found[event["turn_id"]] = when
+
+        def waits(found: dict[str, datetime]) -> list[float | None]:
+            return [max((found[turn] - asked).total_seconds(), 0.0) if turn in found else None for turn, asked in turns.items()]
+
+        return {
+            "days": days,
+            "projects": len(turns),
+            "marks": [FIRST_MINUTE, THIRD_MINUTE],
+            "word": waited(waits(words)),
+            "thing": waited(waits(things)),
+        }
 
     def margins(self) -> dict[str, float]:
         """Every margin item's percent now: the operator's where the `margins` table has a row for it, else the catalog's."""
@@ -1088,8 +1339,9 @@ class Reports:
         choices = models.choices()
 
         def role(name: str) -> dict[str, str]:
-            if name == "default":
-                now, automatic = models.default(), models.default(chosen=False)
+            if name in ("default", "free"):
+                pick = models.default if name == "default" else models.free
+                now, automatic = pick(), pick(chosen=False)
                 running, unchosen = now.id if now else "", automatic.id if automatic else ""
             else:
                 running, unchosen = models.tier_id(name), models.tier_id(name, chosen=False)
@@ -1133,7 +1385,7 @@ class Reports:
         It is bounded here, before anything is written: an item the catalog
         names, and a percent from 0 to 100, kept to the hundredth the table
         holds. Every container of the control plane charges at it within
-        `service.MARGIN_SECONDS`.
+        `service_payments.MARGIN_SECONDS`.
 
         Raises:
             Refused: 404 for an item the catalog does not have, 400 for a percent outside 0 to 100.

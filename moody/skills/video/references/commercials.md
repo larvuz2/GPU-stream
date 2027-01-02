@@ -15,22 +15,25 @@ where it differs.
 
 What is advertised is read from their words: a product, a brand or a service, or an event. A
 short ad (6 to 60 seconds) is made on the road its look takes, drawn in code, `cinematic`, or
-`animated-short`; an ad that teaches one idea before it sells is a Parable ([parable.md](parable.md)). The
+an [animated short](animated-short.md); an ad that teaches one idea before it sells is a Parable ([parable.md](parable.md)). The
 product's photo and logo, where they attach them, become its library entries. An ad of a minute
 or less that tells a story is written to the beat map in the `storytelling` skill's
 [packed stories](../../storytelling/references/packed-stories.md), at the length they asked, with
 the product arriving as the turn by the halfway point.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
-is its look, material they brought, or "just make it"), there is no card: say in one line what
-you are making and start, with the words shown. Otherwise one line and the look card, a
-`look_picker` (the `cards` skill has its fields), before anything else is made; that is the one
-question. It offers art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first,
-then three to five more, with lights and colors, that suit the product, with `"scene": "place"`.
-An ad drawn in code offers drawn styles from `video_styles` on a `style_picker` instead. An ad
-with a story of its own shows its brief first, on a card to read, in place of the line (the
-`cinematic` skill's opening). Length, frame, platform, and audience are decided from the
-ask and said, never asked.
+is its look, material they brought, or "just make it"), there is no
+picker: say in one line what
+you are making and start, with the words shown. Otherwise the look is chosen on the film card and
+nowhere else: one message with one line (a told story's brief card stands in for it), one picture
+of their strongest moment in the style you recommend (`generate_image`, `resolution="1K"`), a
+face for each lead, and the card with a `look_picker` on it (the `cards` skill has its fields).
+No video is made before it is locked, and another pick redraws the picture and faces. It offers
+art styles, hyper-realistic (`mf-hyperreal`) and 3D animated (`mf-3d`) first, then three to five
+more, with lights and colors, that suit the product, with `"scene": "place"`. An ad drawn in code
+offers drawn styles from `video_styles` on a `style_picker` instead. An ad with a story of its
+own shows its brief first, on a card to read, in place of the line (the `cinematic` skill's
+opening).Length, frame, platform, and audience are decided from the ask and said, never asked.
 
 A campaign with a brand library, many placements, or the product rebuilt in its every view is
 longer work, the `movie` skill's, and learns the rest in the order below.
@@ -51,7 +54,7 @@ longer work, the `movie` skill's, and learns the rest in the order below.
        {"type": "field", "id": "promise", "label": "The one thing the ad should say", "lines": 2},
        {"type": "upload", "id": "photo", "label": "A photo of it", "accept": "image", "section": "Products"},
        {"type": "upload", "id": "logo", "label": "The logo", "accept": "image", "section": "Brand"},
-       {"type": "segmented", "id": "length", "label": "Length", "options": [
+       {"type": "pick", "id": "length", "label": "Length", "options": [
          {"value": 6, "label": "6 s"}, {"value": 15, "label": "15 s"}, {"value": 30, "label": "30 s"},
          {"value": 60, "label": "60 s"}], "value": 30},
        {"type": "field", "id": "website", "label": "Your website (optional)", "placeholder": "acme.com"},
@@ -87,7 +90,7 @@ longer work, the `movie` skill's, and learns the rest in the order below.
    the product as the turn, the proof, the brand and the call to action). Ask which to make.
    An idea or a script the person brought is theirs: make it as they have it, and offer the
    steps only as suggestions.
-6. **The look**, on the look card, unless the opening settled it; then the ad on one card, as the
+6. **The look**, on the ad's card, unless the opening settled it; the ad on one card, as the
    `cinematic` skill's [opening](../../cinematic/references/development.md) has it: its script in
    numbered lines, one key picture with the product in it, made from the product's own photo, and a
    face for each person in it.
@@ -97,10 +100,11 @@ longer work, the `movie` skill's, and learns the rest in the order below.
 | | A film | A commercial |
 |---|---|---|
 | First in the library | The characters | The product and the brand: sections Products and Brand lead the list. A real product is never redesigned: its uploaded photo is the reference, and `production-design` builds its views from it |
-| Length | About right | Exact. The script is written against a clock (second by second: picture, sound, words on screen), and the shot list's cut lengths add up to the length |
+| Length | About right | Exact. The script is written against a clock (second by second: picture, sound, words on screen), the finished voice then moves those seconds, and the shot list's cut lengths add up to the length |
 | The first seconds | A scene can build | The hook is in the first 3 seconds and opens a question; the product is never the hook and has appeared, as the turn, by the halfway point ([first-seconds.md](first-seconds.md)) |
 | Words on screen | Titles in the edit | Every claim, price, and date is the person's, typed by them and read back letter by letter before the final export. Say only what the brand can stand behind |
 | Labels and logos | Generated as concepts | Never generated into a shot. The real logo's own file is the end card, a clip of the cut; a real label or logo over a shot is laid in FilmCraft, so plan pack shots with room for them |
+| The product's own screen | Rarely in it | Part of the story where the product is software: a press on it changes the film on that frame, beside or over the picture, never a slide between two shots. The real one, readable on a phone (the `studio` skill's `references/one-piece.md`, which also has how the words of the voice time the whole ad) |
 | Voice and music | The shots' own sound and lines, and one score over the cut | A voice-over and a music bed made with `generate_audio`; the `sound` subagent makes versions to compare |
 | Versions | One | One per placement and per length: generate the hero shots in each aspect ratio, and reframe the rest in the edit |
 

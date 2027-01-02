@@ -51,7 +51,7 @@ from it and that nothing seen in it may appear; the approved picture's
 framing. Where the model has no room, the pictures are dropped last first, and
 none ever pushes out what a call names itself. A picture stands for a look only
 while the look is the one it was made in (`Look.key`), so a light picked anew is
-not argued with by a picture of the old one. A take on the cinematic preset is
+not argued with by a picture of the old one. A film take is
 sent no picture of the look: it takes the sentences, and its character sheets
 and places, which were themselves made in the look.
 

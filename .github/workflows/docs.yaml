@@ -8,8 +8,10 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths-ignore: [moody/**, addons/modal/**, netlify.toml, .oss-scanner/threat_model.md, .codespellrc]
   pull_request:
     branches: [ main ]
+    paths-ignore: [moody/**, addons/modal/**, netlify.toml, .oss-scanner/threat_model.md, .codespellrc]
 
 # A newer push to the same ref supersedes its build; the one Pages site takes deployments
 # in turn, in the publish job, so a pull request's build never displaces main's.

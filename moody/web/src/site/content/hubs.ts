@@ -22,6 +22,7 @@ import {
   liveApps,
   monthCredits,
   namedRegions,
+  runsOnMachine,
   type CatalogApp,
   type FeaturedModel,
   type Plan,
@@ -29,6 +30,7 @@ import {
 } from '../../lib/catalog';
 import { contextText, creditCount, usd } from '../../lib/format';
 import type { ContentPage } from '../types';
+import { AGENT_BLENDER, BEYOND_FREE, FREE_COVER } from './free';
 
 /** Joins names into prose: "A, B, and C". */
 const allOf = new Intl.ListFormat('en-US', { type: 'conjunction' });
@@ -65,10 +67,15 @@ const PACKS_AT_BASE_RATE = catalog.credit_packs.every(
 const LIVE_APPS = allOf.format(liveApps.map((app) => app.name));
 
 /** The names of the live apps that also run inside the person's own tab, with no machine. */
-const TAB_APP_NAMES: readonly string[] = liveApps.filter((app) => app.browser !== undefined).map((app) => app.name);
+const TAB_APP_NAMES: readonly string[] = liveApps
+  .filter((app) => app.browser !== undefined && runsOnMachine(app))
+  .map((app) => app.name);
 
 /** Those apps in one phrase: "FilmCraft, …, and CADCraft". */
 const TAB_APPS = allOf.format(TAB_APP_NAMES);
+
+/** The live apps that run inside the tab and nowhere else. */
+const TAB_ONLY_APPS = allOf.format(liveApps.filter((app) => !runsOnMachine(app)).map((app) => app.name));
 
 /** The live apps whose source is an open repository on GitHub, as the catalog links each app's source. */
 const OPEN_SOURCE_APPS = allOf.format(
@@ -245,7 +252,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Moody’s approach: an agent inside the creative apps',
         paragraphs: [
-          `Moody is an [AI creative studio](/ai-creative-studio/) with one [AI creative agent](/ai-creative-agent/) at its center. The apps it works in are real creative software: ${LIVE_APPS}. Most run on a cloud machine and stream to your browser tab; ${TAB_APPS} can also run inside the tab itself, with no machine at all. The agent drives each app through the commands its own interface runs, so what it does is what you could do by hand, and you can take the mouse and keyboard whenever you like.`,
+          `Moody is an [AI creative studio](/ai-creative-studio/) with one [AI creative agent](/ai-creative-agent/) at its center. The apps it works in are real creative software: ${LIVE_APPS}. Most run on a cloud machine and stream to your browser tab; ${TAB_APPS} can also run inside the tab itself, with no machine at all, and the ${TAB_ONLY_APPS} always does. The agent drives each app through the commands its own interface runs, so what it does is what you could do by hand, and you can take the mouse and keyboard whenever you like.`,
           'Every app in a project opens the same project folder, so a cut made in FilmCraft, a poster made in PhotoCraft, and a scene blocked in Blender read and write the same files. The agent moves work between apps as files, shows you work in progress as previews in the conversation, and keeps what matters in the project’s library: the characters, places, props, and versions the rest of the work is built from.',
           'Generation sits beside the apps rather than in place of them. The agent generates reference images of your characters and locations, video shots from those references, songs, sound effects, and spoken lines, then brings them into the app where the piece is assembled. The [models page](/models/) lists every model it uses and what each one is for.',
         ],
@@ -269,21 +276,21 @@ export const hubPages: readonly ContentPage[] = [
         heading: 'How you stay in control of the creative work',
         paragraphs: [
           'The agent proposes; you decide. At every choice that is yours, such as the story, the cast, the look, the ending, or the cut, it stops and asks, usually with options you can pick or answer in your own words. Its plan sits in the conversation as a checklist, and it changes the plan when you change your mind.',
-          'Spending waits for you too. Before the agent generates a video, runs another model on fal, calls an outside data tool, or starts a cloud machine, it shows an approval with what will run, and for a generation its price in credits. You allow it once, always for this project, or not at all. Opening or merging a pull request and posting to your Discord channel ask the same way.',
+          'Video waits for you too. Before the agent generates one, it shows an approval with what will run and its price in credits. It is made when you press Generate. Opening or merging a pull request and posting to your Discord channel wait for you too: once, always for this project, or no. Everything else says what it cost.',
           'You can watch every app it works in on the Screen panel, take the controls, send a note while it works, which it reads as it goes, or stop the turn. The files stay in the project: download them, keep each version, or connect GitHub so the agent commits the script, the library, and the shot list to a repository you own, on a branch of its own.',
         ],
       },
       {
         heading: 'What creative AI costs in Moody',
         paragraphs: [
-          `Moody runs on credits, and every new account starts with ${SIGNUP} free credits for its first pictures and no card; engines and video come with a plan. One credit is worth ${CREDIT_VALUE}. The same balance pays for the agent’s work, for what it generates, and for cloud machines by the minute while they run. A machine with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, so a forgotten tab does not keep spending, and apps that run inside your tab use no machine time.`,
+          `Moody runs on credits, and every new account starts with ${SIGNUP} free credits and no card. ${FREE_COVER} ${BEYOND_FREE} One credit is worth ${CREDIT_VALUE}. The same balance pays for the agent’s work, for what it generates, and for cloud machines by the minute while they run. A machine with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, so a forgotten tab does not keep spending, and apps that run inside your tab use no machine time.`,
           `When the starting credits run out, a plan gives credits every week: ${PLANS}. On a plan you can top up at any time with extra credits, used after the week’s allowance. The [Moody pricing](/pricing/) page has every figure, and the models page explains how a generation is charged.`,
         ],
       },
       {
         heading: 'What creative AI can and cannot do yet',
         paragraphs: [
-          'Generation takes time and varies by model: seconds for an image, minutes for a video. A generated video is a shot, not a film. Moody’s default video model makes clips of 4 to 14 seconds, up to 30 on its fast variant, so a longer piece is many shots planned, generated, and cut together, which is the work the agent organizes for you.',
+          'Generation takes time and varies by model: seconds for an image, minutes for a video. A generated video is a shot, not a film. Moody’s default video model, Kling 4.5, makes clips of 3 to 43 seconds, so a longer piece is many shots planned, generated, and cut together, which is the work the agent organizes for you.',
           'Models do not always follow a prompt, and a face can drift from one shot to the next. Moody reduces that with reference images: each character, place, and prop in the library has pictures you approved, and every shot is generated from them. You still review the results, and each new video take waits for your approval.',
           'Some software comes with license terms of its own. Unreal Engine builds without a GPU and opens its editor on one, and a game published from it stays under Epic’s license. Moody is not affiliated with Epic Games or the Blender Foundation.',
         ],
@@ -359,7 +366,7 @@ export const hubPages: readonly ContentPage[] = [
       'ai-game-maker',
       'ai-image-generator',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-creative-agent',
@@ -367,7 +374,7 @@ export const hubPages: readonly ContentPage[] = [
     keyword: 'ai creative agent',
     title: 'AI Creative Agent: Plans, Generates, and Builds | Moody AI',
     description:
-      'Moody’s AI creative agent plans your project, generates media, works in Blender, FilmCraft, and Unreal Engine on cloud GPUs, and asks before it spends.',
+      'Moody’s AI creative agent plans your project, generates media, works in Blender, FilmCraft, and Unreal Engine on cloud GPUs, and asks before it makes a video.',
     eyebrow: 'Creative agent',
     h1: 'An AI creative agent that plans, generates, and builds in real apps',
     lede: 'An AI creative agent is an AI that takes a creative brief and carries it out step by step: it plans, uses tools, makes the work, checks it, and asks you at the decisions that are yours. Moody’s creative agent does that across a whole project, generating images, video, music, and voices, and opening apps such as Blender, FilmCraft, and Unreal Engine on cloud GPUs to build the piece with you.',
@@ -397,7 +404,7 @@ export const hubPages: readonly ContentPage[] = [
         bullets: [
           'Plans the work as a checklist in the conversation, and keeps it current as you change your mind.',
           'Builds the project’s library: characters, places, props, products, or whatever sections the work needs, each with a tag such as @mara, a description, and reference images you approve.',
-          'Generates images, video shots, songs and instrumentals, sound effects, and spoken lines on fal, from the library’s references, so a character looks the same from shot to shot. The [AI models](/models/) page names each one.',
+          'Generates images, video shots, songs and instrumentals, sound effects, and spoken lines from the library’s references, so a character looks the same from shot to shot. The [AI models](/models/) page names each one.',
           'Opens creative apps for the project, on a cloud machine or in your browser tab, and drives them: Blender by Python script in the window you watch, FilmCraft, PhotoCraft, SoundCraft, and CADCraft through their command channels, the same commands their interfaces run, and Unreal Engine through Epic’s own Unreal MCP tools. See [Blender AI](/blender-ai/) and [Unreal Engine online](/unreal-engine-online/).',
           'Moves work between apps as files in the project folder they share, and shows you work in progress as previews in the conversation: a frame, a draft cut, a render, a mix.',
           'Researches facts and visual references on the web, with their sources, and reads live data such as a creator’s profile, a trend, or a keyword’s volume through outside tools when the work needs it.',
@@ -439,14 +446,12 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'What the agent will not do without asking',
         paragraphs: [
-          'Creative calls are yours: the agent asks them as questions, with options to pick, often marking the one it recommends, and room for your own answer, and it ends its turn to wait rather than guess. Some steps spend your credits or act in your name, so it asks before those too. Each shows an approval in the conversation, and you answer once, always for this project, or no. An approval you leave unanswered expires, and the agent ends its turn and asks again.',
-          'Image and sound generation run without an approval and report what each call cost. These steps ask first every time, unless you answered always for one of them in this project:',
+          'Creative calls are yours: the agent asks them as questions, with options to pick, often marking the one it recommends, and room for your own answer, and it ends its turn to wait rather than guess. A new video waits on a card with its price until you press Generate. What others see done in your name shows an approval in the conversation, which you answer once, always for this project, or no; a change to an ad account asks every time. An approval you leave unanswered expires, and the agent ends its turn and asks again.',
+          'Everything else runs and reports what it cost. These steps ask first:',
         ],
         bullets: [
-          'Generating a video, with the model, its price, and an estimate in credits.',
-          'Running any other model on fal, such as a 3D model from a picture, an upscale, or lip sync.',
-          'Starting an app on a cloud machine, which costs credits by the minute while it runs. Opening one in your tab costs nothing and does not ask.',
-          'Calling an outside tool or service for data, such as social profiles or search results.',
+          'Generating a video, with the model and its price in credits, unless you turned on “Generate videos without asking” in Settings.',
+          'A change to your ad accounts, or a request that writes to another service of yours.',
           'Opening or merging a pull request on GitHub. It never writes to your default branch, and merges only when you say so and every check has passed.',
           'Posting to your Discord channel, which everyone in it sees in your name.',
         ],
@@ -470,7 +475,7 @@ export const hubPages: readonly ContentPage[] = [
       },
       {
         title: 'Let it work, and watch',
-        body: 'It generates, opens apps, and shows previews. Approvals appear before anything costly, and you can step in at any time.',
+        body: 'It generates, opens apps, and shows previews. Each video waits for you, and you can step in at any time.',
       },
       {
         title: 'Review and finish',
@@ -481,7 +486,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         question: 'What is the best AI creative agent?',
         answer:
-          'It depends on what you need finished. If you want one clip from a prompt, a generator is enough. If you want a project carried from brief to files, look for an agent that plans, works in real creative software, keeps your characters and assets consistent, and asks before it spends. That is what Moody’s agent is built to do, and you can try it with the free starting credits.',
+          'It depends on what you need finished. If you want one clip from a prompt, a generator is enough. If you want a project carried from brief to files, look for an agent that plans, works in real creative software, keeps your characters and assets consistent, and asks before it makes a video. That is what Moody’s agent is built to do, and you can try it with the free starting credits.',
       },
       {
         question: 'Can I choose which AI model the agent uses?',
@@ -490,7 +495,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         question: 'Does the agent spend credits without asking?',
         answer:
-          'It asks before the costly steps: video generation, other fal models, outside tools, and starting a cloud machine, unless you allowed one always for the project. Its own thinking and its image and sound generations use credits as they happen and report what they cost, and you can cap what one turn may spend on the model.',
+          'It asks before it makes a video, unless you turned on “Generate videos without asking” in Settings. Its own thinking and everything else it runs use credits as they happen and report what they cost, and you can cap what one turn may spend on the model.',
       },
       {
         question: 'Can I take over from the agent?',
@@ -518,7 +523,7 @@ export const hubPages: readonly ContentPage[] = [
       'ai-video-editor',
       'ai-game-maker',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'ai-creative-studio',
@@ -575,7 +580,7 @@ export const hubPages: readonly ContentPage[] = [
         paragraphs: [
           `The apps are real creative software: ${LIVE_APPS}. Most run on a cloud machine and stream to your tab, so nothing is installed and your computer only plays the picture. Machines come in ${catalog.tiers.length} tiers: ${TIERS}. You can pick the region a machine runs in, ${oneOf.format(namedRegions.map((region) => region.name))}, or leave it on automatic. The Environment panel shows each tier’s rate in credits an hour and how long your balance lasts on it.`,
           'Each app has a page of its own: [Blender online](/blender-online/), [Unreal Engine online](/unreal-engine-online/), and the [Three.js editor](/three-js-editor/).',
-          `${TAB_APPS} also run inside your tab, with no machine and no machine credits, and a games project’s Three.js game plays there from the moment the project opens. What a tab cannot do, such as FilmCraft’s H.264 export or work that goes on while you are away, moves to a cloud machine with the project.`,
+          `${TAB_APPS} also run inside your tab, with no machine and no machine credits, the ${TAB_ONLY_APPS} always does, and a games project’s Three.js game plays there from the moment the project opens. What a tab cannot do, such as FilmCraft’s H.264 export or work that goes on while you are away, moves to a cloud machine with the project.`,
           `Every app of a project opens the same project folder. An app with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, saving into that folder, and the next machine of that app in the project reopens the work. Unreal Engine runs on a GPU tier with your own Epic account.`,
         ],
       },
@@ -657,10 +662,10 @@ export const hubPages: readonly ContentPage[] = [
     keyword: 'video generation models',
     title: 'Video Generation Models and Every AI Model | Moody AI',
     description:
-      'The AI models Moody uses: Seedance 2.5 for video, Nano Banana Pro and Muse Image 2 for images, music, voice, and sound models, the agent’s LLMs, and costs.',
+      'The AI models Moody uses: Kling 4.5 for video and Nano Banana 2 for images unless you choose others, music, voice, and sound models, LLMs, and costs.',
     eyebrow: 'AI models',
     h1: 'Video generation models and every AI model Moody uses',
-    lede: `Moody generates video with ByteDance’s Seedance 2.5, images with Google’s Nano Banana Pro and Meta’s Muse Image 2, music with MiniMax Music 3, sound effects with ElevenLabs Sound Effects v3, and speech with Google’s Gemini 3.8 Flash TTS, all through fal, where the agent can also run any other model in fal’s catalog. The agent itself thinks with a language model you choose, ${DEFAULT_MODEL} unless you pick another.`,
+    lede: `Moody generates video with Kling 4.5 and images with Google’s Nano Banana 2 unless you choose others, music with MiniMax Music 3, sound effects with ElevenLabs Sound Effects v3, and speech with Google’s Gemini 3.8 Flash TTS. The agent itself thinks with a language model you choose, ${DEFAULT_MODEL} unless you pick another.`,
     start: {
       discipline: 'media',
       format: 'Social Media',
@@ -668,7 +673,7 @@ export const hubPages: readonly ContentPage[] = [
       examples: [
         'An 8-second 1080p shot of a paper boat sailing down a rainy street at dusk',
         'Four takes of a 12-second product shot of my headphones turning slowly on a marble stand',
-        'A 20-second clip of a skateboarder at sunrise, vertical 9:16, on the fast model',
+        'A 20-second clip of a skateboarder at sunrise, vertical 9:16',
         'A one-minute lo-fi instrumental and a soft rain sound effect to go under it',
       ],
     },
@@ -677,23 +682,24 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Video generation models',
         paragraphs: [
-          'Video is made one shot at a time from the project’s library. Each character, place, or prop you approved can be a reference: the agent writes its tag into the prompt, and the model receives the references in order, so the same face and the same room carry from shot to shot. A shot can be 21:9, 16:9, 4:3, 1:1, 3:4, or 9:16, and the agent picks one of three presets of ByteDance’s Seedance 2.5 for it:',
+          'Video is made one shot at a time from the project’s library. Each character, place, or prop you approved can be a reference: the agent writes its tag into the prompt, and the model receives the references in order, so the same face and the same room carry from shot to shot. A shot can be 21:9, 16:9, 4:3, 1:1, 3:4, or 9:16. Kling 4.5 makes it unless you choose another video model under Models in Settings, from a long, searchable list:',
         ],
         bullets: [
-          'Standard: Seedance 2.5 reference-to-video, the default, at 480p, 720p, or 1080p, in clips of 4 to 14 seconds, guided by up to 30 references.',
-          'Fast: Seedance 2.5 Flash, quicker and cheaper, at 480p or 720p, in clips of up to 30 seconds.',
-          'Draft: Seedance 2.5’s own 480p preview, for checking a shot’s motion and framing before paying for the full one.',
+          'Kling 4.5, the default: a 480p draft of 3 to 43 seconds, guided by up to 9 reference pictures, always with sound, then the same video in 1080p once you like it.',
+          'Happy Wan: 2 to 45 seconds at up to 1080p, taking up to 50 pictures, 10 clips, and 10 recorded sounds. The agent uses it by itself for what Kling 4.5 does not take.',
+          'Seedance 2.5 standard, fast, and draft, Muse Video 2, and the rest of the list.',
         ],
       },
       {
         heading: 'Image generation models',
         paragraphs: [
           'Images start most projects: reference sheets, locations, style frames, and key art. From the library they go into PhotoCraft for layers and retouching, VectorCraft for vector work, or Blender as references for a model. The [AI image generator](/ai-image-generator/) page shows that workflow, and the [AI image editor](/ai-image-editor/) page covers changing an image you already have.',
-          'Two presets cover them, each making one to four images per call in any of ten aspect ratios from 21:9 to 9:16, or an automatic one, saved as PNG files:',
+          'Pictures are made with your image model, one to four per call in any of ten aspect ratios from 21:9 to 9:16, or an automatic one, saved as PNG files. You can choose the model under Models in Settings:',
         ],
         bullets: [
-          'Best: Google’s Nano Banana Pro, the default, from a prompt alone or guided by up to 14 reference images, at 2K.',
-          'Quick: Meta’s Muse Image 2, guided by up to 10 reference images, for drafts and many variations.',
+          'Nano Banana 2, from Google: the default, from a prompt alone or guided by up to 14 reference images, at 2K.',
+          'Nano Banana Pro, from Google: guided by up to 14 reference images.',
+          'Muse Image 2, from Meta: quick, guided by up to 10 reference images, for drafts and many variations.',
         ],
       },
       {
@@ -708,10 +714,10 @@ export const hubPages: readonly ContentPage[] = [
         ],
       },
       {
-        heading: 'Any model on fal, and models beyond it',
+        heading: 'Other models, and models beyond the catalog',
         paragraphs: [
-          'The presets are a starting point, not a limit. The [fal](https://fal.ai) catalog holds over a thousand model endpoints and changes every week, so Moody reads it live: the agent searches it, reads an endpoint’s inputs from its schema, and runs it, with your prompt, references, length, and resolution placed in the fields that take them. An input the schema refuses is caught before anything is spent, and an endpoint fal no longer runs is refused with the closest ones that it does.',
-          'Beyond images, video, and sound, the agent can run any other fal endpoint: a 3D model from words or pictures, an upscale, a background removed, or lip sync. Generation models that fal does not carry are reached through Moody’s own outside tools. The agent runs them without stopping to ask.',
+          'The defaults are a starting point, not a limit. The model catalog holds over a thousand model endpoints and changes every week, so Moody reads it live: the agent searches it, reads a model’s inputs from its schema, and runs it, with your prompt, references, length, and resolution placed in the fields that take them. An input the schema refuses is caught before anything is spent, and a model that no longer runs is refused with the closest ones that do.',
+          'Beyond images, video, and sound, the agent can run other kinds of model: a 3D model from words or pictures, an upscale, a background removed, or lip sync. Generation models that the catalog does not carry are reached through Moody’s own outside tools. A call that makes or changes a video waits for your approval, as every video does unless you turned on “Generate videos without asking” in Settings; the others run without stopping to ask.',
         ],
       },
       {
@@ -724,7 +730,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'How credits are charged for AI models',
         paragraphs: [
-          `Every model call is charged in credits at what it cost Moody plus a margin, with one credit worth ${CREDIT_VALUE}. For generation, fal prices each model per unit, such as an image, a second of video or of sound, or a thousand characters spoken, and the charge is that price times the units fal billed for the call. Before a video or any other call that waits for approval, you see the model, its price, and an estimate in credits; after every generation, the agent reports what it cost. A model fal gives no price for is not run.`,
+          `Every model call is charged in credits at what it cost Moody plus a margin, with one credit worth ${CREDIT_VALUE}. For generation, each model is priced per unit, such as an image, a second of video or of sound, or a thousand characters spoken, and the charge is that price times the units billed for the call. Before a video, you see the model, its price, and an estimate in credits; after every generation, the agent reports what it cost. A model with no price is not run.`,
           'For the agent’s thinking, a turn is charged for the tokens its model read and wrote, at the provider’s price plus a margin, and Settings shows what each model costs per million tokens. You can cap what one turn may spend on the model. With your own Anthropic key in Settings, Claude turns are billed to you by Anthropic and use no credits. The [pricing page](/pricing/) covers plans and top-ups.',
         ],
       },
@@ -735,8 +741,8 @@ export const hubPages: readonly ContentPage[] = [
         body: 'Describe the shot, the image, the song, or the line; the agent picks the model and the settings, or uses the one you name.',
       },
       {
-        title: 'Approve the cost',
-        body: 'Video and other approval steps show the model and an estimate in credits before anything runs.',
+        title: 'Approve each video',
+        body: 'A video shows the model and an estimate in credits before it is made.',
       },
       {
         title: 'Compare and keep',
@@ -747,17 +753,17 @@ export const hubPages: readonly ContentPage[] = [
       {
         question: 'What is the best video generation model?',
         answer:
-          'It depends on the shot. Moody defaults to Seedance 2.5 because it takes up to 30 references, so a shot can be made from the same character sheets and locations as the shots around it, and it offers 1080p, a fast variant, and a cheap draft. If another model suits a shot better, the agent can run any video model in fal’s catalog by its name.',
+          'It depends on the shot. Moody defaults to Kling 4.5: it makes a quick 480p draft, takes up to 9 reference pictures, so a shot can be made from the same character sheets and locations as the shots around it, and makes the draft you like in 1080p. If another model suits you better, choose it under Models in Settings or name it.',
       },
       {
         question: 'How long can an AI-generated video be?',
         answer:
-          'A single Seedance 2.5 clip runs 4 to 14 seconds, or up to 30 on the fast variant. Longer pieces are made the way films are: many shots planned from a shot list, generated, and cut together, with music and voices laid under them. See [text to video](/text-to-video/) and [image to video](/image-to-video/).',
+          'A single Kling 4.5 clip runs 3 to 43 seconds. Longer pieces are made the way films are: many shots planned from a shot list, generated, and cut together, with music and voices laid under them. See [text to video](/text-to-video/) and [image to video](/image-to-video/).',
       },
       {
         question: 'Can I use an AI model that is not on this list?',
         answer:
-          'Yes. Name any active image, video, or audio endpoint in fal’s catalog and the agent runs it with your prompt and references, or ask it to search the catalog for one. Other kinds of models, such as 3D, upscaling, and lip sync, run the same way after your approval.',
+          'Yes. Choose a video or image model under Models in Settings, or name any active image, video, or audio model in the catalog and the agent runs it with your prompt and references. Other kinds of models, such as 3D, upscaling, and lip sync, run the same way, and each says what it cost.',
       },
       {
         question: 'Are the AI models free to use?',
@@ -778,7 +784,7 @@ export const hubPages: readonly ContentPage[] = [
       'ai-music-generator',
       'ai-voice-generator',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'pricing',
@@ -788,7 +794,7 @@ export const hubPages: readonly ContentPage[] = [
     description: `Moody pricing: ${SIGNUP} free credits to start, then a monthly or annual plan from ${FROM_PRICE} a month with credits every week for the AI agent, generation, and GPU time.`,
     eyebrow: 'Pricing',
     h1: 'Moody pricing: plans, credits, and what they pay for',
-    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits for its first pictures and no card, one credit is worth ${CREDIT_VALUE}, and engines and video come with a plan, billed monthly or yearly, from ${FROM_PRICE} a month, which gives credits every week. Credits pay for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
+    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits and no card, one credit is worth ${CREDIT_VALUE}, and plans, billed monthly or yearly from ${FROM_PRICE} a month, give credits every week. Credits pay for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
     start: {
       discipline: 'design',
       format: 'Poster',
@@ -821,7 +827,7 @@ export const hubPages: readonly ContentPage[] = [
         ],
         bullets: [
           'The agent: its planning, writing, and every step it takes, charged for the tokens its model reads and writes. With your own Anthropic key, Anthropic bills you for Claude instead. The [AI creative agent](/ai-creative-agent/) page explains what it does.',
-          'What it generates: images, video, music, sound effects, and speech, at the price fal bills for each call. The [AI models](/models/) page explains how.',
+          'What it generates: images, video, music, sound effects, and speech, at the price billed for each call. The [AI models](/models/) page explains how.',
           'Machines: the cloud machines apps run on, by the minute while they run, including the machine the agent runs its own commands on for your project.',
           'Outside tools: data and services the agent calls for you, such as social profiles or search results.',
         ],
@@ -841,17 +847,18 @@ export const hubPages: readonly ContentPage[] = [
         ],
         bullets: [
           `${SIGNUP} credits when you sign up, with no card.`,
-          `Apps in your browser tab use no machine time: ${allOf.format([...TAB_APP_NAMES, 'the Three.js game'])}. The agent’s work in them still uses credits.`,
+          `${FREE_COVER} ${AGENT_BLENDER}`,
+          `Apps in your browser tab use no machine time: ${allOf.format([...TAB_APP_NAMES, `the ${TAB_ONLY_APPS}`, 'the Three.js game'])}. The agent’s work in them still uses credits.`,
           'Keeping projects, their libraries, and their versions uses no credits.',
           'With your own Anthropic key, Claude turns use no credits; Anthropic bills you for them.',
         ],
       },
     ],
     steps: [
-      { title: 'Sign up', body: `Start with ${SIGNUP} free credits for your first pictures, and no card.` },
+      { title: 'Sign up', body: `Start with ${SIGNUP} free credits and no card.` },
       {
         title: 'Make something',
-        body: 'Describe a project; approvals show prices before the costly steps, and each result shows what it cost.',
+        body: 'Describe a project; a video shows its price before it is made, and each result shows what it cost.',
       },
       { title: 'Choose a plan', body: 'When the starting credits run out, pick the plan that fits how much you make each week.' },
       { title: 'Top up as needed', body: 'On a plan, add a credit pack whenever a week runs short.' },
@@ -873,7 +880,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         question: 'How much does an AI video cost in Moody?',
         answer:
-          'It depends on the model, the length, and the resolution: fal prices video by the second or by tokens, and Moody charges that plus a margin. The approval before each video shows the model and an estimate in credits, so you know before it runs. A 480p draft costs less than a full 1080p shot of the same length. The [AI video generator](/ai-video-generator/) page covers making the shots.',
+          'It depends on the model, the length, and the resolution: video is priced by the second or by tokens, and Moody charges that plus a margin. The approval before each video shows the model and an estimate in credits, so you know before it runs. A 480p draft costs less than a full 1080p shot of the same length. The [AI video generator](/ai-video-generator/) page covers making the shots.',
       },
       {
         question: 'What happens when I run out of credits?',
@@ -896,7 +903,7 @@ export const hubPages: readonly ContentPage[] = [
       'ai-video-generator',
       'vagon-alternative',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'about',
@@ -923,7 +930,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Moody in one paragraph',
         paragraphs: [
-          'Moody is a creative studio built around an AI agent. A project starts from a sentence, a script, or references. The agent writes a plan, builds a library of the project’s characters, places, and props with reference images the person approves, generates shots, music, and speech through fal, and opens creative apps on cloud machines that stream to the browser, working in them through their own commands while the person watches and decides. Every app of a project shares one project folder, the person can take the controls at any time, and the files stay with the project.',
+          'Moody is a creative studio built around an AI agent. A project starts from a sentence, a script, or references. The agent writes a plan, builds a library of the project’s characters, places, and props with reference images the person approves, generates shots, music, and speech, and opens creative apps on cloud machines that stream to the browser, working in them through their own commands while the person watches and decides. Every app of a project shares one project folder, the person can take the controls at any time, and the files stay with the project.',
           'It is made for people who want a finished creative piece and the files behind it: filmmakers, video and social creators, 3D artists, game makers, architects, designers, photographers, and musicians. Nothing is installed: Moody runs in a current Chrome, Edge, Firefox, or Safari, and the heavy work happens on cloud machines.',
         ],
       },
@@ -943,7 +950,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'The apps Moody runs',
         paragraphs: [
-          `These are the apps Moody runs today: ${liveApps.length} open to every account, while ${allOf.format(TEAM_APPS.map((app) => app.name))} runs only for Moody’s own team and is not open to the public yet. ${TAB_APPS} can also run inside the browser tab with no machine, and the Three.js game always plays there; the rest run on cloud machines and stream to the tab. ${OPEN_SOURCE_APPS} are open-source software. Blender, Unreal Engine, Three.js, Nuke, and HyperFrames are made by others and named here as what they are; Moody is not affiliated with their makers.`,
+          `These are the apps Moody runs today: ${liveApps.length} open to every account, while ${allOf.format(TEAM_APPS.map((app) => app.name))} runs only for Moody’s own team and is not open to the public yet. ${TAB_APPS} can also run inside the browser tab with no machine, and the ${TAB_ONLY_APPS} and the Three.js game always run there; the rest run on cloud machines and stream to the tab. ${OPEN_SOURCE_APPS} are open-source software. The Score Room is built on [Ambient Town](https://github.com/kieranklaassen/ambient-town), open-source work by others. Blender, Unreal Engine, Three.js, Nuke, and HyperFrames are made by others and named here as what they are; Moody is not affiliated with their makers.`,
         ],
         bullets: [
           ...liveApps.map(appLine),
@@ -953,14 +960,14 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Generation and language models',
         paragraphs: [
-          'Generation runs on fal. Video: ByteDance Seedance 2.5 in standard, fast, and draft presets, 480p to 1080p, clips of 4 to 14 seconds or up to 30 on fast, guided by up to 30 references. Images: Google Nano Banana Pro, with up to 14 reference images, and Meta Muse Image 2, with up to 10. Music: MiniMax Music 3, songs or instrumentals up to five minutes. Sound effects: ElevenLabs Sound Effects v3, half a second to 30 seconds. Speech: Google Gemini 3.8 Flash TTS, thirty voices with direction for the delivery. The agent can also run any other endpoint in fal’s catalog. The [models page](/models/) has the detail.',
+          'Video: Kling 4.5 by default, a 480p draft of 3 to 43 seconds with up to 9 reference pictures, then 1080p. Images: Google Nano Banana 2 by default, with up to 14 reference images. People can choose other video and image models in Settings, from a long, searchable list. Music: MiniMax Music 3, songs or instrumentals up to five minutes. Sound effects: ElevenLabs Sound Effects v3, half a second to 30 seconds. Speech: Google Gemini 3.8 Flash TTS, thirty voices with direction for the delivery. The agent can also run other models in the catalog. The [models page](/models/) has the detail.',
           `The agent runs on a language model the person chooses: ${DEFAULT_MODEL} by default, another Claude model from Anthropic (${OTHER_CLAUDE_MODELS}), or a model from another lab through OpenRouter, such as ${allOf.format(OTHER_MODELS.slice(0, 3).map(modelName))}.`,
         ],
       },
       {
         heading: 'Moody AI pricing in brief',
         paragraphs: [
-          `Every account starts with ${SIGNUP} free credits for its first pictures and no card. One credit is worth ${CREDIT_VALUE}. Engines and video come with a plan: ${PLANS}. On a plan, a credit pack adds extra credits, used after the week’s allowance: ${PACKS}. Credits pay for the agent, for generation, and for cloud machines by the minute, and a machine stops after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. The [pricing page](/pricing/) has the rest.`,
+          `Every account starts with ${SIGNUP} free credits and no card. ${FREE_COVER} One credit is worth ${CREDIT_VALUE}. ${BEYOND_FREE} The plans are ${PLANS}. On a plan, a credit pack adds extra credits, used after the week’s allowance: ${PACKS}. Credits pay for the agent, for generation, and for cloud machines by the minute, and a machine stops after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. The [pricing page](/pricing/) has the rest.`,
         ],
       },
       {
@@ -1027,6 +1034,6 @@ export const hubPages: readonly ContentPage[] = [
       'blender-online',
       'ai-game-maker',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
 ];

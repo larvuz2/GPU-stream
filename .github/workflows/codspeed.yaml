@@ -14,7 +14,9 @@ name: CodSpeed
 on:
   push:
     branches: [main]
+    paths-ignore: [moody/**, addons/modal/**, netlify.toml, .oss-scanner/threat_model.md, .codespellrc]
   pull_request:
+    paths-ignore: [moody/**, addons/modal/**, netlify.toml, .oss-scanner/threat_model.md, .codespellrc]
   # Lets CodSpeed run the benchmarks of a branch on request
   workflow_dispatch:
 

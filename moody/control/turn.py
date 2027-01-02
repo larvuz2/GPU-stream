@@ -89,6 +89,33 @@ would end the turn on such words, or that hands the work back itself, is
 answered with the note and never shown (`BaseTurn.withheld`), as a call made
 before the person was answered is.
 
+What a turn may spend is held while a reply is still being written, not only
+between replies (`Flight`, `BaseTurn.police`): each reply in flight is
+priced as it streams, from what was sent and what has come back, and where
+that and what the turn has spent reach `budget_usd`, every reply in flight is
+ended with what it had written kept. A reply's time and output are estimates
+until its provider reports them, and a reasoning summary is far shorter than
+the reasoning billed, so the estimate takes the larger of the characters seen
+and the time spent without a word or a call at `Config.agent_output_rate`. A
+reply that only thinks, past `think_seconds` or `think_tokens` (the
+operator's dials, `think_deep_times` as long at the two highest efforts), is
+ended the same way and the agent is told to act (`ACT_NOTE`); after the
+second such reply the turn goes on at a lower effort and none is ended for
+it again, so a turn is never lost to this.
+
+The safety nets that step in on a turn are counted, so the operator can tell
+from the log which of them still earn their place: the turn's `usage` carries
+`nets`, each name that fired with how often, and nothing where none did. They
+are `think_cut`, `quiet_note`, and `picture_note`; `answer_first`, once for the
+messages whose calls it held; `hand_back`, each note that set a refusal right;
+`unheard_note`, `mute_note`, `bare_note`, and `engines_note`, said as a turn
+ends; the calls refused and counted in `agent.NET_OF_REFUSAL`; `retry`, a model
+request made again, and `fallback`, a reply taken from another model.
+
+While the model writes a call's input, which can be a whole file and takes
+minutes, nothing else is shown, so `Blocks` says in a passing `thinking` event
+(`writing`) how much is written, at most once in `WRITING_SECONDS`.
+
 The line between this module and a loop's is drawn at the loop's own types:
 nothing here knows the SDK's messages or a provider's steps. `Blocks` and
 `Cards` take neutral calls (a message begins, a block opens, grows, closes; a
@@ -114,6 +141,7 @@ from urllib.parse import urlsplit
 import anyio
 from anyio.abc import TaskGroup
 
+import outage
 import timeline
 from proving import BARE_NOTE, PLUGIN_NOTE, UNHEARD_NOTE, asks_for_plugin, bare_no, brings_own, cannot_make, hands_back, next_call
 from replying import REPLY_SECONDS
@@ -131,8 +159,29 @@ RESULT_CHARACTERS = 400_000
 # (`loop.child_environment`), ten being its own default, so a step of six generations takes about as long as its
 # slowest while a step of many reads holds no more than ten of the worker's threads
 CALLS_AT_ONCE = 10
-# How often a block of the agent's reasoning is shown again while it is still being written
+# How often a block of the agent's reasoning is shown again while it is still being written: each showing is a row of
+# the log, so this is at most 60 writes a minute
 SNAPSHOT_SECONDS = 1.0
+# How often the page is told how much of a call's input is written, at most 12 writes a minute, and not before the
+# model has been writing it this long
+WRITING_SECONDS = 5.0
+# What a token of a reply averages in characters, by which a reply still being written is priced
+CHARACTERS_PER_TOKEN = 3.5
+# The least a request is allowed to write, and the most a reply is let write past the turn's cap before it is ended:
+# room to say something, and about $0.05 at the highest price on offer
+LEAST_REPLY_TOKENS = 2048
+# The most replies of a turn ended for thinking without acting; after the last, the turn goes on at a lower effort
+THINK_CUTS = 2
+# The effort the turn goes on at then, and the efforts whose thinking is given longer (`think_deep_times`)
+LOWERED_EFFORT = "low"
+DEEP_EFFORTS = frozenset({"xhigh", "max"})
+# What the agent is told where its reply was ended for thinking without acting
+ACT_NOTE = (
+    "Your last reply was ended by the system, not by the person, because it thought for too long without a word or a "
+    "call, and none of that thinking was kept. Act now: write the person one short line, then do the next step with a "
+    "tool. Do not draft a long file in your head: save the smallest version that works with a tool first, then add to "
+    "it in parts."
+)
 # How soon a block of the answer's words is first shown, by the words it has whole, and how often it is shown again
 # while it is still being written: the person reads it growing, at about the pace the model writes
 FIRST_WORDS = 3
@@ -167,16 +216,18 @@ CARD_STATES = {
 API_FAILURES = {
     "rate_limit": "The model is busy right now. Try again in a minute.",
     "overloaded": "The model is busy right now. Try again in a minute.",
-    "authentication_failed": "The agent's model is not available right now.",
-    "auth": "The agent's model is not available right now.",
-    "billing_error": "The agent's model is not available right now.",
-    "billing": "The agent's model is not available right now.",
     "invalid_request": "The model refused the request. Send a message to try again.",
     "invalid": "The model refused the request. Send a message to try again.",
     "context": "This conversation has grown too long for the model, even summarized. Choose a model with a longer "
     "context in your settings, or start a new project.",
 }
 API_FAILURE = "The model could not be reached. Try again."
+# What the person is told where the model's provider refused Moody's own key or its billing (`KEY_REFUSED`): an
+# outage of the deployment's (`outage.py`), and a request it refuses costs nothing
+MODEL_REFUSED = (
+    "The agent's model is not available right now because of a problem on Moody's side, so the refused request cost "
+    "you nothing, and your projects, library, and files are all still here."
+)
 # The failures that say Anthropic refused the key a request was sent with, by either loop's name for them, and what the
 # person is told of them where that key is their own: theirs to fix, and never answered with Moody's key in its place
 KEY_REFUSED = frozenset({"authentication_failed", "auth", "billing_error", "billing"})
@@ -199,16 +250,11 @@ PLAN_LIMITED = {
 # What the person is told of a turn that ended some other way than the agent finishing
 DECLINED = "The model declined to go on with this. Try asking another way."
 BROKE = "Something went wrong on our side, and this turn stopped."
-# How many of the agent's requests in a row may pass with nothing written for the person before the agent is
-# reminded to say where it is, how many times one turn reminds it, and what it is told
-QUIET_STEPS = 5
-QUIET_REMINDERS = 2
+# What the agent is told where too many of its requests in a row passed with nothing written for the person (the
+# operator's dials `quiet_steps` and `quiet_reminders`)
 QUIET_NOTE = "The person hasn't heard from you in a while: say in a few words what you're doing, then go on."
-# How many seconds of calls on machine engines may pass with no picture shown before the agent is reminded to show the
-# work (two minutes: a step the person would notice, as an engine call of a minute or two is a normal one), how many
-# times one turn reminds it, and what it is told
-PICTURE_SECONDS = 120
-PICTURE_REMINDERS = 2
+# What the agent is told where its calls on machine engines ran too long with no picture shown (the operator's dials
+# `picture_seconds`, two minutes as shipped, since an engine call of a minute or two is a normal one, and `picture_reminders`)
 PICTURE_NOTE = (
     "The person has seen no picture of the work in a while. If there is something to see, show it now, framed on what "
     "changed; if not, say in one line what is taking the time and about how long."
@@ -216,14 +262,15 @@ PICTURE_NOTE = (
 # What a turn on Moody's key is told when the balance, not the person's own limit, is what stopped it, named in `limit`
 # so the page offers the way to more credits
 CREDITS_STOPPED = {"message": "You ran out of credits, so this turn stopped.", "limit": "credits"}
+# The same where what is left is a free account's, held for the video it has still to make (`free.hold`)
+VIDEO_KEPT = {"message": "The rest of your free credits is kept for a glimpse of your idea in motion. Say the word and I make it.", "limit": "video"}
 # What the page is shown, once a turn that goes on, of a call refused at a balance of nothing and of a cloud engine or
 # a video refused to an account without a plan or credits bought or granted (`service.Sessions.paid_for`), named in
 # `limit` so the page offers the way on (`agent.Agent.limited`); the second's words are also what a route refusing
-# the same answers (`service.PLAN_NEEDED`)
+# the same answers (`service_payments.PLAN_NEEDED`)
 CREDITS_NEEDED = {"message": "This step needs more credits.", "limit": "credits"}
 PLAN_STOPPED = {
-    "message": "Cloud engines and video open with a plan or with credits added to your account; free sign-up credits "
-    "don't cover them.",
+    "message": "This step opens with a plan or with credits added to your account. What you have made is kept.",
     "limit": "plan",
 }
 # What the person is told of a turn that ran as long as its worker may (`agent.Turn.out_of_time`), named in `limit` as
@@ -236,7 +283,7 @@ TIME_REACHED = {
 # admin reports read (`admin.TurnFacts.outcome`)
 STOPPED = "Stopped"
 # What a call is answered that takes a file an earlier call of its message was to keep and did not, and the longest it
-# waits for one, past the longest a tool waits on its provider (`agent.RUN_SECONDS`)
+# waits for one, past the longest a tool waits on its provider (`agent_base.RUN_SECONDS`)
 NOT_MADE = (
     "This call did not run, and nothing was spent on it: {tags} {was} not made, because the call of this message that was "
     "to keep {it} there failed or did not run. Make {it} again, or make this call without {it}."
@@ -260,7 +307,7 @@ class BuiltIn:
     """One of the loop's own tools the agent keeps: its name there, how it looks while it runs, and its title.
 
     `outside` says a call brings content from outside Moody into the turn, as
-    a Moody tool's definition says it (`agent.tool`): the turn is told as
+    a Moody tool's definition says it (`agent_tools.tool`): the turn is told as
     the call starts (`BaseTurn.start_call`, `agent.Turn.took_in`).
     """
 
@@ -275,7 +322,10 @@ def host(url: str) -> str:
     return urlsplit(url).hostname or url
 
 
-# The loop's own tools that stay on, by the name Moody gives each; the name the model knows each by is the SDK's,
+# What a loop answers where a guide is asked for whose text the model still has in front of it
+GUIDE_OPEN = "You already have this guide open above: {name}. Use it."
+
+# The loop's own tools that stay on (`tool_search` only where the operator has tools found by search), by the name Moody gives each; the name the model knows each by is the SDK's,
 # on either loop, since the system prompt and the skills say "the Skill tool" and "the Read tool"
 BUILT_INS: dict[str, BuiltIn] = {
     "web_search": BuiltIn(
@@ -292,6 +342,7 @@ BUILT_INS: dict[str, BuiltIn] = {
         "analyzing",
         lambda given: f"Opening the {given.get('skill', '')} skill",
     ),
+    "tool_search": BuiltIn("ToolSearch", "thinking", lambda given: "Finding the right tool"),
     "read": BuiltIn(
         "Read",
         "analyzing",
@@ -321,6 +372,8 @@ class ToolSpec:
     read_only: bool
     alongside: bool = False
     ends_turn: bool | str = False
+    # Whether a request leaves its definition out and the model finds it by search (`BUILT_INS`' `tool_search`)
+    searched: bool = False
 
     def ends(self, arguments: dict[str, Any]) -> bool:
         """Whether a call with these arguments ends the turn once it ran, which its result then says (`Outcome.ends_turn`)."""
@@ -336,7 +389,7 @@ class ToolSpec:
 class Subagent:
     """A subagent as the loop is given it: Moody's tool names resolved, and its model named.
 
-    `tier` is the model tier its definition names (`definitions.MODEL_TIERS`),
+    `tier` is the model tier its definition names (`models.MODEL_TIERS`),
     which the Moody loop maps to a model of the agent's own provider;
     `model` is that tier as the deployment maps it for the SDK, a Claude
     model's id or `inherit`.
@@ -365,6 +418,8 @@ class Job:
     subagents: list[Subagent]
     # The skills the project is offered, each with the directory its files are read or copied from
     skills: list[Skill]
+    # The operations the turn serves (`merged.py`), each with what it is judged by; `tools` are what a request carries
+    operations: list[ToolSpec] = field(default_factory=list, kw_only=True)
 
 
 @dataclass(frozen=True)
@@ -413,6 +468,9 @@ class Host(Protocol):
 
     def expected_seconds(self, turn: Any, name: str, arguments: dict[str, Any]) -> int | None:
         """How long a call usually takes, where that was measured, for its `tool_start`; nothing where it was not."""
+
+    def call_written(self, turn: Any, message: str, name: str, arguments: dict[str, Any]) -> None:
+        """A call of the agent's own as its reply has it, heard before the reply's calls are asked about."""
 
     def approved(
         self, turn: Any, name: str, arguments: dict[str, Any], agent_id: str | None
@@ -477,6 +535,17 @@ def fetchable(url: str) -> bool:
     return address.is_global
 
 
+def progress_lines(facts: dict[str, Any]) -> list[str]:
+    """The facts of a stopped turn's work (`Turn.progress_facts`) as sentences for the person, the few that matter."""
+    lines = []
+    if facts["files"]:
+        more = len(facts["files"]) - 4
+        lines.append(f"Saved: {', '.join(facts['files'][:4])}{f', and {more} more' if more > 0 else ''}.")
+    if facts["left"]:
+        lines.append(f"Next: {facts['left'][0].rstrip('.')}.")
+    return lines
+
+
 def engines_note(engines: list[str]) -> str:
     """What the agent is told, once, when it is about to end a turn with engines of the project still open."""
     return (
@@ -484,9 +553,72 @@ def engines_note(engines: list[str]) -> str:
         "credits every minute it runs.\n"
         + "\n".join(engines)
         + "\nStop each one the work no longer needs with "
-        "engine_stop. For one that stays open, say in one line why (the person is using it, or the next step needs "
+        "engines.stop. For one that stays open, say in one line why (the person is using it, or the next step needs "
         "it). Then end your turn."
     )
+
+
+@dataclass
+class Writing:
+    """The input of a call while the model writes it: the block the page is told of, and how much is written."""
+
+    block: str
+    since: float
+    characters: int = 0
+    shown_at: float = 0.0
+    shown: bool = False
+
+
+@dataclass
+class Flight:
+    """A reply of a model while it is being written, priced as far as it has come (the module's docblock).
+
+    `input_usd` is what its request costs to read, `output_usd` the price of
+    one token it writes, `end` ends it, and `effort` is what it was asked at.
+    `quiet_since` is when it last wrote a word or a call's input, or began;
+    `thought` counts the characters of reasoning seen since. `why` says why
+    it was ended (`cap`, `think`, or `redirect`), and is empty while it runs.
+    """
+
+    input_usd: float
+    output_usd: float
+    end: Callable[[], None]
+    effort: str
+    quiet_since: float
+    thought: int = 0
+    written: int = 0
+    why: str = ""
+    # The output its stream reported it wrote, once it did
+    output_tokens: int | None = None
+
+    def thinks(self, text: str) -> None:
+        """Take a piece of its reasoning."""
+        self.thought += len(text)
+
+    def acts(self, text: str, now: float, rate: float) -> None:
+        """Take a piece of its words or of a call's input, or the start of either: it is not only thinking.
+
+        Where it had been thinking, what that thinking came to is counted by
+        the time it took too, since a summary is shorter than what was billed.
+        """
+        self.written += max(self.thought, int((now - self.quiet_since) * rate * CHARACTERS_PER_TOKEN) if self.thought else 0)
+        self.written += len(text)
+        self.thought = 0
+        self.quiet_since = now
+
+    def tokens(self, now: float, rate: float) -> float:
+        """About how many tokens it has written: the characters seen, or where more, the time it has thought at `rate`."""
+        return self.written / CHARACTERS_PER_TOKEN + max(self.thought / CHARACTERS_PER_TOKEN, (now - self.quiet_since) * rate)
+
+    def cost(self, now: float, rate: float) -> float:
+        """What it has cost about so far, in dollars."""
+        return self.input_usd + self.tokens(now, rate) * self.output_usd
+
+    def stop(self, why: str) -> None:
+        """End it for a reason, once."""
+        if not self.why:
+            self.why = why
+            self.end()
 
 
 @dataclass
@@ -497,6 +629,8 @@ class Draft:
     kind: str
     text: str = ""
     shown_at: float = 0.0
+    # When its first snapshot was written, which its whole event carries for a block shown while it was written
+    first_shown: str = ""
     final: bool = False
     # How many snapshots of it were written, which its whole event replaces in the log
     snapshots: int = 0
@@ -535,12 +669,36 @@ class Blocks:
         self.forget = forget
         self.message = ""
         self.drafts: dict[int, Draft] = {}
+        self.writing: dict[int, Writing] = {}
         self.extra = 0
 
     def begin(self, message_id: str | None) -> None:
         """A message of the answer begins."""
         self.message = message_id or uuid.uuid4().hex
         self.drafts = {}
+        self.writing = {}
+
+    async def drafting(self, index: int, text: str) -> None:
+        """The input of the call at a place of the reply goes on by some text, and the page is told how much is written."""
+        now = self.clock()
+        call = self.writing.get(index)
+        if call is None:
+            call = self.writing[index] = Writing(f"{self.message}:call-{index}", now, shown_at=now)
+        call.characters += len(text)
+        if now - call.shown_at >= WRITING_SECONDS:
+            call.shown_at, call.shown = now, True
+            await self.emit(
+                "thinking",
+                {"text": f"{call.characters:,} characters so far", "block": call.block, "partial": True, "now": "writing"},
+            )
+
+    async def drafted(self, index: int) -> None:
+        """A call's input is whole, or its reply is over: what was said of its writing is taken back."""
+        call = self.writing.pop(index, None)
+        if call is not None and call.shown:
+            await self.emit("thinking", {"text": "", "block": call.block, "now": "writing"})
+            if self.forget is not None:
+                await self.forget(call.block)
 
     def open(self, index: int, kind: str) -> None:
         """A block opens at a place of the message; only words and reasoning are shown."""
@@ -559,6 +717,7 @@ class Blocks:
             return
         draft.shown_at = self.clock()
         draft.snapshots += 1
+        draft.first_shown = draft.first_shown or datetime.now(timezone.utc).isoformat()
         await self.emit(
             draft.kind,
             {"text": draft.text, "block": draft.block, "partial": True},
@@ -583,6 +742,8 @@ class Blocks:
         """Close every block still being written, as a reply cut short leaves them."""
         for index in sorted(self.drafts):
             await self.close(index)
+        for index in sorted(self.writing):
+            await self.drafted(index)
 
     async def finished(self, message_id: str | None, kind: str, text: str) -> None:
         """Take a block reported whole: the one being streamed where there is one, else a block of its own."""
@@ -606,7 +767,8 @@ class Blocks:
         """Show a block whole, once, then forget its snapshots; an empty one is not shown, and its snapshots stay."""
         draft.final = True
         if text.strip():
-            await self.emit(draft.kind, {"text": text, "block": draft.block})
+            since = {"first_shown": draft.first_shown} if draft.kind == "text" and draft.first_shown else {}
+            await self.emit(draft.kind, {"text": text, "block": draft.block, **since})
             if draft.snapshots and self.forget is not None:
                 await self.forget(draft.block)
 
@@ -617,6 +779,8 @@ class Blocks:
             self.begin(event.get("message", {}).get("id"))
         elif kind == "content_block_start":
             self.open(event["index"], event.get("content_block", {}).get("type", ""))
+        elif kind == "content_block_delta" and event.get("delta", {}).get("type") == "input_json_delta":
+            await self.drafting(event.get("index", -1), event["delta"].get("partial_json", ""))
         elif kind == "content_block_delta":
             delta = event.get("delta", {})
             await self.grow(
@@ -627,6 +791,7 @@ class Blocks:
             )
         elif kind == "content_block_stop":
             await self.close(event.get("index", -1))
+            await self.drafted(event.get("index", -1))
 
 
 @dataclass
@@ -897,30 +1062,98 @@ class BaseTurn:
         self.ahead = ""
         # Held while the agent is set right, which can take as long as a piece of music does (`piece`)
         self.correcting = anyio.Lock()
+        # The replies being written, by who writes each; whether one was ended at the cap; how many were ended for
+        # thinking without acting, and so whether the turn goes on at a lower effort (`police`)
+        self.flights: dict[str | None, Flight] = {}
+        self.capped = False
+        self.think_cuts = 0
+        # Whether a reply of the agent's was just ended for thinking, so the step it is told to act in carries no quiet note
+        self.cut_to_act = False
+
+    # What a turn spends and how long it thinks, held while a reply is written (the module's docblock)
+
+    def spent_usd(self) -> float:
+        """What the turn's finished requests have cost, in dollars, as far as the loop counts them."""
+        return 0.0
+
+    @property
+    def lowered(self) -> bool:
+        """Whether the turn goes on at `LOWERED_EFFORT`, having been ended twice for thinking without acting."""
+        return self.think_cuts >= THINK_CUTS
+
+    def affordable_tokens(self, input_usd: float, output_usd: float) -> int | None:
+        """The most output tokens a request may be allowed where its turn's cap is what bounds it, or nothing where no price does.
+
+        It is what is left of the cap once the replies in flight and this
+        request's input are paid for, and never less than `LEAST_REPLY_TOKENS`.
+        """
+        if output_usd <= 0:
+            return None
+        now, rate = time.monotonic(), self.turn.config.agent_output_rate
+        left = self.budget_usd - self.spent_usd() - input_usd - sum(flight.cost(now, rate) for flight in self.flights.values())
+        return max(LEAST_REPLY_TOKENS, int(left / output_usd))
+
+    def overlong(self, flight: Flight, now: float) -> bool:
+        """Whether a reply has only thought for longer than the turn lets one."""
+        dial = self.turn.dial
+        times = dial("think_deep_times") if flight.effort in DEEP_EFFORTS else 1
+        return (
+            now - flight.quiet_since >= dial("think_seconds") * times
+            or flight.thought / CHARACTERS_PER_TOKEN >= dial("think_tokens") * times
+        )
+
+    def police(self) -> None:
+        """End the replies in flight where the turn reached what it may spend, and one that only thinks for too long."""
+        if not self.flights:
+            return
+        now, rate = time.monotonic(), self.turn.config.agent_output_rate
+        flights = list(self.flights.items())
+        spent = self.spent_usd() + sum(flight.cost(now, rate) for _, flight in flights)
+        if spent >= self.budget_usd and any(flight.tokens(now, rate) >= LEAST_REPLY_TOKENS for _, flight in flights):
+            self.capped = True
+            for _, flight in flights:
+                flight.stop("cap")
+            return
+        for who, flight in flights:
+            if self.think_cuts < THINK_CUTS and not flight.why and self.can_redirect(who) and self.overlong(flight, now):
+                self.think_cuts += 1
+                self.cut_to_act = self.cut_to_act or who is None
+                self.turn.netted("think_cut")
+                flight.stop("think")
+
+    def can_redirect(self, agent_id: str | None) -> bool:
+        """Whether the loop can end one reply of the agent's, or of a subagent's, and have it go on."""
+        return True
 
     async def reminder(self, step: int) -> str | None:
         """What the agent is told before its next request where it has worked too long without a word or a picture, or nothing.
 
         A person watching a run of calls with nothing said cannot tell the
-        agent is on the right path, so after `QUIET_STEPS` silent requests
-        the agent is told to say where it is, at most `QUIET_REMINDERS`
+        agent is on the right path, so after `quiet_steps` silent requests
+        the agent is told to say where it is, at most `quiet_reminders`
         times a turn so a long job is not interrupted without end. Work in
         an engine the person sees nothing of is the same: after
-        `PICTURE_SECONDS` of it with no picture (`agent.Turn.unseen_work`),
+        `picture_seconds` of it with no picture (`agent.Turn.unseen_work`),
         the agent is told to show it or say what holds it up, at most
-        `PICTURE_REMINDERS` times a turn. A note is added after the results
+        `picture_reminders` times a turn (`controls.DIALS`). A note is added after the results
         it follows, never in place of anything, so the conversation stays a
         prefix of the next request. `step` is the number of the agent's
-        request whose results these are.
+        request whose results these are. The step after a reply was ended for
+        thinking carries no quiet note, which would ask for words where the
+        agent was just told to act; the note comes a step later.
         """
         notes = []
-        if self.quiet >= QUIET_STEPS and self.reminded < QUIET_REMINDERS:
+        dial = self.turn.dial
+        acting, self.cut_to_act = self.cut_to_act, False
+        if not acting and self.quiet >= dial("quiet_steps") and self.reminded < dial("quiet_reminders"):
             self.quiet = 0
             self.reminded += 1
+            self.turn.netted("quiet_note")
             notes.append(QUIET_NOTE)
-        if self.turn.unseen >= PICTURE_SECONDS and self.pictured < PICTURE_REMINDERS:
+        if self.turn.unseen >= dial("picture_seconds") and self.pictured < dial("picture_reminders"):
             self.turn.unseen_work(None)
             self.pictured += 1
+            self.turn.netted("picture_note")
             notes.append(PICTURE_NOTE)
         notes += await self.owed(ending=False, step=step)
         return " ".join(notes) or None
@@ -941,13 +1174,17 @@ class BaseTurn:
         """
         correction = await self.correction(step)
         due = {
-            UNHEARD_NOTE: ending and self.turn.unheard,
-            MUTE_NOTE: ending and self.turn.mute,
-            BARE_NOTE: ending and correction is None and bare_no("\n".join(self.closing)),
+            "unheard_note": (UNHEARD_NOTE, ending and self.turn.unheard),
+            "mute_note": (MUTE_NOTE, ending and self.turn.mute),
+            "bare_note": (BARE_NOTE, ending and correction is None and bare_no("\n".join(self.closing))),
         }
         self.closing = [] if ending else self.closing
-        notes = [note for note, is_due in due.items() if is_due and note not in self.corrected]
-        self.corrected.update(notes)
+        notes = []
+        for net, (note, is_due) in due.items():
+            if is_due and note not in self.corrected:
+                self.corrected.add(note)
+                self.turn.netted(net)
+                notes.append(note)
         return [correction, *notes] if correction is not None else notes
 
     async def correction(self, step: int) -> str | None:
@@ -974,6 +1211,7 @@ class BaseTurn:
                 note = await self.piece() if self.set_right == 3 else None
             if note is not None:
                 self.told = (step, note)
+                self.turn.netted("hand_back")
             return note
 
     async def piece(self) -> str | None:
@@ -1023,8 +1261,10 @@ class BaseTurn:
 
         What the deployment has no generator for the agent rightly says it
         cannot make (`Host.generates`); a plug-in to add there is none of
-        either way.
+        either way. Nothing is noted where the operator switched the rule off.
         """
+        if not self.turn.controls.holds("never_hand_back"):
+            return
         self.closing.append(words)
         kinds = cannot_make(words) if self.host.generates() else frozenset()
         if kinds or asks_for_plugin(words):
@@ -1048,7 +1288,7 @@ class BaseTurn:
         another call's result of the same step holds this one too, and one
         still being written is waited for.
         """
-        if spec is None or not spec.ends(arguments):
+        if spec is None or not spec.ends(arguments) or not self.turn.controls.holds("never_hand_back"):
             return None
         async with self.correcting:
             told = self.told[1] if self.told is not None and self.told[0] == step else None
@@ -1136,6 +1376,7 @@ class BaseTurn:
             try:
                 while self.turn.alive():
                     await anyio.sleep(WATCH_SECONDS)
+                    self.police()
                     if time.monotonic() - self.looked_at >= QUEUE_SECONDS and not self.turn.stopped.is_set():
                         fresh = await self.look()
                         if fresh:
@@ -1252,12 +1493,14 @@ class BaseTurn:
         answered with `ANSWER_FIRST` instead of being run; the model writes
         its answer and makes them again. It is done once for the messages
         read: the calls of a later request run whatever the model wrote, so
-        a model that will not answer still works.
+        a model that will not answer still works. Nothing is held where the
+        operator switched the rule off.
         """
-        if not self.unanswered:
+        if not self.unanswered or not self.turn.controls.holds("answer_first"):
             return None
         if self.held is None:
             self.held = step
+            self.turn.netted("answer_first")
         if step != self.held:
             self.unanswered = False
             return None
@@ -1266,7 +1509,13 @@ class BaseTurn:
     # Calls of one message that build on each other (the module's docblock)
 
     def link(self, message: str, agent_id: str | None, call_id: str, name: str, arguments: dict[str, Any]) -> None:
-        """Note a call as its message has it, in the order written, with the earlier ones it has to wait for (`Link.after`)."""
+        """Note a call as its message has it, in the order written, with the earlier ones it has to wait for (`Link.after`).
+
+        The agent hears of each of its own calls here (`Host.call_written`), so it
+        knows what else a reply asks for before the first of them runs.
+        """
+        if agent_id is None:
+            self.host.call_written(self.turn, message, name, arguments)
         takes, keeps = self.host.builds(name, arguments)
         if call_id in self.links or not (takes or keeps):
             return
@@ -1345,6 +1594,9 @@ class BaseTurn:
             await anyio.to_thread.run_sync(self.turn.took_in, tool)
         if agent_id is None:
             self.closing = []
+        # Loading a tool is no step of the person's: left unopened, its end writes nothing either
+        if tool == "tool_search":
+            return
         self.open[call_id] = agent_id
         self.titled[call_id] = (title, time.monotonic())
         started: dict[str, Any] = {"call_id": call_id, "tool": tool, "title": title, "activity": activity}
@@ -1393,7 +1645,7 @@ class BaseTurn:
     def budget_reached(self) -> dict[str, Any]:
         """A turn that spent as much as its person allows, or as their credits pay for, named in `limit` so the page offers the way on."""
         if self.by_credits:
-            return dict(CREDITS_STOPPED)
+            return dict(VIDEO_KEPT if self.turn.keeps_video else CREDITS_STOPPED)
         return {
             "message": f"This turn reached your spending limit of ${self.limit_usd:g} and stopped. You can "
             "change the limit in your settings. Send a message to go on.",
@@ -1429,20 +1681,48 @@ class BaseTurn:
         deployment's word that the model is not available. On their own
         ChatGPT plan, a grant OpenAI did not take (`auth`) is theirs to
         connect again (`PLAN_REFUSED`), and a usage limit reached (`billing`)
-        theirs to review at ChatGPT (`PLAN_LIMITED`).
+        theirs to review at ChatGPT (`PLAN_LIMITED`). A key or billing of
+        Moody's refused is logged for the operator and marked `outage` in the
+        event, which the admin page reads.
         """
         if self.plan and kind == "auth":
             return {"message": PLAN_REFUSED}
         if self.plan and kind == "billing":
             return dict(PLAN_LIMITED)
-        if self.own_key and kind in KEY_REFUSED:
-            return {"message": OWN_KEY_REFUSED}
+        if kind in KEY_REFUSED:
+            if self.own_key:
+                return {"message": OWN_KEY_REFUSED}
+            outage.refused("the agent's model", kind)
+            return {"message": MODEL_REFUSED, "outage": "model"}
         return {"message": API_FAILURES.get(kind, API_FAILURE)}
 
     @staticmethod
     def broken() -> dict[str, Any]:
         """A turn that broke on Moody's side."""
         return {"message": BROKE}
+
+    async def about_the_work(self, problem: dict[str, Any]) -> dict[str, Any]:
+        """A stop at a limit (`limit`) with the facts of the work it leaves (`progress`), told in its message too.
+
+        The facts are what the log and the project hold (`Turn.progress_facts`),
+        so nothing is asked of a model. The words of a turn the balance stopped
+        are the page's to write from the facts; every other limit's message
+        says what is saved and what is next.
+        """
+        if "limit" not in problem:
+            return problem
+        try:
+            facts = await anyio.to_thread.run_sync(self.turn.progress_facts)
+        except Exception:
+            # The limit is told without the facts rather than not at all
+            traceback.print_exc()
+            return problem
+        if not any(facts.values()):
+            return problem
+        said = problem["message"]
+        if problem["limit"] != CREDITS_STOPPED["limit"]:
+            said = " ".join([said, *progress_lines(facts)])
+        return {**problem, "message": said, "progress": facts}
 
     async def report(
         self,
@@ -1466,10 +1746,11 @@ class BaseTurn:
         OpenAI bills to them; the page tells the two apart by `model`. Any
         other turn is charged its cost here, once under the turn's id
         (`agent.Turn.charged`), and `credits` says what it was charged; a
-        turn that cost nothing has none.
+        turn that cost nothing has none. `nets` counts the safety nets that
+        fired (the module's docblock), and is there only where one did.
         """
         if problem:
-            await self.emit("error", problem)
+            await self.emit("error", await self.about_the_work(problem))
         credits = None
         if not self.own_key:
             credits = await anyio.to_thread.run_sync(self.turn.charged, "agent", cost_usd, f"turn:{self.turn.turn_id}")
@@ -1489,5 +1770,6 @@ class BaseTurn:
                 **self.waited(),
                 **({"own_key": True} if self.own_key else {}),
                 **({"credits": credits} if credits is not None else {}),
+                **({"nets": dict(self.turn.nets)} if self.turn.nets else {}),
             },
         )

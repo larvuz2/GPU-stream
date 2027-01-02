@@ -28,7 +28,9 @@ opposite. A sentence that could be either is not a wish: a video with sound
 can be played muted, and a mute one cannot be heard. A wish stands until a
 later message asks for sound or complains of its absence.
 
-What still ends up mute is caught at the end of the turn (`MUTE_NOTE`, held in
+A finished video shown or kept with nothing to hear says so in that very
+answer (`MUTE_SHOWN`), so its sound comes before the closing words. What still
+ends up mute is caught at the end of the turn (`MUTE_NOTE`, held in
 `turn.BaseTurn.owed`): where the newest finished video the turn made, showed,
 or kept has no sound track, or one with nothing in it (`reading.MUTE`), and no
 wish for that stands, the agent is told once to finish it or to say so first.
@@ -50,9 +52,8 @@ from video_look import EDGES, plain
 REASON = "silent_because"
 REASON_SCHEMA = {
     "type": "string",
-    "description": "Only with audio false, why it has no sound of its own: the person's own words asking for no sound, copied "
-    'from their message, like "no sound please"; or the library tag of the recording it is cut to in the edit, like @score. A '
-    "question or a complaint about a silent video is a wish for sound.",
+    "description": "Only with audio false: the person's own words asking for no sound, copied from their message, or the "
+    "tag of the recording it is cut to in the edit, like @score. A complaint about silence asks for sound.",
 }
 MUSIC_MODEL = MODEL_NAMES[AUDIO_MODELS["music"]]
 
@@ -64,11 +65,18 @@ MUTE_NOTE = (
     "and why; captions never stand in for a voice. A background loop, a GIF, or a rehearsal may stay silent: then end as "
     "you were about to."
 )
+# The same, said with the answer that shows or keeps the video, while its sound can still come before the closing words
+MUTE_SHOWN = (
+    "It has no sound, and the person never asked for silence: before your closing words, make what it needs with "
+    f"`generate_audio` (kind `music` on {MUSIC_MODEL}, kind `sound` for effects and ambience, kind `speech` for lines), lay it "
+    "under the picture, and show and keep that version. A first look on its way to the finished video is shown with step true "
+    "and needs none."
+)
 # What a plan for a video carries of its sound (`planned`): as a rule, where the person asked for none, and where it is cut
 # to a recording
 SOUND = (
     "Design the sound with the picture: the voices, the music, the effects, and the ambience of each scene. Make it in the take "
-    "(each beat's `sound`: the place, the effects, each line word for word with its speaker and their voice reference; in the "
+    "(each beat's `sound`: the place, the effects, each line word for word with its speaker and their voice in words; in the "
     "take's `music` paragraph, the score of a piece that is one take) or with "
     f"`generate_audio`, kind `music` on {MUSIC_MODEL} for the score of a film of several takes, kind `sound` for effects and ambience, kind `speech` for "
     "lines, laid under the picture in the edit. A model that makes no sound gets its sound that way. Listen to it before it is "
@@ -264,8 +272,8 @@ def refusal(problem: str = "") -> str:
     return (
         f"Nothing was made or shown: `audio` is false, and no reason for that holds. {problem}{' ' if problem else ''}Leave "
         "`audio` out and write what is heard in each beat's `sound`: the place, the effects, and every spoken line word for "
-        "word, with its speaker and their voice reference. A model that makes no sound is fine: leave `audio` out all the same, "
-        f"make its sound with `generate_audio` (kind `music` on {MUSIC_MODEL}, kinds `sound` and `speech`), and lay it in the "
+        "word, with its speaker and their voice in words (or the tag of a recording the person gave). A model that makes no sound "
+        f"is fine: leave `audio` out all the same, make its sound with `generate_audio` (kind `music` on {MUSIC_MODEL}, kinds `sound` and `speech`), and lay it in the "
         f"edit. `audio` false needs `{REASON}`: the person's own words asking for no sound, copied from their message, or the "
         "library tag of the recording the video is cut to in the edit."
     )
@@ -276,7 +284,8 @@ def unwritten(take_ids: Iterable[str]) -> str:
     return (
         f"This was not shown: no beat of {', '.join(take_ids)} says what is heard, so the model would invent it and the person "
         "could not read it before they approve. Write the `sound` of the beats: the place, the effects, the music if there is "
-        "any, and every spoken line word for word, with its speaker and their voice reference. Then show the takes again."
+        "any, and every spoken line word for word, with its speaker and their voice in words (or the tag of a recording the person gave). "
+        "Then show the takes again with the same take_ids, giving only what changes."
     )
 
 

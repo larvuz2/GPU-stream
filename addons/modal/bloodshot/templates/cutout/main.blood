@@ -1,0 +1,484 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// Cut-paper illustration: a small boat sails home at dusk as windows and a lighthouse light up, in layers with parallax.
+namespace bloodshot.cutout
+
+// ── Edit here ──────────────────────────────────────────────────────────────────────────────────
+priv const TITLE: str = "Home before dark"
+priv const END_MS: u64 = 8000
+// Each house window lights at its own moment, then the lighthouse.
+priv const WINDOW_MS: [u64; 4] = [2300, 2900, 3450, 3900]
+priv const LAMP_MS: u64 = 4700
+priv const TITLE_MS: u64 = 6000
+/// How long the whole scene takes to go from early to late dusk.
+priv const DUSK_MS: u64 = 7000
+
+priv const SKY_TOP: ui.Color = ui.Color.srgb(44u8, 42u8, 92u8, 1.0)
+priv const SKY_VIOLET: ui.Color = ui.Color.srgb(112u8, 76u8, 128u8, 1.0)
+priv const SKY_ROSE: ui.Color = ui.Color.srgb(206u8, 103u8, 116u8, 1.0)
+priv const SKY_APRICOT: ui.Color = ui.Color.srgb(241u8, 150u8, 102u8, 1.0)
+priv const SKY_GOLD: ui.Color = ui.Color.srgb(250u8, 196u8, 118u8, 1.0)
+priv const NIGHT: ui.Color = ui.Color.srgb(22u8, 26u8, 60u8, 1.0)
+priv const SUN: ui.Color = ui.Color.srgb(255u8, 222u8, 150u8, 1.0)
+priv const FAR_HILL: ui.Color = ui.Color.srgb(128u8, 76u8, 112u8, 1.0)
+priv const NEAR_HILL: ui.Color = ui.Color.srgb(62u8, 48u8, 84u8, 1.0)
+priv const SEA_FAR: ui.Color = ui.Color.srgb(104u8, 92u8, 138u8, 1.0)
+priv const SEA_MID: ui.Color = ui.Color.srgb(64u8, 76u8, 124u8, 1.0)
+priv const SEA_NEAR: ui.Color = ui.Color.srgb(38u8, 58u8, 100u8, 1.0)
+priv const SEA_FRONT: ui.Color = ui.Color.srgb(24u8, 38u8, 72u8, 1.0)
+priv const HULL: ui.Color = ui.Color.srgb(196u8, 66u8, 58u8, 1.0)
+priv const SAIL: ui.Color = ui.Color.srgb(250u8, 236u8, 210u8, 1.0)
+priv const COAT: ui.Color = ui.Color.srgb(246u8, 184u8, 56u8, 1.0)
+priv const WALL: ui.Color = ui.Color.srgb(232u8, 206u8, 190u8, 1.0)
+priv const ROOF: ui.Color = ui.Color.srgb(148u8, 62u8, 72u8, 1.0)
+priv const DARK: ui.Color = ui.Color.srgb(30u8, 24u8, 48u8, 1.0)
+priv const LIT: ui.Color = ui.Color.srgb(255u8, 206u8, 112u8, 1.0)
+
+// Noto Serif is SIL OFL 1.1.
+priv const ITALIC: u8 = 16u8
+priv const ITALIC_PATH: str = "/usr/share/fonts/truetype/noto/NotoSerif-Italic.ttf"
+
+/// The title's advance at 100 pt.
+pub struct Picture {
+    title_w: f32
+}
+
+/// Antialiases the triangles queued since `from`: the Linux rasterizer takes one sample a pixel, so
+/// every outline edge gets a strip `width` points wide that fades from its ink to nothing.
+priv fn smooth(mut st: bloodshot.Stage, from: u64, width: f32 = 0.6) {
+    let end = st.tris.len()
+    for i in from..end {
+        let t = st.tris[i]
+        let flags = std.simd.u32x4.to_array(t.meta)[1u64]
+        let p = [std.simd.f32x2.to_array(t.a), std.simd.f32x2.to_array(t.b), std.simd.f32x2.to_array(t.c)]
+        let ink = [t.ink_a, t.ink_b, t.ink_c]
+        let bits = [ui.engine.TRI_SHARP_AB, ui.engine.TRI_SHARP_BC, ui.engine.TRI_SHARP_CA]
+        for e in 0..3 {
+            if (flags & bits[e]) != 0u32 { continue }
+            let j = (e + 1) % 3
+            let k = (e + 2) % 3
+            let dx = p[j][0u64] - p[e][0u64]
+            let dy = p[j][1u64] - p[e][1u64]
+            let len = std.f32.sqrt(dx * dx + dy * dy)
+            if len < 0.01 { continue }
+            let side: f32 = if dy * (p[k][0u64] - p[e][0u64]) - dx * (p[k][1u64] - p[e][1u64]) > 0.0 { -1.0 } else { 1.0 }
+            let nx = dy / len * side * width
+            let ny = -dx / len * side * width
+            let a = std.simd.f32x2.from_array([p[e][0u64], p[e][1u64]])
+            let b = std.simd.f32x2.from_array([p[j][0u64], p[j][1u64]])
+            let ao = std.simd.f32x2.from_array([p[e][0u64] + nx, p[e][1u64] + ny])
+            let bo = std.simd.f32x2.from_array([p[j][0u64] + nx, p[j][1u64] + ny])
+            let none = std.simd.f16x4.from_array([0.0, 0.0, 0.0, 0.0])
+            st.tri(ui.engine.TriInst { a, b, c: bo, ink_a: ink[e], ink_b: ink[j], ink_c: none, meta: t.meta })
+            st.tri(ui.engine.TriInst { a, b: bo, c: ao, ink_a: ink[e], ink_b: none, ink_c: none, meta: t.meta })
+        }
+    }
+}
+
+priv fn pt(x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt { x, y } }
+
+priv fn tri(mut st: bloodshot.Stage, a: ui.canvas.Pt, b: ui.canvas.Pt, c: ui.canvas.Pt, ia: ui.Color, ib: ui.Color, ic: ui.Color) {
+    st.tri(ui.engine.tri_inst(a.x, a.y, b.x, b.y, c.x, c.y, ia, ib, ic, 1.0, ui.engine.NO_CLIP, ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA))
+}
+
+priv fn quad(mut st: bloodshot.Stage, a: ui.canvas.Pt, b: ui.canvas.Pt, c: ui.canvas.Pt, d: ui.canvas.Pt, ia: ui.Color, ib: ui.Color, ic: ui.Color, id: ui.Color) {
+    tri(mut st, a, b, c, ia, ib, ic)
+    tri(mut st, a, c, d, ia, ic, id)
+}
+
+/// A repeatable scatter in `0..1` for `seed`.
+priv fn scatter(seed: f32) -> f32 {
+    let v = std.f32.sin(seed) * 43758.547
+    v - v.floor()
+}
+
+priv fn clear(c: ui.Color) -> ui.Color { bloodshot.with_alpha(c, 0.0) }
+
+/// A sheet of paper with a torn top edge `y0 + amp * wave`, filled down to `bottom`, casting a soft
+/// shadow onto what lies behind it.
+priv struct Sheet {
+    y0: f32
+    amp: f32
+    /// Wavelength of the edge in points, and its offset: moving `shift` slides the sheet.
+    length: f32
+    shift: f32
+    bottom: f32
+    top_ink: ui.Color
+    foot_ink: ui.Color
+    shadow: f32 = 0.26
+    segments: u64 = 44
+}
+
+priv fn edge(s: Sheet, x: f32) -> f32 {
+    let u = (x + s.shift) / s.length * std.f32.PI * 2.0
+    s.y0 + s.amp * (std.f32.sin(u) * 0.68 + std.f32.sin(u * 2.31 + 1.7) * 0.32)
+}
+
+priv fn sheet(mut st: bloodshot.Stage, s: Sheet, w: f32) {
+    let step = (w + 8.0) / s.segments.to_f32()
+    let shade = bloodshot.with_alpha(DARK, s.shadow)
+    let lip = bloodshot.mix_color(s.top_ink, SAIL, 0.16)
+    let lift: f32 = 11.0
+    for i in 0..s.segments {
+        let x0 = -4.0 + step * i.to_f32()
+        let x1 = x0 + step
+        let a = pt(x0, edge(s, x0))
+        let b = pt(x1, edge(s, x1))
+        quad(mut st, pt(a.x, a.y - lift), pt(b.x, b.y - lift), b, a, clear(DARK), clear(DARK), shade, shade)
+        quad(mut st, a, b, pt(b.x, s.bottom), pt(a.x, s.bottom), s.top_ink, s.top_ink, s.foot_ink, s.foot_ink)
+        // The cut edge catches the light, and fades out upward so it does not stair-step.
+        quad(mut st, pt(a.x, a.y - 0.7), pt(b.x, b.y - 0.7), pt(b.x, b.y + 1.1), pt(a.x, a.y + 1.1), clear(lip), clear(lip), lip, lip)
+    }
+}
+
+/// A convex cut-out with a soft shadow below it, `lift` points off the sheet behind.
+priv fn cut(mut st: bloodshot.Stage, pts: [ui.canvas.Pt], ink: ui.Color, lift: f32, alpha: f32 = 1.0) {
+    if lift > 0.0 {
+        let moved: [ui.canvas.Pt; 36] = [pt(0.0, 0.0); 36]
+        for i in 0..pts.len { moved[i] = pt(pts[i].x + lift * 0.4, pts[i].y + lift) }
+        let from = st.tris.len()
+        st.fill_polygon(moved[0..pts.len], DARK, 0.22 * alpha)
+        smooth(mut st, from, lift * 0.9)
+    }
+    let from = st.tris.len()
+    st.fill_polygon(pts, ink, alpha)
+    smooth(mut st, from)
+}
+
+priv fn disc(mut st: bloodshot.Stage, x: f32, y: f32, rx: f32, ry: f32, ink: ui.Color, lift: f32, alpha: f32 = 1.0) {
+    if rx <= 0.2 || alpha <= 0.003 { return }
+    let n: u64 = if rx > 16.0 { 36 } else if rx > 8.0 { 16 } else { 8 }
+    let pts: [ui.canvas.Pt; 36] = [pt(0.0, 0.0); 36]
+    for i in 0..n {
+        let a = std.f32.PI * 2.0 * i.to_f32() / n.to_f32()
+        pts[i] = pt(x + std.f32.cos(a) * rx, y + std.f32.sin(a) * ry)
+    }
+    cut(mut st, pts[0..n], ink, lift, alpha)
+}
+
+/// A flat glint of light on water or a speck in the sky: bright at the middle, gone at the ends, so
+/// it needs no antialiasing.
+priv fn glint(mut st: bloodshot.Stage, x: f32, y: f32, half: f32, thick: f32, ink: ui.Color, alpha: f32) {
+    if alpha <= 0.003 || half <= 0.2 { return }
+    let core = bloodshot.with_alpha(ink, alpha)
+    let gone = clear(ink)
+    quad(mut st, pt(x - half, y), pt(x, y - thick), pt(x + half, y), pt(x, y + thick), gone, core, gone, core)
+}
+
+/// Light that falls off from `(x, y)` to nothing at `radius`.
+priv fn glow(mut st: bloodshot.Stage, x: f32, y: f32, radius: f32, ink: ui.Color, strength: f32) {
+    if strength <= 0.003 { return }
+    let n: u64 = 18
+    let core = bloodshot.with_alpha(ink, strength)
+    let mid = bloodshot.with_alpha(ink, strength * 0.28)
+    for i in 0..n {
+        let a0 = std.f32.PI * 2.0 * i.to_f32() / n.to_f32()
+        let a1 = std.f32.PI * 2.0 * (i + 1).to_f32() / n.to_f32()
+        let c = std.f32.cos(a0)
+        let s = std.f32.sin(a0)
+        let c1 = std.f32.cos(a1)
+        let s1 = std.f32.sin(a1)
+        let p = pt(x + c * radius * 0.45, y + s * radius * 0.45)
+        let q = pt(x + c1 * radius * 0.45, y + s1 * radius * 0.45)
+        tri(mut st, pt(x, y), p, q, core, mid, mid)
+        quad(mut st, p, pt(x + c * radius, y + s * radius), pt(x + c1 * radius, y + s1 * radius), q, mid, clear(ink), clear(ink), mid)
+    }
+}
+
+priv fn over(t: u64, from_ms: u64, dur_ms: u64) -> f32 { bloodshot.ramp(t, bloodshot.ms(from_ms), bloodshot.ms(dur_ms)) }
+
+impl bloodshot.Painter for Picture {
+    fn draw(k: Picture, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let now = bloodshot.secs(t)
+        let w = stage.canvas.w
+        let h = stage.canvas.h
+        let unit = std.f32.min(w, h) / 540.0
+        let tall = h > w * 1.3
+        let dusk = bloodshot.smoother(over(t, 0, DUSK_MS))
+        // A slow camera move to the right: nearer sheets slide farther.
+        let pan = 34.0 * unit * bloodshot.smoother(over(t, 0, END_MS))
+        let horizon = h * (if tall { 0.56 } else { 0.585 })
+        let sea = h - horizon
+
+        stage.set_cinema_grade(bloodshot.gpu.CinemaGrade { grain: 0.032, vignette: 0.20 }.with_grain_frame(sample.frame / 3, 0))
+
+        let night = bloodshot.mix_color(SKY_TOP, NIGHT, dusk)
+        let root_st = v.style(ui.Style { bg: .Some(night) })
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            // Sky: four sheets from violet down to gold, each cooling as the evening goes on.
+            let skies: [ui.Color; 4] = [
+                bloodshot.mix_color(SKY_VIOLET, SKY_TOP, dusk * 0.6)
+                bloodshot.mix_color(SKY_ROSE, SKY_VIOLET, dusk * 0.55)
+                bloodshot.mix_color(SKY_APRICOT, SKY_ROSE, dusk * 0.6)
+                bloodshot.mix_color(SKY_GOLD, SKY_APRICOT, dusk * 0.7)
+            ]
+            let levels: [f32; 4] = [0.27, 0.52, 0.73, 0.89]
+            // Stars come out first, high up.
+            for i in 0..26 {
+                let fx = scatter(i.to_f32() * 12.9898)
+                let fy = scatter(i.to_f32() * 78.233 + 4.1)
+                let born = over(t, 1800 + 150 * ((i * 11) % 26), 700)
+                let twinkle = 0.75 + 0.25 * std.f32.sin(now * 3.1 + i.to_f32())
+                let r = unit * (0.9 + 0.8 * ((i % 3).to_f32() * 0.5))
+                glint(mut stage, fx * w, fy * horizon * 0.34, r * 1.9, r * 1.9, SAIL, born * twinkle)
+            }
+            for i in 0..4 {
+                sheet(mut stage, Sheet {
+                    y0: horizon * levels[i], amp: (13.0 - 2.0 * i.to_f32()) * unit, length: (430.0 - 50.0 * i.to_f32()) * unit
+                    shift: pan * (0.10 + 0.06 * i.to_f32()) + 170.0 * i.to_f32() + now * (2.5 + i.to_f32())
+                    bottom: if i < 3 { horizon * levels[i + 1] + 20.0 * unit } else { horizon + 6.0 }
+                    top_ink: skies[i], foot_ink: bloodshot.mix_color(skies[i], SKY_GOLD, 0.16), shadow: 0.16, segments: 32
+                }, w)
+            }
+
+            // The sun sinks behind the far hills.
+            let sun_x = w * 0.64 - pan * 0.15
+            let sun_y = horizon - (96.0 - 92.0 * dusk) * unit
+            glow(mut stage, sun_x, sun_y, 210.0 * unit, SUN, 0.55 * (1.0 - dusk * 0.55))
+            disc(mut stage, sun_x, sun_y, 52.0 * unit, 52.0 * unit, bloodshot.mix_color(SUN, SKY_APRICOT, dusk * 0.7), 6.0 * unit)
+
+            // A moon rises where the light leaves.
+            let moon_x = std.f32.max(w * 0.095, 44.0 * unit)
+            let moon_y = horizon * (0.34 - 0.17 * dusk)
+            let moon = over(t, 2600, 1800)
+            glow(mut stage, moon_x, moon_y, 66.0 * unit, SAIL, 0.22 * moon)
+            disc(mut stage, moon_x, moon_y, 21.0 * unit, 21.0 * unit, SAIL, 4.0 * unit, moon)
+
+            // Gulls heading to roost.
+            for i in 0..3 {
+                let fi = i.to_f32()
+                let gx = w * 0.30 + fi * 34.0 * unit + now * (21.0 - fi * 2.0) * unit
+                let gy = horizon * (0.44 + 0.045 * fi) + std.f32.sin(now * 1.3 + fi * 2.0) * 5.0 * unit
+                let flap = std.f32.sin(now * 6.5 + fi * 1.9) * 4.5 * unit
+                let s = unit * (9.0 - fi)
+                cut(mut stage, [pt(gx - s, gy - flap), pt(gx - s * 0.45, gy - flap * 0.7 - s * 0.22), pt(gx, gy)], DARK, 0.0)
+                cut(mut stage, [pt(gx + s, gy - flap), pt(gx, gy), pt(gx + s * 0.45, gy - flap * 0.7 - s * 0.22)], DARK, 0.0)
+            }
+
+            let far = bloodshot.mix_color(FAR_HILL, SKY_TOP, dusk * 0.35)
+            sheet(mut stage, Sheet { y0: horizon - 24.0 * unit, amp: 19.0 * unit, length: 330.0 * unit, shift: pan * 0.45 + 60.0, bottom: horizon + 4.0, top_ink: far, foot_ink: bloodshot.mix_color(far, SKY_ROSE, 0.2) }, w)
+            sheet(mut stage, Sheet { y0: horizon + 2.0, amp: 1.5 * unit, length: 210.0 * unit, shift: now * 6.0, bottom: h, top_ink: bloodshot.mix_color(SEA_FAR, NIGHT, dusk * 0.3), foot_ink: SEA_MID, shadow: 0.2, segments: 16 }, w)
+            // The sun's path on the water.
+            for i in 0..7 {
+                let fi = i.to_f32()
+                let y = horizon + (10.0 + fi * fi * 2.6 + fi * 6.0) * unit
+                let half = (38.0 - fi * 2.5 + std.f32.sin(now * 2.4 + fi * 2.1) * 9.0) * unit
+                let x = sun_x + std.f32.sin(now * 1.7 + fi * 1.3) * 7.0 * unit
+                glint(mut stage, x, y, half * 1.3, 2.2 * unit, SKY_GOLD, 0.95 * (1.0 - dusk * 0.6) * (1.0 - fi * 0.08))
+            }
+
+            // The headland: houses, then the lighthouse.
+            let hx = w * 0.82 - pan * 0.7
+            let ground = horizon + 30.0 * unit
+            let near = bloodshot.mix_color(NEAR_HILL, NIGHT, dusk * 0.3)
+            disc(mut stage, hx + 30.0 * unit, ground + 36.0 * unit, 190.0 * unit, 62.0 * unit, near, 9.0 * unit)
+            let house_x: [f32; 3] = [-104.0, -62.0, -22.0]
+            let house_h: [f32; 3] = [25.0, 34.0, 27.0]
+            let house_y: [f32; 3] = [-6.0, -20.0, -24.0]
+            for i in 0..3 {
+                let x = hx + house_x[i] * unit
+                let y = ground + house_y[i] * unit
+                let hh = house_h[i] * unit
+                let hw = 15.0 * unit
+                cut(mut stage, [pt(x - hw, y - hh), pt(x + hw, y - hh), pt(x + hw, y + 8.0 * unit), pt(x - hw, y + 8.0 * unit)], bloodshot.mix_color(WALL, SKY_VIOLET, 0.15 + dusk * 0.4), 5.0 * unit)
+                cut(mut stage, [pt(x - hw - 4.0 * unit, y - hh), pt(x, y - hh - 17.0 * unit), pt(x + hw + 4.0 * unit, y - hh)], ROOF, 3.0 * unit)
+            }
+            // Four windows, lit one by one.
+            let win_x: [f32; 4] = [-110.0, -68.0, -56.0, -22.0]
+            let win_y: [f32; 4] = [-22.0, -44.0, -44.0, -43.0]
+            for i in 0..4 {
+                let x = hx + win_x[i] * unit
+                let y = ground + win_y[i] * unit
+                let on = bloodshot.ramp(t, bloodshot.ms(WINDOW_MS[i]), bloodshot.ms(90))
+                glow(mut stage, x + 3.5 * unit, y + 4.0 * unit, 24.0 * unit, LIT, 0.42 * on)
+                cut(mut stage, [pt(x, y), pt(x + 7.0 * unit, y), pt(x + 7.0 * unit, y + 9.0 * unit), pt(x, y + 9.0 * unit)], bloodshot.mix_color(DARK, LIT, on), 0.0)
+            }
+            let lx = hx + 44.0 * unit
+            let foot = ground - 12.0 * unit
+            let lamp_y = foot - 118.0 * unit
+            let lit = bloodshot.ramp(t, bloodshot.ms(LAMP_MS), bloodshot.ms(150))
+            // Two beams turning: longest and faintest when they cross the frame.
+            if lit > 0.0 {
+                let turn = (now - LAMP_MS.to_f32() * 0.001) * 1.5 + 0.25
+                for side in 0..2 {
+                    let a = turn + std.f32.PI * side.to_f32()
+                    let across = std.f32.cos(a)
+                    let reach = w * 0.75 * across
+                    let spread = 26.0 * unit + 34.0 * unit * std.f32.sin(a).abs()
+                    let beam = bloodshot.with_alpha(LIT, lit * (0.20 + 0.22 * std.f32.sin(a).abs()))
+                    // Brightest along its middle, gone at both edges and at its far end.
+                    let mid = pt(lx + reach * 0.55, lamp_y)
+                    let soft = bloodshot.with_alpha(LIT, beam.a * 0.45)
+                    let hi = pt(lx + reach * 0.55, lamp_y - spread * 0.55)
+                    let lo = pt(lx + reach * 0.55, lamp_y + spread * 0.55)
+                    tri(mut stage, pt(lx, lamp_y), hi, mid, beam, clear(LIT), soft)
+                    tri(mut stage, pt(lx, lamp_y), mid, lo, beam, soft, clear(LIT))
+                    quad(mut stage, hi, pt(lx + reach, lamp_y - spread), pt(lx + reach, lamp_y), mid, clear(LIT), clear(LIT), clear(LIT), soft)
+                    quad(mut stage, mid, pt(lx + reach, lamp_y), pt(lx + reach, lamp_y + spread), lo, soft, clear(LIT), clear(LIT), clear(LIT))
+                }
+            }
+            cut(mut stage, [pt(lx - 15.0 * unit, foot), pt(lx - 9.0 * unit, lamp_y + 9.0 * unit), pt(lx + 9.0 * unit, lamp_y + 9.0 * unit), pt(lx + 15.0 * unit, foot)], bloodshot.mix_color(SAIL, SKY_VIOLET, dusk * 0.35), 6.0 * unit)
+            for i in 0..2 {
+                let y = foot - (30.0 + 40.0 * i.to_f32()) * unit
+                let half = (13.2 - 2.0 * i.to_f32()) * unit
+                cut(mut stage, [pt(lx - half + 0.6 * unit, y - 15.0 * unit), pt(lx + half - 0.6 * unit, y - 15.0 * unit), pt(lx + half + 0.2 * unit, y), pt(lx - half - 0.2 * unit, y)], HULL, 0.0)
+            }
+            cut(mut stage, [pt(lx - 13.0 * unit, lamp_y + 9.0 * unit), pt(lx + 13.0 * unit, lamp_y + 9.0 * unit), pt(lx + 13.0 * unit, lamp_y + 13.0 * unit), pt(lx - 13.0 * unit, lamp_y + 13.0 * unit)], DARK, 0.0)
+            cut(mut stage, [pt(lx - 7.0 * unit, lamp_y - 7.0 * unit), pt(lx + 7.0 * unit, lamp_y - 7.0 * unit), pt(lx + 7.0 * unit, lamp_y + 9.0 * unit), pt(lx - 7.0 * unit, lamp_y + 9.0 * unit)], bloodshot.mix_color(DARK, LIT, lit), 0.0)
+            cut(mut stage, [pt(lx - 11.0 * unit, lamp_y - 7.0 * unit), pt(lx, lamp_y - 19.0 * unit), pt(lx + 11.0 * unit, lamp_y - 7.0 * unit)], ROOF, 3.0 * unit)
+            glow(mut stage, lx, lamp_y, 74.0 * unit, LIT, 0.7 * lit)
+
+            sheet(mut stage, Sheet { y0: horizon + sea * 0.17, amp: 4.5 * unit, length: 170.0 * unit, shift: pan * 0.9 + now * 11.0, bottom: h, top_ink: bloodshot.mix_color(SEA_MID, NIGHT, dusk * 0.25), foot_ink: SEA_NEAR }, w)
+
+            // The boat comes in from the left and slows as it nears home.
+            let come = 1.0 - (1.0 - over(t, 0, 7600)) * (1.0 - over(t, 0, 7600))
+            let bx = w * (if w > h * 1.3 { 0.15 } else { 0.23 }) + w * (if w > h * 1.3 { 0.33 } else if tall { 0.27 } else { 0.18 }) * come
+            let bob = std.f32.sin(now * 2.3) * 3.2 * unit
+            let lean = std.f32.sin(now * 2.3 - 1.1) * 0.035 - 0.02
+            let by = horizon + sea * 0.40 + bob
+            let size = unit * (if tall { 1.35 } else { 1.18 })
+            let c = std.f32.cos(lean)
+            let n = std.f32.sin(lean)
+            let at: fn(f32, f32, f32, f32, f32, f32, f32) -> ui.canvas.Pt = { px, py, bx, by, size, c, n => ui.canvas.Pt { x: bx + (px * c - py * n) * size, y: by + (px * n + py * c) * size } }
+            // Sails, mast and pennant.
+            cut(mut stage, [at(-1.0, -112.0, bx, by, size, c, n), at(2.0, -112.0, bx, by, size, c, n), at(2.0, -8.0, bx, by, size, c, n), at(-1.0, -8.0, bx, by, size, c, n)], DARK, 0.0)
+            let puff = std.f32.sin(now * 1.6) * 2.5
+            cut(mut stage, [at(5.0, -108.0, bx, by, size, c, n), at(30.0 + puff, -72.0, bx, by, size, c, n), at(46.0 + puff, -42.0, bx, by, size, c, n), at(54.0, -18.0, bx, by, size, c, n), at(5.0, -18.0, bx, by, size, c, n)], bloodshot.mix_color(SAIL, SKY_ROSE, dusk * 0.2), 7.0 * unit)
+            cut(mut stage, [at(-5.0, -96.0, bx, by, size, c, n), at(-5.0, -20.0, bx, by, size, c, n), at(-46.0, -20.0, bx, by, size, c, n), at(-25.0, -55.0, bx, by, size, c, n)], bloodshot.mix_color(SKY_GOLD, SKY_ROSE, 0.45), 5.0 * unit)
+            let wave = std.f32.sin(now * 7.0) * 2.0
+            cut(mut stage, [at(-1.0, -114.0, bx, by, size, c, n), at(-22.0, -110.0 + wave, bx, by, size, c, n), at(-1.0, -104.0, bx, by, size, c, n)], HULL, 0.0)
+            // The sailor, with a lantern.
+            cut(mut stage, [at(-37.0, -22.0, bx, by, size, c, n), at(-29.0, -22.0, bx, by, size, c, n), at(-24.0, 0.0, bx, by, size, c, n), at(-42.0, 0.0, bx, by, size, c, n)], COAT, 3.0 * unit)
+            let head = at(-33.0, -27.0, bx, by, size, c, n)
+            disc(mut stage, head.x, head.y, 6.0 * size, 6.0 * size, WALL, 0.0)
+            cut(mut stage, [at(-40.0, -29.0, bx, by, size, c, n), at(-37.0, -35.0, bx, by, size, c, n), at(-29.0, -35.0, bx, by, size, c, n), at(-25.0, -29.0, bx, by, size, c, n)], COAT, 0.0)
+            let lantern = at(-18.0, -12.0, bx, by, size, c, n)
+            glow(mut stage, lantern.x, lantern.y, 44.0 * size, LIT, 0.35 + 0.35 * dusk + 0.04 * std.f32.sin(now * 11.0))
+            disc(mut stage, lantern.x, lantern.y, 3.6 * size, 4.6 * size, LIT, 0.0)
+            // Hull.
+            cut(mut stage, [at(-68.0, -6.0, bx, by, size, c, n), at(72.0, -10.0, bx, by, size, c, n), at(52.0, 18.0, bx, by, size, c, n), at(-50.0, 18.0, bx, by, size, c, n)], HULL, 8.0 * unit)
+            cut(mut stage, [at(-68.0, -6.0, bx, by, size, c, n), at(72.0, -10.0, bx, by, size, c, n), at(69.0, -4.0, bx, by, size, c, n), at(-65.0, 0.0, bx, by, size, c, n)], SAIL, 0.0)
+            // Wake.
+            for i in 0..4 {
+                let fi = i.to_f32()
+                let slide = (now * 0.9 + fi * 0.25) % 1.0
+                glint(mut stage, bx - (64.0 + 70.0 * slide + fi * 8.0) * size, by + (13.0 + fi * 2.0) * size, (22.0 - 12.0 * slide) * size, 2.0 * unit, SAIL, 0.7 * (1.0 - slide))
+            }
+
+            sheet(mut stage, Sheet { y0: horizon + sea * 0.47, amp: 7.0 * unit, length: 220.0 * unit, shift: pan * 1.5 - now * 17.0, bottom: h, top_ink: bloodshot.mix_color(SEA_NEAR, NIGHT, dusk * 0.25), foot_ink: SEA_FRONT }, w)
+            // Lantern and window light broken up on the water.
+            for i in 0..4 {
+                let fi = i.to_f32()
+                let y = horizon + sea * 0.52 + fi * 13.0 * unit
+                let x = lantern.x + std.f32.sin(now * 2.6 + fi * 1.7) * 6.0 * unit
+                glint(mut stage, x, y, (20.0 - fi * 2.5) * unit, 2.0 * unit, LIT, (0.45 + 0.3 * dusk) * (1.0 - fi * 0.18))
+            }
+            sheet(mut stage, Sheet { y0: horizon + sea * 0.70, amp: 10.0 * unit, length: 270.0 * unit, shift: pan * 2.4 + now * 22.0, bottom: h, top_ink: bloodshot.mix_color(SEA_FRONT, NIGHT, dusk * 0.2), foot_ink: NIGHT, shadow: 0.34 }, w)
+
+            // Reeds in the foreground move fastest.
+            for i in 0..11 {
+                let fi = i.to_f32()
+                let x = -6.0 + fi * 12.0 * unit - pan * 1.6 + scatter(fi * 3.7) * 9.0 * unit + 34.0 * unit
+                let tall_reed = (62.0 + scatter(fi * 9.1) * 96.0) * unit * (if w > h * 1.3 { 1.0 } else { 0.66 })
+                let sway = std.f32.sin(now * 1.8 + fi * 0.8) * 7.0 * unit
+                cut(mut stage, [pt(x - 3.0 * unit, h + 4.0), pt(x + sway, h - tall_reed), pt(x + 3.0 * unit, h + 4.0)], DARK, 0.0)
+                if i % 3 == 1 { disc(mut stage, x + sway * 0.90, h - tall_reed + 14.0 * unit, 4.2 * unit, 14.0 * unit, bloodshot.mix_color(ROOF, DARK, 0.25), 0.0) }
+            }
+
+            let a = over(t, TITLE_MS, 800)
+            if a > 0.0 {
+                let size = std.f32.min((if tall { 46.0 } else if w > h * 1.3 { 38.0 } else { 34.0 }) * unit, (w - 80.0 * unit) / k.title_w * 100.0)
+                let y = if tall { h * 0.17 } else { h * 0.10 }
+                let lift = 10.0 * unit * (1.0 - bloodshot.ease_at(bloodshot.Ease.snap(), a))
+                bloodshot.draw_text(mut v, mut stage, "title", TITLE, bloodshot.TextSpec {
+                    x: w * 0.5 - k.title_w * size * 0.005, y: y + lift, size_pt: size, face: ITALIC, ink: bloodshot.with_alpha(SAIL, a)
+                })
+            }
+        }
+    }
+}
+
+/// Water against the hull, gulls, a click and a note as each window lights, a bell for the lamp and
+/// a small tune that lands with the title.
+priv fn soundtrack(path: str) -> Vec<bloodshot.AudioClip> needs { std.sys.Fs } fails { bloodshot.Error } {
+    let track = audio.sfx.Track.new(bloodshot.ms(END_MS), 48000u32)
+    // Waves: overlapping swells that never leave a hole.
+    for i in 0..11 {
+        let at = bloodshot.ms(700 * i)
+        let pan: f32 = if i % 2 == 0 { -0.45 } else { 0.35 }
+        track.brush(at, 1100.0, 380.0 + 70.0 * ((i * 3) % 4).to_f64(), pan, 0.15)
+        track.brush(at + bloodshot.ms(330), 620.0, 1100.0 + 130.0 * ((i * 5) % 3).to_f64(), -pan, 0.05)
+    }
+    let gulls: [u64; 4] = [500, 760, 1900, 2120]
+    for i in 0..4 {
+        track.glide_tone(bloodshot.ms(gulls[i]), 190.0, 1750.0 - 90.0 * (i % 2).to_f64(), 1180.0, -0.4 + 0.2 * i.to_f32(), -0.2 + 0.2 * i.to_f32(), 0.055)
+    }
+    let notes: [f64; 4] = [392.0, 440.0, 523.25, 659.25]
+    for i in 0..4 {
+        track.tab_switch(bloodshot.ms(WINDOW_MS[i]), 0.35 + 0.08 * i.to_f32(), 0.35)
+        track.chime(bloodshot.ms(WINDOW_MS[i]), notes[i], 800.0, 0.2, 0.4, 0.2)
+    }
+    track.chime(bloodshot.ms(LAMP_MS), 196.0, 2600.0, 0.6, 0.45, 0.42)
+    track.chime(bloodshot.ms(LAMP_MS), 392.0, 2000.0, 0.3, 0.45, 0.16)
+    let tune: [(u64, f64); 4] = [(5600, 392.0), (6000, 523.25), (6450, 493.88), (6900, 523.25)]
+    for i in 0..4 {
+        track.chime(bloodshot.ms(tune[i].0), tune[i].1, 1100.0, 0.25, -0.1, 0.3)
+    }
+    track.chime(bloodshot.ms(6900), 261.63, 1100.0, 0.2, 0.0, 0.22)
+    bloodshot.write_wav_i16(path, track.master_clean(-19.0, -2.0))?
+    [bloodshot.AudioClip.single(path)]
+}
+
+priv fn build_scene(path: Option<str>) -> bloodshot.Scene<Picture> needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let _ = bloodshot.register_font_file(ITALIC_PATH, ITALIC)
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Setting out")
+    seq.seek(bloodshot.ms(WINDOW_MS[0]))
+    let _ = seq.beat("Windows")
+    seq.seek(bloodshot.ms(LAMP_MS))
+    let _ = seq.beat("Lamp")
+    seq.seek(bloodshot.ms(TITLE_MS))
+    let _ = seq.beat("Home")
+    seq.seek(bloodshot.ms(END_MS))
+    let clips: Vec<bloodshot.AudioClip> = match path {
+        .Some(wav) => soundtrack(wav)?
+        .None => []
+    }
+    bloodshot.Scene<Picture> {
+        title: TITLE, duration_ns: bloodshot.ms(END_MS), tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec.hd1080p60()
+        rig: Picture { title_w: bloodshot.exact_advance(TITLE, 100.0, ITALIC) }
+        auto_glide: true, audio: clips
+        fonts: [bloodshot.FontSpec { slot: ITALIC, spec: ITALIC_PATH }]
+    }
+}
+
+/// Runs the film's command line, synthesizing the soundtrack only when the command uses audio.
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(.None)?, opts)
+        }
+        let (pid, nonce) = std.sys.Fs.temp_seed("film-cutout")
+        let wav = std.path.join_in(std.path.host_flavor(), std.sys.temp_dir(), "bloodshot-cutout-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(.Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("cutout: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

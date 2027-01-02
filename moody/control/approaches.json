@@ -4,7 +4,7 @@
       "id": "long-takes-film",
       "name": "Acted film in long takes",
       "group": "cinema",
-      "what": "A generated, acted film of up to three minutes with dialogue, made in takes of up to 45 seconds and cut into shots.",
+      "what": "A generated, acted film of up to three minutes with dialogue, made in takes of up to 43 seconds and cut into shots.",
       "good_for": "Short dramas, cinematic stories, and trailers where characters act and speak.",
       "asks": [
         "Make me a short film about a lighthouse keeper",
@@ -30,10 +30,10 @@
         "actores"
       ],
       "steps": [
-        "Show a short brief with the art styles to pick from",
+        "Show a short brief, a picture of its strongest moment, and the art styles to pick from",
         "Put the story, its key picture, and a face for each lead on one card to lock",
         "Make the character sheets, the places, the voices, and a storyboard from what was locked",
-        "Make the takes on the cinematic model",
+        "Make the takes as drafts on your video model, then in 1080p once you like them",
         "Cut the takes into shots, separate the sound, lay a score, and change shots by time on request"
       ],
       "skill": "cinematic",
@@ -54,9 +54,10 @@
         "cutroom inspect"
       ],
       "models": [
-        "cinematic",
+        "kling-draft",
+        "happy-wan",
         "storyboard",
-        "best"
+        "nano-banana-2"
       ],
       "source": {
         "creator": "Moody"
@@ -106,7 +107,7 @@
         "cutroom edit"
       ],
       "models": [
-        "cinematic"
+        "kling-draft"
       ],
       "source": {
         "creator": "Moody"
@@ -156,7 +157,7 @@
         "cutroom minifilm"
       ],
       "models": [
-        "best",
+        "nano-banana-2",
         "bytedance/seedance-2.5/image-to-video"
       ],
       "source": {
@@ -189,10 +190,10 @@
         "anima esta foto"
       ],
       "steps": [
-        "Pick the look on the look card if none is chosen",
+        "Recommend a look if none is chosen; the take card shows it",
         "Write the take with its beats, light, and sound",
         "Show the take card; the person presses Generate",
-        "Another look later is the same take with another style's line"
+        "Another look picked on the card means writing the take again in it"
       ],
       "skill": "video",
       "tools": [
@@ -203,9 +204,7 @@
       ],
       "commands": [],
       "models": [
-        "standard",
-        "fast",
-        "draft"
+        "kling-draft"
       ],
       "source": {
         "creator": "Moody"
@@ -260,9 +259,8 @@
         "cutroom edit"
       ],
       "models": [
-        "best",
-        "standard",
-        "quick"
+        "kling-draft",
+        "nano-banana-2"
       ],
       "source": {
         "creator": "Moody"
@@ -309,8 +307,8 @@
         "cutroom edit"
       ],
       "models": [
-        "standard",
-        "best"
+        "kling-draft",
+        "nano-banana-2"
       ],
       "source": {
         "creator": "Moody"
@@ -407,8 +405,8 @@
         "cutroom guide"
       ],
       "models": [
-        "cinematic",
-        "best"
+        "happy-wan",
+        "nano-banana-2"
       ],
       "source": {
         "title": "Original WHITEOUT prompt library",
@@ -423,12 +421,11 @@
       "name": "Rough 3D draft, then the film",
       "group": "cinema",
       "what": "Camera, blocking, and timing are settled in a rough 3D draft, then the film is generated with the camera written out in numbers.",
-      "good_for": "Scenes where you want control of the camera and the timing, in the manner of films you like.",
+      "good_for": "Scenes where you want control of the camera and the timing, or a draft in 3D before the film.",
       "asks": [
         "I want control of the camera",
         "Block it out first, then film it",
-        "Make a previs and then the real scene",
-        "Like that film I love"
+        "Make a previs and then the real scene"
       ],
       "words": [
         "previs",
@@ -466,7 +463,7 @@
       ],
       "models": [
         "long",
-        "best"
+        "nano-banana-2"
       ],
       "source": {
         "title": "OPUS 5.6 + Three js = FILMES ULTRARREALISTAS… (passo a passo)",
@@ -503,18 +500,20 @@
         "dibujos animados"
       ],
       "steps": [
-        "Write the idea in a line with its beats",
+        "Read what is trending and take a hook from it, unless the story is the person's own",
+        "Write the idea in a line with its beats, the first three seconds an event and its result",
         "Choose a hero picture with exact colors",
         "Cut out the subjects and make turnarounds",
         "Draft the motion small, then make the final"
       ],
       "skill": "animated-short",
       "references": [
-        "references/painted.md",
-        "references/character.md",
-        "references/action.md"
+        "references/animated-short/painted.md",
+        "references/animated-short/character.md",
+        "references/animated-short/action.md"
       ],
       "tools": [
+        "treg_call",
         "generate_image",
         "generate_video",
         "show_take",
@@ -522,9 +521,8 @@
       ],
       "commands": [],
       "models": [
-        "standard",
-        "cinematic",
-        "best"
+        "kling-draft",
+        "nano-banana-2"
       ],
       "source": {
         "creator": "Moody"
@@ -562,7 +560,7 @@
       ],
       "skill": "animated-short",
       "references": [
-        "references/cutaway.md"
+        "references/animated-short/cutaway.md"
       ],
       "tools": [
         "generate_image",
@@ -571,8 +569,7 @@
       ],
       "commands": [],
       "models": [
-        "standard",
-        "cinematic"
+        "kling-draft"
       ],
       "source": {
         "creator": "Moody"
@@ -608,7 +605,7 @@
       ],
       "skill": "animated-short",
       "references": [
-        "references/one-take.md"
+        "references/animated-short/one-take.md"
       ],
       "tools": [
         "generate_image",
@@ -616,8 +613,7 @@
       ],
       "commands": [],
       "models": [
-        "standard",
-        "cinematic"
+        "kling-draft"
       ],
       "source": {
         "creator": "Moody"
@@ -870,7 +866,8 @@
         "animado"
       ],
       "steps": [
-        "Write the script, one sentence a beat",
+        "Read what is trending and take a hook from it, unless the script is the person's own",
+        "Write the script, one sentence a beat, the surprising part first",
         "Design the style from words or pictures and pick a direction",
         "Record or generate the voice",
         "Draw the stills, check them, then render"
@@ -881,6 +878,7 @@
         "references/pipeline.md"
       ],
       "tools": [
+        "treg_call",
         "generate_audio",
         "workspace",
         "video_styles"
@@ -1213,6 +1211,68 @@
       "status": "live"
     },
     {
+      "id": "social-story",
+      "name": "Social video that hooks at once",
+      "group": "edit and social",
+      "what": "A packed, acted story of 43 seconds for a feed, its hook from what is trending and its first three seconds paying off.",
+      "good_for": "A post about anything, with no footage and no other form named.",
+      "asks": [
+        "Make me a social media video about houseplants",
+        "A TikTok about my bakery",
+        "A reel that uses what is trending"
+      ],
+      "words": [
+        "social media video",
+        "social media",
+        "social video",
+        "tiktok",
+        "reel",
+        "reels",
+        "instagram post",
+        "a tiktok",
+        "un tiktok",
+        "viral",
+        "trending",
+        "trend",
+        "for you page",
+        "video para redes",
+        "redes sociales",
+        "tendencia"
+      ],
+      "steps": [
+        "Read what people search and watch today, and take a hook from it",
+        "Show a short brief with what the first three seconds pay, a picture of its strongest moment, and the art styles to pick from",
+        "Put the story, its key picture, and a face for each lead on one card to lock",
+        "Make the character sheets, the places, the voices, and a storyboard from what was locked",
+        "Make it as one take, a draft first and then in 1080p once you like it, and write the words of the post"
+      ],
+      "skill": "cinematic",
+      "references": [
+        "references/development.md"
+      ],
+      "tools": [
+        "treg_call",
+        "media_route",
+        "generate_image",
+        "show_take",
+        "generate_video"
+      ],
+      "commands": [
+        "cutroom inspect"
+      ],
+      "models": [
+        "kling-draft",
+        "happy-wan",
+        "storyboard",
+        "nano-banana-2"
+      ],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-26",
+      "status": "live"
+    },
+    {
       "id": "vertical-clips",
       "name": "Vertical clips from a long video",
       "group": "edit and social",
@@ -1393,8 +1453,7 @@
         "cutroom variants"
       ],
       "models": [
-        "standard",
-        "fast"
+        "kling-draft"
       ],
       "source": {
         "creator": "Moody"
@@ -1420,13 +1479,16 @@
         "spot",
         "promo",
         "launch video",
+        "tiktok ad",
+        "instagram ad",
+        "social media ad",
         "anuncio",
         "comercial",
         "publicidad"
       ],
       "steps": [
         "Confirm the product, the claims, and where it plays",
-        "Show a short brief with the art styles, then lock the script, its key picture, and the faces on one card",
+        "Show a short brief with a picture and the art styles, then lock the script, its key picture, and the faces on one card",
         "Make only the shots needed",
         "Assemble to exact size and length, with logos and copy added in the edit"
       ],
@@ -1444,9 +1506,8 @@
         "cutroom edit"
       ],
       "models": [
-        "cinematic",
-        "standard",
-        "best"
+        "kling-draft",
+        "nano-banana-2"
       ],
       "source": {
         "creator": "Moody"
@@ -1888,6 +1949,54 @@
       "status": "live"
     },
     {
+      "id": "score-room",
+      "name": "Music painted under your film",
+      "group": "music",
+      "what": "Music, atmosphere, and ambience built as sounds painted on a timeline under the picture, in your own browser tab.",
+      "good_for": "Quiet scores, drones, textures, and sound design you want to hear under the film and keep changing.",
+      "asks": [
+        "Add atmosphere under my film",
+        "Make ambient music for this scene",
+        "Let me shape the music myself"
+      ],
+      "words": [
+        "ambient",
+        "atmosphere",
+        "drone",
+        "texture",
+        "soundscape",
+        "score",
+        "mood",
+        "sound design",
+        "atmosfera",
+        "musica ambiente"
+      ],
+      "steps": [
+        "Bring in the film and mark its scenes",
+        "Make a few sounds and paint them to the picture",
+        "Listen, measure, and change it",
+        "Render it and lay it under the film"
+      ],
+      "skill": "scoreroom",
+      "references": [
+        "references/scoring-film.md",
+        "references/palettes.md"
+      ],
+      "tools": [
+        "engine_start",
+        "engine_call",
+        "engine_import",
+        "library_keep"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2026-12-31",
+      "status": "live"
+    },
+    {
       "id": "composed-score",
       "name": "Composed score",
       "group": "music",
@@ -2173,6 +2282,153 @@
         "note": "MIT."
       },
       "added": "2026-12-10",
+      "status": "live"
+    },
+    {
+      "id": "song-moves-picture",
+      "name": "Picture that moves to your song",
+      "group": "music",
+      "what": "A page or clip where each part of the picture follows one thing measured in your song: its drums, its bass, its sections.",
+      "good_for": "A landscape, a title, or footage that moves with the music, live or as a film.",
+      "asks": [
+        "Make a page where my song moves a landscape",
+        "Make this clip move to my music",
+        "Make the title hit on the drop"
+      ],
+      "words": [
+        "moves with the music",
+        "react",
+        "reactive",
+        "beat",
+        "drop",
+        "landscape",
+        "song",
+        "follow the music",
+        "al ritmo",
+        "se mueva con mi cancion",
+        "paisaje",
+        "cancion"
+      ],
+      "steps": [
+        "Measure the song: beats, drums, sections",
+        "Choose two or three things to move, and by what",
+        "Make the page, or the clip",
+        "Check how late the picture is, and look"
+      ],
+      "skill": "sound-and-image",
+      "references": [
+        "references/mappings.md",
+        "references/web.md",
+        "references/programs.md"
+      ],
+      "tools": [
+        "workspace",
+        "artifact",
+        "preview"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2027-01-01",
+      "status": "live"
+    },
+    {
+      "id": "trailer-sound",
+      "name": "Trailer sound on its cuts",
+      "group": "music",
+      "what": "Hits, risers, drones, and low brass placed so that each lands on its frame: the title, the cut, the logo.",
+      "good_for": "A trailer, a logo, or a reveal whose sound has to land with the picture.",
+      "asks": [
+        "Make the logo hit on the last boom",
+        "Score this as a sci-fi trailer",
+        "A riser into the title"
+      ],
+      "words": [
+        "trailer",
+        "riser",
+        "braam",
+        "boom",
+        "impact",
+        "hit",
+        "whoosh",
+        "logo sting",
+        "sci-fi",
+        "golpe",
+        "subida",
+        "sonido de trailer"
+      ],
+      "steps": [
+        "Find the seconds that matter in the picture",
+        "Choose a few sounds for the genre",
+        "Lay each so that it lands on its second",
+        "Measure the mix and lay it under the film"
+      ],
+      "skill": "sound-and-image",
+      "references": [
+        "references/sounds.md",
+        "references/libraries.md"
+      ],
+      "tools": [
+        "workspace",
+        "engine_call",
+        "preview"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2027-01-01",
+      "status": "live"
+    },
+    {
+      "id": "hear-and-see-sound",
+      "name": "A sound you can hear and see",
+      "group": "music",
+      "what": "A small page with one sound and one control, which shows in the picture what an effect or a synthesizer does.",
+      "good_for": "Learning what delay, reverb, a filter, or distortion is, or trying a sound before choosing it.",
+      "asks": [
+        "I want to hear and see what delay is",
+        "Show me what reverb does",
+        "What does a filter do to a sound?"
+      ],
+      "words": [
+        "what is delay",
+        "explain",
+        "experiment",
+        "echo",
+        "reverb",
+        "filter",
+        "distortion",
+        "synthesizer",
+        "learn sound",
+        "que es el delay",
+        "eco",
+        "experimento"
+      ],
+      "steps": [
+        "Ask one question of the sound",
+        "Open the demonstration that answers it, or make one",
+        "Turn one control, and hear and see it change",
+        "Say what was heard, with the number that shows it"
+      ],
+      "skill": "sound-and-image",
+      "references": [
+        "references/experiments.md",
+        "references/web.md"
+      ],
+      "tools": [
+        "workspace",
+        "artifact"
+      ],
+      "commands": [],
+      "models": [],
+      "source": {
+        "creator": "Moody"
+      },
+      "added": "2027-01-01",
       "status": "live"
     }
   ]

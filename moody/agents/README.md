@@ -37,7 +37,7 @@ The subagent's system prompt.
 | `title` | What the page calls it on its card. |
 | `description` | Always in the agent's context. It is the only thing the agent knows of the subagent when it decides whether to delegate, so it says what the subagent does, what to hand it, and what it will not do. |
 | `disciplines` | Which projects are offered the subagent: `all`, or a list of discipline ids from `moody/catalog.json`. |
-| `tools` | The tools it has: names from `TOOLS` in `moody/control/agent.py`, `web_search`, and `web_fetch`. A prefix pattern such as `engine_*` is allowed. `ads` is had only by a definition that writes that name, which no pattern stands for, and such a definition is offered only to a person ads are for. Every entry has to match a tool the agent has. |
+| `tools` | The tools it has: names from `TOOLS` in `moody/control/agent.py`, `web_search`, and `web_fetch`. A prefix pattern such as `engine_*` is allowed. `ads` is had only by a definition that writes that name, which no pattern stands for, and such a definition is offered only to a person ads are for. Every entry has to match a tool the agent has. A tool offered with an action (`moody/control/merged.py`) is named here by its operation, such as `fal_models`: the subagent is offered the tool and only the actions it names. |
 | `skills` | Optional. Skills it reads, by name. Only skills the project is offered reach it. |
 | `model` | `inherit` (the agent's own model, the default), `balanced`, or `light`: tiers the deployment maps to models. |
 

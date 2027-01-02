@@ -11,16 +11,16 @@
  * A page is read afresh each time a version of it is shown: its address and its files' are signed
  * again at that moment (`useFreshAddress`), since what the log returned expires, and the page's HTML
  * is fetched as text and written into the sandbox an `html` card runs in (`ui/sandbox.ts`), under
- * the policy of a published page and as a browser would show it (`pageDocument`).
+ * the policy of a published page and as a browser would show it (`pageDocuments.ts`).
  * @module
  */
 import { useEffect, useRef, useState } from 'react';
 import type { ArtifactData, Media } from '../lib/api';
 import { artifactFrameUrl } from '../lib/env';
 import { useFreshAddress } from './freshAddress';
+import { publishedDocument } from './pageDocuments';
 import type { ArtifactVersion } from './transcript';
-import { ARTIFACT_HOSTS } from './ui/catalog';
-import { mediaAddresses, pageDocument, policy, posterAddresses, shellDocument, type SmallPage } from './ui/sandbox';
+import { shellDocument, type SmallPage } from './ui/sandbox';
 
 /** A version of a page, built into the frame's documents. */
 export interface BuiltPage {
@@ -78,9 +78,7 @@ export function usePublishedPage(version: ArtifactVersion, readSmall?: () => Sma
           return { id, page: null, shell: null };
         }
         const html = await response.text();
-        const csp = policy(files, ARTIFACT_HOSTS);
-        const small = reading.current.readSmall?.() ?? null;
-        const page = pageDocument(html, mediaAddresses(files), csp, posterAddresses(files), small);
+        const { page, csp } = publishedDocument(html, files, reading.current.readSmall?.() ?? null);
         return { id, page, shell: artifactFrameUrl === null ? shellDocument(page, csp, read.title) : null };
       } catch {
         return { id, page: null, shell: null };

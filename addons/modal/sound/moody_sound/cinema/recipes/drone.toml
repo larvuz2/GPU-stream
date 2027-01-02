@@ -1,0 +1,135 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+[drone-abyss]
+name = "Abyss"
+line = "A didgeridoo and a double bass held still over a sub that breathes, with metal that turns over far below."
+when = "Caves, the deep sea, a secret that is older than the characters."
+instead = "Over drone-dark where the low end should come from wood and breath and something should move in it."
+mood = ["dark", "deep", "ancient", "dread"]
+words = ["cave", "sea", "underground", "low", "didgeridoo"]
+see = "Fog that thickens and thins over eight seconds."
+root = "D"
+seconds = 24
+lands = "start"
+at = 0
+loop = true
+bounds = { min_mid_share = -30 }
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-didgeridoo", sample = "didgeridoo-drone", make = ["loop 31 over=4"], gain = 0, fx = ["low 0:500 7:1400 14:450 21:1200 30:500", "double 12", "sway 4 0.2"], space = "hall -7" },
+  { as = "body-bass", sample = "bass-drone", make = ["loop 31 over=4"], gain = -3, fx = ["drive 8", "low 1600", "sway 5 0.15", "width 1.4 over=150"], space = "hall -9" },
+  { as = "body-metal", sample = "gong-scrape-1", make = ["speed -17", "stretch seconds=31 window=0.5"], gain = -8, fx = ["sway 9 0.12", "low 2500", "high 120"], space = "cathedral -3" },
+  { as = "sub", play = "sub drone", notes = "D1 31 f", gain = -4, fx = ["drive 5", "throb 6 0.11"] },
+  { as = "air", sample = "cymbal-bowed-2", make = ["speed -24", "stretch seconds=31 window=0.4"], gain = -16, fx = ["high 400", "low 3500", "sway 10 0.2"], space = "cathedral -2" },
+]
+
+[drone-hangar]
+name = "Hangar"
+line = "The hum of something very large that is switched on: a rolling pair of saws, a ventilated hall, and a plate that sings when the hum passes its note."
+when = "Labs, ships, power stations, server rooms; a place built for machines."
+instead = "Over drone-industrial where the hall should be heard and the hum be played."
+mood = ["cold", "industrial", "threat"]
+words = ["corridor", "airlock", "hull", "machine", "factory", "ship", "engine", "room", "hum", "scifi"]
+see = "A light that hums: a flicker too fast to count, and a slow sway over it."
+root = "D"
+seconds = 24
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, grit = true }
+layers = [
+  { as = "body-hum", patch = "reese", notes = "D1,D2,A2 31 mf", gain = 0, fx = ["drive 7", "low 0:420 8:900 16:380 24:800 30:420", "sway 3 0.2", "double 14"], space = "tunnel -9, hall -10" },
+  { as = "body-plate", sample = "metal-hit-12", make = ["speed -7", "stretch seconds=31 window=0.6"], gain = -5, fx = ["sway 8 0.15", "tuned D3,A3,D4 sharp=30 over=4 mix=0.5"], space = "tunnel -6" },
+  { as = "body-vent", noise = "pink", fx = ["bell 420 8 q=1.5", "high 150", "low 2600", "sway 3 0.4"], gain = -9, space = "tunnel -8" },
+  { as = "sub", tone = "0:36.7 31:36.7", fx = ["drive 6", "throb 5 0.17"], gain = -5 },
+  { as = "air", sample = "brake-drum-bowed", make = ["speed -5", "stretch seconds=31 window=0.3"], gain = -15, fx = ["sway 11 0.18", "low 5000", "high 500"], space = "hall -4" },
+]
+
+[drone-orbit]
+name = "Orbit"
+line = "Glass, voices with nobody in them, and a fifth of low strings that turn slowly round one another."
+when = "Space, planets, scale charts, deep time, an astronaut's breath between two words."
+instead = "Over drone-cosmic where the sky should be made of strings and voices."
+mood = ["cosmic", "awe", "lonely", "still"]
+words = ["space", "planet", "stars", "astronaut", "void", "orbit"]
+see = "A very slow turn of the whole frame, one degree in eight seconds."
+root = "D"
+seconds = 28
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-strings", play = "frozen strings", notes = "0s D2,A2,D3 12 mf; 10s D2,A2,E3 13 mf; 21s D2,A2,D3 14 mf", gain = 0, fx = ["low 0:900 10:2200 20:800 34:900", "sway 4 0.12", "pan 0:-0.4 8:0.4 17:-0.4 26:0.4 35:-0.4"], space = "cathedral -5" },
+  { as = "body-voices", play = "frozen choir", notes = "0s A3,D4 13 mp; 11s A3,E4 13 mp; 22s F#3,D4 13 mp", gain = -5, fx = ["sway 6 0.14", "pan 0:0.5 9:-0.5 18:0.5 27:-0.5 35:0.5", "low 3500"], space = "cathedral -3" },
+  { as = "air", patch = "glass", notes = "0s A4,E5 14 p; 9s D5 14 p; 17s A4,F#5 17 p", gain = -11, fx = ["sway 8 0.2"], space = "halo -4, cathedral -4" },
+  { as = "sub", play = "sub drone", notes = "D1 35 mf", gain = -5, fx = ["throb 5 0.08", "drive 4"] },
+]
+
+[drone-permafrost]
+name = "Permafrost"
+line = "Wind over a plain, a bowed bass far down in it, and the thin ring of glasses that are rubbed by nobody."
+when = "Ice, deserts, mountains, the end of an expedition, silence outdoors."
+instead = "Over nature-wind where the landscape should have a note, and mean something."
+mood = ["cold", "lonely", "still", "uneasy"]
+words = ["ice", "snow", "wind", "arctic", "desert", "mountain"]
+see = "Snow or dust that crosses the frame with the wind's own gusts."
+root = "D"
+seconds = 26
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "air", noise = "pink", fx = ["bell 620 14 q=3.5", "bell 980 9 q=5", "high 180", "low 3200", "sway 9 0.3"], gain = -5, space = "canyon -8" },
+  { as = "body-gusts", noise = "brown", fx = ["high 120", "low 900", "sway 11 0.22"], gain = -4, space = "canyon -10" },
+  { as = "body-bass", sample = "bass-drone", make = ["loop 33 over=4"], gain = 0, fx = ["low 700", "sway 6 0.1", "width 1.4 over=150"], space = "cathedral -6" },
+  { as = "body-glasses", play = "wine glasses", notes = "2s A4 9 mp; 9s D5 9 mp; 17s E5 8 p; 24s A4 9 mp", gain = -9, fx = ["sway 5 0.3"], space = "cathedral -2" },
+  { as = "sub", tone = "0:36.7 33:36.7", fx = ["drive 5", "throb 8 0.07"], gain = -7 },
+]
+
+[drone-vigil]
+name = "Vigil"
+line = "An open fifth on a bowed vibraphone, an organ, and low strings, which swells like somebody asleep."
+when = "Temples, memorials, a night watch, the seconds after the bad news."
+instead = "Over drone-sacred where it should breathe; over drone-hopeful where hope would be too much."
+mood = ["sacred", "still", "grief", "noble"]
+words = ["temple", "memorial", "organ", "fifth", "meditation", "prayer"]
+see = "Candlelight: the level of it, and nothing else."
+root = "D"
+seconds = 26
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-organ", play = "gm church organ", notes = "D2,A2,D3 33 mp", gain = -4, fx = ["low 1300", "throb 5 0.15"], space = "cathedral -5" },
+  { as = "body-strings", play = "low strings", notes = "0s D2,A2 9 mf; 8s D2,A2 9 mf; 16s D2,A2 9 mf; 24s D2,A2 9 mf", loose = true, gain = 0, fx = ["low 2500", "double 12"], space = "stage -7, cathedral -8" },
+  { as = "body-vibraphone", play = "bowed vibraphone", notes = "1s D4 7 mp; 6s A4 7 mp; 12s E4 7 mp; 18s A4 7 p; 24s D4 8 mp", gain = -7, space = "cathedral -4" },
+  { as = "air", play = "frozen choir", notes = "D4,A4 33 mp", gain = -13, fx = ["sway 8 0.15", "low 4500"], space = "cathedral -2" },
+  { as = "sub", play = "sub drone", notes = "D1 33 mf", gain = -8, fx = ["throb 5 0.15"] },
+]
+
+[drone-nebula]
+name = "Nebula"
+line = "Two large synthesizers, out of step with each other, and a choir frozen in the middle of a vowel."
+when = "Space that is beautiful; time-lapse of a sky; the long shot nobody cuts."
+instead = "Over drone-orbit where it should have color; over pad-vapor where it should not turn into music."
+mood = ["cosmic", "awe", "wonder", "calm"]
+words = ["space", "synthesizer", "galaxy", "stars", "sky", "timelapse", "loop"]
+see = "Fog with a light in it: brightness from its highs, drift from its width."
+root = "D"
+seconds = 26
+lands = "start"
+at = 0
+loop = true
+settings = { tone = true, weight = true, space = true, air = true }
+layers = [
+  { as = "body-ether", play = "Living Pad", notes = "0s D2,A2,D3 15 mf; 14s D2,A2,E3 18 mf", gain = 0, fx = ["low 0:1500 9:4000 18:1200 27:4000 33:1500", "sway 9 0.15"], space = "hall -9" },
+  { as = "body-deep", play = "Empty Spaces", notes = "0s D2,F#3 12 f; 11s A2,E3 12 f; 21s D2,F#3 12 f", gain = -3, fx = ["low 3000", "width 0.8"], space = "hall -9" },
+  { as = "body-choir", play = "frozen choir", notes = "D3,A3 33 mp", gain = -7, fx = ["low 2600", "sway 12 0.1"], space = "cathedral -5" },
+  { as = "air", play = "glass chimes", notes = "D5,A5,E6 3 mp", make = ["stretch seconds=33 window=0.5"], gain = -14, fx = ["sway 11 0.2"], space = "halo -5" },
+  { as = "sub", tone = "0:36.7 33:36.7", fx = ["drive 5", "sway 4 0.2"], gain = -8 },
+]

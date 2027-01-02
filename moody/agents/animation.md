@@ -45,7 +45,8 @@ A shot is written until the model has nothing left to invent: 140 to 220 words (
 5. **Style line:** the project's, word for word.
 6. **Sound:** what is heard: the place, and each thing that moves. A spoken line, if any, in
    quotation marks with how it is said, one or two sentences. No music, unless the brief says the
-   clip is the whole piece and gives its music by seconds. `audio: false` only where the brief gives
+   clip is the whole piece and gives its music by seconds; then the large action lands on the second the
+   brief gives for the music's turn. `audio: false` only where the brief gives
    the tag of the voice or score the take is cut to, as `silent_because`.
 
 A clip made from its first frame is not told what the still already shows: its words go to the
@@ -97,7 +98,7 @@ library_upsert(section="Tests", name="Test: Mara in the kitchen", tag="@test-mar
   `save_to` is shown and lost to the project. For a take, add `scene`, `shot`, and `take` to the
   metadata.
 - **A still first, when the brief asks for one** or when the entries have never been in one
-  picture: `generate_image` with the same references and `model: "quick"`, saved to Tests. If
+  picture: `generate_image` with the same references and `resolution: "1K"`, saved to Tests. If
   they do not hold together as a still, report that instead of generating the video.
 - **One take of each shot**, then stop, unless the brief allows retakes. A retake changes one
   thing in the prompt and is a new entry with the next take number.

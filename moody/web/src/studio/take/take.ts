@@ -9,7 +9,8 @@
  * functions over {@link TakeFields}, which the card (`TakeCard.tsx`) draws and the answer sends.
  *
  * The card opens folded on one sentence of what is about to be made ({@link madeLine}): the length,
- * the number of shots (a take's beats), and the model, or for a card of several takes their total.
+ * the number of shots (a take's beats), and the model, or for a card of several takes their total,
+ * with the pictures those takes are made from ({@link madeFrom}).
  *
  * Unfolded, a take's beats are a list of shots, each with its five written parts
  * ({@link BEAT_PARTS}): the camera, what is in the frame, what happens, the world around it, and
@@ -25,6 +26,10 @@
  * short. Times are tenths of a second, as the control plane reads them. {@link timelineProblem}
  * says what is wrong where a take, as the person typed it or as it arrived, breaks the rule.
  *
+ * Folded, the card says the look in one row and the shots in at most three short lines
+ * ({@link shotLines}). A look picked in its place ({@link LookChoice}) is not swapped into the
+ * words, which were written for the other: it is asked of the agent, which writes them again.
+ *
  * {@link History} keeps the takes as they were before each edit, for undo and redo, and
  * {@link pickable} orders the library entries a reference is added from: approved first.
  * @module
@@ -34,6 +39,7 @@ import type {
   FastFirst,
   TakeBeat,
   TakeFields,
+  TakeLook,
   TakeModel,
   TakeReference,
   TakeStanding,
@@ -518,8 +524,8 @@ export function paragraphOf(
 }
 
 /**
- * What a card is about to make, in one sentence a person reads at a glance: "A 45-second video in
- * 9 shots, made with Happy Wan (cinematic)." for one take, and for several their count with the
+ * What a card is about to make, in one sentence a person reads at a glance: "A 43-second video in
+ * 9 shots, made with Kling 4.5 draft." for one take, and for several their count with the
  * length and the shots they come to.
  *
  * @param takes The takes to be made.
@@ -539,6 +545,32 @@ export function madeLine(
   return takes.length === 1
     ? `A ${String(seconds)}-second video in ${shots}, made with ${models}.`
     : `${countOf(takes.length, "video")}, ${countOf(seconds, "second")} and ${shots} in all, made with ${models}.`;
+}
+
+/**
+ * What the takes are made from, to show beside the sentence that says what they make: what each
+ * reference has to look at, in the takes' order, each tag once.
+ *
+ * @param takes The takes to be made.
+ * @param of What a tag, lowercase, has to look at, or `null` for nothing, which leaves it out.
+ * @returns Each tag as first written, with what it shows.
+ */
+export function madeFrom<T>(
+  takes: readonly TakeFields[],
+  of: (tag: string) => T | null,
+): { tag: string; shows: T }[] {
+  const seen = new Set<string>();
+  return takes.flatMap((take) =>
+    take.references.flatMap(({ tag }) => {
+      const key = tag.toLowerCase();
+      if (seen.has(key)) {
+        return [];
+      }
+      seen.add(key);
+      const shows = of(key);
+      return shows === null ? [] : [{ tag, shows }];
+    }),
+  );
 }
 
 /**
@@ -650,22 +682,56 @@ export function askFastWords(
 }
 
 /**
- * Switches a take to another model, holding its length and resolution to what that model makes.
+ * The length a take of so many seconds has on a model: its own where the model makes it, else the
+ * next one up, else the longest. A model with no list of lengths makes any whole second between
+ * its shortest and its longest.
+ *
+ * @param model The model.
+ * @param seconds The take's length.
+ * @returns The length.
+ */
+export function lengthFor(model: TakeModel, seconds: number): number {
+  const lengths = model.lengths ?? [];
+  if (lengths.length > 0) {
+    return lengths.find((each) => each >= seconds) ?? lengths.at(-1) ?? seconds;
+  }
+  const [shortest = seconds, longest = seconds] = model.seconds;
+  return Math.min(Math.max(seconds, shortest), longest);
+}
+
+/**
+ * Switches a take to another model, holding its length, resolution, and frame to what that model
+ * makes: the model's own resolution (for a card that does not say it, the take's where the model
+ * makes it, else 720p, else the first; none for a model with no choice of one), and the take's
+ * frame where the model takes it, else 9:16, else `auto`, else the first it takes.
  *
  * @param take The take.
  * @param model The model.
  * @returns The take, its beats re-flowed where its length changed.
  */
 export function setModel(take: TakeFields, model: TakeModel): TakeFields {
-  const [shortest = take.duration_seconds, longest = take.duration_seconds] =
-    model.seconds;
-  const duration = Math.min(Math.max(take.duration_seconds, shortest), longest);
-  const resolution = model.resolutions.includes(take.resolution)
-    ? take.resolution
-    : (model.resolutions.find((each) => each === "720p") ??
-      model.resolutions[0] ??
-      take.resolution);
-  const switched = { ...take, model: model.id, resolution };
+  const duration = lengthFor(model, take.duration_seconds);
+  const offered = (wanted: string | undefined): string | undefined =>
+    model.resolutions.find((each) => each === wanted);
+  const resolution =
+    offered(model.resolution) ??
+    offered(take.resolution) ??
+    offered("720p") ??
+    model.resolutions[0] ??
+    "";
+  const shapes = model.shapes ?? [];
+  const aspect =
+    shapes.length === 0 || shapes.includes(take.aspect_ratio)
+      ? take.aspect_ratio
+      : (["9:16", "auto"].find((each) => shapes.includes(each)) ??
+        shapes[0] ??
+        take.aspect_ratio);
+  const switched = {
+    ...take,
+    model: model.id,
+    resolution,
+    aspect_ratio: aspect,
+  };
   return duration === take.duration_seconds
     ? switched
     : setDuration(switched, duration);
@@ -817,6 +883,163 @@ export function fieldsOf(take: TakeFields): TakeFields {
   };
 }
 
+/** A look picked on a take card: an art style of the library, or a line of the person's own. */
+export type LookChoice = { id: string; name: string } | { own: string };
+
+/**
+ * The look a card shows, as a choice.
+ *
+ * @param look The card's look.
+ * @returns The art style, or the line that names a look with none.
+ */
+export function shownChoice(look: TakeLook): LookChoice {
+  return look.id === "" ? { own: look.name } : { id: look.id, name: look.name };
+}
+
+/**
+ * Whether two choices are the same look.
+ *
+ * @param one A choice.
+ * @param other Another.
+ * @returns `true` where they name one style, or one line.
+ */
+export function sameLook(one: LookChoice, other: LookChoice): boolean {
+  return "own" in one
+    ? "own" in other && one.own === other.own
+    : "id" in other && one.id === other.id;
+}
+
+/** What a look line says of a picture of the person's own that came with no words. */
+export const OWN_PICTURE = "Like the attached picture";
+
+/**
+ * The look in a look picker's value: its own line where one was given, else its style.
+ *
+ * @param value What the picker holds under its id.
+ * @returns The choice, or `null` where it picks no style.
+ */
+export function choiceOf(value: unknown): LookChoice | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const { own, style } = value;
+  if (isRecord(own) && isString(own.line)) {
+    return { own: own.line.trim() === "" ? OWN_PICTURE : own.line.trim() };
+  }
+  return isRecord(style) && isString(style.id) && isString(style.name)
+    ? { id: style.id, name: style.name }
+    : null;
+}
+
+/**
+ * A choice in words.
+ *
+ * @param choice The choice.
+ * @returns The style's name, or the person's line in quotes.
+ */
+export function choiceWords(choice: LookChoice): string {
+  return "own" in choice ? `“${choice.own}”` : choice.name;
+}
+
+/** The most lines the folded card says of what is seen. */
+export const MOST_LINES = 3;
+
+/** The longest one such line runs, in characters: about two lines of the card on a phone. */
+const LINE_CHARACTERS = 72;
+
+/** The words a line is never left ending on, since each says that more was coming. */
+const DANGLING = /(?:[\s,;:—–-]+(?:and|or|but|with|as|while|then|the|a|an|to|of|in|on|at|from|into|her|his|its|their))*[\s,;:—–-]*$/i;
+
+/** Where a clause ends, so a line may stop there as though it were the whole of it. */
+const CLAUSE_END = /[,;:—]|\s(?=(?:and|while|as|then|before|until)\s)/g;
+
+/** The shortest clause worth stopping at, in characters. */
+const CLAUSE_CHARACTERS = 24;
+
+/**
+ * A line short enough to read at a glance: the first sentence of what is written, its tags said as
+ * names; a longer one stops at the end of its last clause that fits, else at a word, never on a
+ * comma or a joining word.
+ *
+ * @param words What is written.
+ * @param nameOf The name of a tag, or `undefined`.
+ * @returns The line.
+ */
+function glance(words: string, nameOf: (tag: string) => string | undefined): string {
+  const said = words
+    .replace(/@[\w-]+/g, (tag, at: number) => {
+      const name = nameOf(tag.toLowerCase()) ?? tag.slice(1);
+      return at === 0 ? name : name.replace(/^The /, "the ");
+    })
+    .trim();
+  const text = said.charAt(0).toUpperCase() + said.slice(1);
+  const sentence = /^.*?[.!?](?=\s|$)/s.exec(text)?.[0] ?? text;
+  if (sentence.length <= LINE_CHARACTERS) {
+    return sentence;
+  }
+  const head = sentence.slice(0, LINE_CHARACTERS + 1);
+  const clause = [...head.matchAll(CLAUSE_END)]
+    .map((found) => found.index)
+    .filter((at) => at >= CLAUSE_CHARACTERS)
+    .at(-1);
+  if (clause !== undefined) {
+    return head.slice(0, clause).replace(DANGLING, "");
+  }
+  return `${head.slice(0, Math.max(head.lastIndexOf(" "), 1)).replace(DANGLING, "")}…`;
+}
+
+/** One line of what a card will make: when it is, and what is seen. */
+export interface ShotLine {
+  /** The seconds it covers, or a take's title on a card of several. */
+  when: string;
+  /** What is seen. */
+  seen: string;
+}
+
+/**
+ * What the takes show, in at most {@link MOST_LINES} lines. One take's beats are said in order,
+ * grouped into that many stretches where there are more, each on what happens first in it. A card
+ * of several takes says one line a take, and how many more there are.
+ *
+ * @param takes The takes to be made.
+ * @param named Takes whose references carry their entries' names, as the card was shown.
+ * @returns The lines, and the number of takes that got none.
+ */
+export function shotLines(
+  takes: readonly TakeFields[],
+  named: readonly TakeFields[] = takes,
+): { lines: ShotLine[]; more: number } {
+  const names = new Map(
+    named.flatMap((take) =>
+      take.references.map((reference): [string, string | undefined] => [
+        reference.tag.toLowerCase(),
+        reference.name,
+      ]),
+    ),
+  );
+  const seenIn = (beat: TakeBeat | undefined): string =>
+    glance(beat === undefined ? "" : beat.action || (beat.frame ?? ""), (tag) => names.get(tag));
+  const [only, ...rest] = takes;
+  if (only !== undefined && rest.length === 0) {
+    const count = Math.min(only.beats.length, MOST_LINES);
+    const lines = Array.from({ length: count }, (_, at): ShotLine => {
+      const stretch = only.beats.slice(
+        Math.round((at * only.beats.length) / count),
+        Math.round(((at + 1) * only.beats.length) / count),
+      );
+      return {
+        when: `${secondsSaid(stretch[0]?.start ?? 0)}–${secondsSaid(stretch.at(-1)?.end ?? 0)}s`,
+        seen: seenIn(stretch[0]),
+      };
+    });
+    return { lines, more: 0 };
+  }
+  return {
+    lines: takes.slice(0, MOST_LINES).map((take) => ({ when: take.title, seen: seenIn(take.beats[0]) })),
+    more: Math.max(takes.length - MOST_LINES, 0),
+  };
+}
+
 /** What a take card's answer is: generate the takes it approves, or ask for changes in words. */
 export interface TakeAnswer {
   /** `generate` or `revise`. */
@@ -827,17 +1050,19 @@ export interface TakeAnswer {
   approve: string[];
   /** What to change, in the person's words, for `revise`. */
   note?: string;
+  /** Another look to write the takes in, for `revise`. */
+  look?: LookChoice;
 }
 
 /**
  * Reads a locked-in value back as a take card's answer, where it is one.
  *
  * @param value What the card was locked in with.
- * @returns The answer's action, what it approved, and its note, or `null`.
+ * @returns The answer's action, what it approved, its note, and the look it asked for, or `null`.
  */
 export function readAnswer(
   value: unknown,
-): { action: string; approve: string[]; note: string } | null {
+): { action: string; approve: string[]; note: string; look: LookChoice | null } | null {
   if (!isRecord(value) || !isString(value.action)) {
     return null;
   }
@@ -848,6 +1073,13 @@ export function readAnswer(
     action: value.action,
     approve,
     note: isString(value.note) ? value.note : "",
+    look: isRecord(value.look)
+      ? isString(value.look.own)
+        ? { own: value.look.own }
+        : isString(value.look.id) && isString(value.look.name)
+          ? { id: value.look.id, name: value.look.name }
+          : null
+      : null,
   };
 }
 
@@ -860,6 +1092,10 @@ export function readAnswer(
  */
 export function answerWords(title: string, value: unknown): string {
   const answer = readAnswer(value);
+  if (answer?.action === "revise" && answer.look !== null) {
+    const rest = answer.note.trim() === "" ? "" : ` ${answer.note.trim()}`;
+    return `Change the look of ${title} to ${choiceWords(answer.look)}.${rest}`;
+  }
   if (answer?.action === "revise") {
     return answer.note.trim() === ""
       ? `Changes to ${title}.`

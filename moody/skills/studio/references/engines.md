@@ -75,19 +75,19 @@ folder, and that folder is how work moves. Each engine's machine has its own vie
 - **Two engines that are both running do not see each other's new files**, however long you wait;
   the folder cannot be refreshed under a running application.
 - **Your workspace is in the same folder**, under the same rules: what it writes is there for an
-  engine started afterwards, and reaches one already running with `engine_send` naming
+  engine started afterwards, and reaches one already running with `engine_files.send` naming
   `"workspace"` as the sender (or as the receiver, to work on an engine's file yourself).
-- **`engine_send` carries a file or a folder from one running engine to another**:
+- **`engine_files.send` carries a file or a folder from one running engine to another**:
 
 ```text
-engine_send(from_engine_id, path="handoff/soundcraft-to-filmcraft/mix-v1.wav", to_engine_id)
+engine_files(action="send", from_engine_id, path="handoff/soundcraft-to-filmcraft/mix-v1.wav", to_engine_id)
 ```
 
 It arrives at the same path in the receiving engine's folder (`to_path` puts it elsewhere),
 whole or not at all, and the answer holds its entry as the receiving engine lists it and how long
 it took. Measured between two running engines: 1 MB in about 2 seconds, 100 MB in about 6, 1 GB
 in under a minute. There is a size limit, which the refusal names; for more than that, send only
-what the receiver needs, or save the receiving engine's work, `engine_stop` it, and start it
+what the receiver needs, or save the receiving engine's work, `engines.stop` it, and start it
 again. Send the new version each time the sender exports one: the receiver keeps the file it was
 sent, not the sender's later changes.
 
@@ -131,10 +131,10 @@ Confirm twice, because each machine has its own view of the folder:
 2. On the receiving engine, before it opens the file. This is the listing that counts, since it is
    the machine that has to see the file.
 
-So the order is: export, confirm on the sender, then either `engine_send` to a receiver that is
+So the order is: export, confirm on the sender, then either `engine_files.send` to a receiver that is
 already running (its answer is the receiver's listing of the file) or start the receiver and
 confirm there with `engine_files`. An engine started within a few seconds of the export can miss
-it: if the sender lists the file and the new receiver does not, `engine_send` it. Never tell an
+it: if the sender lists the file and the new receiver does not, `engine_files.send` it. Never tell an
 engine to open a file its own listing does not show.
 
 To make the folder before an engine writes to it:
@@ -158,14 +158,14 @@ what waits. These routes are this skill's own:
 |---|---|
 | The library to any engine | `engine_import(engine_id, tags)` copies the entries' media into `library/<tag>/` and returns the paths; an app in the person's browser takes them in its own way, which its answer says |
 | Any engine to the library | `library_keep(engine_id, path, save_to)` keeps one file the engine made as the newest media of an entry: `save_to` is `{tag}` for an entry that exists, or `{section, name, tag}` for a new one, which needs a tag since `engine_import` names entries by it |
-| Between two engines that are both running on machines | `engine_send`, as this file's hand-offs say; the direct route, and the one for large files |
-| Into or out of an app in the person's browser | through the library: export there, `library_keep` it, `engine_import` it into the next app, wherever that runs. A tab has no folder, so `engine_send` cannot fill one |
-| From an app in the person's browser to the same app on a machine | `engine_send(browser engine, machine engine)` carries the project the tab saved (for every app but FilmCraft, the one document that was in front) with the library media it uses, and its answer says how to open it there. LightCraft keeps nothing with the project in a tab, so there is nothing to carry from it |
+| Between two engines that are both running on machines | `engine_files.send`, as this file's hand-offs say; the direct route, and the one for large files |
+| Into or out of an app in the person's browser | through the library: export there, `library_keep` it, `engine_import` it into the next app, wherever that runs. A tab has no folder, so `engine_files.send` cannot fill one |
+| From an app in the person's browser to the same app on a machine | `engine_files(action="send", browser engine, machine engine)` carries the project the tab saved (for every app but FilmCraft, the one document that was in front) with the library media it uses, and its answer says how to open it there. LightCraft keeps nothing with the project in a tab, so there is nothing to carry from it |
 
 So a stills job for a cut is: export the frame in PhotoCraft on its machine, `library_keep` it as
 `@poster-frame`, then `engine_import(filmcraft engine, ["poster-frame"])`, whether FilmCraft is on
 a machine or in the tab. `library_keep` takes files up to a size its refusal names; above it, keep
-the work on machines and `engine_send` it.
+the work on machines and `engine_files.send` it.
 
 ## Show your work
 

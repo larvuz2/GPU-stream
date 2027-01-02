@@ -1,0 +1,1305 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The Score Room's page: the film strip, the edge dragged between it and the music, the program's
+ * frame, and the film picker. The colors are the site's tokens (src/styles.css), written out
+ * because this page loads none of the site's stylesheets; the warm accent is the Score Room's
+ * catalog accent, for the markers and the playhead.
+ *
+ * The strip's height is `--strip`. Folded (`body[data-folded]`), it is one row of controls. The
+ * film stands beside the controls, and above them where the window is narrow and the film wide.
+ */
+:root {
+  --ink-950: #080808;
+  --ink-900: #101010;
+  --ink-800: #181818;
+  --ink-700: #252525;
+  --fg: #f2f0e8;
+  --soft: #bbbbbb;
+  --muted: #999999;
+  --line: #333333;
+  --line-strong: #444444;
+  --lime: #d6fa72;
+  --lime-hover: #e2ff99;
+  --warm: #e0a458;
+  --bad: #f07878;
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  --strip: clamp(200px, 26dvh, 360px);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--ink-950);
+  color: var(--fg);
+  font: 14px/1.4 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--ink-800);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--fg);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.primary {
+  border-color: var(--lime);
+  background: var(--lime);
+  color: var(--ink-950);
+  font-weight: 600;
+}
+
+button.primary:hover:not(:disabled) {
+  border-color: var(--lime-hover);
+  background: var(--lime-hover);
+}
+
+button.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--soft);
+}
+
+button.icon {
+  width: 34px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+/* The strip */
+
+#strip {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  height: var(--strip);
+  min-height: 0;
+  padding: 10px 12px 4px;
+  box-sizing: border-box;
+}
+
+#stage {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  /* The film whole, as large as the strip's height allows, within its share of the width. */
+  width: min(calc((var(--strip) - 14px) * var(--aspect, 0.5625)), var(--share, 34%));
+}
+
+body[data-shape='wide'] {
+  --strip: clamp(220px, 32dvh, 420px);
+  --share: 46%;
+}
+
+#film {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: pointer;
+}
+
+/* A web creation, over the film or in its place */
+
+#stage {
+  position: relative;
+}
+
+#easel {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+#easel:empty {
+  display: none;
+}
+
+#easel iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  color-scheme: dark;
+}
+
+#stage:fullscreen {
+  width: 100%;
+  background: #000;
+}
+
+#controls {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  justify-content: safe center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+#more {
+  display: contents;
+}
+
+#play {
+  min-width: 92px;
+}
+
+#play .pause,
+#play[data-playing='true'] .play {
+  display: none;
+}
+
+#play[data-playing='true'] .pause {
+  display: inline;
+}
+
+#time {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+#filmsound {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#mute[data-off='true'] .waves {
+  display: none;
+}
+
+#level {
+  width: 80px;
+  height: 34px;
+  margin: 0;
+  accent-color: var(--fg);
+}
+
+#bar {
+  position: relative;
+  flex: none;
+  height: 52px;
+  touch-action: none;
+  cursor: pointer;
+}
+
+#track {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  left: 0;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--ink-700);
+}
+
+#played {
+  height: 100%;
+  background: var(--warm);
+}
+
+/* Where the music is held silent, over what was played */
+#held {
+  position: absolute;
+  inset: 0;
+}
+
+#held i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 3px;
+  background: repeating-linear-gradient(-45deg, var(--ink-900) 0 2px, var(--soft) 2px 4px);
+}
+
+#ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#ticks .tick {
+  position: absolute;
+  top: 0;
+  justify-content: flex-start;
+  align-items: flex-start;
+  height: 52px;
+  min-width: 10px;
+  padding: 17px 3px 0 5px;
+  overflow: hidden;
+  border: 0;
+  border-left: 2px solid var(--warm);
+  border-radius: 0;
+  background: transparent;
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
+  pointer-events: auto;
+}
+
+#ticks .tick span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+#ticks .tick {
+  container-type: inline-size;
+}
+
+#ticks .tick i {
+  font-style: normal;
+}
+
+/* "Scene 10" stays on one line, never cut with an ellipsis */
+#ticks .tick span.numbered {
+  display: block;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
+#ticks[data-bare] .tick i {
+  display: none;
+}
+
+/* Where there is no room for a word, one line that ends in an ellipsis */
+@container (max-width: 44px) {
+  #ticks .tick span {
+    display: block;
+    width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+#ticks .tick:hover {
+  color: var(--fg);
+}
+
+#say {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+#say button {
+  height: 28px;
+}
+
+#status {
+  margin: 0;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#status:empty {
+  display: none;
+}
+
+#status[data-bad='true'] {
+  color: var(--bad);
+}
+
+#status[data-busy='true'] {
+  color: var(--warm);
+}
+
+#moremenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--ink-900);
+}
+
+#moremenu:popover-open {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+#moremenu button {
+  justify-content: flex-start;
+}
+
+/* What moves the picture */
+
+#mapping {
+  position: fixed;
+  z-index: 2;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 24px));
+  max-height: min(560px, calc(100dvh - var(--strip) - 36px));
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--ink-900);
+}
+
+#mapping .head {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+#mapping h2 {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#mapping .head button {
+  height: 30px;
+  padding: 0 8px;
+}
+
+#mapping .head button:last-child {
+  margin-right: -8px;
+}
+
+#mapping .knobs,
+#mapping .offers {
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+#mapping .offers {
+  display: grid;
+  gap: 6px;
+}
+
+#mapping .offers button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 7px 12px;
+  text-align: left;
+  white-space: normal;
+}
+
+#mapping .line,
+#mapping .empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+#mapping details + details {
+  border-top: 1px solid var(--line);
+}
+
+#mapping summary {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) 64px;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  cursor: pointer;
+  list-style: none;
+}
+
+#mapping summary::-webkit-details-marker {
+  display: none;
+}
+
+#mapping summary .name,
+#mapping summary .from {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#mapping summary .name {
+  font-weight: 500;
+}
+
+#mapping summary .from {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#mapping details[open] summary .from {
+  visibility: hidden;
+}
+
+#mapping .meter {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--ink-700);
+}
+
+#mapping .fill {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+#mapping .set {
+  display: grid;
+  gap: 4px;
+  padding: 2px 0 12px;
+}
+
+#mapping .set label {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+#mapping .words {
+  display: grid;
+  gap: 6px;
+  padding: 2px 0 12px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+}
+
+#mapping textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--ink-800);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 400;
+  resize: none;
+}
+
+#mapping select {
+  grid-column: 2 / 4;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--ink-800);
+  color: var(--fg);
+  font: inherit;
+}
+
+#mapping input[type='range'] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--lime);
+}
+
+#mapping .told {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+#mapping .set button {
+  justify-self: start;
+  height: 30px;
+  padding: 0 8px;
+  margin-left: 84px;
+}
+
+/* The moods */
+
+#moods {
+  flex: none;
+  min-width: 0;
+}
+
+#moods-title {
+  margin: 0 0 4px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+#mood-row {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+#mood-row button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  height: auto;
+  min-height: 44px;
+  padding: 4px 12px;
+  text-align: left;
+}
+
+#mood-row .line {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* No film: the invitation alone, or one row */
+
+body[data-layout='invite'] #controls,
+body[data-layout='invite'] #split,
+body[data-layout='row'] #split,
+body[data-layout='row'] #stage,
+body[data-layout='row'] #filmsound,
+body[data-layout='row'] #bar,
+body[data-layout='row'] #marker,
+body[data-layout='row'] #fold {
+  display: none;
+}
+
+body[data-layout='invite'] #stage {
+  flex: 1;
+  width: auto;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+}
+
+body[data-layout='row'] #strip {
+  height: auto;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+body[data-layout='row'] #controls {
+  overflow: visible;
+}
+
+#nofilm {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  text-align: center;
+}
+
+#nofilm p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+#nofilm .lead {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#nofilm .hint {
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+
+/* Folded: one row */
+
+body[data-layout='film'][data-folded] #strip {
+  height: auto;
+  padding-bottom: 0;
+}
+
+body[data-layout='film'][data-folded] #stage,
+body[data-layout='film'][data-folded] #moods {
+  display: none;
+}
+
+body[data-layout='film'][data-folded] #controls {
+  flex-flow: row wrap;
+  align-items: center;
+}
+
+body[data-layout='film'][data-folded] #bar {
+  flex: 1 1 160px;
+  height: 34px;
+}
+
+body[data-layout='film'][data-folded] #track {
+  top: 13px;
+}
+
+body[data-layout='film'][data-folded] #ticks .tick {
+  height: 34px;
+}
+
+body[data-layout='film'][data-folded] #ticks .tick span,
+body[data-layout='film'][data-folded] #change {
+  display: none;
+}
+
+body[data-folded] #fold svg {
+  transform: rotate(180deg);
+}
+
+/* The edge and the program */
+
+#split {
+  flex: none;
+  height: 12px;
+  touch-action: none;
+  cursor: row-resize;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+
+#split:hover,
+#split:focus-visible {
+  background: linear-gradient(var(--warm), var(--warm)) center / 100% 2px no-repeat;
+}
+
+main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#program {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+#loading,
+#stopped {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--ink-950);
+  text-align: center;
+  white-space: pre-wrap;
+}
+
+#loading[data-failed='true'] {
+  color: var(--bad);
+}
+
+#stopped h1 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+#ask {
+  width: min(360px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--ink-900);
+  color: var(--fg);
+}
+
+#ask::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+#ask p {
+  margin: 0 0 14px;
+}
+
+#ask form {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* The silences */
+
+#silence-box {
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--ink-900);
+  color: var(--fg);
+}
+
+#silence-box::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+#silence-box .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#silence-box h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+#silence-box p {
+  margin: 4px 0 8px;
+  color: var(--muted);
+}
+
+#silence-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#silence-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The picker */
+
+#picker {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--ink-900);
+  color: var(--fg);
+}
+
+#picker[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#picker::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+#picker .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#picker h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+#picker-words {
+  margin: 0;
+  color: var(--muted);
+}
+
+#picker-words:empty {
+  display: none;
+}
+
+#choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+}
+
+#choices button {
+  display: grid;
+  grid-template-rows: 130px auto auto;
+  justify-items: start;
+  gap: 2px;
+  width: 100%;
+  height: auto;
+  padding: 6px;
+  text-align: left;
+}
+
+#choices img,
+#choices video {
+  width: 100%;
+  height: 130px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #000;
+  pointer-events: none;
+}
+
+#choices .name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#choices .length {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+#picker .foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* A phone: 44 px to touch, and the film above its controls */
+
+@media (max-width: 700px) {
+  #mapping {
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    max-height: min(56dvh, calc(100dvh - 200px));
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+@media (max-height: 600px) {
+  #mapping {
+    max-height: calc(100dvh - 24px);
+  }
+}
+
+@media (pointer: coarse), (max-width: 700px) {
+  #mapping summary,
+  #mapping .set label,
+  #mapping select {
+    min-height: 44px;
+  }
+
+  #mapping input[type='range'] {
+    height: 44px;
+  }
+
+  /* Smaller, and a phone zooms in on what is typed in. */
+  #mapping textarea {
+    font-size: 16px;
+  }
+
+  #mapping .head button,
+  #mapping .set button {
+    height: 44px;
+  }
+
+  button,
+  #level {
+    height: 44px;
+  }
+
+  button.icon {
+    width: 44px;
+  }
+
+  #bar,
+  #ticks .tick {
+    height: 52px;
+  }
+
+  /* 44 px to take hold of, around an edge that draws 20 */
+  #split {
+    position: relative;
+    z-index: 1;
+    height: 20px;
+  }
+
+  #split::before {
+    content: '';
+    position: absolute;
+    inset: -14px 0 -10px;
+  }
+}
+
+@media (max-width: 700px) and (min-height: 601px) {
+  body {
+    --strip: clamp(280px, 40dvh, 520px);
+    font-size: 13px;
+  }
+
+  body[data-shape='wide'] {
+    --strip: clamp(280px, 40dvh, 520px);
+  }
+
+  #strip {
+    flex-direction: column;
+    gap: 6px;
+    height: auto;
+    min-height: var(--strip);
+    padding: 6px 8px 14px;
+  }
+
+  body[data-layout='film'] #stage {
+    flex: 1 0 calc(var(--strip) - 180px);
+    width: auto;
+  }
+
+  #controls {
+    flex: none;
+  }
+
+  .row {
+    gap: 4px;
+  }
+
+  .row button {
+    padding: 0 9px;
+  }
+
+  #level {
+    width: 48px;
+  }
+
+  #fold {
+    margin-left: auto;
+  }
+
+  /* A break after the first row */
+  .spacer {
+    display: block;
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  /* One line to push sideways, the main button held at its right end */
+  #more {
+    display: flex;
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #deliver {
+    order: 3;
+    margin-left: auto;
+  }
+
+  #mood-row .line {
+    display: none;
+  }
+}
+
+/*
+ * A short frame, as the studio's focus view on a small window: one row of controls, one line of
+ * scenes and one of moods, and the rest of the height the music's.
+ */
+@media (max-height: 600px) {
+  body {
+    font-size: 13px;
+  }
+
+  body[data-layout='film'] #strip,
+  body[data-layout='film'] #strip:has(#moods[hidden]) {
+    height: 130px;
+    min-height: 0;
+    padding: 6px 12px 0;
+  }
+
+  body[data-layout='film'] #strip:has(#moods[hidden]) {
+    height: 92px;
+  }
+
+  body[data-layout='film'] #stage {
+    width: min(calc(120px * var(--aspect, 0.5625)), var(--share, 34%));
+  }
+
+  body[data-layout='film'] #split {
+    display: none;
+  }
+
+  #controls {
+    gap: 4px;
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+
+  .row.transport {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .transport button {
+    padding: 0 9px;
+  }
+
+  .transport button.icon {
+    padding: 0;
+  }
+
+  #play {
+    min-width: 80px;
+  }
+
+  #level {
+    width: 56px;
+  }
+
+  #time {
+    white-space: nowrap;
+  }
+
+  .spacer {
+    display: none;
+  }
+
+  #more {
+    display: contents;
+  }
+
+  #say {
+    flex: 1 1 0;
+  }
+
+  #say button {
+    height: 30px;
+  }
+
+  #status {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #status:empty {
+    display: block;
+  }
+
+  #deliver {
+    margin-left: auto;
+  }
+
+  #bar,
+  #ticks .tick {
+    height: 26px;
+  }
+
+  #track {
+    top: 1px;
+    height: 6px;
+  }
+
+  #ticks .tick {
+    min-width: 0;
+    padding: 8px 1px 0 3px;
+  }
+
+  #ticks .tick span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #moods-title,
+  #mood-row .line {
+    display: none;
+  }
+
+  #mood-row {
+    padding: 2px;
+    scrollbar-width: none;
+  }
+
+  #mood-row button {
+    justify-content: center;
+    min-height: 32px;
+  }
+}
+
+/* A frame to glance at, as the studio's right column: the film small, its scenes, and the music. */
+@media (max-height: 300px) {
+  body[data-layout='film'] #strip,
+  body[data-layout='film'] #strip:has(#moods[hidden]),
+  body[data-layout='row'] #strip {
+    gap: 8px;
+    height: auto;
+    padding: 4px 8px;
+  }
+
+  body[data-layout='film'] #stage {
+    width: min(calc(54px * var(--aspect, 0.5625)), 30%);
+    height: 54px;
+  }
+
+  #controls {
+    gap: 2px;
+  }
+
+  /* The program's bar of hand tools is left below the edge, so the field has the whole height */
+  main {
+    overflow: hidden;
+  }
+
+  #program {
+    height: calc(100% + 124px);
+  }
+
+  .transport button,
+  .transport button.icon,
+  #say button {
+    height: 28px;
+  }
+
+  #play {
+    min-width: 0;
+  }
+
+  #play-words,
+  #filmsound,
+  #fold,
+  #more,
+  body[data-layout] #morebtn,
+  #deliver,
+  #moods,
+  #split,
+  #ticks .tick span {
+    display: none;
+  }
+
+  #bar,
+  #ticks .tick {
+    height: 14px;
+  }
+
+  #track {
+    top: 4px;
+  }
+
+  #ticks .tick {
+    padding: 0;
+  }
+
+  body[data-layout='invite'] #strip {
+    height: auto;
+    padding: 4px 8px;
+  }
+
+  body[data-layout='invite'] #stage {
+    flex: 1;
+    width: auto;
+  }
+
+  #nofilm {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  #nofilm .hint {
+    display: none;
+  }
+
+  #nofilm button {
+    height: 28px;
+  }
+}
+
+@media (max-width: 340px) and (max-height: 300px) {
+  body[data-layout='film'] #stage {
+    display: none;
+  }
+}

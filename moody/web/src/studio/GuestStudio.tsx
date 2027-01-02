@@ -12,12 +12,13 @@
  * for the way to sign in, the conversation with their prompt shown as sent, and the agent's first
  * reply as the control plane writes it (`lib/guest.ts`), after a bot check (`lib/turnstile.ts`)
  * that runs as the page opens. Until the first words arrive, Moody's eyes think where the reply
- * will be. {@link DIALOG_AFTER_TEXT_MS} after they do, the sign-in dialog comes up over the
- * conversation, low on the screen and a sheet on a phone, so the prompt and the reply's first
- * lines stay readable above it while the rest goes on growing under a fade. Closing it unlocks
- * nothing: the reply stays faded after its first lines and a quiet bar in the composer's place
- * opens the dialog again. While it is open the rest of the page is inert, so the growing text is
- * not read out behind it.
+ * will be. {@link DIALOG_AFTER_TEXT_MS} after they do, or once a sketch of their idea has been
+ * drawn and seen ({@link dialogDelay}), the sign-in dialog comes up over the conversation, low on
+ * the screen and a sheet on a phone, so the prompt and the reply's first lines stay readable above
+ * it while the rest goes on growing under a fade. It holds the sketch and asks for a free account,
+ * which goes on from that sketch and that reply. Closing it unlocks nothing: the reply stays faded
+ * after its first lines and a quiet bar in the composer's place opens the dialog again. While it is
+ * open the rest of the page is inert, so the growing text is not read out behind it.
  *
  * Where the control plane writes no reply (it does not offer them, the prompt is longer than it
  * takes, the check did not pass, a cap was reached, the reply failed), the eyes keep thinking and
@@ -49,19 +50,27 @@ import { AuthDialog, type AuthMode } from '../components/AuthDialog';
 import { DisciplineIcon } from '../components/DisciplineIcon';
 import { MoodyLogo } from '../components/Moody';
 import { ApiError, type GuestReplyKey, type Project } from '../lib/api';
-import { brand } from '../lib/catalog';
+import { brand, catalog } from '../lib/catalog';
 import type { GuestService } from '../lib/guest';
+import type { Sketch, SketchState } from '../lib/sketch';
 import { ActivityLine, AgentRow, UserMessage } from './Conversation';
 import { keepDraft, returnAddress, SEND_FIRST, type GuestStart, type ProjectDraft } from './deeplink';
 import { useMediaQuery } from './hooks';
 import { disciplineName } from './present';
 import { Prose } from './Prose';
+import { SketchFigure } from './Sketch';
 import { StyleOpening } from './StyleQuestion';
 import { useChosenStyle } from './useChosenStyle';
 import { SidebarButton } from './Workspace';
 
 /** How long after the reply's first words the sign-in dialog comes up. */
 const DIALOG_AFTER_TEXT_MS = 1500;
+
+/** How long after a sketch is ready the dialog comes up: its lines and colors are drawn in about two seconds, then seen. */
+const DIALOG_AFTER_SKETCH_MS = 4000;
+
+/** The longest the dialog waits for a sketch that is still being drawn. */
+const DIALOG_WHILE_DRAWING_MS = 8000;
 
 /** How long after the page opens the dialog comes up where no reply is being written. */
 const DIALOG_WITHOUT_REPLY_MS = 3000;
@@ -74,6 +83,13 @@ const OPENING_CHARACTERS = 280;
 
 /** The media query under which the studio's sidebar is a drawer. */
 const NARROW = '(max-width: 1023.98px)';
+
+/** What signing in goes on with beside a whole reply: the free glimpse of the idea in motion, where the catalog gives one. */
+const GLIMPSE = catalog.free.clips > 0 ? 'see your idea move' : 'keep going';
+
+/** What the free credits of a new account start with. */
+const FREE_START =
+  catalog.free.clips > 0 ? 'their first pictures and a short glimpse of the idea in motion' : 'their first pictures';
 
 /** What the agent's thinking looks like while nothing is written yet. */
 const THINKING = { activity: 'thinking', detail: null } as const;
@@ -103,8 +119,46 @@ function openingOf(reply: string): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 1))}…`;
 }
 
+/**
+ * How long the sign-in dialog waits once the reply has its first words, so that it does not cover a sketch
+ * the visitor has not seen.
+ *
+ * @param drawn How far along the reply's sketch is, or `undefined` for none.
+ * @returns The wait in milliseconds, counted again from each change.
+ */
+function dialogDelay(drawn: SketchState | undefined): number {
+  if (drawn === 'drawing') {
+    return DIALOG_WHILE_DRAWING_MS;
+  }
+  return drawn === 'ready' ? DIALOG_AFTER_SKETCH_MS : DIALOG_AFTER_TEXT_MS;
+}
+
+/** A visitor's sketch as the page shows it: as it stands, and when the page was first told of it. */
+interface Shown {
+  /** The sketch. */
+  sketch: Sketch;
+  /** When the page was first told of it, as an ISO 8601 timestamp. */
+  at: string;
+}
+
+/**
+ * What the page shows after being told of a sketch.
+ *
+ * @param shown What it shows now.
+ * @param next The sketch told of, or `undefined` for none, which changes nothing.
+ * @returns The newest state, keeping when the sketch was first told of.
+ */
+function shownSketch(shown: Shown | null, next: Sketch | undefined): Shown | null {
+  if (next === undefined) {
+    return shown;
+  }
+  return { sketch: next, at: shown?.sketch.id === next.id ? shown.at : new Date().toISOString() };
+}
+
 /** Props of {@link GuestConversation}. */
 interface GuestConversationProps {
+  /** The reply's sketch and when the page was first told of it, or `null` for none. */
+  sketch: Shown | null;
   /** What Moody says before the visitor's prompt, or `null` for nothing: the question a chosen style opens on. */
   opening: ReactNode;
   /** The visitor's prompt, or `null` where this device does not have it. */
@@ -126,7 +180,7 @@ interface GuestConversationProps {
  * @param props The component's props.
  * @returns The conversation's scrolling region.
  */
-function GuestConversation({ opening, prompt, reply, writing, masked, thinking }: GuestConversationProps) {
+function GuestConversation({ opening, prompt, sketch, reply, writing, masked, thinking }: GuestConversationProps) {
   return (
     <div className="relative min-h-0 flex-1">
       <div className="conversation thin-scroll h-full overflow-y-auto">
@@ -141,6 +195,11 @@ function GuestConversation({ opening, prompt, reply, writing, masked, thinking }
                 assets={null}
                 onOpen={() => undefined}
               />
+            )}
+            {sketch === null ? null : (
+              <SketchFigure key={sketch.sketch.id} sketch={sketch.sketch} at={sketch.at} place="chat">
+                {(frame) => <li className="mt-2 pl-10">{frame}</li>}
+              </SketchFigure>
             )}
             {reply === null || reply.trim() === '' ? null : (
               <AgentRow first>
@@ -303,6 +362,8 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
   const narrow = useMediaQuery(NARROW);
   const [reply, setReply] = useState<string | null>(null);
   const [writing, setWriting] = useState(false);
+  // The reply's sketch, and when this page was first told of it.
+  const [sketch, setSketch] = useState<Shown | null>(null);
   // Where the visitor carries on from once signed in: the reply's key, or that none was written.
   const [start, setStart] = useState<GuestStart | undefined>(draft.guest);
   const [dialog, setDialog] = useState<'waiting' | 'open' | 'closed'>('waiting');
@@ -367,6 +428,7 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
           if (isAlive()) {
             setReply(read.reply);
             setWriting(!read.done);
+            setSketch((shown) => shownSketch(shown, read.sketch));
           }
           if (read.done) {
             return;
@@ -422,14 +484,22 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
                 setReply(text);
               }
             },
+            onSketch: (next) => {
+              if (alive.current) {
+                setSketch((shown) => shownSketch(shown, next));
+              }
+            },
+            onWritten: (end) => {
+              if (end === 'failed') {
+                carry(SEND_FIRST);
+              }
+              if (alive.current) {
+                setWriting(false);
+              }
+            },
           },
         );
-        if (ended === 'done') {
-          setWriting(false);
-        } else if (ended === 'failed') {
-          carry(SEND_FIRST);
-          setWriting(false);
-        } else if (asked.key !== null) {
+        if (ended === 'lost' && asked.key !== null) {
           await follow(asked.key, service);
         }
       } catch (failure) {
@@ -442,7 +512,9 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
     void ask();
   }, [asking, draft, prompt, service, demo]);
 
-  // The dialog comes up once the reply's first words have been seen, or a while after opening where none is written.
+  // The dialog comes up once the reply's first words, and the sketch where one is drawn, have been seen, or a while
+  // after opening where none is written.
+  const drawn = sketch?.sketch.state;
   useEffect(() => {
     if (dialog !== 'waiting' || (!written && !refused)) {
       return;
@@ -451,12 +523,12 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
       () => {
         setDialog('open');
       },
-      written ? DIALOG_AFTER_TEXT_MS : DIALOG_WITHOUT_REPLY_MS,
+      written ? dialogDelay(drawn) : DIALOG_WITHOUT_REPLY_MS,
     );
     return () => {
       window.clearTimeout(timer);
     };
-  }, [dialog, written, refused]);
+  }, [dialog, written, refused, drawn]);
 
   useEffect(() => {
     if (dialog === 'closed') {
@@ -464,12 +536,15 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
     }
   }, [dialog]);
 
-  const openDialog = (): void => {
+  const openDialog = (form: AuthMode): void => {
+    setMode(form);
     setDrawerOpen(false);
     setDialog('open');
   };
   const carried: ProjectDraft = { ...draft, guest: start ?? SEND_FIRST };
   const discipline = draft.discipline ?? '';
+  const url = drawn === 'ready' ? sketch?.sketch.url : undefined;
+  const picture = url === undefined ? null : { url, caption: sketch?.sketch.caption ?? '' };
 
   return (
     <div className="studio" data-side="open" data-pane="collapsed">
@@ -493,14 +568,26 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
           </a>
         </div>
         <div className="px-3">
-          <button type="button" className="btn btn-ghost btn-sm w-full justify-start rounded-xl" onClick={openDialog}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm w-full justify-start rounded-xl"
+            onClick={() => {
+              openDialog('sign-up');
+            }}
+          >
             <Plus className="size-4 text-fg" aria-hidden="true" />
             New project
           </button>
         </div>
         <p className="px-5 pt-6 text-sm text-faint">Your projects are kept here once you sign in.</p>
         <div className="mt-auto border-t border-line p-3">
-          <button type="button" className="btn btn-primary btn-sm w-full" onClick={openDialog}>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm w-full"
+            onClick={() => {
+              openDialog('sign-in');
+            }}
+          >
             <LogIn className="size-4" aria-hidden="true" />
             Sign in
           </button>
@@ -533,6 +620,7 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
             linked.style === undefined || chosen === undefined ? null : <StyleOpening style={chosen} />
           }
           prompt={prompt}
+          sketch={sketch}
           reply={reply}
           writing={writing}
           masked={dialog !== 'waiting'}
@@ -544,10 +632,21 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
           <div className="guest-bar">
             <div className="guest-bar-inner">
               <p className="text-sm text-muted">
-                {written ? 'Sign in to read the whole reply and keep going.' : `Sign in and ${brand} starts on this.`}
+                {picture !== null
+                  ? `Create a free account and ${brand} picks up from your sketch.`
+                  : written
+                    ? `Create a free account to read the whole reply and ${GLIMPSE}.`
+                    : `Create a free account and ${brand} starts on this.`}
               </p>
-              <button ref={barButton} type="button" className="btn btn-primary btn-sm" onClick={openDialog}>
-                Sign in
+              <button
+                ref={barButton}
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  openDialog('sign-up');
+                }}
+              >
+                Create account
               </button>
             </div>
           </div>
@@ -561,10 +660,15 @@ export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestS
         }}
         onModeChange={setMode}
         guest={{
-          title: written ? 'Sign in to see the rest' : 'Sign in to start your project',
-          lede: written
-            ? 'Your project is waiting. New accounts get free credits for their first pictures.'
-            : `${brand} is ready to start on this. New accounts get free credits for their first pictures.`,
+          title: mode === 'sign-in' ? 'Sign in to keep going' : 'Create your free account',
+          lede: `${
+            picture !== null
+              ? `${brand} picks up from your sketch.`
+              : written
+                ? 'Your project is waiting.'
+                : `${brand} is ready to start on this.`
+          } New accounts get free credits for ${FREE_START}.`,
+          picture,
           returnTo: demo ? window.location.href : returnAddress(carried),
           onSignedIn: () => {
             onSignedIn(carried);
@@ -613,6 +717,7 @@ interface GuestHandoverProps {
 export function GuestHandover({ prompt, replyKey, service, ready, claim, onClaimed, onGone, onOpenSidebar }: GuestHandoverProps) {
   const [reply, setReply] = useState<string | null>(null);
   const [writing, setWriting] = useState(false);
+  const [sketch, setSketch] = useState<Shown | null>(null);
   const started = useRef(false);
   const alive = useRef(true);
   const statusId = useId();
@@ -644,6 +749,7 @@ export function GuestHandover({ prompt, replyKey, service, ready, claim, onClaim
           if (alive.current) {
             setReply(read.reply);
             setWriting(!read.done);
+            setSketch((shown) => shownSketch(shown, read.sketch));
           }
           if (read.done) {
             return true;
@@ -662,6 +768,7 @@ export function GuestHandover({ prompt, replyKey, service, ready, claim, onClaim
         .then((read) => {
           if (read !== null && alive.current) {
             setReply((shown) => shown ?? read.reply);
+            setSketch((shown) => shownSketch(shown, read.sketch));
           }
         })
         .catch(() => undefined);
@@ -694,7 +801,7 @@ export function GuestHandover({ prompt, replyKey, service, ready, claim, onClaim
       <p id={statusId} className="sr-only" role="status">
         Signed in. Your project is being made with {brand}&rsquo;s reply.
       </p>
-      <GuestConversation opening={null} prompt={prompt} reply={reply} writing={writing} masked={false} thinking={reply === null} />
+      <GuestConversation opening={null} prompt={prompt} sketch={sketch} reply={reply} writing={writing} masked={false} thinking={reply === null} />
     </main>
   );
 }

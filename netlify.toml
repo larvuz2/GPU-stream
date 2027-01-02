@@ -25,9 +25,10 @@
 # Every page is a file: the landing page and the content pages are written as complete HTML at
 # build time (dist/index.html and dist/<slug>/index.html, by moody/web/scripts/prerender.ts), and the
 # studio is dist/app/index.html, so each address is a real path and needs no rewrite. A shared
-# game's link is /play/<id>, which no file is: every such path is answered with the play page
-# (dist/play/index.html), which reads the id from its own address; a file that does exist under
-# /play/ is served as it is, since a rewrite without force never shadows one. Any other path is a
+# game's link is /play/<id> and a public page's is /page/<id>, which no file is: every such path is
+# answered with the play page (dist/play/index.html) or the public page (dist/page/index.html), which
+# reads the id from its own address; a file that does exist under /play/ or /page/ is served as it
+# is, since a rewrite without force never shadows one. Any other path is a
 # 404, answered with the site's 404 page (dist/404.html), which Netlify serves for a missing path
 # without a rule here.
 # The privacy policy's address is /privacy/; this older spelling of it, given out to a sign-in
@@ -42,15 +43,25 @@
   to = "/play/index.html"
   status = 200
 
-# A shared game is for those it was sent to, not for search engines: told here as well as in the
-# page, whose own referrer policy keeps its address, and so the link, from what it fetches. The
-# page carries a content policy of its own besides the one below (moody/web/vite.config.ts,
-# playPolicy), filled in from the build's settings, since this file cannot read them: it frames the
-# control plane's origin alone and reaches only the site, the control plane, and the Supabase
-# project's storage, so a game cannot take its frame to another site under this address. A page
-# enforces both policies, so that one narrows this one for the play page alone.
+[[redirects]]
+  from = "/page/*"
+  to = "/page/index.html"
+  status = 200
+
+# A shared game or a public page is for those it was sent to, not for search engines: told here as
+# well as in the page, whose own referrer policy keeps its address, and so the link, from what it
+# fetches. Each of the two carries a content policy of its own besides the one below
+# (moody/web/vite.config.ts, linkPolicy), filled in from the build's settings, since this file cannot
+# read them: it frames the control plane's origin alone and reaches only the site, the control plane,
+# and the Supabase project's storage, so neither a game nor a page can take its frame to another site
+# under this address. A page enforces both policies, so that one narrows this one for these two alone.
 [[headers]]
   for = "/play/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/page/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 
@@ -96,10 +107,10 @@
     # Gamepads are left at their default, which lets the studio and the play page hand them to the
     # game frame (its `allow`) on the control plane's origin; naming them here would hold them to the
     # site. Fullscreen stays the pages' own, on the element around the frame, and the frame is not
-    # given it. MIDI is left at its default too: it lets the studio and the play page delegate it to
-    # the sandboxed frames that run the agent's pages and games. The microphone is the site's own and
-    # no frame's (`self`, which no `allow` on a frame of another origin widens): a card's Record button
-    # asks for it on a press, and the browser prompts then.
+    # given it. MIDI is left at its default too: it lets the studio, the play page, and the public
+    # page delegate it to the sandboxed frames that run the agent's pages and games. The microphone
+    # is the site's own and no frame's (`self`, which no `allow` on a frame of another origin
+    # widens): a card's Record button asks for it on a press, and the browser prompts then.
     Permissions-Policy = "camera=(), microphone=(self), geolocation=(), payment=(), usb=()"
 
 # Vite names every file under assets/ after a hash of its content, so one can be cached for good.
@@ -156,6 +167,13 @@
 
 [[headers]]
   for = "/engines/lightcraft/lightcraft_zh_hans.otf"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# The Score Room's program (moody/scoreroom): every file under its assets/ is named after a hash of
+# its content; its page and the credits beside it are revalidated.
+[[headers]]
+  for = "/engines/scoreroom/app/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 

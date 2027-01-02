@@ -10,13 +10,15 @@ from typing import Any
 import pytest
 
 import media_edit
-from agent import TAKE_MADE, Result, Turn
+from agent import Result, Turn
+from agent_video import TAKE_MADE
 from generation import Fal, Schema, Unfit, checked, schema_of
 from models import CLAUDE_SDK, MOODY
 from scripted_fal import ENDPOINTS, FILE, FILES, PROMPT, REFERENCE_URLS, ScriptedFal, openapi
 from scripted_loop import ScriptedLoop
 from service import PLAN_NEEDED_CALL
 from test_api import (
+    all_at_once,
     FAL_KEY, ended, fal_catalog, media_entry, message, new_project, picture_entry, reply, say, studio, tool_results, use,
 )
 from test_own_loop import answered, moody, on, stand_in, text_of
@@ -178,6 +180,14 @@ def test_lip_sync_does_not_repurpose_a_delivery_toggle_as_a_timing_mode():
     schema = schema_of(candidate.endpoint, openapi(candidate.endpoint, inputs, [], CLIP_OUTPUT))
     with pytest.raises(Unfit, match="lip-sync timing mode"):
         media_edit.bind(request, candidate, schema)
+
+
+def test_the_upscaler_is_asked_for_h264_which_a_browser_plays():
+    request = media_edit.request("upscale", {"source_video": "@shot"}, None, {"upscale_factor": 2}, None)
+    candidate = request.candidates[0]
+    inputs = {"video_url": KIND_URL, "upscale_factor": {"type": "number"}, "H264_output": {"type": "boolean"}}
+    settings, _ = media_edit.bind(request, candidate, schema_of(candidate.endpoint, openapi(candidate.endpoint, inputs, [], {"video": FILE})))
+    assert settings["H264_output"] is True
 
 
 @pytest.mark.parametrize(
@@ -489,6 +499,7 @@ def test_media_edit_schema_and_preflight_survive_each_tool_bridge(
     moody: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, loop: str,
 ) -> None:
     """Both loops apply the nested tool schema and pass valid roles to one mock FAL run."""
+    all_at_once(moody)
     catalog = ScriptedFal()
     install_edit_catalog(catalog, monkeypatch)
     moody.agent.generator = Fal(FAL_KEY, transport=catalog.transport)

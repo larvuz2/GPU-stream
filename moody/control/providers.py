@@ -99,6 +99,8 @@ class ToolResultPart(TypedDict):
     id: str
     content: list[TextPart | ImagePart]
     is_error: bool
+    # A search's finds, which a provider that holds definitions back is sent as references to them
+    references: NotRequired[list[str]]
 
 
 class ProviderPart(TypedDict):
@@ -140,6 +142,10 @@ class ToolDefinition:
     name: str
     description: str
     input_schema: dict[str, Any]
+    # Kept out of what the model reads until a search names it, by a provider that can (`Provider.defers`)
+    deferred: bool = False
+    # When the tool was loaded, after those the request began with: the order it is sent in, so the beginning stays
+    late: int = 0
 
 
 @dataclass
@@ -155,7 +161,10 @@ class Request:
     many tokens; its answer then carries the summary as a `ProviderPart`.
     Zero asks for none. `once` says that no request follows this one, so its
     conversation is not kept in the provider's cache, which is billed above
-    plain input and which nothing would read.
+    plain input and which nothing would read. `cache_key` names the
+    conversation, the same at every request of it and different for every
+    other, for a provider that routes its cache by one; it says nothing of who
+    or what the conversation is.
     """
 
     model: Model
@@ -168,6 +177,7 @@ class Request:
     max_tokens: int | None = None
     compact: int = 0
     once: bool = False
+    cache_key: str = ""
 
 
 @dataclass(frozen=True)
@@ -224,6 +234,18 @@ class Closed:
 
 
 @dataclass(frozen=True)
+class Drafting:
+    """The input of the call at a place of the reply went on by some text, as the model writes it; empty as it begins.
+
+    The place is the call's own among the reply's calls, apart from the places
+    of its blocks of words and reasoning.
+    """
+
+    index: int
+    text: str
+
+
+@dataclass(frozen=True)
 class Called:
     """A call of one of the loop's tools, whole: its input is all written."""
 
@@ -266,7 +288,7 @@ class Ended:
     compacted: bool = False
 
 
-Step = Began | Opened | Grew | Closed | Called | ServerCalled | ServerAnswered | Ended
+Step = Began | Opened | Grew | Closed | Drafting | Called | ServerCalled | ServerAnswered | Ended
 
 FailureKind = Literal["rate_limit", "overloaded", "auth", "billing", "invalid", "context", "server", "network"]
 
@@ -291,6 +313,8 @@ class Provider(Protocol):
     """One company's models behind the neutral form: a request in, its reply as steps out."""
 
     name: str
+    # Whether a request may name a tool the model does not read yet (`ToolDefinition.deferred`)
+    defers: bool = False
 
     def stream(self, request: Request) -> AsyncIterator[Step]:
         """Ask the model and yield its reply as it comes, ending with one `Ended`.

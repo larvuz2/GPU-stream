@@ -1,0 +1,163 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# The short check of a change to Moody's own files: the Python and spelling
+# lint, the shell scripts, and the documents' tables, which is all ci.yaml's
+# jobs read of those files. That workflow, docs.yaml, licenses.yaml, and
+# codspeed.yaml build, test, and measure the streaming engine, and name the same
+# files under `paths-ignore`, so a change to these files alone starts none of
+# them; a path joins or leaves all five lists together.
+#
+# A pull request also runs Moody's own suites (moody/README.md, "Checking it"):
+# the control plane's, the workspace tools' with the Cut Room's own Python
+# packages and the runner's Chrome, the database's, and the site's. The tests
+# that need Blender skip here and run in moody-blender.yaml. GitHub gives them the change merged into main as it stands then, so a push to
+# main does not repeat them, and the next pull request finds what two merged
+# apart broke together.
+name: Moody
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [moody/**, addons/modal/**, netlify.toml, .oss-scanner/threat_model.md, .codespellrc, .github/workflows/moody.yaml]
+  pull_request:
+    paths: [moody/**, addons/modal/**, netlify.toml, .oss-scanner/threat_model.md, .codespellrc, .github/workflows/moody.yaml]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "26"
+  PRE_COMMIT_VERSION: "4.6.*"
+
+jobs:
+  lint:
+    name: Lint Moody
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Run the Python pre-commit hooks
+        run: |
+          scripts/ci/retry.sh 5 60 python3 -m pip install "pre-commit==${PRE_COMMIT_VERSION}"
+          scripts/ci/retry.sh 5 60 pre-commit install-hooks
+          pre-commit run --all-files --show-diff-on-failure ruff-check
+          pre-commit run --all-files --show-diff-on-failure codespell
+      - name: Install shellcheck
+        run: scripts/ci/install-shellcheck.sh
+      - name: Lint the shell scripts
+        # The scripts crates/selkies-suites/tests/session_scripts.rs picks out
+        # of these folders, by a `.sh` name or a shebang naming a shell, at its
+        # severity
+        run: |
+          git ls-files -z moody addons/modal \
+            | xargs -0 awk 'FNR == 1 && (FILENAME ~ /\.sh$/ || /^#!.*[\/ ](ba|da|k|z)?sh( |$)/) { print FILENAME } { nextfile }' \
+            | xargs shellcheck -x --source-path="${PWD}" --severity=style
+      - name: Check the documents' tables
+        run: node tests/tools/docs_tables_audit.ts
+
+  site:
+    name: Site and database
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            moody/web/package-lock.json
+            moody/supabase/package-lock.json
+      - name: Install the packages
+        run: |
+          scripts/ci/retry.sh 5 60 npm ci --prefix moody/supabase --no-audit --no-fund
+          scripts/ci/retry.sh 5 60 npm ci --prefix moody/web --no-audit --no-fund
+      - name: Check the database's functions
+        run: |
+          npm run typecheck --prefix moody/supabase
+          npm test --prefix moody/supabase
+      - name: Check the site
+        # Its build is the deploy preview's
+        run: |
+          npm run typecheck --prefix moody/web
+          npm test --prefix moody/web
+          npm run lint --prefix moody/web
+
+  python:
+    name: ${{ matrix.name }}
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Control plane
+            tests: moody/control moody/catalog
+            # The catalog's tests draw and measure with these two
+            packages: -r moody/control/requirements.txt numpy pillow
+          # The Cut Room's packages are not the control plane's to have: beside
+          # them its client decodes Brotli, and it finds a Whisper to listen with
+          - name: Workspace tools
+            tests: addons/modal --ignore=addons/modal/cutroom/test_listen.py --ignore=addons/modal/cutroom/test_look.py --ignore=addons/modal/sound/test_check.py --ignore=addons/modal/sound/test_experiments_page.py --ignore=addons/modal/sound/test_kit_page.py --ignore=addons/modal/sound/test_stage_page.py
+            # These time what a page plays in Chrome, which a render beside them delays
+            alone: addons/modal/cutroom/test_listen.py addons/modal/cutroom/test_look.py addons/modal/sound/test_check.py addons/modal/sound/test_experiments_page.py addons/modal/sound/test_kit_page.py addons/modal/sound/test_stage_page.py
+            packages: -r addons/modal/cutroom/python.lock
+            # The sound tools' tests build the web kit and compare the two analyzers
+            site: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: matrix.site
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install the site's packages
+        if: matrix.site
+        run: scripts/ci/retry.sh 5 60 npm ci --prefix moody/web --no-audit --no-fund
+      - name: Install what the control plane's image and a workspace carry
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          sudo apt-get update -qq
+          scripts/ci/retry.sh 5 60 sudo apt-get install -y -qq --no-install-recommends \
+            ffmpeg fonts-inter git-lfs glslang-tools libegl1 libegl-mesa0 libgl1-mesa-dri libgles2 poppler-utils
+          read -ra packages <<< "${PACKAGES}"
+          scripts/ci/retry.sh 5 60 python3 -m pip install -q "${packages[@]}"
+          scripts/ci/retry.sh 5 60 python3 -m pip install -q -r addons/modal/requirements.txt mido==1.3.3 playwright pytest pytest-xdist
+          # Where a workspace has the browser its page checks drive
+          sudo mkdir -p /opt/hyperframes/chrome
+          sudo ln -s "$(command -v google-chrome)" /opt/hyperframes/chrome/chrome
+      - name: Run the tests
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          read -ra tests <<< "${TESTS}"
+          python3 -m pytest -q -n auto --dist worksteal -rs --durations=10 "${tests[@]}"
+      # Each of those tests skips where one of these is missing, which here would pass for a check
+      - name: Find the browser, its driver, and the site's packages
+        if: matrix.alone && !cancelled()
+        run: python3 -c "import playwright.sync_api" && google-chrome --version && test -d moody/web/node_modules/rolldown
+      - name: Run the tests that keep time
+        if: matrix.alone && !cancelled()
+        env:
+          TESTS: ${{ matrix.alone }}
+        run: |
+          read -ra tests <<< "${TESTS}"
+          python3 -m pytest -q -rs --durations=5 "${tests[@]}"

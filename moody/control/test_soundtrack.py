@@ -20,7 +20,7 @@ import pytest
 import away
 import reading
 import soundtrack
-from agent import SILENCE_HELD
+from agent_base import SILENCE_HELD
 from generation import MODEL_NAMES
 from models import CLAUDE_SDK
 from proving import UNHEARD_NOTE
@@ -208,7 +208,7 @@ def test_a_take_none_of_whose_beats_says_what_is_heard_is_not_shown_unless_the_p
 def test_a_video_made_without_a_take_needs_the_same_reason_however_its_sound_is_turned_off(studio):
     film = new_project(studio.client)
     studio.store.profiles[ALICE.id]["credits"] = 100_000
-    given = {"prompt": "The tide comes in", "duration_seconds": 6}
+    given = {"prompt": "The tide comes in", "duration_seconds": 6, "model": "standard"}
     for off in ({"audio": False}, {"input": {"generate_audio": False}}):
         made, said = asked(studio, film, "The tide, six seconds", use("generate_video", **given, **off))
         assert not made and "no reason for that holds" in said
@@ -262,6 +262,7 @@ def test_a_turn_that_ends_on_a_mute_export_is_told_to_give_it_its_sound_and_does
     )
     message(studio.client, looped.project, "A 45-second scene of two friends on a pier")
     assert told(studio, looped.loop, MUTE_NOTE) == [2], "once, in place of the end, and not again once it can be heard"
+    assert told(studio, looped.loop, soundtrack.MUTE_SHOWN) == [1], "with the mute preview's own answer, and not with the scored one's"
 
 
 def test_a_turn_that_ends_on_a_video_with_sound_a_step_or_one_asked_to_be_silent_is_left_to_end(looped):
@@ -338,7 +339,7 @@ def test_a_mute_video_kept_or_generated_is_caught_too_and_every_answer_says_whet
         entry = {"section": "Cuts", "name": name, "tag": f"@{name}"}
         return use("library_keep", engine_id=cut["id"], path=f"exports/{name}.mp4", save_to=entry)
 
-    made = use("generate_video", prompt="The tide", duration_seconds=6)
+    made = use("generate_video", prompt="The tide", duration_seconds=6, model="standard")
     hush, tone, look = kept("hush"), kept("tone"), use("library_look", tags=["@hush", "@tone"])
     for calls, words in (((made,), "Generated."), ((tone, hush), "Kept."), ((hush, tone, look), "All kept.")):
         studio.model.script(reply(*calls), reply(say(words)), reply(say("It has no sound yet.")))

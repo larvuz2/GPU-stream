@@ -11,7 +11,8 @@ so the opening asks that.
 
 ## The opening card
 
-One line ("Assets for your game. What do you need first?"), then:
+A message that names the asset gets its first picture in this reply, with no card. Where it names
+none, one line ("Assets for your game. What do you need first?"), then:
 
 ```json
 {
@@ -30,7 +31,7 @@ It answers `{"asset": "character"}`, `"prop"`, `"texture"`, or `"set"`.
 
 | The answer | Where it goes |
 |---|---|
-| `character` | A picture drawn to the rules in this skill's "The picture", then a 3D model from it (`fal_models` for image-to-3D, run with `fal_run`), finished in Blender (the `blender` skill). |
+| `character` | A picture drawn to the rules in this skill's "The picture", then a 3D model from it (`fal.search` for image-to-3D, run with `fal.run`), finished in Blender (the `blender` skill). |
 | `prop` | Pictures of it first, then a model from the one they pick, finished in Blender. |
 | `texture` | TextureCraft for a surface from a picture, MaterialCraft for a full material. |
 | `set` | One picture of the pieces together, then each piece as a prop, at one scale. |

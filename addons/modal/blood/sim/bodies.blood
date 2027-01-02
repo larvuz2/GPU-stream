@@ -1,0 +1,368 @@
+/// Solid balls and capsules that collide, pile up, roll, and are pushed about.
+///
+/// Position based: each step is cut into substeps, each predicting where every point goes and then moving points out
+/// of one another, out of the walls, and, for a capsule, back to their length; velocity is what the move turned out to
+/// be. A capsule is two points a fixed distance apart, so it tips and rolls with no inertia tensor. Pairs near enough
+/// to touch during a step are listed once a step from the hash grid, and the substeps walk that list.
+///
+/// A configuration is [`BODY_CONFIG`] numbers: 0 count (fixed at open), 1 kind (0 ball, 1 capsule; fixed at open), 2
+/// and 3 radius from and to, 4 a capsule's half length in radii, 5 half width of the pen, 6 height things drop from, 7
+/// half depth of the pen (0 makes the pen round, with 5 its radius), 8 gravity, 9 bounce, 10 friction (0 to 1), 11
+/// pointer strength, 12 pointer reach, 13 substeps, 14 pull to a point (a floating cluster where gravity is 0), 15 to
+/// 17 that point, 18 the floor's height, 19 how much sound drives it.
+///
+/// A render buffer is [`DRAWN`] numbers a body: x, y, z, radius, and a rotation as a quaternion x, y, z, w.
+namespace sim
+
+pub const BODY_CONFIG: u64 = 24
+
+pub struct Bodies {
+    cfg: [f32; 24]
+    pub n: u64
+    /// Points a body: 1 or 2.
+    pub per: u64
+    pub x: Vec<f32>
+    pub y: Vec<f32>
+    pub z: Vec<f32>
+    priv vx: Vec<f32>
+    priv vy: Vec<f32>
+    priv vz: Vec<f32>
+    priv px: Vec<f32>
+    priv py: Vec<f32>
+    priv pz: Vec<f32>
+    priv ox: Vec<f32>
+    priv oy: Vec<f32>
+    priv oz: Vec<f32>
+    pub r: Vec<f32>
+    /// Each body's rotation, and the one before the last step.
+    priv q: Vec<f32>
+    priv oq: Vec<f32>
+    priv pairs: Vec<u32>
+    priv npairs: u64 = 0
+    priv grid: Grid
+}
+
+pub fn Bodies.new(cfg: [f32], seed: u32) -> Bodies {
+    let n = param(cfg, 0, 300.0).clamp(1.0, 20000.0).to_u64()
+    let per: u64 = if param(cfg, 1, 0.0) > 0.5 { 2 } else { 1 }
+    let pts = n * per
+    let b = Bodies {
+        cfg: [0.0f32; 24], n, per,
+        x: Vec.filled<f32>(pts, 0.0), y: Vec.filled<f32>(pts, 0.0), z: Vec.filled<f32>(pts, 0.0),
+        vx: Vec.filled<f32>(pts, 0.0), vy: Vec.filled<f32>(pts, 0.0), vz: Vec.filled<f32>(pts, 0.0),
+        px: Vec.filled<f32>(pts, 0.0), py: Vec.filled<f32>(pts, 0.0), pz: Vec.filled<f32>(pts, 0.0),
+        ox: Vec.filled<f32>(pts, 0.0), oy: Vec.filled<f32>(pts, 0.0), oz: Vec.filled<f32>(pts, 0.0),
+        r: Vec.filled<f32>(pts, 0.0),
+        q: Vec.filled<f32>(n * 4, 0.0), oq: Vec.filled<f32>(n * 4, 0.0),
+        pairs: Vec.filled<u32>(pts * 16, 0),
+        grid: Grid.new(pts),
+    }
+    b.configure(cfg)
+    b.drop_all(seed)
+    b
+}
+
+pub fn Bodies.configure(mut b: Bodies, cfg: [f32]) {
+    for i in 0..BODY_CONFIG { b.cfg[i] = param(cfg, i, b.cfg[i]) }
+}
+
+/// Puts every body back above the pen, in loose layers, so none starts inside another.
+pub fn Bodies.drop_all(mut b: Bodies, seed: u32) {
+    let rng = Rng.new(seed)
+    let big = b.cfg[3].max(b.cfg[2])
+    let long = if b.per == 2 { b.cfg[4] * big } else { 0.0 }
+    let cell = (big + long) * 2.1
+    let wide = b.cfg[5].max(cell)
+    let deep = if b.cfg[7] > 0.0 { b.cfg[7] } else { b.cfg[5] * 0.7 }
+    let across = std.num.max((2.0 * wide * 0.9 / cell).to_u64(), 1u64)
+    let along = std.num.max((2.0 * deep.max(cell) * 0.9 / cell).to_u64(), 1u64)
+    let layer = across * along
+    for i in 0..b.n {
+        let k = i % layer
+        let up = (i / layer).to_f32()
+        let x = ((k % across).to_f32() - (across - 1).to_f32() * 0.5) * cell + rng.span(-0.2, 0.2) * big
+        let z = ((k / across).to_f32() - (along - 1).to_f32() * 0.5) * cell + rng.span(-0.2, 0.2) * big
+        let y = b.cfg[18] + b.cfg[6] + up * big * 2.3
+        let r = rng.span(b.cfg[2], b.cfg[3])
+        let dir = rng.ball().norm()
+        for e in 0..b.per {
+            let at = i * b.per + e
+            let off = if b.per == 2 { (e.to_f32() - 0.5) * 2.0 * b.cfg[4] * r } else { 0.0 }
+            b.x[at] = x + dir.x * off
+            b.y[at] = y + dir.y * off * 0.4
+            b.z[at] = z + dir.z * off
+            b.ox[at] = b.x[at]
+            b.oy[at] = b.y[at]
+            b.oz[at] = b.z[at]
+            b.vx[at] = 0.0
+            b.vy[at] = 0.0
+            b.vz[at] = 0.0
+            b.r[at] = r
+        }
+        let turn = rng.ball().norm()
+        let w = rng.span(-1.0, 1.0)
+        let l = (turn.dot(turn) + w * w).sqrt()
+        b.q[i * 4] = turn.x / l
+        b.q[i * 4 + 1] = turn.y / l
+        b.q[i * 4 + 2] = turn.z / l
+        b.q[i * 4 + 3] = w / l
+        for k4 in 0..4u64 { b.oq[i * 4 + k4] = b.q[i * 4 + k4] }
+    }
+}
+
+/// Lists the pairs of points that could touch during a step.
+priv fn Bodies.pair(mut b: Bodies) {
+    let pts = b.n * b.per
+    let big = b.cfg[3].max(b.cfg[2])
+    let margin = big * 0.6
+    b.grid.build(b.x, b.y, b.z, pts, 2.0 * big + margin)
+    b.npairs = 0
+    let near: [u32; 27] = [0u32; 27]
+    let room = b.pairs.len() / 2
+    for i in 0..pts {
+        let cells = b.grid.around(b.x[i], b.y[i], b.z[i], mut near)
+        for c in 0..cells {
+            let bk = near[c].to_u64()
+            for k in b.grid.start[bk].to_u64()..b.grid.start[bk + 1].to_u64() {
+                let j = b.grid.items[k].to_u64()
+                if j <= i || j / b.per == i / b.per || b.npairs >= room { continue }
+                let dx = b.x[i] - b.x[j]
+                let dy = b.y[i] - b.y[j]
+                let dz = b.z[i] - b.z[j]
+                let reach = b.r[i] + b.r[j] + margin
+                if dx * dx + dy * dy + dz * dz < reach * reach {
+                    b.pairs[b.npairs * 2] = i.to_u32()
+                    b.pairs[b.npairs * 2 + 1] = j.to_u32()
+                    b.npairs += 1
+                }
+            }
+        }
+    }
+}
+
+/// One step of [`STEP`] seconds.
+pub fn Bodies.step(mut b: Bodies, o: Outside, cs: [f32]) {
+    let pts = b.n * b.per
+    for i in 0..pts {
+        b.ox[i] = b.x[i]
+        b.oy[i] = b.y[i]
+        b.oz[i] = b.z[i]
+    }
+    for i in 0..b.q.len() { b.oq[i] = b.q[i] }
+    b.pair()
+    let subs = b.cfg[13].clamp(1.0, 8.0).to_u32()
+    let h = STEP / subs.to_f32()
+    for _ in 0..subs { b.sub(o, cs, h) }
+    b.turn()
+}
+
+priv fn Bodies.sub(mut b: Bodies, o: Outside, cs: [f32], h: f32) {
+    let pts = b.n * b.per
+    let gravity = b.cfg[8]
+    let pull = b.cfg[14] * (1.0 + b.cfg[19] * o.level)
+    let to = moody.v3(b.cfg[15], b.cfg[16], b.cfg[17])
+    let reach = b.cfg[12]
+    let push = if o.near { b.cfg[11] * (if o.down { 2.5 } else { 1.0 }) } else { 0.0 }
+    let jolt = b.cfg[19] * o.beat * 8.0
+    for i in 0..pts {
+        let at = moody.v3(b.x[i], b.y[i], b.z[i])
+        let a = moody.v3(0.0, 0.0 - gravity, 0.0)
+        if pull != 0.0 { a = a.add(to.sub(at).norm().scale(pull)) }
+        if push != 0.0 {
+            let off = o.off_ray(at)
+            let l = off.length()
+            if l < reach {
+                let f = 1.0 - l / reach
+                a = a.add(off.scale(push * f / (l + 0.05))).add(moody.v3(0.0, push * f * 0.6, 0.0))
+            }
+        }
+        if jolt > 0.05 && at.y < b.cfg[18] + b.r[i] * 3.0 { a = a.add(moody.v3(0.0, jolt * 6.0, 0.0)) }
+        b.px[i] = b.x[i]
+        b.py[i] = b.y[i]
+        b.pz[i] = b.z[i]
+        b.vx[i] += a.x * h
+        b.vy[i] += a.y * h
+        b.vz[i] += a.z * h
+        b.x[i] += b.vx[i] * h
+        b.y[i] += b.vy[i] * h
+        b.z[i] += b.vz[i] * h
+    }
+    if b.per == 2 { b.lengths() }
+    b.contacts()
+    b.walls(cs)
+    let inv = 1.0 / h
+    // Air drag, and a little more for the nearly still, so piles come to rest.
+    for i in 0..pts {
+        let vx = (b.x[i] - b.px[i]) * inv
+        let vy = (b.y[i] - b.py[i]) * inv
+        let vz = (b.z[i] - b.pz[i]) * inv
+        let s2 = vx * vx + vy * vy + vz * vz
+        let keep = if s2 < 0.01 { 0.9 } else if s2 > 400.0 { 20.0 / s2.sqrt() } else { 0.999 }
+        b.vx[i] = vx * keep
+        b.vy[i] = vy * keep
+        b.vz[i] = vz * keep
+    }
+}
+
+priv fn Bodies.lengths(mut b: Bodies) {
+    for k in 0..b.n {
+        let i = k * 2
+        let j = i + 1
+        let dx = b.x[j] - b.x[i]
+        let dy = b.y[j] - b.y[i]
+        let dz = b.z[j] - b.z[i]
+        let l = (dx * dx + dy * dy + dz * dz).sqrt()
+        if l < 1.0e-6 { continue }
+        let f = (l - 2.0 * b.cfg[4] * b.r[i]) / l * 0.5
+        b.x[i] += dx * f
+        b.y[i] += dy * f
+        b.z[i] += dz * f
+        b.x[j] -= dx * f
+        b.y[j] -= dy * f
+        b.z[j] -= dz * f
+    }
+}
+
+priv fn Bodies.contacts(mut b: Bodies) {
+    let friction = b.cfg[10]
+    let bounce = b.cfg[9]
+    for k in 0..b.npairs {
+        let i = b.pairs[k * 2].to_u64()
+        let j = b.pairs[k * 2 + 1].to_u64()
+        let dx = b.x[i] - b.x[j]
+        let dy = b.y[i] - b.y[j]
+        let dz = b.z[i] - b.z[j]
+        let l2 = dx * dx + dy * dy + dz * dz
+        let both = b.r[i] + b.r[j]
+        if l2 >= both * both || l2 < 1.0e-12 { continue }
+        let l = l2.sqrt()
+        let nx = dx / l
+        let ny = dy / l
+        let nz = dz / l
+        let f = (both - l) * 0.5 * (1.0 + bounce * 0.4)
+        b.x[i] += nx * f
+        b.y[i] += ny * f
+        b.z[i] += nz * f
+        b.x[j] -= nx * f
+        b.y[j] -= ny * f
+        b.z[j] -= nz * f
+        // Friction takes back part of how the two slid past each other in this substep.
+        let rx = (b.x[i] - b.px[i]) - (b.x[j] - b.px[j])
+        let ry = (b.y[i] - b.py[i]) - (b.y[j] - b.py[j])
+        let rz = (b.z[i] - b.pz[i]) - (b.z[j] - b.pz[j])
+        let along = rx * nx + ry * ny + rz * nz
+        let s = friction * 0.25
+        b.x[i] -= (rx - nx * along) * s
+        b.y[i] -= (ry - ny * along) * s
+        b.z[i] -= (rz - nz * along) * s
+        b.x[j] += (rx - nx * along) * s
+        b.y[j] += (ry - ny * along) * s
+        b.z[j] += (rz - nz * along) * s
+    }
+}
+
+/// The floor, the pen, and the colliders.
+priv fn Bodies.walls(mut b: Bodies, cs: [f32]) {
+    let floor = b.cfg[18]
+    let friction = b.cfg[10]
+    let wide = b.cfg[5]
+    let deep = b.cfg[7]
+    let shapes = cs.len() / WIDE
+    for i in 0..b.n * b.per {
+        let r = b.r[i]
+        if floor >= -1000.0 && b.y[i] < floor + r {
+            let sink = floor + r - b.y[i]
+            b.y[i] += sink
+            b.x[i] -= (b.x[i] - b.px[i]) * friction * 0.3
+            b.z[i] -= (b.z[i] - b.pz[i]) * friction * 0.3
+        }
+        if wide > 0.0 {
+            if deep > 0.0 {
+                b.x[i] = b.x[i].clamp(r - wide, wide - r)
+                b.z[i] = b.z[i].clamp(r - deep, deep - r)
+            } else {
+                let l = (b.x[i] * b.x[i] + b.z[i] * b.z[i]).sqrt()
+                if l > wide - r {
+                    let k = (wide - r) / l
+                    b.x[i] *= k
+                    b.z[i] *= k
+                }
+            }
+        }
+        for s in 0..shapes {
+            let h = hit(cs, s * WIDE, moody.v3(b.x[i], b.y[i], b.z[i]), r)
+            if h.depth > 0.0 {
+                b.x[i] += h.n.x * h.depth
+                b.y[i] += h.n.y * h.depth
+                b.z[i] += h.n.z * h.depth
+            }
+        }
+    }
+}
+
+/// Turns each body: a ball as it rolls with its motion, a capsule to lie along its two points.
+priv fn Bodies.turn(mut b: Bodies) {
+    for k in 0..b.n {
+        let o = k * 4
+        if b.per == 2 {
+            let i = k * 2
+            let a = moody.v3(b.x[i + 1] - b.x[i], b.y[i + 1] - b.y[i], b.z[i + 1] - b.z[i]).norm()
+            // The rotation that takes +y to the capsule's axis, along whichever half turn is nearer the last one.
+            let w = 1.0 + a.y
+            let qx: f32 = 1.0
+            let qz: f32 = 0.0
+            let qw: f32 = 0.0
+            if w > 1.0e-4 {
+                let l = (w * w + a.z * a.z + a.x * a.x).sqrt()
+                qx = a.z / l
+                qz = 0.0 - a.x / l
+                qw = w / l
+            }
+            let near = qx * b.q[o] + qz * b.q[o + 2] + qw * b.q[o + 3]
+            let s = if near < 0.0 { -1.0f32 } else { 1.0f32 }
+            b.q[o] = qx * s
+            b.q[o + 1] = 0.0
+            b.q[o + 2] = qz * s
+            b.q[o + 3] = qw * s
+        } else {
+            // Rolling: the spin is the floor's normal crossed with the move, over the radius.
+            let wx = (b.z[k] - b.oz[k]) / b.r[k] * 0.5
+            let wz = 0.0 - (b.x[k] - b.ox[k]) / b.r[k] * 0.5
+            let x = b.q[o]
+            let y = b.q[o + 1]
+            let z = b.q[o + 2]
+            let w = b.q[o + 3]
+            let nx = x + wx * w - wz * y
+            let ny = y + wz * x - wx * z
+            let nz = z + wz * w + wx * y
+            let nw = w - wx * x - wz * z
+            let l = (nx * nx + ny * ny + nz * nz + nw * nw).sqrt()
+            b.q[o] = nx / l
+            b.q[o + 1] = ny / l
+            b.q[o + 2] = nz / l
+            b.q[o + 3] = nw / l
+        }
+    }
+}
+
+/// Writes the render buffer, `alpha` of the way from the state before the last step, and returns the bodies written.
+pub fn Bodies.draw(b: Bodies, mut out: [f32], alpha: f32) -> u64 {
+    let n = std.num.min(b.n, out.len() / DRAWN)
+    for k in 0..n {
+        let o = k * DRAWN
+        let i = k * b.per
+        let j = i + b.per - 1
+        out[o] = (moody.mix_f(b.ox[i], b.x[i], alpha) + moody.mix_f(b.ox[j], b.x[j], alpha)) * 0.5
+        out[o + 1] = (moody.mix_f(b.oy[i], b.y[i], alpha) + moody.mix_f(b.oy[j], b.y[j], alpha)) * 0.5
+        out[o + 2] = (moody.mix_f(b.oz[i], b.z[i], alpha) + moody.mix_f(b.oz[j], b.z[j], alpha)) * 0.5
+        out[o + 3] = b.r[i]
+        let q: [f32; 4] = [0.0f32; 4]
+        let dot: f32 = 0.0
+        for c in 0..4u64 { dot += b.q[k * 4 + c] * b.oq[k * 4 + c] }
+        let flip = if dot < 0.0 { -1.0f32 } else { 1.0f32 }
+        for c in 0..4u64 { q[c] = moody.mix_f(b.oq[k * 4 + c] * flip, b.q[k * 4 + c], alpha) }
+        let l = (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]).sqrt().max(1.0e-6)
+        for c in 0..4u64 { out[o + 4 + c] = q[c] / l }
+    }
+    n
+}

@@ -1,0 +1,7 @@
+{
+  "name": "moody-sound-web",
+  "private": true,
+  "type": "module",
+  "description": "The bundler that builds the page kit (moody/web/src/soundmap) as the image is built, at the version moody/web has.",
+  "dependencies": { "rolldown": "1.2.19" }
+}

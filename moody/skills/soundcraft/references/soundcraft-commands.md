@@ -324,7 +324,7 @@ Parameter ids, with range and default. Toggles are 0 or 1; choices are the index
 The delay's `time` is milliseconds, not a note value: an 8th note is `30000 / bpm` ms, a dotted
 8th `45000 / bpm`, a quarter `60000 / bpm`. `engine.plugins {}` has every parameter with its
 range, and CLAP and VST3 plug-ins found on the machine load by `clap:` and `vst3:` ids
-(`engine.clap_plugins {}`); a Moody engine has none installed.
+(`engine.clap_plugins {}`). Those a Moody engine has are in the `sound-and-image` skill's `references/libraries.md`.
 
 ## Automation
 
@@ -428,13 +428,12 @@ SoundCraft is pre-alpha. From its own gap list (`docs/gaps.md`) and these runs:
   and no automatic ducking. Duck with volume automation (mixing.md has the recipe).
 - **No MP3, AAC, or Ogg export**, and **no video export**: ffmpeg for the first, FilmCraft for
   a film with its sound.
-- **Instruments are three**: a drum synth, a two-oscillator subtractive synth, and a one-sample
-  sampler. No sampled piano, strings, guitars, or orchestral library, no multi-sample
-  instruments, no round robins. Realistic acoustic parts come from audio the person brings or
-  you generate, not from MIDI.
-- **No third-party plug-ins on the engine** (CLAP and VST3 hosting exists; none are installed),
-  and the built-in set has no multiband compressor, linear-phase EQ, convolution reverb, pitch
-  correction, or noise reduction.
+- **Its own instruments are three**: a drum synth, a two-oscillator subtractive synth, and a one-sample
+  sampler. Sampled pianos, strings, and drums come through the sfizz plug-in, with the instruments
+  `moody-sound instruments` lists on your workspace, or as audio from `cutroom score`.
+- **The built-in effects** have no multiband compressor, linear-phase EQ, convolution reverb, pitch
+  correction, or noise reduction. The LSP plug-ins bring a multiband compressor, larger equalizers, and a
+  convolution reverb.
 - **No speech-to-text**, so no transcript-based podcast editing; no spectral repair.
 - **Recording** needs an input device the engine does not have: the person's microphone does
   not reach SoundCraft. Voice comes in as files.

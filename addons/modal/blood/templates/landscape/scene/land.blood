@@ -1,0 +1,133 @@
+/// The land: a ridged height field that repeats along the flight, its long shadows toward the low sun, and the
+/// meshes cut from it.
+namespace scene
+
+/// The grid: `COLS` across and `ROWS` along one repeat, `CELL` units apart.
+const CELL: f32 = 1.5
+const COLS: u32 = 301
+const ROWS: u32 = 256
+
+/// The low sun, a little right of the direction of flight.
+fn sun() -> moody.Vec3 { moody.v3(0.2873, 0.1006, -0.9525) }
+
+fn lattice(i: u32, j: u32, per: u32) -> f32 { moody.hash01(moody.mix_u32(i) ^ (j % per)) }
+
+/// Value noise in 0 to 1 and its two slopes, repeating every `per` lattice rows along z.
+fn noised(x: f32, z: f32, per: u32) -> (f32, f32, f32) {
+    let px = x + 4096.0
+    let pz = z + 4096.0
+    let fx = px - px.floor()
+    let fz = pz - pz.floor()
+    let ix = px.floor().to_u32()
+    let iz = pz.floor().to_u32()
+    let a = lattice(ix, iz, per)
+    let b = lattice(ix + 1, iz, per)
+    let c = lattice(ix, iz + 1, per)
+    let d = lattice(ix + 1, iz + 1, per)
+    let u = fx * fx * (3.0 - 2.0 * fx)
+    let v = fz * fz * (3.0 - 2.0 * fz)
+    let k = a - b - c + d
+    (a + (b - a) * u + (c - a) * v + k * u * v, 6.0 * fx * (1.0 - fx) * (b - a + k * v),
+        6.0 * fz * (1.0 - fz) * (c - a + k * u))
+}
+
+/// Ridged octaves damped where the slope is already steep, which carves gullies and leaves sharp crests; the lake
+/// runs down the middle and widens in bays.
+fn height(x: f32, z: f32) -> f32 {
+    let warp = noised(x / 24.0, z / 24.0, 16)
+    let wx = x + 15.0 * (warp.0 - 0.5)
+    let sum: f32 = 0.0
+    let dx: f32 = 0.0
+    let dz: f32 = 0.0
+    let amp: f32 = 0.6
+    let carry: f32 = 1.0
+    let freq: f32 = 1.0 / 32.0
+    let per: u32 = 12
+    for i in 0..6 {
+        let n = noised(wx * freq + 17.3 * i.to_f32(), z * freq, per)
+        let v = n.0 * 2.0 - 1.0
+        let r = 1.0 - v.abs()
+        let turn = if v > 0.0 { -4.0f32 } else { 4.0f32 }
+        dx += amp * r * turn * n.1
+        dz += amp * r * turn * n.2
+        sum += amp * r * r * carry / (1.0 + 0.16 * (dx * dx + dz * dz))
+        carry = moody.sat(r * r * 2.2)
+        freq *= 2.0
+        per *= 2
+        amp *= 0.53
+    }
+    let bay = noised(x / 16.0, z / 16.0, 24).0
+    let channel = (x - 9.0 * (z * moody.TAU / 192.0).sin()).abs() + 16.0 * (bay - 0.5)
+    let shore = moody.smooth(9.0, 58.0, channel)
+    shore * (sum * sum * 8.0 + sum * 27.0 - 1.5) - 2.2 * (1.0 - shore)
+}
+
+/// The grid's height at a cell, clamped across and repeating along.
+fn cell(h: [f32], col: i32, row: i32) -> f32 {
+    let c = std.num.min(std.num.max(col, 0i32), (COLS - 1).to_i32()).to_u32()
+    let r = (((row % ROWS.to_i32()) + ROWS.to_i32()) % ROWS.to_i32()).to_u32()
+    h[(r * COLS + c).to_u64()]
+}
+
+/// The height between four cells.
+fn between(h: [f32], col: f32, row: f32) -> f32 {
+    let c = col.floor().to_i32()
+    let r = row.floor().to_i32()
+    let u = col - col.floor()
+    let near = cell(h, c, r) + (cell(h, c + 1, r) - cell(h, c, r)) * u
+    let far = cell(h, c, r + 1) + (cell(h, c + 1, r + 1) - cell(h, c, r + 1)) * u
+    near + (far - near) * (row - row.floor())
+}
+
+/// How much of the sun reaches a cell: a march toward it across the grid, soft where it only grazes a ridge.
+fn lit(h: [f32], col: f32, row: f32, base: f32) -> f32 {
+    let s: f32 = 2.0
+    let light: f32 = 1.0
+    let dir = sun()
+    for _ in 0..28 {
+        let gap = base + 0.6 + dir.y * s - between(h, col + dir.x * s / CELL, row + dir.z * s / CELL)
+        light = light.min(moody.sat(0.5 + gap * 1.6 / s))
+        if light <= 0.0 || s > 220.0 { break }
+        s += (gap * 0.8).max(1.5 + s * 0.08)
+    }
+    light
+}
+
+/// One chunk of the land at every `step`th cell, with skirts that hide the seam between two spacings. Ground wholly
+/// under the water is left out.
+fn chunk(h: [f32], shade: [f32], index: u32, step: u32) -> moody.Mesh {
+    let m = moody.Mesh {}
+    let cols = (COLS - 1) / step
+    let rows = 32 / step
+    let first = (index * 32).to_i32()
+    for j in 0..=rows + 2 {
+        // The first and last rows are the skirts, under the chunk's two ends.
+        let row = std.num.min(std.num.max(j, 1u32) - 1, rows)
+        let drop = if j == 0 || j == rows + 2 { 2.5f32 } else { 0.0f32 }
+        let gr = first + (row * step).to_i32()
+        for i in 0..=cols {
+            let gc = (i * step).to_i32()
+            let y = cell(h, gc, gr)
+            let n = moody.v3(cell(h, gc - 1, gr) - cell(h, gc + 1, gr), 2.0 * CELL,
+                cell(h, gc, gr - 1) - cell(h, gc, gr + 1)).norm()
+            let around = (cell(h, gc - 3, gr) + cell(h, gc + 3, gr) + cell(h, gc, gr - 3) + cell(h, gc, gr + 3)) * 0.25
+            let open = (0.8 + (y - around) * 0.2).clamp(0.3, 1.0)
+            let at = ((gr + ROWS.to_i32()) % ROWS.to_i32()).to_u32() * COLS + gc.to_u32()
+            let p = moody.v3((i * step).to_f32() * CELL - 225.0, y - drop, (row * step).to_f32() * CELL)
+            let _ = m.vertex(p, n, moody.v3(1.0, 0.0, 0.0), moody.v2(shade[at.to_u64()], open))
+        }
+    }
+    let wide = cols + 1
+    for j in 0..rows + 2 {
+        for i in 0..cols {
+            let a = j * wide + i
+            let c = a + wide
+            let top = cell(h, (i * step).to_i32(), first + (std.num.min(j, rows) * step).to_i32())
+                .max(cell(h, ((i + 1) * step).to_i32(), first + (std.num.min(j, rows) * step).to_i32()))
+            if top < -1.0 { continue }
+            m.tri(a, c, a + 1)
+            m.tri(a + 1, c, c + 1)
+        }
+    }
+    m
+}

@@ -79,9 +79,11 @@ row holds (by default about as many columns as rows). To start, `cutroom motion 
 
 One chart a panel and one idea a chart. A story that works:
 
-1. **The question** (`headline`): what the video answers, with its key words in the accent.
-   "How did the world reach *eight billion* people?"
-2. **The surprising number** (`number`): the answer, big, counting up as it is said.
+1. **The surprising number** (`number`): big, on the first panel, counting up from the first frame
+   (`"start": "start"`, else the page is empty until the count begins) and landed by second 3. "The
+   last *billion* people took twelve years."
+2. **The question** it raises (`headline`), with its key words in the accent. "How did the world
+   reach *eight billion* people?"
 3. **The comparison** (`bars`, `compare`, `units`): what makes the number mean something. The
    eighth billion took twelve years; the second took 122.
 4. **The trend** (`line`, `race`): how it changed over time, with a note on the moment that

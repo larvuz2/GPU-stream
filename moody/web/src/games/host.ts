@@ -101,6 +101,8 @@ import {
   type GameScript,
   type GameState,
   type StudioMessage,
+  type PlayedAnswer,
+  type PlayStep,
 } from './bridge';
 import { loadProgram } from './program';
 
@@ -158,6 +160,10 @@ export interface HostOptions {
 /** How long a frame may take to say `shell` once drawn before the game is taken for one that could not load. */
 export const SHELL_LIMIT_MS = 15_000;
 
+/** Added to {@link HostOptions.memory} for the key what the scripts keep is stored under. */
+const SAVE_SUFFIX = ':save';
+/** The most the scripts of one game keep, in characters of JSON. */
+const SAVE_LIMIT = 32_000;
 /** How long an `apply` or a question may go unanswered before the frame is asked whether it still answers at all. */
 export const START_LIMIT_MS = 10_000;
 
@@ -248,6 +254,8 @@ type Waiter = (answer: GameState | ArrayBuffer | null) => void;
 /** One game in one frame of a page. */
 export class GameHost {
   private readonly options: HostOptions;
+  /** What the game's scripts keep between visits, once read. */
+  private saved: Record<string, unknown> | null = null;
   private readonly listeners = new Set<() => void>();
   private state: HostSnapshot = {
     phase: 'loading',
@@ -292,6 +300,8 @@ export class GameHost {
   private pausedPosted: boolean | null = null;
   /** The answers the frame owes, by request id. */
   private readonly waiters = new Map<string, Waiter>();
+  /** Those waiting for a playtest's answer. */
+  private readonly plays = new Map<string, (answer: PlayedAnswer | null) => void>();
   /** Those waiting for the game to be ready, told `null` once it is or why it never will be. */
   private readyWaiters: ((failure: string | null) => void)[] = [];
   /** Those waiting for a revision to be applied, told what the game answered. */
@@ -602,6 +612,22 @@ export class GameHost {
   }
 
   /**
+   * Has the game play itself through steps (`PlayRequest`). It plays in one go, so no probe asks
+   * after it meanwhile: the caller bounds the wait.
+   *
+   * @param steps The steps.
+   * @returns What it found, or `null` where the page let it go or the frame was replaced first.
+   */
+  play(steps: PlayStep[]): Promise<PlayedAnswer | null> {
+    const id = crypto.randomUUID();
+    const answer = new Promise<PlayedAnswer | null>((resolve) => {
+      this.plays.set(id, resolve);
+    });
+    this.post({ moodyGame: 'play', id, steps });
+    return answer;
+  }
+
+  /**
    * Changes what the page shows and tells those following.
    *
    * @param changes What changed.
@@ -709,6 +735,7 @@ export class GameHost {
         world: manifest.world,
         scripts,
         files,
+        saved: this.saved ?? this.readSaved(),
       },
       transfer,
     );
@@ -879,6 +906,10 @@ export class GameHost {
 
   /** Tells those waiting on an answer of the frame that none will come from it. */
   private dropWaiters(): void {
+    for (const play of this.plays.values()) {
+      play(null);
+    }
+    this.plays.clear();
     const waiting = [...this.waiters.values()];
     this.waiters.clear();
     for (const waiter of waiting) {
@@ -1178,6 +1209,48 @@ export class GameHost {
   };
 
   /**
+   * What the game's scripts kept on earlier visits, read once from the page's storage.
+   *
+   * @returns The values by name, none where nothing was kept or the storage cannot be read.
+   */
+  private readSaved(): Record<string, unknown> {
+    let saved: Record<string, unknown> = {};
+    const key = this.options.memory;
+    if (key !== null) {
+      try {
+        const value: unknown = JSON.parse(window.localStorage.getItem(`${key}${SAVE_SUFFIX}`) ?? 'null');
+        saved = isRecord(value) ? value : {};
+      } catch {
+        saved = {};
+      }
+    }
+    this.saved = saved;
+    return saved;
+  }
+
+  /**
+   * Keeps what the game's scripts asked to have kept, where it is small enough.
+   *
+   * @param saved The values by name.
+   */
+  private keepSaved(saved: Record<string, unknown>): void {
+    const text = JSON.stringify(saved);
+    if (text.length > SAVE_LIMIT) {
+      return;
+    }
+    this.saved = saved;
+    const key = this.options.memory;
+    if (key === null) {
+      return;
+    }
+    try {
+      window.localStorage.setItem(`${key}${SAVE_SUFFIX}`, text);
+    } catch {
+      // A page without storage keeps them for as long as it is open.
+    }
+  }
+
+  /**
    * Reads what the frame said.
    *
    * @param event The message.
@@ -1224,6 +1297,13 @@ export class GameHost {
         return;
       case 'state':
         this.answered(message.id, message.state);
+        return;
+      case 'played':
+        this.plays.get(message.id)?.(message);
+        this.plays.delete(message.id);
+        return;
+      case 'save':
+        this.keepSaved(message.saved);
         return;
       case 'error':
         // The game keeps playing what it had; a failure of what was asked is in `applied`.

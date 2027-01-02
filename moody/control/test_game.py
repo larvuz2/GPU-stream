@@ -20,8 +20,9 @@ from types import SimpleNamespace
 from typing import Any
 
 import game
-from agent import TOOL_NAMES, system_prompt
-from definitions import read_skills, skills_directory
+from agent import system_prompt
+from agent_tools import OFFERED_NAMES
+from definitions import opening_card, read_skills, skills_directory
 from generation import GenerationStopped
 from genui import GAME_FRAME, GAME_FRAME_POLICY
 from scripted_fal import FILES, IDOL, idol_answer
@@ -453,7 +454,7 @@ def test_game_character_is_refused_before_anything_runs_outside_a_game_without_a
         "@pip has no picture yet"
     )
     assert not unpriced["ok"] and unpriced["summary"].startswith(
-        f"fal gave no price for {IDOL} just now"
+        "The model service gave no price for "
     )
     assert fal_catalog.runs == [] and not tool_charges(studio)
     assert (
@@ -576,7 +577,7 @@ def test_three_js_is_no_engine_to_start_and_both_loops_are_given_the_game_tools(
         and "threejs" not in CATALOG.browser_apps
         and "threejs" in CATALOG.tab_apps
     )
-    assert {"game_character", "game_set"} <= set(TOOL_NAMES), (
+    assert {"game_model", "game_set"} <= set(OFFERED_NAMES), (
         "the loop serves TOOL_NAMES alone, as test_own_loop holds for the other"
     )
 
@@ -709,3 +710,19 @@ def test_only_a_project_whose_kind_plays_the_game_is_told_of_it():
     assert (
         "engine_screenshot" in lines[0] and "engine_call method game.state" in lines[0]
     )
+
+
+def test_a_three_js_games_opening_builds_a_playable_version_before_it_asks_anything():
+    games = next(skill for skill in read_skills(skills_directory()) if skill.name == "games")
+    card = opening_card(games, "Three.js game")
+    assert card.index("build it now, ask nothing") < card.index('"waits": true'), "the card comes beside the game, not before it"
+    first = json.loads(card.split("```json")[1].split("```")[0])
+    made, _ = game.world_changed(None, [], look=first["look"], add=first["add"], remove=first["remove"], play=first["play"])
+    assert made["play"]["action"] == "rifle" and any(thing["shape"] == "animal" for thing in made["things"]), "the call is one the tool takes"
+
+
+def test_a_playtest_without_shots_is_summed_up_by_what_the_screen_said_and_how_it_ended():
+    assert game.played_line({"seconds": 12.0, "shots": 0, "hud": ["Pairs: 8 / 8", "You win!: 14 moves"], "won": True}) == (
+        "Played it: 12 seconds, Pairs: 8 / 8; You win!: 14 moves, won"
+    )
+    assert game.played_line({"seconds": 3.5, "lost": True}) == "Played it: 3.5 seconds, lost"

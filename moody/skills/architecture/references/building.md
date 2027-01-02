@@ -35,7 +35,7 @@ of a click are the brief: go on from them.
 | `site` | The card below, as written. |
 | `existing` | The card below with its title "The building as it is", its upload labeled "A plan or photos of it", and its last field asking "What should change, and why?". |
 | `plan` | The second card below: their plan, how far it is, and what should happen to it. Then start from it, as "When they bring a plan" says. |
-| `idea` | No upload. Ask on one card what it is and for whom (the same field), and where it would stand, as a `select` of settings that differ (in a city street, in a suburb, in open country, on a coast, in mountains, in a forest), opened on the one their words suggest. |
+| `idea` | No upload. Ask on one card what it is and for whom (the same field), and where it would stand, as a `pick` of settings that differ (in a city street, in a suburb, in open country, on a coast, in mountains, in a forest), opened on the one their words suggest. |
 
 ```json
 {
@@ -55,7 +55,7 @@ of a click are the brief: go on from them.
   "title": "Your plan",
   "components": {"type": "stack", "children": [
     {"type": "upload", "id": "plan", "label": "The plan: a DXF or a DWG, a PDF, or a photo of a sketch", "accept": "any", "section": "Drawings", "required": true},
-    {"type": "segmented", "id": "state", "label": "How far is it?", "options": [
+    {"type": "pick", "id": "state", "label": "How far is it?", "options": [
       {"value": "rough", "label": "A first layout"}, {"value": "settled", "label": "Mostly settled"},
       {"value": "final", "label": "Final, to draw up"}], "value": "rough"},
     {"type": "field", "id": "wish", "label": "What should happen to it?",
@@ -111,10 +111,10 @@ professional would decide.
    {
      "title": "The size of it",
      "components": {"type": "stack", "children": [
-       {"type": "slider", "id": "area", "label": "Floor area", "min": 15, "max": 400, "step": 5, "value": 90, "unit": "m\u00b2"},
-       {"type": "segmented", "id": "floors", "label": "Floors", "options": [
+       {"type": "field", "id": "area", "label": "Floor area, in m\u00b2", "value": "90"},
+       {"type": "pick", "id": "floors", "label": "Floors", "options": [
          {"value": 1, "label": "One"}, {"value": 2, "label": "Two"}, {"value": 3, "label": "Three"}], "value": 1},
-       {"type": "segmented", "id": "roof", "label": "Roof", "options": [
+       {"type": "pick", "id": "roof", "label": "Roof", "options": [
          {"value": "flat", "label": "Flat"}, {"value": "pitched", "label": "Pitched"}, {"value": "open", "label": "You propose"}], "value": "open"}]},
      "submit": "Set the size",
      "waits": true

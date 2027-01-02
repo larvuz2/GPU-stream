@@ -404,6 +404,27 @@ def test_a_chunk_is_cut_where_its_picture_changes_and_a_flash_inside_a_shot_is_n
 
 
 @renders
+def test_a_cut_between_two_night_shots_is_found_and_the_moving_light_in_one_is_no_cut(
+    tmp_path: Path,
+):
+    night = tmp_path / "night.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error"]
+        + ["-f", "lavfi", "-i", "color=c=0x030305:s=320x180:r=24:d=2"]
+        + ["-f", "lavfi", "-i", "color=c=0x1a2a33:s=40x40:r=24:d=2"]
+        + ["-f", "lavfi", "-i", "color=c=0x101418:s=320x180:r=24:d=2"]
+        + ["-filter_complex"]
+        + [
+            "[0][1]overlay=x=60*t:y=70[a];[2]noise=all_strength=4:all_flags=t[b];"
+            "[a][b]concat=n=2:v=1[v]"
+        ]
+        + ["-map", "[v]", "-pix_fmt", "yuv420p", str(night)],
+        check=True,
+    )
+    assert sheet.scene_cuts(str(night)) == sheet.Cuts([2.0], [])
+
+
+@renders
 def test_a_faint_change_beside_a_planned_start_is_the_cut_and_no_cut_where_none_was_planned(
     movie: Path,
 ):

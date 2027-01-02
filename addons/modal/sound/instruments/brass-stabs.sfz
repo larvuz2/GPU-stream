@@ -1,0 +1,68 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// name: brass stabs
+// category: brass
+// range: 30-87
+// key: 46
+// about: trombones, horns, and trumpets struck short together; an open fifth low down is a title card
+//
+// Staccato takes of three sections over one another. Hard notes take the louder
+// recordings and open the low pass.
+
+<control> set_cc1=90
+<global> loop_mode=one_shot amp_veltrack=80 ampeg_release=0.4
+fil_type=lpf_2p cutoff=900 cutoff_cc1=6000 fil_veltrack=1800
+
+<group> group_volume=0 // tenor trombones
+<region> sample=samples/trombone-short-as0-2.flac lokey=30 hikey=37 lovel=1 hivel=84 pitch_keycenter=34 tune=11
+<region> sample=samples/trombone-short-as0-3.flac lokey=30 hikey=37 lovel=85 hivel=127 pitch_keycenter=34 tune=11
+<region> sample=samples/trombone-short-f1-2.flac lokey=38 hikey=43 lovel=1 hivel=84 pitch_keycenter=41 tune=9
+<region> sample=samples/trombone-short-f1-3.flac lokey=38 hikey=43 lovel=85 hivel=127 pitch_keycenter=41 tune=9
+<region> sample=samples/trombone-short-as1-2.flac lokey=44 hikey=49 lovel=1 hivel=84 pitch_keycenter=46 tune=-2
+<region> sample=samples/trombone-short-as1-3.flac lokey=44 hikey=49 lovel=85 hivel=127 pitch_keycenter=46 tune=-2
+<region> sample=samples/trombone-short-f2-2.flac lokey=50 hikey=55 lovel=1 hivel=84 pitch_keycenter=53 tune=1
+<region> sample=samples/trombone-short-f2-3.flac lokey=50 hikey=55 lovel=85 hivel=127 pitch_keycenter=53 tune=1
+<region> sample=samples/trombone-short-as2-2.flac lokey=56 hikey=60 lovel=1 hivel=84 pitch_keycenter=58 tune=-1
+<region> sample=samples/trombone-short-as2-3.flac lokey=56 hikey=60 lovel=85 hivel=127 pitch_keycenter=58 tune=-1
+<region> sample=samples/trombone-short-d3-2.flac lokey=61 hikey=63 lovel=1 hivel=84 pitch_keycenter=62
+<region> sample=samples/trombone-short-d3-3.flac lokey=61 hikey=63 lovel=85 hivel=127 pitch_keycenter=62
+<region> sample=samples/trombone-short-f3-2.flac lokey=64 hikey=67 lovel=1 hivel=84 pitch_keycenter=65 tune=2
+<region> sample=samples/trombone-short-f3-3.flac lokey=64 hikey=67 lovel=85 hivel=127 pitch_keycenter=65 tune=2
+
+<group> group_volume=-3 // horns
+<region> sample=samples/horn-short-as1-2.flac lokey=42 hikey=48 lovel=1 hivel=84 pitch_keycenter=46 tune=-8
+<region> sample=samples/horn-short-as1-3.flac lokey=42 hikey=48 lovel=85 hivel=127 pitch_keycenter=46 tune=-8
+<region> sample=samples/horn-short-d2-2.flac lokey=49 hikey=51 lovel=1 hivel=84 pitch_keycenter=50 tune=-1
+<region> sample=samples/horn-short-d2-3.flac lokey=49 hikey=51 lovel=85 hivel=127 pitch_keycenter=50 tune=-1
+<region> sample=samples/horn-short-f2-2.flac lokey=52 hikey=55 lovel=1 hivel=84 pitch_keycenter=53 tune=-3
+<region> sample=samples/horn-short-f2-3.flac lokey=52 hikey=55 lovel=85 hivel=127 pitch_keycenter=53 tune=-3
+<region> sample=samples/horn-short-a2-2.flac lokey=56 hikey=58 lovel=1 hivel=84 pitch_keycenter=57 tune=3
+<region> sample=samples/horn-short-a2-3.flac lokey=56 hikey=58 lovel=85 hivel=127 pitch_keycenter=57 tune=3
+<region> sample=samples/horn-short-c3-2.flac lokey=59 hikey=67 lovel=1 hivel=84 pitch_keycenter=60 tune=-1
+<region> sample=samples/horn-short-c3-3.flac lokey=59 hikey=67 lovel=85 hivel=127 pitch_keycenter=60 tune=-1
+<region> sample=samples/horn-short-d4-2.flac lokey=68 hikey=75 lovel=1 hivel=84 pitch_keycenter=74 tune=1
+<region> sample=samples/horn-short-d4-3.flac lokey=68 hikey=75 lovel=85 hivel=127 pitch_keycenter=74 tune=1
+<region> sample=samples/horn-short-f4-2.flac lokey=76 hikey=79 lovel=1 hivel=84 pitch_keycenter=77
+<region> sample=samples/horn-short-f4-3.flac lokey=76 hikey=79 lovel=85 hivel=127 pitch_keycenter=77
+
+<group> group_volume=-4 // trumpets over them
+<region> sample=samples/trumpet-short-a2-2.flac lokey=64 hikey=58 lovel=1 hivel=84 pitch_keycenter=57 tune=12
+<region> sample=samples/trumpet-short-a2-3.flac lokey=64 hikey=58 lovel=85 hivel=127 pitch_keycenter=57 tune=12
+<region> sample=samples/trumpet-short-c3-2.flac lokey=59 hikey=61 lovel=1 hivel=84 pitch_keycenter=60 tune=-29
+<region> sample=samples/trumpet-short-c3-3.flac lokey=59 hikey=61 lovel=85 hivel=127 pitch_keycenter=60 tune=-29
+<region> sample=samples/trumpet-short-ds3-2.flac lokey=62 hikey=65 lovel=1 hivel=84 pitch_keycenter=63 tune=-4
+<region> sample=samples/trumpet-short-ds3-3.flac lokey=62 hikey=65 lovel=85 hivel=127 pitch_keycenter=63 tune=-4
+<region> sample=samples/trumpet-short-g3-2.flac lokey=66 hikey=68 lovel=1 hivel=84 pitch_keycenter=67 tune=-1
+<region> sample=samples/trumpet-short-g3-3.flac lokey=66 hikey=68 lovel=85 hivel=127 pitch_keycenter=67 tune=-1
+<region> sample=samples/trumpet-short-as3-2.flac lokey=69 hikey=72 lovel=1 hivel=84 pitch_keycenter=70 tune=-5
+<region> sample=samples/trumpet-short-as3-3.flac lokey=69 hikey=72 lovel=85 hivel=127 pitch_keycenter=70 tune=-5
+<region> sample=samples/trumpet-short-d4-2.flac lokey=73 hikey=75 lovel=1 hivel=84 pitch_keycenter=74 tune=-9
+<region> sample=samples/trumpet-short-d4-3.flac lokey=73 hikey=75 lovel=85 hivel=127 pitch_keycenter=74 tune=-9
+<region> sample=samples/trumpet-short-f4-2.flac lokey=76 hikey=79 lovel=1 hivel=84 pitch_keycenter=77 tune=-12
+<region> sample=samples/trumpet-short-f4-3.flac lokey=76 hikey=79 lovel=85 hivel=127 pitch_keycenter=77 tune=-12
+<region> sample=samples/trumpet-short-a4-2.flac lokey=80 hikey=82 lovel=1 hivel=84 pitch_keycenter=81 tune=-10
+<region> sample=samples/trumpet-short-a4-3.flac lokey=80 hikey=82 lovel=85 hivel=127 pitch_keycenter=81 tune=-10
+<region> sample=samples/trumpet-short-c5-2.flac lokey=83 hikey=87 lovel=1 hivel=84 pitch_keycenter=84 tune=-4
+<region> sample=samples/trumpet-short-c5-3.flac lokey=83 hikey=87 lovel=85 hivel=127 pitch_keycenter=84 tune=-4

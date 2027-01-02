@@ -1,6 +1,6 @@
 ---
 name: code-film
-description: Make a short 3D film drawn entirely by C++ code in one of 630 ready looks from the style catalog (wet streets at night, thumbprint clay, papel picado, luxury watch light, ink wash, and more), adapted to the person's subject - a product, an idea, a place, an animal - and rendered on your workspace. Open it when the person picks a style from the catalog, or asks for a 3D film drawn in code, or wants their product or idea shown in one of these looks. Generated video is animated-short's, motion graphics with words motion's, a live GLSL loop shaders', a model built in an editor blender's.
+description: A short 3D film drawn in C++ code in a look from the style catalog. Open it when they pick a catalog style or want a 3D film drawn in code.
 disciplines: all
 ---
 
@@ -39,7 +39,7 @@ film; `cf-503` there is style 503 here.
   shown in a look like one of these: a bottle under studio light, a delivery bike on a wet street
   at night, a logo idea in papel picado.
 
-Not here: video generated from pictures by a model is `animated-short`'s (and `movie`'s,
+Not here: video generated from pictures by a model is the `video` skill's (and `movie`'s,
 `cinematic`'s for an acted short with people, in any art style); motion graphics where words and icons land on a
 voice are `motion`'s; one GLSL fragment shader live in the browser, an abstract loop or a
 raymarched scene, is `shaders`'; a model at real size, the person's own 3D file, or a product
@@ -132,6 +132,9 @@ and light), never a named artist. `cutroom check edits/NAME.mp4 --size 1024x576 
 --any-length` confirms the sound and the loudness. The `cutroom` skill's
 `references/commands.md` has `edit` and `check` in full.
 
+Where a light, a wave, or a step in the picture should follow the music, make the score first: the `sound-and-image` skill's
+`references/programs.md` writes its drums and levels as a C++ header, a value a frame.
+
 ## Time
 
 Measured on a Cut Room workspace (references/commands.md has the measurements):
@@ -163,7 +166,7 @@ film`, said first.
   references/adapting.md).
 - **No close human faces or hands.** The figures are sculpted from simple solids and read at a
   distance; a speaking face, a hand gripping a tool, or a person's likeness close up is the
-  `cinematic` or `animated-short` skill's work. references/upstream/motion.md is upstream's craft
+  `cinematic` or `video` skill's work. references/upstream/motion.md is upstream's craft
   for figures in motion, where a figure is the point.
 - **No real person's likeness, no brand not the person's own, and no named artist's or film's
   look.** Some catalog styles are known by a studio's or a product's name; describe the look in

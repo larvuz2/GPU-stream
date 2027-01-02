@@ -54,10 +54,10 @@ Each is one turn. Skip what they already said.
      "title": "The room",
      "components": {"type": "stack", "children": [
        {"type": "row", "children": [
-         {"type": "number", "id": "length", "label": "Length", "min": 1, "max": 50, "step": 0.05, "value": 5.2, "unit": "m"},
-         {"type": "number", "id": "width", "label": "Width", "min": 1, "max": 50, "step": 0.05, "value": 3.8, "unit": "m"},
-         {"type": "number", "id": "height", "label": "Ceiling", "min": 2, "max": 10, "step": 0.05, "value": 2.6, "unit": "m"}]},
-       {"type": "segmented", "id": "windows", "label": "Windows are on", "options": [
+         {"type": "field", "id": "length", "label": "Length, in m", "value": "5.2"},
+         {"type": "field", "id": "width", "label": "Width, in m", "value": "3.8"},
+         {"type": "field", "id": "height", "label": "Ceiling, in m", "value": "2.6"}]},
+       {"type": "pick", "id": "windows", "label": "Windows are on", "options": [
          {"value": "long", "label": "A long wall"}, {"value": "short", "label": "A short wall"},
          {"value": "two", "label": "Two walls"}, {"value": "none", "label": "No windows"}], "value": "long"},
        {"type": "field", "id": "fixed", "label": "What has to stay?",

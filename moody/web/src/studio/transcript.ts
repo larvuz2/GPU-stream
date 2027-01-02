@@ -18,6 +18,9 @@
  *   prose around a tool call reads in order. An event that names a `block` replaces the earlier
  *   event of that block where it stands, which is how an answer grows while it is written, and an
  *   entry is `streaming` while one of its blocks is `partial`.
+ * - A `thinking` event with `now` of `writing` says how far a call being written has come: a
+ *   `writing` entry of its own, which its last, empty event drops. One with `now` of `running` is no
+ *   entry: it is the `progress` line of the call it names.
  * - A `tool_start` opens a card and the `tool_end` naming its `call_id` closes it with its outcome
  *   and media; a call the person's Stop ended is stopped, never failed. A picture among its media
  *   that a `ui` card of the same turn shows, the same file in storage, is marked as the card's
@@ -52,6 +55,10 @@
  *   because the credits ran out (`credits`), which offers the way to more.
  * - An `artifact` is a card for the page the agent published. Each event is a card of its own,
  *   and a card of an older version opens the newest one, which {@link newestArtifacts} reads.
+ * - A `user_message` with `scheduled` is a task's run opening a turn, a `scheduled` entry: it answers
+ *   no question, locks no card, and is no reply to a message left while the person was away. A
+ *   `schedule` event of a task made is a `scheduleCard` entry; its other actions draw nothing. The
+ *   tasks a turn makes with only its steps and reasoning between them share one entry.
  * - A `ui` card is locked in by a later `user_message` whose `ui` names it, with that message's
  *   value; one not locked in is `current` until the person sends anything else.
  * - A `preview` is a card of work in progress. Each one knows how many previews its turn showed
@@ -75,6 +82,9 @@
  *   holds their words), and a question asked before it is no longer the open one. Nothing chooses
  *   one for the person. A take card it names (`take`) is a `ui` event written after it, and is part
  *   of the message rather than an entry of its own.
+ * - The `sketch` events of one `id` are one entry, the newest of them at the place of the first. It
+ *   is no part of the agent's answer: it takes no mark, and the entries around it are as though it
+ *   were not there.
  * - A turn's `plan` events are one entry, however many times the turn wrote the plan, holding the
  *   newest list under the key of the first, so a step ticking off changes that entry rather than
  *   adding one. It stands at the end of the turn's work: after the turn's last entry, but before
@@ -100,6 +110,8 @@ import type {
   Asset,
   AwayData,
   LibraryData,
+  ScheduleData,
+  TaskAsked,
   Media,
   MovieTimeline,
   PlanItem,
@@ -108,12 +120,14 @@ import type {
   StudioEvent,
   TurnId,
   StopLimit,
+  StopProgress,
   UiData,
   UsageData,
   VersionEdit,
 } from '../lib/api';
 import { cardMedia, fileAddress } from '../lib/api';
 import type { MemoryEventData } from '../lib/memory';
+import type { Sketch } from '../lib/sketch';
 import { fileKind, mediaName, takeAway } from './kinds';
 import { retakenShot } from './movie';
 import { CATALOG } from './ui/catalog';
@@ -157,6 +171,19 @@ export type TranscriptItem =
       /** The library entries the message attaches, by identifier, in order. */
       attachments: readonly string[];
     }
+  | {
+      /** The message that opens a scheduled task's run: its instructions, not words the person typed. */
+      type: 'scheduled';
+      key: string;
+      taskId: string;
+      runId: string;
+      title: string;
+      /** When the run was due, as an ISO 8601 timestamp. */
+      dueAt: string;
+      text: string;
+    }
+  /** The scheduled tasks just made together, in the order they were; never empty. */
+  | { type: 'scheduleCard'; key: string; tasks: ScheduleData['task'][] }
   | { type: 'agent'; key: string; text: string; streaming: boolean; first: boolean }
   | {
       type: 'thinking';
@@ -166,6 +193,8 @@ export type TranscriptItem =
       first: boolean;
       /** When it began, as an ISO 8601 timestamp. */
       at: string;
+      /** Whether it is no reasoning but how far a call being written has come. */
+      writing: boolean;
     }
   | {
       type: 'tool';
@@ -178,6 +207,8 @@ export type TranscriptItem =
       activity: string;
       /** How long the call usually takes, in seconds, where the control plane can say; else `null`. */
       expectedSeconds: number | null;
+      /** The last line its command put out, while it runs. */
+      progress?: string;
       state: ToolState;
       summary: string | null;
       media: Media[];
@@ -225,6 +256,8 @@ export type TranscriptItem =
       detail: string;
       /** Whether a lasting answer is offered: not for a tool that asks every time. */
       lasting: boolean;
+      /** The scheduled task it asks about, or `null`. */
+      task: TaskAsked | null;
       /** How it ended, or `null` while the agent still waits. */
       outcome: ApprovalOutcome | null;
       first: boolean;
@@ -282,6 +315,13 @@ export type TranscriptItem =
   | { type: 'engine'; key: string; engine: Session }
   /** A repository linked to the project, whose turn the agent spends saying what it is. */
   | { type: 'linked'; key: string; repo: string }
+  | {
+      type: 'sketch';
+      key: string;
+      sketch: Sketch;
+      /** When its first event was written, as an ISO 8601 timestamp. */
+      at: string;
+    }
   /** A change the agent made to the account's memory, or one it suggests, and when, as an ISO 8601 timestamp. */
   | { type: 'memory'; key: string; memory: MemoryEventData; at: string }
   | {
@@ -317,6 +357,8 @@ export type TranscriptItem =
        * its time, or their ChatGPT plan's usage limit), or `null` for any other error.
        */
       limit: StopLimit | null;
+      /** What the stopped turn leaves, where the control plane told it. */
+      progress: StopProgress | null;
     };
 
 /** A tool call, as the conversation and a subagent's card hold it. */
@@ -490,6 +532,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
   const blocks = new Map<string, number>();
   /** Where each group's block of subagents is, and where each subagent's card is. */
   const groups = new Map<string, number>();
+  const sketches = new Map<string, number>();
   const agentBlocks = new Map<string, number>();
   /** Where each approval still waiting is, and the turn that waits on it. */
   const approvals = new Map<string, { index: number; turn: TurnId | null }>();
@@ -507,6 +550,26 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
   const files = new Map<TurnId | null, TurnFiles>();
   const ended = new Set<TurnId | null>();
   let newestTurn: TurnId | null = null;
+
+  /**
+   * Takes in a scheduled task just made. It joins the card of those made before it in the same turn
+   * where only the agent's steps and reasoning came between, so tasks made together read as one and
+   * words said between them part them. A task made outside a turn, as the person's own are, has a
+   * card of its own.
+   *
+   * @param key The key of a card it opens.
+   * @param turn The turn that made it, or `null`.
+   * @param task The task.
+   */
+  const made = (key: string, turn: TurnId | null, task: ScheduleData['task']): void => {
+    const index = items.findLastIndex((item) => item.type !== 'tool' && item.type !== 'thinking');
+    const card = items[index];
+    if (turn !== null && card?.type === 'scheduleCard' && turnOf[index] === turn) {
+      items[index] = { ...card, tasks: [...card.tasks, task] };
+    } else {
+      items.push({ type: 'scheduleCard', key, tasks: [task] });
+    }
+  };
 
   /**
    * Sets where a queued message stands.
@@ -554,6 +617,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     const known = name === null ? undefined : blocks.get(name);
     const lastIndex = items.length - 1;
     const last = items[lastIndex];
+    const writing = event.data.now === 'writing';
     let index: number;
     if (known !== undefined) {
       index = known;
@@ -561,12 +625,16 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       if (kept !== undefined) {
         kept.parts = kept.parts.map((other) => (other.block === name ? part : other));
       }
-    } else if (last?.type === type && prose.get(lastIndex)?.turn === event.turn_id) {
+    } else if (
+      last?.type === type &&
+      prose.get(lastIndex)?.turn === event.turn_id &&
+      (last.type !== 'thinking' || last.writing === writing)
+    ) {
       index = lastIndex;
       prose.get(index)?.parts.push(part);
     } else {
       index = items.length;
-      items.push({ type, key: String(event.id), text: '', streaming: false, first: false, at: event.created_at });
+      items.push({ type, key: String(event.id), text: '', streaming: false, first: false, at: event.created_at, writing });
       prose.set(index, { parts: [part], turn: event.turn_id });
     }
     if (name !== null) {
@@ -598,6 +666,20 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         }
         if (event.data.linked !== undefined) {
           items.push({ type: 'linked', key, repo: event.data.linked });
+          break;
+        }
+        const run = event.data.scheduled;
+        if (run !== undefined) {
+          // Not the person's words: it answers no question and locks no card.
+          items.push({
+            type: 'scheduled',
+            key,
+            taskId: run.task_id,
+            runId: run.run_id,
+            title: run.title,
+            dueAt: run.due_at,
+            text: event.data.text,
+          });
           break;
         }
         for (const index of openAways.splice(0)) {
@@ -643,9 +725,18 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       case 'text':
         write('agent', event);
         break;
-      case 'thinking':
-        write('thinking', event);
+      case 'thinking': {
+        if (event.data.now !== 'running') {
+          write('thinking', event);
+          break;
+        }
+        const index = event.data.call_id === undefined ? undefined : tools.get(event.data.call_id);
+        const card = index === undefined ? undefined : items[index];
+        if (index !== undefined && card?.type === 'tool') {
+          items[index] = { ...card, progress: event.data.text };
+        }
         break;
+      }
       case 'tool_start': {
         tools.set(event.data.call_id, items.length);
         toolTurns.set(items.length, event.turn_id);
@@ -735,6 +826,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           title: event.data.title,
           detail: event.data.detail,
           lasting: event.data.always !== false,
+          task: event.data.task ?? null,
           outcome: null,
           first: false,
         });
@@ -819,8 +911,19 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       case 'usage':
         usages.set(event.turn_id, event.data);
         break;
+      case 'schedule':
+        if (event.data.action === 'created') {
+          made(key, event.turn_id, event.data.task);
+        }
+        break;
       case 'error':
-        items.push({ type: 'error', key, message: event.data.message, limit: event.data.limit ?? null });
+        items.push({
+          type: 'error',
+          key,
+          message: event.data.message,
+          limit: event.data.limit ?? null,
+          progress: event.data.progress ?? null,
+        });
         break;
       case 'turn_end': {
         for (const [index, turn] of toolTurns) {
@@ -875,6 +978,17 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         });
         break;
       }
+      case 'sketch': {
+        const index = sketches.get(event.data.id);
+        const shown = index === undefined ? undefined : items[index];
+        if (index !== undefined && shown?.type === 'sketch') {
+          items[index] = { ...shown, sketch: event.data };
+        } else {
+          sketches.set(event.data.id, items.length);
+          items.push({ type: 'sketch', key: `sketch-${event.data.id}`, sketch: event.data, at: event.created_at });
+        }
+        break;
+      }
       case 'memory':
         items.push({ type: 'memory', key, memory: event.data, at: event.created_at });
         break;
@@ -914,7 +1028,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     if (!isAgents(item)) {
       return item;
     }
-    const before = placed[index - 1];
+    const before = placed.slice(0, index).findLast((entry) => entry.type !== 'sketch');
     const first = before === undefined || !AGENT_TYPES.has(before.type);
     if (item.type === 'agents') {
       const shown = carded.get(item.turn);
@@ -1263,7 +1377,7 @@ export interface Activity {
  * @returns The activity, or `null` while another entry shows what is going on.
  */
 export function agentActivity(items: readonly TranscriptItem[]): Activity | null {
-  const since = items.slice(items.findLastIndex((item) => item.type === 'user') + 1);
+  const since = items.slice(items.findLastIndex((item) => item.type === 'user' || item.type === 'scheduled') + 1);
   if (since.some((item) => item.type === 'approval' && item.outcome === null)) {
     return null;
   }
@@ -1272,7 +1386,7 @@ export function agentActivity(items: readonly TranscriptItem[]): Activity | null
     return { activity: running.activity, detail: running.title };
   }
   // The plan stands after the agent's newest words, which may still be being written.
-  const last = since.findLast((item) => item.type !== 'plan');
+  const last = since.findLast((item) => item.type !== 'plan' && item.type !== 'sketch');
   if ((last?.type === 'agent' || last?.type === 'thinking') && last.streaming) {
     return null;
   }

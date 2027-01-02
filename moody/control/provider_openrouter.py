@@ -62,10 +62,12 @@ from typing import Any, AsyncIterator
 
 import httpx
 
+from citations import Marks, cleaned, cleaned_values
 from providers import (
     Began,
     Called,
     Closed,
+    Drafting,
     Ended,
     Grew,
     ImagePart,
@@ -188,7 +190,7 @@ class Call:
         written = self.arguments.strip()
         parsed = decoded(written) if written else {}
         if isinstance(parsed, dict):
-            call["arguments"] = parsed
+            call["arguments"] = cleaned_values(parsed)
         else:
             call["raw"] = self.arguments
         return call
@@ -216,6 +218,8 @@ class Reply:
     usage: dict[str, Any] = field(default_factory=dict)
     block: int = -1
     writing: str | None = None
+    marks: Marks = field(default_factory=Marks)
+    thoughts: Marks = field(default_factory=Marks)
 
     def began(self, chunk: dict[str, Any]) -> Began | None:
         """The reply's start, on its first chunk; nothing on the others."""
@@ -235,6 +239,23 @@ class Reply:
             steps.append(Opened(self.block, "thinking" if kind == "thinking" else "text"))
         steps.append(Grew(self.block, words))
         return steps
+
+    def say(self, kind: str, words: str) -> list[Step]:
+        """The steps of some words as the model wrote them, its source marks taken out (`citations`)."""
+        shown = (self.thoughts if kind == "thinking" else self.marks).feed(words)
+        return self.shown_words(kind, shown)
+
+    def shown_words(self, kind: str, words: str) -> list[Step]:
+        """Keep cleaned words with the reply, and give their steps where this kind is shown."""
+        if not words:
+            return []
+        if kind == "text":
+            self.text += words
+        else:
+            self.reasoning += words
+            if not self.shown:
+                return []
+        return self.write(kind, words)
 
     def reason(self, entry: dict[str, Any]) -> list[Step]:
         """Take one `reasoning_details` piece: merged with the entry it continues, shown, or reported as a server tool.
@@ -258,9 +279,7 @@ class Reply:
             return steps
         words = entry.get("text") if entry.get("type") == "reasoning.text" else entry.get("summary")
         if isinstance(words, str) and words:
-            self.reasoning += words
-            if self.shown:
-                steps.extend(self.write("thinking", words))
+            steps.extend(self.say("thinking", words))
         return steps
 
     def take(self, chunk: dict[str, Any]) -> list[Step]:
@@ -281,14 +300,13 @@ class Reply:
                     if isinstance(entry, dict):
                         steps.extend(self.reason(entry))
             elif isinstance(delta.get("reasoning"), str) and delta["reasoning"]:
-                self.reasoning += delta["reasoning"]
-                if self.shown:
-                    steps.extend(self.write("thinking", delta["reasoning"]))
+                steps.extend(self.say("thinking", delta["reasoning"]))
+            for annotation in [*(delta.get("annotations") or []), *((choice.get("message") or {}).get("annotations") or [])]:
+                self.marks.source(annotation)
             for key in ("content", "refusal"):
                 words = delta.get(key)
                 if isinstance(words, str) and words:
-                    self.text += words
-                    steps.extend(self.write("text", words))
+                    steps.extend(self.say("text", words))
             for piece in delta.get("tool_calls") or []:
                 call = self.calls.setdefault(int(piece.get("index") or 0), Call())
                 call.id = call.id or str(piece.get("id") or "")
@@ -296,6 +314,7 @@ class Reply:
                 call.name = call.name or str(function.get("name") or "")
                 if isinstance(function.get("arguments"), str):
                     call.arguments += function["arguments"]
+                    steps.append(Drafting(int(piece.get("index") or 0), function["arguments"]))
         return steps
 
     def counted(self) -> Usage:
@@ -326,6 +345,9 @@ class Reply:
         made calls and said only that it stopped stopped for them.
         """
         steps: list[Step] = []
+        steps.extend(self.shown_words("thinking", self.thoughts.flush()))
+        steps.extend(self.shown_words("text", self.marks.flush()))
+        self.text, self.reasoning = cleaned(self.text), cleaned(self.reasoning)
         if self.writing is not None:
             steps.append(Closed(self.block))
             self.writing = None
@@ -565,7 +587,7 @@ class OpenRouterProvider:
                     "parameters": tool.input_schema,
                 },
             }
-            for tool in sorted(request.tools, key=lambda tool: tool.name)
+            for tool in sorted(request.tools, key=lambda tool: (tool.late, tool.name))
         ]
         tools.extend(
             {"type": wire}

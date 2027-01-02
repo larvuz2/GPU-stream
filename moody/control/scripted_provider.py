@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import copy
 import itertools
+import json
 from dataclasses import dataclass, replace
 from typing import Any, AsyncIterator, Callable
 
@@ -52,6 +53,7 @@ from providers import (
     Began,
     Called,
     Closed,
+    Drafting,
     Ended,
     Grew,
     Message,
@@ -239,6 +241,10 @@ class ScriptedProvider:
                 }
                 if "raw" in block:
                     call["raw"] = block["raw"]
+                for piece in pieces(block.get("raw") or json.dumps(call["arguments"])):
+                    if given.delay:
+                        await anyio.sleep(given.delay)
+                    yield Drafting(index, piece)
                 yield Called(call)
                 parts.append(call)
         if failure is not None:

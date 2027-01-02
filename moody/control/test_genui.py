@@ -29,13 +29,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import (
-    TOOL_NAMES,
-    TOOLS,
-    Agent,
-    Turn,
-    skills_for,
-)
+from agent import TOOLS, Agent, Turn, skills_for
+from agent_tools import TOOL_NAMES
 from api import create_app
 from definitions import read_skills, skills_directory
 import styles
@@ -938,14 +933,14 @@ def test_an_instant_card_is_one_single_choice_and_has_no_lock_in_button():
         "children": [kinds_card(), {"type": "field", "id": "note"}],
     }
     assert (
-        "instant is for a card whose one input is a single choice (segmented, pick, style_picker, or showcase); this card has 2 inputs: "
+        "instant is for a card whose one input is a single choice (pick or style_picker); this card has 2 inputs: "
         "kind, note. Give submit instead, or ask for the one choice alone."
     ) in refusal(components=several, instant=True)
     assert "this card has none" in refusal(
         components={"type": "text", "text": "Hello"}, instant=True
     )
     assert (
-        'instant needs the card\'s one input to be a single choice (segmented, pick, style_picker, or showcase); "grain" is a slider'
+        'instant needs the card\'s one input to be a single choice (pick or style_picker); "grain" is a slider'
         in refusal(components={"type": "slider", "id": "grain"}, instant=True)
     )
     assert 'instant needs a single choice, but "kind" takes many' in refusal(
@@ -1052,22 +1047,25 @@ def test_a_file_is_what_its_names_ending_says():
     }
 
 
+RETIRED = {"grid", "chart", "layers", "slider", "number", "toggle", "reorder", "showcase", "select", "segmented", "checkboxes"}
+
+
 def test_the_tools_reference_is_written_from_the_catalog():
     reference = CATALOG.reference()
     for name, entry in CATALOG.components.items():
+        if entry.get("retired"):
+            assert f"- {name}(" not in reference, name
+            continue
         line = next(
             line for line in reference.splitlines() if line.startswith(f"- {name}(")
         )
         assert entry["doc"] in line and all(prop in line for prop in entry["props"])
-    assert (
-        "- slider(id*, label, min=0, max=100, step=1, value, unit): A number the person drags. Answer: a number."
-        in reference
-    )
+    assert set(CATALOG.components) - set(CATALOG.offered) == RETIRED
     assert (
         '- model(id, src*, azimuth=35, elevation=15, finish~="original", color~, spin~=false)'
         in reference
     )
-    assert "- option {value*, label, image, note}" in reference
+    assert "- option {" not in reference, "a shape only a retired component takes is not listed"
     assert "- tile {value*, label, image, icon, audio, note}" in reference
     assert (
         '- upload(id*, label, accept="any", record=false, section, required=false): A file the person drops or picks'
@@ -1167,9 +1165,9 @@ def test_show_ui_is_a_tool_whose_definition_carries_the_catalog():
         "approves",
     }
     assert (
-        "segmented, pick, style_picker, or showcase, not many" in schema["properties"]["instant"]["description"]
+        "pick or style_picker, not many" in schema["properties"]["instant"]["description"]
     )
-    assert schema["properties"]["components"]["description"] == CATALOG.reference()
+    assert schema["properties"]["components"]["description"] == CATALOG.reference(brief=True)
     assert "moody.setState" in schema["properties"]["html"]["description"]
     assert str(CATALOG.limits["media"]) in schema["properties"]["media"]["description"]
 
@@ -1693,18 +1691,8 @@ def test_the_cards_skill_is_read_for_every_project_and_names_only_what_exists():
     assert {"show_ui", "ask_user", "preview"} <= named and named <= set(TOOL_NAMES)
     typed = set(re.findall(r'"type": "([a-z]+)"', skill.body))
     assert typed <= set(CATALOG.components), typed - set(CATALOG.components)
-    assert {
-        "compare",
-        "slider",
-        "pick",
-        "tabs",
-        "reorder",
-        "layers",
-        "model",
-        "table",
-        "chart",
-        "audio",
-    } <= typed | set(re.findall(r"`([a-z]+)`", skill.body))
+    assert not typed & RETIRED, "the guide writes no card with a retired component"
+    assert {"compare", "pick", "tabs", "model", "table", "audio"} <= typed | set(re.findall(r"`([a-z]+)`", skill.body))
     limits = CATALOG.limits
     for number in ("nodes", "depth", "spec_bytes", "list_items", "media", "html_bytes"):
         assert f"{limits[number]:,}" in skill.body, (
@@ -1714,8 +1702,8 @@ def test_the_cards_skill_is_read_for_every_project_and_names_only_what_exists():
 
 def test_every_card_the_cards_skill_writes_out_passes_the_check():
     examples = skill_examples()
-    assert len(examples) == 11 and sum("html" in example for example in examples) == 1
-    assert sum(example.get("instant", False) for example in examples) == 3
+    assert len(examples) == 10 and sum("html" in example for example in examples) == 1
+    assert sum(example.get("instant", False) for example in examples) == 2
     shows = [checked(example) for example in examples]
     delivered = [(data, inputs) for data, inputs in shows if data["kind"] == "components" and not inputs]
     assert [data["title"] for data, _ in delivered] == ["Low Tide", "Episode three"], "two cards only show: a track and a delivery"
@@ -1744,7 +1732,7 @@ def test_every_card_any_skill_writes_out_passes_the_check():
                     f"{path.name}, {example['title']!r}: {refused.problems}"
                 ) from refused
     # Each kind of a discipline with an opening skill opens on a card of its own, which waits for its answer; a video's
-    # kinds open on the one look question, whose two pickers the cards skill writes out, so they write no card here
+    # kinds take their look on the take or film card, with pickers the cards skill writes out, so they write no card here
     asking = [
         discipline
         for discipline in PRODUCTS.disciplines.values()
@@ -1760,8 +1748,10 @@ def test_every_card_any_skill_writes_out_passes_the_check():
         for kind in discipline["formats"]:
             name = re.sub(r"[^a-z]+", "-", kind.lower()).strip("-")
             if discipline["id"] == "media":
-                picker = "`style_picker`" if kind == "Education" else "`look_picker`"
-                assert picker in (references / f"{name}.md").read_text(), kind
+                # A plain video asks no look before its take card, which carries it
+                if kind != "Other":
+                    picker = "`style_picker`" if kind == "Education" else "`look_picker`"
+                    assert picker in (references / f"{name}.md").read_text(), kind
                 continue
             examples = written.get(references / f"{name}.md")
             assert examples, f"{kind} has no reference that writes out its opening card"
@@ -1793,8 +1783,8 @@ def test_a_look_picker_is_shown_with_its_recommendations_first_as_frames_of_its_
     assert person["spec"]["lights"][0] == "lt-golden-hour-person"
 
 
-def test_a_look_picker_starts_picked_so_its_button_sends_as_the_card_stands():
-    assert sendable_as_shown(CATALOG, shown(components=look(), submit="Use this look", waits=True)[0])
+def test_a_look_picker_starts_picked_and_never_goes_ahead_by_itself():
+    assert not sendable_as_shown(CATALOG, shown(components=look(), submit="Use this look", waits=True)[0])
     assert '"look" is a look_picker' in refusal(components=look(), instant=True), "three picks are not one press"
 
 

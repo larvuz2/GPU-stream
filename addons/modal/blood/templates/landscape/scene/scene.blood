@@ -1,0 +1,193 @@
+/// Golden hour: a slow flight along a lake between mountain ranges. The land is a height field worked out once, with
+/// its long shadows, and drawn as meshes in rings of detail, so its edges are multisampled and a pixel of it reads no
+/// texture. The sky is baked once too, and the water mirrors both in wind-driven ripples.
+namespace scene
+
+/// The land repeats every 384 units of flight, cut into `CHUNKS` meshes, each made at three spacings.
+const CHUNKS: u32 = 8
+const SPAN: f32 = 48.0
+
+pub struct State {
+    land: [moody.MeshId; 24]
+    skin: moody.ShaderId
+    travel: f32
+}
+
+/// Rock, wood, and snow by height and slope, lit by the baked sun, the sky, and the warm bounce of the far side.
+const LAND: str = """
+    const vec3 SUN = vec3(0.2873, 0.1006, -0.9525);
+    void surface(inout Surface s) {
+        vec3 p = v_world;
+        p.z = mod(p.z, 384.0);
+        float far = length(u_eye.xyz - v_world);
+        vec3 n = safe_normalize(v_normal);
+        float keep = sat(1.3 - far / 190.0);
+        /* Grain stretched down the fall line reads as gullies and strata the mesh is too coarse to carry. */
+        float a = noise(p * vec3(1.1, 0.22, 1.1)), b = noise(p * vec3(1.1, 0.22, 1.1) + 19.0);
+        float c = noise(p * 3.1);
+        float steep = 1.0 - n.y;
+        n = normalize(n + vec3(a + 0.55 * c, 0.4 * b * steep, b - 0.55 * c) * (0.3 + 1.1 * steep) * keep);
+        float grain = 0.5 + 0.35 * c + 0.3 * a;
+        vec3 rock = mix(vec3(0.075, 0.048, 0.045), vec3(0.2, 0.125, 0.09),
+            sat(0.5 + 0.6 * sin(p.y * 1.1 + 2.5 * a) + 0.3 * c));
+        vec3 wood = vec3(0.014, 0.027, 0.02) * (0.5 + grain);
+        vec3 albedo = mix(wood, rock, smoothstep(2.5, 6.5, p.y + 2.5 * grain + 14.0 * steep - 3.0));
+        float line = p.y + 2.4 * a + 1.6 * c - 9.0 * steep;
+        float width = fwidth(line) + 0.35;
+        /* Snow lies on what is flat enough, so it streaks down the gullies instead of capping the peaks. */
+        float snow = smoothstep(9.5 - width, 9.5 + width, line) * smoothstep(0.52, 0.3, 1.0 - n.y + 0.14 * b + 0.08 * c);
+        albedo = mix(albedo, vec3(0.55, 0.62, 0.76) * (0.88 + 0.2 * c), snow);
+        vec3 light = vec3(8.2, 3.9, 1.5) * max(dot(n, SUN), 0.0) * v_uv.x;
+        light += vec3(0.17, 0.24, 0.5) * (0.5 + 0.5 * n.y) * v_uv.y;
+        light += vec3(0.3, 0.13, 0.08) * sat(0.5 - dot(n.xz, SUN.xz));
+        s.emission = albedo * light;
+        s.unlit = true;
+    }
+    """
+
+/// Haze that lies in the low ground and glows toward the sun.
+const HAZE: str = """
+    vec3 haze(vec3 c, vec3 world) {
+        vec3 d = world - u_eye.xyz;
+        float t = length(d);
+        d /= max(t, 1e-3);
+        float thick = 0.0033 * exp(-max(abs(u_eye.y) + d.y * t * 0.5, 0.0) * 0.08);
+        float f = 1.0 - exp(-max(t - 12.0, 0.0) * thick);
+        float toward = max(dot(d, vec3(0.2873, 0.1006, -0.9525)), 0.0);
+        vec3 tone = mix(vec3(0.22, 0.19, 0.37), vec3(0.95, 0.42, 0.14), toward * toward * toward);
+        return mix(c, tone, min(f, 0.9));
+    }
+    """
+
+/// The sky and its clouds, baked once into the environment.
+const CLOUDS: str = """
+    vec3 environment(vec3 d) {
+        const vec3 SUN = vec3(0.2873, 0.1006, -0.9525);
+        float h = max(d.y, 0.0);
+        float toward = max(dot(d, SUN), 0.0);
+        float flatness = max(dot(normalize(vec2(d.x, d.z) + 1e-5), normalize(SUN.xz)), 0.0);
+        vec3 horizon = mix(vec3(0.33, 0.23, 0.37), vec3(1.2, 0.45, 0.13), flatness * flatness);
+        vec3 c = mix(horizon, vec3(0.03, 0.078, 0.23), 1.0 - exp(-h * 5.0));
+        c = mix(c, vec3(0.3, 0.3, 0.48), 0.35 * exp(-sq((h - 0.16) * 7.0)));
+        c += vec3(1.5, 0.55, 0.13) * pow(toward, 9.0) * 0.55;
+        vec2 uv = d.xz / (h + 0.11) * 2.3;
+        float base = fbm(vec3(uv * vec2(0.42, 1.7), 0.3), 6);
+        float near = fbm(vec3((uv + normalize(SUN.xz - d.xz + 1e-5) * 0.16) * vec2(0.42, 1.7), 0.3), 4);
+        float rim = sat((base - near) * 2.8 + 0.25);
+        vec3 cloud = mix(vec3(0.075, 0.05, 0.14), vec3(1.9, 0.62, 0.2), rim * (0.35 + 0.65 * flatness));
+        cloud += vec3(2.0, 0.9, 0.3) * pow(toward, 12.0) * rim;
+        float cover = smoothstep(-0.03, 0.24, base) * smoothstep(0.01, 0.09, d.y) * (1.0 - smoothstep(0.3, 0.75, d.y));
+        c = mix(c, cloud, cover * 0.95);
+        return mix(c, vec3(0.05, 0.035, 0.05), smoothstep(0.0, -0.25, d.y));
+    }
+    """
+
+/// The baked sky, one texture read, with the sun's disk drawn sharp over it.
+const SKY: str = """
+    vec3 sky(vec3 d) {
+        vec3 c = textureLod(u_env_map, vec3(d.x, abs(d.y), d.z), 0.0).rgb;
+        float toward = max(dot(d, vec3(0.2873, 0.1006, -0.9525)), 0.0);
+        /* Long thin clouds, too fine for the baked sky, lit from below by the sun. */
+        float fade = smoothstep(0.015, 0.09, d.y) * (1.0 - smoothstep(0.25, 0.5, d.y));
+        if (fade > 0.0) {
+            vec2 uv = d.xz / (d.y + 0.11);
+            uv.x += TIME * 0.004;
+            float n = noise(vec3(uv * vec2(0.9, 4.2), 3.0)) + 0.5 * noise(vec3(uv * vec2(2.4, 11.0), 7.0));
+            vec3 tone = mix(vec3(0.17, 0.11, 0.22), vec3(1.7, 0.6, 0.2), pow(toward, 3.0) * 0.8 + 0.1);
+            c = mix(c, tone, smoothstep(0.22, 0.75, n) * fade * 0.75);
+        }
+        c += vec3(2.2, 1.0, 0.34) * pow(toward, 110.0);
+        c += vec3(30.0, 17.0, 7.0) * smoothstep(0.99974, 0.99990, toward);
+        return c;
+    }
+    """
+
+/// The lake: ripples drawn out across a wind, gusts that roughen it in patches, the mirror image bent by the slope
+/// and more up and down than sideways, and a sun path whose sparkle is capped so no pixel fires alone.
+const WATER: str = """
+    #define OWN_FLOOR
+    vec3 floor_color(vec3 p, vec3 view) {
+        float t = length(u_eye.xyz - p);
+        vec2 wind = vec2(0.33, 0.944);
+        vec2 q = vec2(dot(p.xz, vec2(-wind.y, wind.x)), dot(p.xz, wind));
+        float gust = smoothstep(-0.25, 0.4, noise(vec3(q * vec2(0.035, 0.015), TIME * 0.04)));
+        vec2 g = vec2(0.0);
+        float freq = 0.5, amp = 1.0;
+        for (int i = 0; i < 3; i++) {
+            /* Octaves finer than a pixel fade out rather than shimmer. */
+            float keep = sat(1.5 - t * freq * 0.009);
+            vec3 at = vec3(q.x * freq * 0.4, q.y * freq * 1.7 + TIME * (0.6 + 0.4 * float(i)), TIME * 0.15);
+            g += amp * keep * vec2(noise(at), noise(at + vec3(5.2, 1.3, 7.0)));
+            freq *= 2.3;
+            amp *= 0.62;
+        }
+        g *= 0.04 + 0.1 * gust;
+        vec3 n = normalize(vec3(g.x, 1.0, g.y));
+        vec3 r = reflect(-view, n);
+        r.y = abs(r.y);
+        vec2 bend = vec2(g.x * 0.1, g.y * 0.42) / (1.0 + t * 0.01);
+        vec3 image = 0.5 * (mirrored(r, bend) + mirrored(r, bend * 1.8 + vec2(0.0, 0.003)));
+        float fres = 0.02 + 0.98 * pow(1.0 - sat(dot(n, view)), 5.0);
+        vec3 body = vec3(0.007, 0.022, 0.036);
+        vec3 c = mix(body, image, sat(fres * 1.1 + 0.12));
+        float path = pow(max(dot(r, vec3(0.2873, 0.1006, -0.9525)), 0.0), 140.0);
+        c += vec3(2.6, 1.3, 0.45) * min(path, 0.55) * smoothstep(0.25, 0.9, luma(image));
+        return c;
+    }
+    """
+
+impl moody.Stage for State {
+    fn make(mut k: moody.Setup) -> State {
+        let h: Vec<f32> = Vec.with_capacity<f32>((COLS * ROWS).to_u64())
+        for r in 0..ROWS {
+            for c in 0..COLS { h.push(height(c.to_f32() * CELL - 225.0, r.to_f32() * CELL)) }
+        }
+        let shade: Vec<f32> = Vec.with_capacity<f32>((COLS * ROWS).to_u64())
+        for r in 0..ROWS {
+            for c in 0..COLS { shade.push(lit(h.view_of(), c.to_f32(), r.to_f32(), h[(r * COLS + c).to_u64()])) }
+        }
+        let land: [moody.MeshId; 24] = [moody.MeshId {}; 24]
+        for i in 0..CHUNKS {
+            for level in 0..3 {
+                let step = 1u32 << level.to_u32()
+                land[(i * 3).to_u64() + level] = k.mesh(chunk(h.view_of(), shade.view_of(), i, step))
+            }
+        }
+        k.environment(CLOUDS)
+        k.sky(SKY)
+        k.haze(HAZE)
+        k.ground(WATER)
+        k.world.camera = moody.Camera { target: moody.v3(0.0, 6.0, 0.0), radius: 1.0, yaw: 0.0, pitch: 0.03,
+            fov: 0.78, pitch_min: -0.04, pitch_max: 0.34, drift: 0.06, far: 800.0, turn: 0.35 }
+        k.world.sun = moody.Sun { intensity: 0.0 }
+        k.world.floor = moody.Floor { on: true, y: 0.0, radius: 600.0, reflect: 1.0, contact: 0.0 }
+        k.world.post = moody.Post { bloom: 0.085, bloom_spread: 1.2, vignette: 0.3, grain: 0.2, saturation: 1.06,
+            contrast: 1.13, exposure: 0.92, occlusion: 0.0, shadows: moody.v3(-0.004, 0.0, 0.012) }
+        State { land, skin: k.shader("", LAND), travel: 0.0 }
+    }
+
+    fn step(mut s: State, mut w: moody.World, t: moody.Tick) {
+        s.travel += t.dt * 2.2
+        // A gentle bob, and a little more height on a phone held upright, which shows more water.
+        let base = if t.aspect < 1.0 { 7.5f32 } else { 5.6 }
+        w.camera.target = moody.v3(0.0, base + 0.5 * (t.time * 0.17).sin(), 0.0 - s.travel)
+    }
+
+    fn draw(s: State, mut f: moody.Frame) {
+        let paint = moody.Material { shader: s.skin, cast_shadow: false, receive_shadow: false }
+        // A narrow screen gets a narrower lake, so the ranges stay in the frame.
+        let squeeze = f.aspect.clamp(0.68, 1.0)
+        let here = s.travel / SPAN
+        let ahead = here.floor().to_i32()
+        // Chunks run toward -z: from the one behind the eye to the farthest the haze lets be seen.
+        for j in -1i32..9i32 {
+            let tile = 0 - ahead - j - 1
+            let index = (((tile % CHUNKS.to_i32()) + CHUNKS.to_i32()) % CHUNKS.to_i32()).to_u32()
+            let start = tile.to_f32() * SPAN
+            let away = 0.0 - s.travel - (start + SPAN)
+            let level = if away < 110.0 { 0u32 } else if away < 290.0 { 1u32 } else { 2u32 }
+            let model = moody.translate(moody.v3(0.0, 0.0, start)).mul(moody.scaling(moody.v3(squeeze, 1.0, 1.0)))
+            f.draw(s.land[(index * 3 + level).to_u64()], paint, model)
+        }
+    }
+}

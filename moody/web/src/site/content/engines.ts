@@ -25,6 +25,7 @@ import {
   IDLE_SHUTDOWN_MINUTES,
   liveApps,
   namedRegions,
+  runsOnMachine,
   type CatalogApp,
   type Tier,
 } from '../../lib/catalog';
@@ -32,6 +33,7 @@ import { creditCount, usd } from '../../lib/format';
 import { MCP_TOOLS } from '../../lib/mcp';
 import { unrealFork } from '../../lib/unreal';
 import type { ContentPage } from '../types';
+import { AGENT_BLENDER, FREE_MACHINE } from './free';
 
 /** Joins names into prose with the serial comma: "A, B, and C". */
 const and = new Intl.ListFormat('en-US', { type: 'conjunction' });
@@ -130,11 +132,18 @@ const PLAN_LIST = or.format(
 /** The top-ups a plan can add, as choices: "1,000 credits for $10, ...". */
 const TOP_UPS = or.format(catalog.credit_packs.map((pack) => `${creditCount(pack.credits)} credits for ${usd(pack.usd)}`));
 
-/** The live apps that run on a cloud machine, which excludes a game played in the page. */
-const MACHINE_APPS = and.format(liveApps.filter((entry) => entry.tab === undefined).map((entry) => entry.name));
+/** The live apps that run on a cloud machine, which excludes a game played in the page and an app of the tab alone. */
+const MACHINE_APPS = and.format(
+  liveApps.filter((entry) => entry.tab === undefined && runsOnMachine(entry)).map((entry) => entry.name),
+);
 
 /** The live apps that also run in the person's own tab, with no machine and no credits. */
-const TAB_APPS = and.format(liveApps.filter((entry) => entry.browser !== undefined).map((entry) => entry.name));
+const TAB_APPS = and.format(
+  liveApps.filter((entry) => entry.browser !== undefined && runsOnMachine(entry)).map((entry) => entry.name),
+);
+
+/** The live apps that run in the person's own tab and nowhere else. */
+const TAB_ONLY_APPS = and.format(liveApps.filter((entry) => !runsOnMachine(entry)).map((entry) => entry.name));
 
 /** The shapes a Three.js game's world is built from. */
 const GAME_SHAPES = or.format(Object.keys(game.world.shapes));
@@ -206,7 +215,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'Is Blender online free? What it costs',
         paragraphs: [
-          `Blender is free, and a new ${brand} account starts with ${START_CREDITS} free credits and no card, worth ${START_VALUE} at ${CREDIT_VALUE} a credit, for its first pictures; machines come with a [plan](/pricing/). A machine draws on credits by the minute while it runs, at its size’s rate: the menu that starts Blender shows each size’s credits an hour and about how long your balance lasts there, before anything starts. A GPU machine takes about two minutes to be ready, and nothing is billed until it runs.`,
+          `Blender is free, and a new ${brand} account starts with ${START_CREDITS} free credits and no card, worth ${START_VALUE} at ${CREDIT_VALUE} a credit, for its first work. ${AGENT_BLENDER} ${FREE_MACHINE} A machine draws on credits by the minute while it runs, at its size’s rate: the menu that starts Blender shows each size’s credits an hour and about how long your balance lasts there, before anything starts. A GPU machine takes about two minutes to be ready, and nothing is billed until it runs.`,
           `A machine that sees no keyboard or pointer input and runs no command for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops itself, so a forgotten tab does not spend all night. After the starting credits, a plan gives more every week: ${PLAN_LIST}. The [pricing page](/pricing/) has the rest.`,
         ],
       },
@@ -248,7 +257,7 @@ export const enginePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Can I use Blender online for free?',
-        answer: `Blender itself is free. Running it on a ${brand} machine comes with a plan and uses credits; the ${START_CREDITS} free credits a new account gets make its first pictures. How long they last depends on the machine size, which the studio shows before you start one.`,
+        answer: `Blender itself is free. ${AGENT_BLENDER} ${FREE_MACHINE} A live machine uses credits at the rate the studio shows before you start one.`,
       },
       {
         question: 'Is Blender online the same as the desktop version?',
@@ -352,7 +361,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'What Blender on iPad costs',
         paragraphs: [
-          `There is no app to buy. Cloud machines come with a [plan](/pricing/) and spend its credits by the minute while they run; the studio shows each machine size’s rate before you start it. A machine with no input for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops, so locking the iPad does not leave one running all night, unless a render is still going, which finishes first. A plan’s credits come back every week.`,
+          `There is no app to buy. ${FREE_MACHINE} A machine spends credits by the minute while it runs; the studio shows each machine size’s rate before you start it. A machine with no input for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops, so locking the iPad does not leave one running all night, unless a render is still going, which finishes first. A plan’s credits come back every week.`,
         ],
       },
     ],
@@ -397,7 +406,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'Is Blender on iPad free?',
-        answer: `Blender is free software. Running it on a ${brand} machine comes with a plan and uses credits by the minute.`,
+        answer: `Blender is free software. ${FREE_MACHINE} A live machine uses credits by the minute.`,
       },
       {
         question: 'Can I render on an iPad?',
@@ -450,7 +459,7 @@ export const enginePages: readonly ContentPage[] = [
         heading: 'Blender for Chromebook in a Chrome tab',
         paragraphs: [
           `You open the studio in Chrome, start a project, and start Blender on a machine size of your choice: ${TIER_LIST}. Blender opens full screen on that machine and its picture streams to the tab over a WebSocket, while your keys and touchpad travel back.`,
-          `Pick the region nearest you, ${REGIONS}, to keep the picture responsive. A machine without a GPU is enough to model and lay out a scene. For final renders, Blender starts again on a GPU size, where the folder and the .blend are waiting; the agent saves first and asks before it starts a larger machine.`,
+          `Pick the region nearest you, ${REGIONS}, to keep the picture responsive. A machine without a GPU is enough to model and lay out a scene. For final renders, Blender starts again on a GPU size, where the folder and the .blend are waiting; the agent saves first, then starts the larger machine.`,
         ],
       },
       {
@@ -483,7 +492,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'What Blender on a Chromebook costs',
         paragraphs: [
-          `Machines come with a plan, and a machine spends credits by the minute while it runs, at the rate the studio shows for its size. A machine idle for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops. Plans start at ${usd(catalog.plans[0]?.usd ?? 0)} a month, on the [pricing page](/pricing/).`,
+          `${FREE_MACHINE} A machine spends credits by the minute while it runs, at the rate the studio shows for its size. A machine idle for ${IDLE_SHUTDOWN_MINUTES} minutes saves and stops. Plans start at ${usd(catalog.plans[0]?.usd ?? 0)} a month, on the [pricing page](/pricing/).`,
         ],
       },
     ],
@@ -517,7 +526,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'Is Blender on Chromebook free?',
-        answer: `Blender is free. Running it on a ${brand} cloud machine comes with a plan, which gives credits every week.`,
+        answer: `Blender is free. ${AGENT_BLENDER} ${FREE_MACHINE}`,
       },
       {
         question: 'Will a cheap Chromebook be fast enough?',
@@ -539,7 +548,7 @@ export const enginePages: readonly ContentPage[] = [
       'ai-game-maker',
       'pricing',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'cloud-blender',
@@ -743,7 +752,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         title: 'Pick the machine',
-        body: 'Approve the GPU size for the final render; the project restarts on it with everything in place.',
+        body: 'For the final render the project restarts on a GPU size with everything in place.',
       },
       {
         title: 'Render in the background',
@@ -790,7 +799,7 @@ export const enginePages: readonly ContentPage[] = [
       'text-to-animation',
       'pricing',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'blender-mcp',
@@ -893,7 +902,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'Is Blender MCP free?',
-        answer: `MCP is an open protocol and Blender is free. Running Blender on a ${brand} machine comes with a plan and spends credits by the minute.`,
+        answer: `MCP is an open protocol and Blender is free. ${FREE_MACHINE} A live machine spends credits by the minute.`,
       },
       {
         question: 'Can it control the Blender on my own computer?',
@@ -962,7 +971,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'Generated images as references and textures',
         paragraphs: [
-          'Images the agent generates with Google’s Nano Banana Pro or Meta’s Muse Image 2 go into the project library, and from there into Blender:',
+          'Images the agent generates, with Google’s Nano Banana 2 unless you choose another model, go into the project library, and from there into Blender:',
         ],
         bullets: [
           'As references: a mood, a material, or a design the model is built to match.',
@@ -1030,7 +1039,7 @@ export const enginePages: readonly ContentPage[] = [
       'ai-image-generator',
       'pricing',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'unreal-engine-online',
@@ -1190,7 +1199,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'Your character from one picture',
         paragraphs: [
-          `Describe a character or bring a picture, and the agent makes one clean picture of it: the whole body, from the front, in a relaxed pose, on a plain background. That picture is built into a rigged 3D character with ${GAME_MOTIONS} motions. The build is priced on its approval card before anything is spent, usually takes under three minutes, and while it runs the picture stands in the world so you can already play.`,
+          `Describe a character or bring a picture, and the agent makes one clean picture of it: the whole body, from the front, in a relaxed pose, on a plain background. That picture is built into a rigged 3D character with ${GAME_MOTIONS} motions. The build says what it cost, usually takes under three minutes, and while it runs the picture stands in the world so you can already play.`,
           `For models of objects rather than characters, the same route makes a prop from a picture in about a minute; the [AI 3D model generator](/ai-3d-model-generator/) covers it in depth.`,
         ],
       },
@@ -1226,7 +1235,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         title: 'Make your character',
-        body: 'Describe it or bring a picture, approve the build, and play while it turns into a 3D character.',
+        body: 'Describe it or bring a picture, and play while it turns into a 3D character.',
       },
       {
         title: 'Shape the world',
@@ -1244,7 +1253,7 @@ export const enginePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Is there a free online three.js editor?',
-        answer: `The three.js project hosts its own scene editor on its site. ${brand}’s is a game you edit by describing changes; the game, its world, its scripts, and its tuning need no machine and no generation, while the agent’s turns and any picture or model it builds use credits, each build priced before it runs. A new account starts with ${START_CREDITS} free credits.`,
+        answer: `The three.js project hosts its own scene editor on its site. ${brand}’s is a game you edit by describing changes; the game, its world, its scripts, and its tuning need no machine and no generation, while the agent’s turns and any picture or model it builds use credits, each build with its cost said. A new account starts with ${START_CREDITS} free credits.`,
       },
       {
         question: 'Do I need to know JavaScript or three.js?',
@@ -1254,7 +1263,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         question: 'Does the game run on a cloud machine?',
         answer:
-          'No. It runs in your own browser tab, so it costs no machine time and starts at once. Only the character and model builds run elsewhere, priced before they start.',
+          'No. It runs in your own browser tab, so it costs no machine time and starts at once. Only the character and model builds run elsewhere, each with its cost said.',
       },
       {
         question: 'Can I play it on a phone or tablet?',
@@ -1268,7 +1277,7 @@ export const enginePages: readonly ContentPage[] = [
       },
     ],
     related: ['unreal-engine-online', 'blender-ai', 'ai-game-maker', 'make-a-game-with-ai', 'ai-3d-model-generator', 'ai-rigging', 'pixel-art-generator'],
-    updated: '2026-12-09',
+    updated: '2026-12-25',
   },
   {
     slug: 'cloud-workstation',
@@ -1310,7 +1319,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'The apps that run on them',
         paragraphs: [
-          `Today a machine can run ${MACHINE_APPS}. ${TAB_APPS} also run in your own browser tab with no machine and no credits, for work that needs neither a GPU nor a shell.`,
+          `Today a machine can run ${MACHINE_APPS}. ${TAB_APPS} also run in your own browser tab with no machine and no credits, for work that needs neither a GPU nor a shell, and the ${TAB_ONLY_APPS} always does.`,
           `Every app of a project opens the same folder, so a Blender render becomes a FilmCraft edit or a PhotoCraft poster with no exporting between computers. Details per app: [cloud Blender](/cloud-blender/), [Unreal Engine online](/unreal-engine-online/), and the [three.js game editor](/three-js-editor/), which runs in your tab with no machine at all.`,
         ],
       },
@@ -1369,7 +1378,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         question: 'How much does a cloud workstation cost?',
-        answer: `Credits by the minute while a machine runs, at the rate shown for its size before it starts; nothing while it is stopped. Machines come with a plan, from ${usd(catalog.plans[0]?.usd ?? 0)} a month.`,
+        answer: `Credits by the minute while a machine runs, at the rate shown for its size before it starts; nothing while it is stopped. ${FREE_MACHINE} Plans start at ${usd(catalog.plans[0]?.usd ?? 0)} a month.`,
       },
       {
         question: 'Do I need a fast computer for a cloud workstation?',

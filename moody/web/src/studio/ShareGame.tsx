@@ -11,7 +11,8 @@
  * The button in the Screen's header opens a small popover beside it ({@link SharePopover}). The
  * popover is a non-modal dialog: Escape and a press outside close it and give the focus back to the
  * button, its controls are reached with Tab, and once a change is drawn the focus goes to its first
- * control, or to the popover itself where the change left none. On a narrow screen the button is
+ * control, or to the popover itself where the change left none; what closes it, moves the focus, and
+ * copies the link it shares with a published page's (`popover.ts`). On a narrow screen the button is
  * its icon alone. Both show the link (`/play/<id>` on this site, `games/hostLink.ts`) with Copy link
  * and Stop sharing, which ends the link for everyone who has it; a stopped link says so and offers
  * to share again, which makes a new one.
@@ -34,20 +35,18 @@
  * it (`UnrealAgreement.tsx`).
  * @module
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useId, useRef, useState, type ReactNode } from 'react';
 import { Check, Copy, Share2 } from 'lucide-react';
 import { playAddress } from '../games/hostLink';
 import type { WebRead } from '../lib/api';
 import { cx } from '../lib/cx';
 import type { GameEngine, GameSharing } from './gameEngine';
 import { useNow } from './hooks';
+import { useCopy, useDismiss, useRefocus } from './popover';
 import { describeError } from './messages';
 import { agoText } from './present';
 import { useUnrealGate } from './unrealGate';
 import { refusal, runWebCall, useWebLink, type WebLinkCalls } from './webLink';
-
-/** How long Copy link says that it copied. */
-const COPIED_MS = 2000;
 
 /** Props of {@link SharePopover}. */
 interface SharePopoverProps {
@@ -67,12 +66,7 @@ interface SharePopoverProps {
 
 /**
  * Renders the Share button and, while open, the popover beside it, which Escape and a press
- * outside close. A press inside a modal dialog opened over it (the agreement to Epic's license a
- * publish asks for) is not outside: the popover stays open behind the dialog and after it.
- *
- * The control a change ends on exists only once its outcome is drawn, which can be a render after
- * the change's promise settled, so the focus moves after a render with nothing under way: to the
- * popover's first control (`data-first`), or to the popover itself where it has none.
+ * outside close (`popover.ts`, which also moves the focus into it).
  *
  * @param props The component's props.
  * @returns The button and the popover.
@@ -81,54 +75,12 @@ function SharePopover({ narrow, open, onOpenChange, busy, focusRequest, children
   const container = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const popover = useRef<HTMLDivElement>(null);
-  const refocus = useRef(false);
-  const seenRequest = useRef(focusRequest);
   const id = useId();
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const onPointerDown = (event: PointerEvent): void => {
-      if (event.target instanceof Element && event.target.closest('dialog[open]') !== null) {
-        return;
-      }
-      if (event.target instanceof Node && container.current?.contains(event.target) !== true) {
-        onOpenChange(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && container.current?.contains(document.activeElement) === true) {
-        onOpenChange(false);
-        button.current?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, onOpenChange]);
-
-  useEffect(() => {
-    if (seenRequest.current !== focusRequest) {
-      seenRequest.current = focusRequest;
-      refocus.current = true;
-    }
-    if (!open) {
-      refocus.current = false;
-      return;
-    }
-    if (busy || !refocus.current) {
-      return;
-    }
-    const target = popover.current?.querySelector<HTMLElement>('[data-first]') ?? popover.current;
-    if (target) {
-      refocus.current = false;
-      target.focus();
-    }
-  });
+  const close = useCallback((): void => {
+    onOpenChange(false);
+  }, [onOpenChange]);
+  useDismiss({ open, container, trigger: button, close });
+  const refocus = useRefocus(popover, open, busy, focusRequest);
 
   return (
     <div ref={container} className="relative">
@@ -142,7 +94,7 @@ function SharePopover({ narrow, open, onOpenChange, busy, focusRequest, children
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => {
-          refocus.current = !open;
+          refocus(!open);
           onOpenChange(!open);
         }}
       >
@@ -176,32 +128,8 @@ interface LinkFieldProps {
  * @returns The link and its controls.
  */
 function LinkField({ link, note, children }: LinkFieldProps) {
-  const [copied, setCopied] = useState<'copied' | 'failed' | null>(null);
   const field = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (copied === null) {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setCopied(null);
-    }, COPIED_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [copied]);
-
-  /** Copies the link and says so for a moment. */
-  async function copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied('copied');
-    } catch {
-      // The clipboard is refused without focus or outside a secure context: the link stays selected to copy by hand.
-      field.current?.select();
-      setCopied('failed');
-    }
-  }
+  const { copied, copy } = useCopy(link, field);
 
   return (
     <>
@@ -221,9 +149,7 @@ function LinkField({ link, note, children }: LinkFieldProps) {
           type="button"
           data-first
           className="btn btn-primary btn-sm h-8 px-3 text-[0.8125rem]"
-          onClick={() => {
-            void copy();
-          }}
+          onClick={copy}
         >
           {copied === 'copied' ? (
             <Check className="size-3.5" aria-hidden="true" />

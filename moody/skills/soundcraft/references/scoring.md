@@ -138,7 +138,7 @@ saves it. Run `cutroom score` from the project folder with a folder inside it, s
 file hold on every machine of the project.
 
 1. A SoundCraft engine already running does not see what you wrote after it started:
-   `engine_send("workspace", "music/tide", engine_id)` carries the folder over. One started a
+   `engine_files(action="send", "workspace", "music/tide", engine_id)` carries the folder over. One started a
    minute after the render has it. Look with `engine_files(engine_id, "music/tide/stems")`.
 2. `engine_exec` on that engine, in the project folder:
 

@@ -12,6 +12,7 @@ is a counting stand-in for the person's sign-in. No test reaches the network.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Any, Callable
 
 import anyio
@@ -185,7 +186,7 @@ def test_the_request_for_a_small_conversation_holds_to_the_routes_rules() -> Non
     assert sent.headers["authorization"] == "Bearer tok-1" and api.tokens == 1
     assert sent.headers["accept"] == "text/event-stream" and sent.headers["content-type"] == "application/json"
     assert body["model"] == "gpt-6.2-sol" == slug(PLAN.id)
-    assert body["store"] is False and body["stream"] is True and body["instructions"] == "You are Moody."
+    assert body["store"] is False and body["stream"] is True and "instructions" not in body and "prompt_cache_key" not in body
     assert not FORBIDDEN & set(body) and "previous_response_id" in FORBIDDEN and "max_output_tokens" in FORBIDDEN
     assert body["reasoning"] == {"effort": "xhigh", "summary": "auto"} and body["include"] == ["reasoning.encrypted_content"]
     assert body["parallel_tool_calls"] is True
@@ -194,11 +195,21 @@ def test_the_request_for_a_small_conversation_holds_to_the_routes_rules() -> Non
     assert [tool["name"] for tool in grouped["tools"]] == ["Agent", "look"]
     assert grouped["tools"][1] == {"type": "function", "name": "look", "description": "Look at something.", "parameters": tools()[0].input_schema, "strict": False}
     assert all(item.get("role") != "system" for item in body["input"])
-    assert [item.get("type") for item in body["input"]] == ["message", "function_call", "function_call", "function_call_output", "function_call_output", "message"]
-    assert body["input"][0] == {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Make the sky purple."}]}
-    assert body["input"][1] == {"type": "function_call", "call_id": "call_a", "name": "look", "arguments": '{"at": "sky"}'}
-    assert body["input"][3] == {"type": "function_call_output", "call_id": "call_a", "output": "Error: Gone."}
-    assert body["input"][5]["content"] == [{"type": "input_text", "text": "Also check the sun."}]
+    assert [item.get("type") for item in body["input"]] == ["message", "message", "function_call", "function_call", "function_call_output", "function_call_output", "message"]
+    assert body["input"][0] == {"type": "message", "role": "developer", "content": [{"type": "input_text", "text": "You are Moody."}]}
+    assert body["input"][1] == {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Make the sky purple."}]}
+    assert body["input"][2] == {"type": "function_call", "call_id": "call_a", "name": "look", "arguments": '{"at": "sky"}'}
+    assert body["input"][4] == {"type": "function_call_output", "call_id": "call_a", "output": "Error: Gone."}
+    assert body["input"][6]["content"] == [{"type": "input_text", "text": "Also check the sun."}]
+
+
+def test_the_conversations_key_is_the_session_id_header_and_nothing_is_sent_without_one() -> None:
+    api = ChatGPT()
+    provider = api.provider()
+    run(provider, replace(request(PLAN), cache_key="abc123"))
+    run(provider, request(PLAN))
+    assert api.requests[0].headers["session-id"] == "abc123" and "session-id" not in api.requests[1].headers
+    assert api.bodies[0] == api.bodies[1], "the key only helps the cache: it asks for nothing else"
 
 
 def test_web_search_is_declared_only_when_asked_and_no_summary_when_thinking_is_off() -> None:
@@ -238,8 +249,8 @@ def test_a_reasoning_summary_is_shown_and_its_item_goes_back_verbatim_before_the
     steps = run(provider, request(PLAN))
     assert [step for step in steps if isinstance(step, (Opened, Grew, Closed))][:5] == [
         Opened(0, "thinking"),
-        Grew(0, "Purple is "),
-        Grew(0, "\n\na hue."),
+        Grew(0, "Purple is"),
+        Grew(0, " \n\na hue."),
         Closed(0),
         Opened(1, "text"),
     ]
@@ -251,10 +262,10 @@ def test_a_reasoning_summary_is_shown_and_its_item_goes_back_verbatim_before_the
     result: Message = {"id": "m-3", "role": "user", "parts": [{"type": "tool_result", "id": "call_1", "content": [{"type": "text", "text": "Painted."}], "is_error": False}]}
     run(provider, request(PLAN, messages=[asked(), end.message, result]))
     replayed = api.bodies[1]["input"]
-    assert [item["type"] for item in replayed] == ["message", "reasoning", "message", "function_call", "function_call_output"]
-    assert replayed[1] == {"type": "reasoning", "id": "rs_0", "summary": [{"type": "summary_text", "text": "Purple is "}, {"type": "summary_text", "text": "a hue."}], "encrypted_content": "enc-whole"}
-    assert replayed[2] == {"type": "message", "role": "assistant", "content": "Painting.", "phase": "commentary"}
-    assert replayed[3] == {"type": "function_call", "call_id": "call_1", "name": "paint", "arguments": '{"color": "purple"}', "namespace": NAMESPACE}
+    assert [item["type"] for item in replayed] == ["message", "message", "reasoning", "message", "function_call", "function_call_output"]
+    assert replayed[2] == {"type": "reasoning", "id": "rs_0", "summary": [{"type": "summary_text", "text": "Purple is "}, {"type": "summary_text", "text": "a hue."}], "encrypted_content": "enc-whole"}
+    assert replayed[3] == {"type": "message", "role": "assistant", "content": "Painting.", "phase": "commentary"}
+    assert replayed[4] == {"type": "function_call", "call_id": "call_1", "name": "paint", "arguments": '{"color": "purple"}', "namespace": NAMESPACE}
     assert api.tokens == 2
 
 
@@ -264,7 +275,7 @@ def test_reasoning_goes_back_only_to_the_model_that_wrote_it() -> None:
     message = ended(run(provider, request(PLAN))).message
     other = model("chatgpt:gpt-6.1-sol", "chatgpt")
     run(provider, request(other, messages=[asked(), message, asked("Thanks.", "m-3")]))
-    assert [item["type"] for item in api.bodies[1]["input"]] == ["message", "message", "message"]
+    assert [item["type"] for item in api.bodies[1]["input"]] == ["message", "message", "message", "message"]
 
 
 def test_one_call_written_in_many_pieces_is_called_once_whole_under_its_bare_name() -> None:
@@ -296,8 +307,8 @@ def test_a_picture_a_tool_returned_goes_back_in_its_output_as_parts() -> None:
     conversation[0]["parts"].append({"type": "image", "media_type": "image/jpeg", "data": "/9j/"})
     run(api.provider(), request(PLAN, messages=conversation))
     items = api.bodies[0]["input"]
-    assert items[4]["output"] == [{"type": "input_text", "text": "Blue."}, {"type": "input_image", "image_url": "data:image/png;base64,iVBORw0K"}]
-    assert items[0]["content"][1] == {"type": "input_image", "image_url": "data:image/jpeg;base64,/9j/", "detail": "auto"}
+    assert items[5]["output"] == [{"type": "input_text", "text": "Blue."}, {"type": "input_image", "image_url": "data:image/png;base64,iVBORw0K"}]
+    assert items[1]["content"][1] == {"type": "input_image", "image_url": "data:image/jpeg;base64,/9j/", "detail": "auto"}
 
 
 def test_a_web_search_is_reported_with_its_query_and_kept_to_send_back() -> None:
@@ -322,7 +333,7 @@ def test_a_web_search_is_reported_with_its_query_and_kept_to_send_back() -> None
     assert ServerAnswered("ws_1", True, "https://moody.example/a") in steps
     message = ended(steps).message
     run(provider, request(PLAN, messages=[asked(), message, asked("Thanks.", "m-3")]))
-    assert api.bodies[1]["input"][1] == search
+    assert api.bodies[1]["input"][2] == search
 
 
 def test_usage_counts_the_caches_reads_apart_and_no_cost() -> None:
@@ -336,10 +347,10 @@ def test_another_providers_reasoning_and_blocks_are_dropped_while_its_words_and_
         api = ChatGPT()
         run(api.provider(), request(PLAN, messages=conversation))
         items = api.bodies[0]["input"]
-        assert [item["type"] for item in items] == ["message", "message", "function_call", "function_call_output"]
-        assert items[1] == {"type": "message", "role": "assistant", "content": "Painting."}
-        assert items[2]["call_id"] == items[3]["call_id"] and items[2]["name"] == "paint" and "namespace" not in items[2]
-        assert json.loads(items[2]["arguments"]) == {"color": "purple"} and items[3]["output"] == "Painted."
+        assert [item["type"] for item in items] == ["message", "message", "message", "function_call", "function_call_output"]
+        assert items[2] == {"type": "message", "role": "assistant", "content": "Painting."}
+        assert items[3]["call_id"] == items[4]["call_id"] and items[3]["name"] == "paint" and "namespace" not in items[3]
+        assert json.loads(items[3]["arguments"]) == {"color": "purple"} and items[4]["output"] == "Painted."
 
 
 @pytest.mark.parametrize(

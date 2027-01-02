@@ -39,7 +39,7 @@ order, before a byte is read:
   lookup and no file read: an operator's check that an address (the custom
   domain `app.py` attaches) reaches the site.
 - **The link.** The first part of the path is a link's id of the shape
-  `GAME_SHARE` fixes, or 404 with no lookup; an id that plays no live build
+  `SHARE_ID` fixes, or 404 with no lookup; an id that plays no live build
   (unknown, stopped, not published yet) is 404, and a client past its lookups
   this minute is 429. `/<share>` redirects to `/<share>/`, so the page's
   relative links resolve inside its folder.
@@ -96,7 +96,7 @@ from typing import Any, Awaitable, Callable
 
 from anyio import to_thread
 
-from service import GAME_SHARE, Refused, unreal_copyright, unreal_trademark
+from service import SHARE_ID, Refused, unreal_copyright, unreal_trademark
 
 log = logging.getLogger(__name__)
 
@@ -116,7 +116,7 @@ CHUNK = 1024 * 1024
 # The page a link's own address opens
 INDEX = "index.html"
 # The path that answers `ok` with no lookup and no file, by which an operator checks that an address reaches the site
-# (a custom domain, before players are sent to it); no link's id has its shape (`GAME_SHARE`)
+# (a custom domain, before players are sent to it); no link's id has its shape (`SHARE_ID`)
 HEALTH = "/healthz"
 # The content type of each kind of file a build holds, by suffix; any other is `OCTETS`, which also covers the
 # containers and data (`.ucas`, `.utoc`, `.pak`, `.bin`, `.data`) and a `.br` asked for by its own name
@@ -349,7 +349,7 @@ def create_site(root: Path, lookup: Lookup, named: Named | None = None) -> ASGIA
             await plain(send, 200, "ok", [("cache-control", "no-store")])
             return
         share, slash, inside = scope["path"].removeprefix("/").partition("/")
-        if not GAME_SHARE.fullmatch(share):
+        if not SHARE_ID.fullmatch(share):
             await plain(send, 404, "Not found.")
             return
         client = scope["client"][0] if scope.get("client") else ""

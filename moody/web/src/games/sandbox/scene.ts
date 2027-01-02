@@ -28,6 +28,9 @@
  * over, which costs one quad and reads more clearly while jumping than a cast shadow would; on a
  * floor that is not the default's it is black, since the light one would vanish on a dark floor.
  *
+ * A look whose `ground` is not `grid` lays the floor with a mottled surface in the floor's color
+ * instead (grass, dirt, sand, snow, stone), which is what makes an outdoor world read as one.
+ *
  * A grid brighter than its floor, as on a night floor, glows: its lines are drawn again into an
  * emissive map, so they shine in the dark rather than only where the light falls. A metal thing
  * needs something to mirror, and a world has no surroundings but its sky, so {@link reflectSky}
@@ -36,6 +39,7 @@
  * look or the lights change, and only while some thing is metal.
  * @module
  */
+import { isMesh } from './figure';
 import {
   BackSide,
   BufferGeometry,
@@ -45,12 +49,17 @@ import {
   Float32BufferAttribute,
   Fog,
   HemisphereLight,
+  MeshStandardMaterial,
+  ShaderChunk,
+  type Object3D,
   LinearMipmapLinearFilter,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   PlaneGeometry,
   PMREMGenerator,
+  Points,
+  PointsMaterial,
   RepeatWrapping,
   Scene,
   SphereGeometry,
@@ -59,7 +68,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
-import { defaultLook, type Look } from './things';
+import { defaultLook, seeded, type Look } from './things';
 import { supportHeight, type Rise, type World } from './world';
 
 /** How deep the floor's slab reaches below the ground, so its edge reads as a cliff. */
@@ -103,6 +112,78 @@ export interface Stage {
   anisotropy: number;
   /** What metal and polished things reflect: the sky, made by {@link reflectSky}; `null` until one is shown. */
   environment: Texture | null;
+}
+
+/** The most a lamp or a torch lights a surface it is right against, in the units its color times strength make. */
+const NEAR_CAP = 3.5;
+/** The light, sun and sky together in the dimmest channel, above which nothing needs help being seen. */
+const BRIGHT_ENOUGH = 1.6;
+/** The most of its own color a figure shows with no light at all. */
+const NIGHT_MOST = 0.4;
+
+/** How much of its own color whoever is played, and what is to be picked up, shows by itself. */
+const NIGHT = { value: 0 };
+
+/**
+ * The share of its own color a figure needs to stay readable under a look: none in daylight, more
+ * the darker it is, judged by the dimmest channel, since a blue night turns orange to brown.
+ *
+ * @param look The look.
+ * @returns A share from 0 to {@link NIGHT_MOST}.
+ */
+export function nightFloor(look: Look): number {
+  const sun = new Color(look.sun);
+  const sky = new Color(look.ambient);
+  const dimmest = Math.min(...(['r', 'g', 'b'] as const).map((channel) => sun[channel] * look.sunStrength + sky[channel] * look.ambientStrength));
+  return NIGHT_MOST * Math.max(0, Math.min(1, 1 - dimmest / BRIGHT_ENOUGH));
+}
+
+/**
+ * Has everything under an object show at least {@link nightFloor} of its own color, so it reads in
+ * any light. It costs one multiply and add a fragment, and nothing where the floor is 0.
+ *
+ * @param object What to keep readable.
+ */
+export function readable(object: Object3D): void {
+  object.traverse((child) => {
+    if (!isMesh(child)) {
+      return;
+    }
+    for (const material of [child.material].flat()) {
+      if (material.userData.readable === true || !(material instanceof MeshStandardMaterial || material instanceof MeshLambertMaterial)) {
+        continue;
+      }
+      material.userData.readable = true;
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.nightFloor = NIGHT;
+        shader.fragmentShader = `uniform float nightFloor;\n${shader.fragmentShader.replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * nightFloor;',
+        )}`;
+      };
+      material.customProgramCacheKey = () => 'readable';
+      material.needsUpdate = true;
+    }
+  });
+}
+
+/** Whether the lights' shader has been given its cap. */
+let softened = false;
+
+/**
+ * Caps what a lamp or a torch gives a surface right against it, so a wall beside one keeps its color
+ * instead of washing out to white; further off the falloff is three's own.
+ */
+function softenNearLights(): void {
+  if (softened) {
+    return;
+  }
+  softened = true;
+  const cap = `\n\t\tlight.color /= max( 1.0, max( light.color.r, max( light.color.g, light.color.b ) ) / ${NEAR_CAP.toFixed(1)} );`;
+  ShaderChunk.lights_pars_begin = ShaderChunk.lights_pars_begin.replace(
+    /light\.color \*= getDistanceAttenuation\( lightDistance, (pointLight|spotLight)\.distance, \1\.decay \);/g,
+    (line) => `${line}${cap}`,
+  );
 }
 
 /**
@@ -372,7 +453,33 @@ function skyDome(look: Look): Mesh<SphereGeometry, MeshBasicMaterial> {
   colorSky(geometry, look);
   const sky = new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false, depthWrite: false }));
   sky.renderOrder = -1;
+  sky.add(starField(look.stars));
   return sky;
+}
+
+/** How many stars a sky full of them holds. */
+const STARS = 1600;
+
+/**
+ * Draws the stars all round, below the horizon too, so a view looking down into space sees them.
+ *
+ * @param share How thick, from none to 1.
+ * @returns The points, as children of the sky.
+ */
+function starField(share: number): Points {
+  const next = seeded('stars');
+  const places: number[] = [];
+  for (let i = 0; i < Math.round(STARS * share); i += 1) {
+    const height = next() * 2 - 1;
+    const around = next() * Math.PI * 2;
+    const flat = Math.sqrt(1 - height * height) * SKY_RADIUS * 0.96;
+    places.push(Math.cos(around) * flat, height * SKY_RADIUS * 0.96, Math.sin(around) * flat);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(places, 3));
+  const stars = new Points(geometry, new PointsMaterial({ color: '#ffffff', size: 2.2, sizeAttenuation: false, fog: false, depthWrite: false }));
+  stars.frustumCulled = false;
+  return stars;
 }
 
 /**
@@ -426,6 +533,97 @@ export function gridMaterial(stage: Pick<Stage, 'materials' | 'grid' | 'lines'>,
   return found;
 }
 
+/** How each ground is mottled: how many patches and blades, how far their shade strays, and how long a blade is. */
+const GROUNDS: Readonly<Record<string, { patches: number; blades: number; stray: number; blade: number }>> = {
+  grass: { patches: 140, blades: 2600, stray: 0.2, blade: 7 },
+  dirt: { patches: 180, blades: 1400, stray: 0.22, blade: 2 },
+  sand: { patches: 90, blades: 2200, stray: 0.09, blade: 2 },
+  snow: { patches: 80, blades: 500, stray: 0.07, blade: 2 },
+  stone: { patches: 200, blades: 700, stray: 0.18, blade: 3 },
+};
+
+/**
+ * Draws a ground's surface in a color, tiling.
+ *
+ * @param ground Which ground.
+ * @param color Its color, `#rrggbb`.
+ * @param anisotropy Texture filtering.
+ * @returns The texture, repeating.
+ */
+function groundTexture(ground: string, color: string, anisotropy: number): CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext('2d');
+  const kind = GROUNDS[ground] ?? { patches: 140, blades: 1000, stray: 0.15, blade: 3 };
+  if (context !== null) {
+    context.fillStyle = color;
+    context.fillRect(0, 0, size, size);
+    const next = seeded(ground);
+    const shaded = (amount: number, alpha: number): string => {
+      const channel = (at: number): number => Number.parseInt(color.slice(at, at + 2), 16);
+      const mixed = (at: number): number => Math.round(amount > 0 ? channel(at) + (255 - channel(at)) * amount : channel(at) * (1 + amount));
+      return `rgba(${mixed(1)}, ${mixed(3)}, ${mixed(5)}, ${alpha})`;
+    };
+    // Each mark is drawn again across the edges it crosses, so the tile repeats without a seam.
+    const wrapped = (x: number, y: number, draw: (x: number, y: number) => void): void => {
+      for (const dx of x < 48 ? [0, size] : x > size - 48 ? [0, -size] : [0]) {
+        for (const dy of y < 48 ? [0, size] : y > size - 48 ? [0, -size] : [0]) {
+          draw(x + dx, y + dy);
+        }
+      }
+    };
+    for (let i = 0; i < kind.patches; i += 1) {
+      const radius = 10 + next() * 36;
+      context.fillStyle = shaded((next() - 0.5) * 2 * kind.stray, 0.35);
+      wrapped(next() * size, next() * size, (x, y) => {
+        context.beginPath();
+        context.ellipse(x, y, radius, radius * 0.7, i, 0, Math.PI * 2);
+        context.fill();
+      });
+    }
+    for (let i = 0; i < kind.blades; i += 1) {
+      const lean = (next() - 0.5) * 3;
+      context.strokeStyle = shaded((next() - 0.45) * 2.4 * kind.stray, 0.8);
+      context.lineWidth = 2;
+      wrapped(next() * size, next() * size, (x, y) => {
+        context.beginPath();
+        context.moveTo(x, y);
+        context.lineTo(x + lean, y - kind.blade);
+        context.stroke();
+      });
+    }
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  // Two repeats of the grid's coordinates, 4 m each, make one tile of 8 m.
+  texture.repeat.set(0.5, 0.5);
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.anisotropy = anisotropy;
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+/**
+ * Frees a floor, and its surface where the floor alone used it.
+ *
+ * @param stage The stage.
+ */
+function dropFloor(stage: Stage): void {
+  const floor = stage.floor;
+  if (floor !== null) {
+    floor.geometry.dispose();
+    floor.removeFromParent();
+    if (![...stage.materials.values()].includes(floor.material)) {
+      floor.material.map?.dispose();
+      floor.material.dispose();
+    }
+    stage.floor = null;
+  }
+}
+
 /**
  * Builds the floor: a slab of the look's size, its top at the ground's height.
  *
@@ -433,14 +631,17 @@ export function gridMaterial(stage: Pick<Stage, 'materials' | 'grid' | 'lines'>,
  * @param look The look.
  * @returns The floor, or `null` for a size of nothing.
  */
-function buildFloor(stage: Pick<Stage, 'materials' | 'grid' | 'lines'>, look: Look): Mesh<BufferGeometry, MeshLambertMaterial> | null {
+function buildFloor(stage: Pick<Stage, 'materials' | 'grid' | 'lines' | 'anisotropy'>, look: Look): Mesh<BufferGeometry, MeshLambertMaterial> | null {
   const [width = 0, depth = 0] = look.floorSize;
-  if (!(width > 0 && depth > 0)) {
+  // A floor of `none` is stood on and not drawn: space, or a board floating on nothing.
+  if (!(width > 0 && depth > 0) || look.ground === 'none') {
     return null;
   }
   const x = width / 2;
   const z = depth / 2;
-  const floor = new Mesh(columnGeometry(-x, x, -z, z, [0, 0, 0, 0], -FLOOR_DEPTH), gridMaterial(stage, look.floor));
+  const material =
+    look.ground === 'grid' ? gridMaterial(stage, look.floor) : new MeshLambertMaterial({ map: groundTexture(look.ground, look.floor, stage.anisotropy) });
+  const floor = new Mesh(columnGeometry(-x, x, -z, z, [0, 0, 0, 0], -FLOOR_DEPTH), material);
   floor.receiveShadow = true;
   floor.matrixAutoUpdate = false;
   return floor;
@@ -472,6 +673,8 @@ function placeSun(sun: DirectionalLight, look: Look): void {
  * @returns The stage.
  */
 export function buildStage(look: Look, lite: boolean, anisotropy: number): Stage {
+  softenNearLights();
+  NIGHT.value = nightFloor(look);
   const scene = new Scene();
   scene.background = new Color(look.horizon);
   scene.fog = new Fog(look.horizon, (look.fog * 3) / 10, look.fog);
@@ -499,7 +702,7 @@ export function buildStage(look: Look, lite: boolean, anisotropy: number): Stage
 
   const grid = gridTexture(look, anisotropy);
   const materials = new Map<string, MeshLambertMaterial>();
-  const floor = buildFloor({ grid, materials, lines: null }, look);
+  const floor = buildFloor({ grid, materials, lines: null, anisotropy }, look);
   if (floor !== null) {
     scene.add(floor);
   }
@@ -601,8 +804,18 @@ export function addBlob(stage: Stage): void {
 export function applyLook(stage: Stage, look: Look): void {
   const was = stage.look;
   stage.look = look;
+  NIGHT.value = nightFloor(look);
   if (was.sky !== look.sky || was.horizon !== look.horizon) {
     colorSky(stage.sky.geometry, look);
+  }
+  if (was.stars !== look.stars) {
+    for (const old of [...stage.sky.children]) {
+      stage.sky.remove(old);
+      if (old instanceof Points && old.geometry instanceof BufferGeometry) {
+        old.geometry.dispose();
+      }
+    }
+    stage.sky.add(starField(look.stars));
   }
   if (stage.scene.background instanceof Color) {
     stage.scene.background.set(look.horizon);
@@ -628,11 +841,8 @@ export function applyLook(stage: Stage, look: Look): void {
   // The blob's gray suits the light base floor; on any other it darkens what it lies on instead.
   stage.blob.material.color.set(look.floor === DEFAULT_FLOOR ? 0xffffff : 0x000000);
   const sizeChanged = was.floorSize.some((value, index) => value !== look.floorSize[index]);
-  if (sizeChanged || was.floor !== look.floor) {
-    if (stage.floor !== null) {
-      stage.floor.geometry.dispose();
-      stage.floor.removeFromParent();
-    }
+  if (sizeChanged || was.floor !== look.floor || was.ground !== look.ground) {
+    dropFloor(stage);
     stage.floor = buildFloor(stage, look);
     if (stage.floor !== null) {
       // The floor stays first among the solids, as it is drawn in the base world.

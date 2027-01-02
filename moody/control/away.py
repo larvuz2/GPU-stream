@@ -87,7 +87,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import anyio
 
 import approval
+import free
 import looks
+import media_models
 import memory
 import rhythm
 import soundtrack
@@ -175,9 +177,6 @@ SIZES = {
 # GPT Image 2.6, for a picture where lettering or a layout matters: with references, and from words alone
 LAYOUT_EDIT = "openai/gpt-image-2.6/sunburst/edit"
 LAYOUT_WORDS = "openai/gpt-image-2.6/sunburst/text-to-image"
-# The presets a take may be written for; an endpoint a model named itself is not taken
-TAKE_MODELS = ("standard", "fast", "draft", "cinematic")
-
 LINK = re.compile(
     r"https?:|www\.|\]\(|\]\[|<[a-z/!]|\b[\w-]+\.(?:com|net|org|io|ai|co|app|dev|xyz|link|ly|me|gg|tools)\b", re.I
 )
@@ -399,7 +398,8 @@ class Run:
             Refused: 503 where fal gives no price for the endpoint.
             RuntimeError: fal refused or failed the request, or answered with no picture.
         """
-        from agent import Agent, priced_first
+        from agent import Agent
+        from agent_base import priced_first
 
         prompt, urls = Agent.labeled(wanted.prompt, chosen, SPELLED_NAMES)
         endpoint, arguments = picture_input(wanted, prompt, urls["image"])
@@ -594,7 +594,8 @@ def waiting_question(newest: dict[str, Any] | None) -> str:
 def unanswered_visits(sessions: Sessions, project_id: str) -> list[dict[str, Any]]:
     """The events of the visits to a project since the person last wrote there, newest first."""
     said = sessions.store.rows(
-        "project_events", project_id=f"eq.{project_id}", kind="eq.user_message", select="id", order="id.desc", limit="1"
+        "project_events", project_id=f"eq.{project_id}", kind="eq.user_message", select="id", order="id.desc", limit="1",
+        **{"data->>scheduled": "is.null"},
     )
     after = {"id": f"gt.{said[0]['id']}"} if said else {}
     return sessions.store.rows(
@@ -630,7 +631,7 @@ def digest(sessions: Sessions, project: dict[str, Any], assets: list[dict[str, A
         lines += ["Library entries the project is built from, newest last:", *entries[-DIGEST_ENTRIES:]]
     newest = store.rows(
         "project_events", project_id=f"eq.{project['id']}", kind="in.(user_message,text,ask,ui)",
-        **{"data->>agent_id": "is.null", "data->>partial": "is.null", "data->>messages": "is.null"},
+        **{"data->>agent_id": "is.null", "data->>partial": "is.null", "data->>messages": "is.null", "data->>scheduled": "is.null"},
         order="id.desc", limit=str(DIGEST_MESSAGES),
     )
     said: list[str] = []
@@ -720,25 +721,37 @@ def take_schema() -> str:
 def make_take(run: Run, piece: Piece, answer: str) -> None:
     """A worker's take as the card `show_take` writes, held to the same checks, in the film's look where one is fixed.
 
+    Its model is settled by the person's settings as any take's is
+    (`agent.settled_takes`): a model the worker named is not taken, except the
+    film route's name (`takes.CINEMATIC`).
+
     Raises:
         ValueError: It is not one take of this project's references, or `takes.py` refuses it.
     """
-    from agent import take_card
+    from agent_video import settled_takes, take_card
 
     found = found_object(answer)
     given = found.get("takes")
     if not isinstance(given, list) or len(given) != 1 or not isinstance(given[0], dict):
         raise ValueError("the answer is not one take")
     offered = {name: value for name, value in given[0].items() if name not in WITHHELD}
-    model = offered.get("model")
-    proposed = takes.read_takes([{**offered, "model": model if model in TAKE_MODELS else "standard"}])
+    if offered.get("model") != takes.CINEMATIC:
+        offered.pop("model", None)
+    user_id = run.project["user_id"]
+    chosen = run.sessions.settings(run.sessions.profile_row(user_id) | {"id": user_id})
+    written, offers, _ = settled_takes(
+        run.sessions, run.generator, run.project, str(chosen.get(media_models.SETTINGS["video"]) or ""), [offered]
+    )
+    proposed = takes.read_takes(written, offers)
     if not set(proposed[0].tags()) <= set(piece.brief.references):
         raise ValueError("the take names a reference it was not given")
     if LINK.search(takes.assemble(proposed[0], {})):
         raise ValueError("the take holds a link")
     title = one_line(found.get("title"), TITLE_CHARACTERS) or piece.brief.title
     take = replace(proposed[0], scene=looks.FILM if looks.FILM in run.fixed else looks.OUTSIDE)
-    piece.card, _, _ = take_card(run.sessions, run.generator, run.project, title, [takes.in_look(take, run.fixed, run.library)], {})
+    piece.card, _, _ = take_card(
+        run.sessions, run.generator, run.project, title, [takes.in_look(take, run.fixed, run.library)], {}, offers
+    )
 
 
 def work_piece(run: Run, piece: Piece, chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> None:
@@ -941,7 +954,8 @@ def overtaken(sessions: Sessions, row: dict[str, Any]) -> bool:
     if not project or sessions.turn_running(project[0]):
         return True
     newest = sessions.store.rows(
-        "project_events", project_id=f"eq.{row['project_id']}", kind="eq.user_message", order="id.desc", limit="1"
+        "project_events", project_id=f"eq.{row['project_id']}", kind="eq.user_message", order="id.desc", limit="1",
+        **{"data->>scheduled": "is.null"},
     )
     return bool(newest) and datetime.fromisoformat(newest[0]["created_at"]) > datetime.fromisoformat(row["created_at"])
 
@@ -976,12 +990,17 @@ def run_away(
     run: Run | None = None
     try:
         projects = sessions.store.rows("projects", id=f"eq.{row['project_id']}")
-        lead = sessions.models.default()
+        held = sessions.held_model(row["user_id"])
+        lead = held or sessions.models.default()
         worker = sessions.models.tier(lead, TIER) if lead is not None else None
+        if held is not None and worker is not None and (worker.price.input > held.price.input or worker.price.output > held.price.output):
+            worker = held
         profile = sessions.profile_row(row["user_id"]) | {"id": row["user_id"]}
         on = sessions.config.away_work and sessions.settings(profile)[SETTING]
         seeing = lead is not None and worker is not None and "images" in lead.can and "images" in worker.can
-        if not projects or not seeing or not on:
+        # A free account's video is held: work nobody asked for spends nothing while it is still to be made
+        waiting = held is not None and free.clips_left(sessions, row["user_id"]) > 0
+        if not projects or not seeing or not on or waiting:
             finish(sessions, run_id, "passed", 0.0)
             return
         credit_usd = float(sessions.catalog.data["credit_usd"])
@@ -1013,7 +1032,7 @@ def said_by(sessions: Sessions, user_id: str, limit: int, **filters: str) -> lis
         return []
     return sessions.store.rows(
         "project_events", project_id=f"in.({','.join(row['id'] for row in projects)})", kind="eq.user_message",
-        select="created_at", order="id.desc", limit=str(limit), **filters,
+        select="created_at", order="id.desc", limit=str(limit), **{"data->>scheduled": "is.null"}, **filters,
     )
 
 

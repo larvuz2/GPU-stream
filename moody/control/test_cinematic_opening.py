@@ -23,14 +23,20 @@ import pytest
 from agent import SPECS
 from definitions import skills_directory
 from media_route import STYLE_TAG, resolve
-from test_api import PRICE_TALK
+from scripted_fal import H3_FRAME
+from test_api import unmerged, PRICE_TALK, ended, events, fal_catalog, message, new_project, reply, say, studio, tool_results, use
+from test_free import free_account
 from test_genui import checked, written_cards
+from test_takes import door, film_with_cast
+
+# The backends the tests run on, which pytest finds by name in this module
+__all__ = ["fal_catalog", "studio"]
 
 REFERENCES = skills_directory() / "cinematic" / "references"
 PAGE = REFERENCES / "development.md"
 # The most lines of the page, which is read whole before a film's first card
-PAGE_LINES = 230
-LAST_REPLY = "\n## Reply 3"
+PAGE_LINES = 255
+LAST_REPLY = "\n## The references and the film"
 # What every picture after the key picture says beside the style picture it attaches
 DOUBLE_REFERENCE = ("Style from @style: its medium, palette, light, and texture only; ignore its subject, its people, and its "
                     "framing.")
@@ -39,7 +45,7 @@ DOUBLE_REFERENCE = ("Style from @style: its medium, palette, light, and texture 
 def whole_calls(text: str) -> list[tuple[str, dict[str, Any]]]:
     """Every call the page writes out in a ```text block, as its tool and its arguments, however many lines it runs over."""
     calls = []
-    for block in re.findall(r"```text\n(.*?)```", text, re.S):
+    for block in re.findall(r"```text\n(.*?)```", unmerged(text), re.S):
         for written in re.split(r"\n(?=[a-z_]+\()", block):
             if not re.match(r"[a-z_]+\(", written):
                 continue
@@ -60,8 +66,8 @@ def test_the_page_is_short_and_opens_nothing_else_until_the_cast_is_locked():
     before = text[: text.index(LAST_REPLY)]
     assert not re.search(r"\b[a-z][a-z-]*\.md\b", before), "no other page is named before the references are made"
     flat = " ".join(before.split())
-    assert "Until the cast is locked, open nothing else" in flat and "under 45 seconds" in flat and "under 90 seconds" in flat
-    never = flat[flat.index("never makes or does any of this unasked") : flat.index("## Reply 1")]
+    assert "Until the cast is locked, open nothing else" in flat and "under a minute" in flat and "under 90 seconds" in flat
+    never = flat[flat.index("never makes or does any of this unasked") : flat.index("## Their moment")]
     for held in ("second candidate", "emotions", "props", "places", "voices", "music", "storyboards", "plan card", "subagent"):
         assert held in never, held
     assert not re.search(PRICE_TALK, text, re.I)
@@ -87,23 +93,26 @@ def test_a_reference_is_kept_approved_with_what_it_is_in_the_call_that_makes_it(
     assert emotions["tag"] == f"{emotions['metadata']['variant_of']}-emotions", "one picture holds every feeling"
 
 
-def test_the_first_reply_is_a_brief_to_read_and_the_look_card_with_no_picture():
+def test_the_opening_reads_what_is_trending_shows_the_key_picture_and_stops_once_on_a_card_that_holds_the_look():
     text = page()
-    first = text[text.index("## Reply 1") : text.index("## Reply 2")]
-    assert not whole_calls(first), "nothing is made before the look is picked"
-    brief, look, _ = written_cards(PAGE)
+    first = text[text.index("## Their moment") : text.index("## The film card")]
+    *reads, (tool, key) = whole_calls(first)
+    assert {read for read, _ in reads} == {"treg_call"}, "nothing else is called before the picture"
+    assert tool == "generate_image" and key["save_to"]["tag"] == STYLE_TAG and key["resolution"] == "1K", "one quick picture, no more"
+    brief, film = written_cards(PAGE)
     assert not {"submit", "waits", "media"} & brief.keys(), "the brief is read and never asks"
-    assert look["waits"] is True and look["submit"]
-    picker = look["components"]
-    assert picker["type"] == "look_picker" and picker["styles"][:2] == ["mf-hyperreal", "mf-3d"] and 5 <= len(picker["styles"]) <= 7
-    for card in (brief, look):
+    assert film["waits"] is True and film["submit"], "the one earlier stop"
+    (picker,) = (node for node in film["components"]["children"] if node["type"] == "look_picker")
+    assert picker["styles"][:2] == ["mf-hyperreal", "mf-3d"] and 5 <= len(picker["styles"]) <= 7
+    assert key["save_to"]["description"].startswith("Hyper-realistic"), "the picture is in the style the picker opens on"
+    for card in (brief, film):
         checked(card)
 
 
-def test_the_film_card_shows_and_locks_what_the_calls_beside_it_make_on_quick():
+def test_the_film_card_shows_and_locks_what_the_calls_beside_it_make_at_1k():
     text = page()
     made = [arguments for tool, arguments in whole_calls(text) if tool == "generate_image"]
-    assert made and all(one["model"] == "quick" and "count" not in one for one in made), "one of each, in seconds"
+    assert made and all("model" not in one and one["resolution"] == "1K" and "count" not in one for one in made), "one of each"
     key, *faces = made
     look_line = key["save_to"]["description"]
     assert key["save_to"]["tag"] == STYLE_TAG and "references" not in key and look_line in key["prompt"]
@@ -111,7 +120,7 @@ def test_the_film_card_shows_and_locks_what_the_calls_beside_it_make_on_quick():
         assert face["references"] == [STYLE_TAG] and face["scene"] == "none"
         assert DOUBLE_REFERENCE in face["prompt"] and look_line in face["prompt"], "the style is attached and said"
 
-    brief, _, film = written_cards(PAGE)
+    brief, film = written_cards(PAGE)
     checked(film)
     shown = [one["tag"] for one in film["media"]]
     assert film["approves"] == shown and film["waits"] is True, "the button locks every picture the card shows"
@@ -126,7 +135,64 @@ def test_the_film_card_shows_and_locks_what_the_calls_beside_it_make_on_quick():
     assert plan["route"] != "development" and "places" in plan, "nothing is approved between the lock and the take"
 
 
+def test_only_an_open_glimpse_moves_the_key_picture_and_every_other_film_goes_straight_to_its_references():
+    third = page()[page().index(LAST_REPLY) :]
+    usual, held = third.split("Where the state says a glimpse is open to them")
+    assert "a character sheet for" in " ".join(usual.split()) and "show_take(" not in usual, "no separate first shot"
+    ((tool, shot),) = whole_calls(held)
+    assert tool == "generate_video" and set(shot) == {"references", "duration_seconds", "prompt"}
+    assert shot["references"] == [STYLE_TAG] and shot["duration_seconds"] == 5
+    assert "Want to see it move" in held and "only on their yes" in " ".join(held.split())
+    assert "before any sheet, place, or score" in " ".join(held.split()) and "with no more video" in " ".join(held.split())
+
+
 def test_the_cards_written_out_are_calls_show_ui_takes():
     for card in written_cards(PAGE):
         jsonschema.Draft202012Validator(SPECS["show_ui"]["input_schema"]).validate(card)
         assert set(card) <= set(SPECS["show_ui"]["input_schema"]["properties"])
+
+
+@pytest.mark.parametrize("planned", [{"developed": True}, {"direct": True}], ids=["after the lock", "a ready script"])
+def test_a_film_with_no_held_video_goes_from_its_sheets_to_the_films_take_with_no_first_shot(studio, planned):
+    studio.agent.takes_first = True
+    film = film_with_cast(studio)["id"]
+    plan = use("media_route", intent="film", seconds=10, **planned)
+    sheet = use("generate_image", prompt="Mara's character sheet, three views on a plain ground.", resolution="1K",
+                save_to={"section": "Cast", "name": "Mara sheet", "tag": "@mara-sheet",
+                         "metadata": {"variant_of": "@mara", "view": "sheet"}})
+    shown = use("show_take", title="The knock", takes=[door(model="cinematic")])
+    studio.model.script(reply(plan), reply(sheet), reply(say("1. A knock.\n2. She opens the door."), shown), reply(say("Done.")))
+    message(studio.client, film, "Mara hears a knock at night in her kitchen: 10 seconds, painterly 2D, vertical.")
+    told = tool_results(studio.model.requests[-1])
+    cards = [event["data"] for event in events(studio.client, film)["events"] if event["kind"] == "ui"]
+    assert not told[sheet["id"]].get("is_error") and [[take["take_id"] for take in card["takes"]] for card in cards] == [["door"]], (told, cards)
+
+
+def test_a_new_free_account_goes_from_an_idea_to_its_picture_to_a_glimpse_of_it_moving_and_then_to_the_plans(studio, fal_catalog):
+    """The first visit in one piece: the picture, the question, the glimpse on their yes, and the card that offers what comes next."""
+    free_account(studio)
+    film = new_project(studio.client, style="mf-photoreal")["id"]
+    studio.agent.takes_first = True
+    calls = whole_calls(page())
+    key = next(arguments for tool, arguments in calls if tool == "generate_image")
+    shot = next(arguments for tool, arguments in calls if tool == "generate_video")
+    plan, picture = use("media_route", intent="film", seconds=90), use("generate_image", **key)
+    studio.model.script(reply(plan), reply(picture), reply(say("Want to see it move for a few seconds?")))
+    message(studio.client, film, "A short drama about a lighthouse keeper")
+    assert "a glimpse of their idea moving" in json.dumps(studio.model.requests[0]["messages"]), "the state says what is open"
+
+    made = use("generate_video", **shot)
+    studio.model.script(reply(made), reply(say("It moves.")))
+    message(studio.client, film, "Yes, please")
+    ended(studio.client, film)
+    told = tool_results(studio.model.requests[-1])[made["id"]]
+    assert not told.get("is_error"), told
+    endpoint, sent = fal_catalog.runs[-1]
+    assert endpoint == H3_FRAME and (sent["resolution"], sent["duration"]) == ("480P", 5) and sent["image_url"], (endpoint, sent)
+
+    more = use("generate_video", prompt="The next scene, the boat in the storm.", duration_seconds=5)
+    studio.model.script(reply(more), reply(say("The next scene opens with a plan.")))
+    message(studio.client, film, "Now the next scene")
+    ended(studio.client, film)
+    stopped = [event["data"] for event in events(studio.client, film)["events"] if event["kind"] == "error"]
+    assert stopped and stopped[-1]["limit"] == "plan", stopped

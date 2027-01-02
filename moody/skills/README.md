@@ -37,6 +37,7 @@ disciplines: music, media
 | `name` | The skill's name, the same as its folder. The folder is what the loader reads. |
 | `description` | What the agent always sees of the skill, and decides by whether to open it. Say what the skill is for and when it applies. |
 | `disciplines` | Optional. Which projects read the skill; see [Which projects read a skill](#which-projects-read-a-skill). |
+| `listed` | Optional. `listed: false` leaves the skill offered and openable by name, without its description in the agent's list: for one opened only where the person names it or another skill sends the agent to it (`storytelling`, `v2`, `previs-film`, `hyperframes`). The system prompt names in one line those the person may ask for (`UNLISTED_GUIDES`). |
 | `operator_tools` | Optional, in a skill named after an app. Tools that app's operator gets beside its template's (`moody/agents/_operator.md`): `operator_tools: unreal_projects, unreal_assets, unreal_open`. Each has to be a tool the agent has. |
 
 Each field is one `key: value` line. The loader reads nothing else of YAML: no multi-line values,
@@ -54,6 +55,14 @@ docblocks are the reference. What a writer needs to know:
   description is what the agent decides by: a skill whose description does not say when it
   applies is not opened when it should be. No description asks to be read before the agent's
   first reply: the agent writes its first words, then opens a skill in the same step.
+- **Descriptions are budgeted.** At most 350 characters each, and 9,000 for the whole list, held by
+  `moody/control/test_budgets.py` with the prompt's size, the studio skill's, and how many of Moody's own
+  skills are listed (25, which is how many there are). A new skill is usually a page of an existing one, and one that
+  has to be listed takes the place of one the agent never chooses itself: `blood` is opened only where the person names
+  it, so it stands in the prompt by name (`UNLISTED_GUIDES`) and not in the list.
+- **A skill folded into another keeps its name.** `MOVED` in `moody/control/toolbox.py` maps the old name
+  to the page that holds it now (`animated-short`, `beat-sampling`, `bloodshot`, `retina`), so saved work and
+  subagents that open it by name get that page.
 - **A kind's opening card is the one exception.** A project's first turn is handed the section of
   its kind's reference headed "The opening card" with its state, so the first answer needs no
   skill opened; keep that section whole on its own (the card and what each answer leads to).
@@ -147,14 +156,17 @@ their parameters as they are in `TOOLS` (`moody/control/agent.py`).
 
 - An engine with a command channel is driven with `engine_call(engine_id, method, params)`, which
   reaches the launcher's `<app id>_call` function for the app the engine runs. The skill lists the
-  methods it uses, with parameters and units. FilmCraft's skill uses `filmcraft(engine_id, method,
+  methods it uses, with parameters and units. FilmCraft's skill uses `engine_call(engine_id, method,
   params)`, the same call for a FilmCraft engine.
 - An engine without one is driven with `engine_exec(engine_id, command)` (a shell in the engine's
   environment) and by the person on its screen (`engine_show`, `engine_screenshot`).
 - Files between engines are confirmed with `engine_files(engine_id, path)` before the next engine
   opens them. A running engine does not see what another wrote after it started:
-  `engine_send(from_engine_id, path, to_engine_id)` carries the file across, and an engine started
+  `engine_files.send(from_engine_id, path, to_engine_id)` carries the file across, and an engine started
   afterwards finds it by itself.
+- An app the catalog marks `"machine": false` (the Score Room) runs in the person's browser and on no
+  machine: it is driven with `engine_call` alone, has no shell or project folder, and nothing is sent into it
+  with `engine_files.send`. Its skill says what to do where the person's tab is not in front.
 
 ## Every command was run before it was written down
 

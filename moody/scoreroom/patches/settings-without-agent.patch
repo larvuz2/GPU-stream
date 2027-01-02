@@ -1,0 +1,12 @@
+The agent here is Moody's own, outside this page, so the settings have no Agent section.
+
+--- a/app/frontend/pages/live/settings-menu.tsx
++++ b/app/frontend/pages/live/settings-menu.tsx
+@@ -242,6 +242,7 @@
+     if (section === 'link') return has.link
+     if (section === 'files') return has.files
+     if (section === 'account') return has.account
++    if (section === 'agent') return false
+     return true
+   })
+ }

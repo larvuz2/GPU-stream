@@ -164,7 +164,7 @@ def test_a_generated_picture_carries_its_record_everywhere_the_page_shows_it_and
     answer = read(client, film["id"], row["id"])
     assert answer.status_code == 200 and answer.headers["cache-control"] == "no-store"
     shown = answer.json()
-    assert (shown["tool"], shown["model"], shown["preset"], shown["prompt"]) == ("generate_image", "Nano Banana Pro", "best", "@mara on a hill")
+    assert (shown["tool"], shown["model"], shown["preset"], shown["prompt"]) == ("generate_image", "Nano Banana 2", "nano-banana-2", "@mara on a hill")
     assert shown["sent_prompt"] == "@Image1 on a hill\n\n@Image1 is Mara."
     assert shown["settings"]["aspect_ratio"] == "9:16" and shown["seed_out"] >= 1
     (reference,) = shown["references"]

@@ -59,7 +59,9 @@ The two sessions with no application, the Cut Room and HyperFrames, are driven
 with shell commands alone, and both carry v2 for the versions of the video
 they make (`with_v2`): its command line with the commands that upload to its
 maker's site refused, and its page of versions, served on the Sandbox's
-loopback and shown on the session's screen.
+loopback and shown on the session's screen. That screen shows media and
+nothing else: the newest picture or video in the project folder
+(`with_work_page`).
 
 This is Python because Modal's Python SDK is the interface the image
 definition, the Sandbox, and the connect token are reached through.
@@ -98,6 +100,14 @@ BASE_IMAGE = (
 )
 BLENDER_VERSION = "5.2.4"
 BLENDER_SHA256 = "2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d86"
+# The parts of Moody's Blender tools that run inside Blender (`with_blender_tools`)
+BLENDER_PARTS = (
+    "moody_blender.py", "fast_ops.py", "script_kit.py", "convert_kit.py", "light_kit.py", "pose_math.py", "pose_kit.py", "between.py", "framing.py",
+    "asset_kit.py", "material_kit.py", "body_pose.py", "auto_rig.py", "figure_parts.py", "drape.py", "props.py",
+    "poses.json",
+)
+# Their commands, which run outside it, and what each is called
+BLENDER_COMMANDS = {"blender_tool.py": "selkies-modal-blender-tool", "pose_tool.py": "selkies-modal-pose-tool"}
 # FilmCraft's, PhotoCraft's, and SoundCraft's Debian packages from their GitHub releases, and the
 # hash each release's SHA256SUMS.txt lists for it
 FILMCRAFT_VERSION = "0.20.1"
@@ -357,7 +367,7 @@ LIGHTCRAFT_CONTROL_PORT = 7980
 # Where every engine's image keeps the studio's Python (`with_studio_python`)
 STUDIO_ROOT = "/opt/studio"
 
-# Where the Cut Room is installed in its image, and the log of its commands a session shows on its screen
+# Where the Cut Room is installed in its image, and the log of its commands, a file no screen shows
 CUTROOM_ROOT = "/opt/cutroom"
 # Where the agent's workspace (the Cut Room's image) holds the skills Moody takes from other repositories, the
 # folder its overlays name to the agent (`WORKSPACE_SKILLS` in moody/control/definitions.py), and the npm packages
@@ -367,9 +377,25 @@ SKILLS_NODE = "/opt/moody-skills-node"
 # Where the workspace holds the walkable-worlds kit, the folder a world starts as a copy of, which the skill's
 # starter.md names to the agent (`with_world_kit`)
 WORLD_KIT = "/opt/moody-worlds/kit"
+# Where the workspace holds Moody's Blood kit, `blood/` as it stands, with its `moody-blood` commands, which the
+# blood skill names to the agent (`with_blood`). The compiler's pin is `blood/blood.lock`
+BLOOD_KIT = "/opt/moody-blood"
+# Where the workspace holds Moody's part of Bloodshot, `bloodshot/` as it stands, with its `moody-bloodshot` command
+# (`with_bloodshot`). The engine's pins are `bloodshot/bloodshot.lock`
+BLOODSHOT_KIT = "/opt/moody-bloodshot"
+# Where the workspace holds Moody's part of Retina, `retina/` as it stands, with its `moody-retina` command
+# (`with_retina`). The engine's pins are `retina/retina.lock`
+RETINA_KIT = "/opt/moody-retina"
+# Where the workspace holds `sound/` as it stands, with its `moody-sound` command and the page kit built into it
+# (`with_sound`), and the modules its instruments are made and measured with, the one part of it the index stands on.
+# The libraries' pins are `sound/sound.lock`
+SOUND_KIT = "/opt/moody-sound"
+SOUND_CORE = ("__init__.py", "cli.py", "control.py", "mapping.py", "media.py", "commands/__init__.py")
+SOUND_TESTS = ("test_libraries_played.py", "test_cinema_made.py")
 CUTROOM_LOG = "/tmp/selkies-modal/cutroom.log"
 
-# Where HyperFrames is installed in its image, and the log a session shows on its screen until a preview is on it
+# Where HyperFrames is installed in its image, and the log of its commands and its session's update, a file no
+# screen shows
 HYPERFRAMES_ROOT = "/opt/hyperframes"
 HYPERFRAMES_LOG = "/tmp/selkies-modal/hyperframes.log"
 
@@ -480,7 +506,7 @@ APP_ENV = {
     },
     "cutroom": {
         "SELKIES_MODAL_APP": "cutroom",
-        # Where every `cutroom` command writes what it ran, which the session's screen shows (cutroom/autostart)
+        # Where every `cutroom` command writes what it ran and printed, for whoever looks into a session
         "CUTROOM_LOG": CUTROOM_LOG,
     },
     "hyperframes": {
@@ -507,9 +533,10 @@ def say(message: str) -> None:
 def blender_install() -> tuple[str, str]:
     """The Dockerfile steps that put Blender and the idle counter's reader on the base image.
 
-    One layer, which the Blender and Unreal sessions both start with, so the
-    Unreal desktop takes the one the Blender session already built from Modal's
-    cache.
+    One layer, which the Blender session, the Unreal session, and the Cut
+    Room's image (the agent's workspace) all start with, so each takes the one
+    already built from Modal's cache. The base image has every library Blender
+    links, with a window or without one.
     """
     series = BLENDER_VERSION.rsplit(".", 1)[0]
     archive = f"https://download.blender.org/release/Blender{series}/blender-{BLENDER_VERSION}-linux-x64.tar.xz"
@@ -542,7 +569,8 @@ def session_image(app: str = "blender") -> modal.Image:
     GitHub releases, each checked against the hash its release publishes
     (`craft/install.sh`), with what finds the session's project folder
     (`craft/project.sh`); FilmCraft and SoundCraft each add the client of their
-    control channel (`filmcraft/control.sh`, `soundcraft/control.sh`). Unreal's
+    control channel (`filmcraft/control.sh`, `soundcraft/control.sh`), and
+    SoundCraft the plug-ins it hosts (`with_plugins`). Unreal's
     is the desktop its editor runs beside, without the editor
     (`unreal_desktop`), or over the editor and the SDK that packages its
     projects for the browser where the workspace keeps Epic's download
@@ -551,7 +579,8 @@ def session_image(app: str = "blender") -> modal.Image:
     The Cut Room's has no application at all (`cutroom_image`), and neither
     has HyperFrames', the one image whose main part follows its upstream
     instead of a pin (`hyperframes_image`); both keep versions with v2
-    (`with_v2`).
+    (`with_v2`), and both show the project's newest picture or video on their
+    screen (`with_work_page`).
     """
     if app == "unreal":
         archive = unreal_editor_archive()
@@ -567,8 +596,9 @@ def session_image(app: str = "blender") -> modal.Image:
         return with_session(hyperframes_image(), app)
     if app in CRAFT_RELEASES:
         version, sha256 = CRAFT_RELEASES[app]
+        base = modal.Image.from_registry(BASE_IMAGE)
         image = (
-            modal.Image.from_registry(BASE_IMAGE)
+            (with_plugins(base) if app == "soundcraft" else base)
             .add_local_file(HERE / "craft" / "install.sh", f"{SHARE}/craft/install.sh", copy=True)
             .dockerfile_commands(f"RUN selkies-privileged-files run sh {SHARE}/craft/install.sh {app} {version} {sha256}")
             .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
@@ -614,12 +644,24 @@ def session_image(app: str = "blender") -> modal.Image:
             .add_local_file(HERE / "blender" / "autostart", "/etc/xdg/openbox/autostart", copy=True)
             .add_local_file(HERE / "blender" / "session.py", f"{SHARE}/blender-session.py", copy=True)
             .add_local_file(HERE / "blender" / "run-python.sh", "/usr/local/bin/selkies-modal-blender", copy=True)
-            # Moody's Blender tools: Blender's side, the command the agent runs, and the finish it shares with Unreal's
-            .add_local_file(HERE / "render_kit.py", f"{SHARE}/render_kit.py", copy=True)
-            .add_local_file(HERE / "blender" / "moody_blender.py", f"{SHARE}/blender/moody_blender.py", copy=True)
-            .add_local_file(HERE / "blender" / "blender_tool.py", "/usr/local/bin/selkies-modal-blender-tool", copy=True)
         )
+        image = with_blender_tools(image)
     return with_session(image, app)
+
+
+def with_blender_tools(image: modal.Image) -> modal.Image:
+    """`image`, which holds Blender, with Moody's Blender tools: the commands an agent runs and the parts that run in Blender.
+
+    The same files on every image that has them (the Blender app's, the Unreal
+    desktop's, and the Cut Room's), with the finish they share with Unreal's
+    tools (`render_kit.py`).
+    """
+    image = image.add_local_file(HERE / "render_kit.py", f"{SHARE}/render_kit.py", copy=True)
+    for name in BLENDER_PARTS:
+        image = image.add_local_file(HERE / "blender" / name, f"{SHARE}/blender/{name}", copy=True)
+    for name, command in BLENDER_COMMANDS.items():
+        image = image.add_local_file(HERE / "blender" / name, f"/usr/local/bin/{command}", copy=True)
+    return image
 
 
 def with_session(image: modal.Image, app: str) -> modal.Image:
@@ -633,11 +675,14 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
     Python comes first among them, since it changes least, and on the Cut
     Room's image the proof that its skills run on that Python follows it
     (`with_skills_proven`), then the walkable-worlds kit with its own proof
-    (`with_world_kit`).
+    (`with_world_kit`), then Blood and its kit with theirs (`with_blood`), then
+    Bloodshot and its kit with theirs (`with_bloodshot`), then Retina and its
+    kit with theirs (`with_retina`), then the sound kit with its instruments
+    (`with_sound`).
     """
     image = with_studio_python(image)
     if app == "cutroom":
-        image = with_world_kit(with_skills_proven(image))
+        image = with_sound(with_retina(with_bloodshot(with_blood(with_world_kit(with_skills_proven(image))))))
     return (
         image.add_local_file(HERE / "session.sh", "/usr/local/bin/selkies-modal-session", copy=True)
         .add_local_file(HERE / "run.sh", "/usr/local/bin/selkies-modal-run", copy=True)
@@ -698,6 +743,32 @@ def with_studio_python(image: modal.Image) -> modal.Image:
     )
 
 
+# The image step that removes the terminal emulator a lower layer installed, and fails where one is still found
+WITHOUT_TERMINAL = "RUN selkies-privileged-files run apt-get purge -y xterm && ! command -v xterm uxterm x-terminal-emulator"
+
+
+def with_work_page(image: modal.Image) -> modal.Image:
+    """`image`, of an engine with no application, with what its screen shows and no terminal to show in its place.
+
+    The session's one browser window (`hyperframes/kiosk.sh`), and the work
+    page it goes back to, served by the session to itself (`work/work.py`,
+    `work/page.html`), which the engine's autostart starts.
+
+    The tools' package steps install a terminal emulator
+    (`cutroom/install.sh`, `hyperframes/install.sh`), and `WITHOUT_TERMINAL`
+    takes it out here, over them: every layer of an image is rebuilt when one under it changes, and
+    under this one are the Cut Room's instruments, 1,327 recordings
+    downloaded again each time their layer is made.
+    """
+    work = HERE / "work"
+    return (
+        image.dockerfile_commands(WITHOUT_TERMINAL)
+        .add_local_file(HERE / "hyperframes" / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
+        .add_local_file(work / "work.py", "/usr/local/bin/selkies-modal-work", copy=True)
+        .add_local_file(work / "page.html", f"{SHARE}/work/page.html", copy=True)
+    )
+
+
 def cutroom_image() -> modal.Image:
     """The Cut Room's image: the base container with what editing video by code takes, and no application.
 
@@ -729,30 +800,38 @@ def cutroom_image() -> modal.Image:
       (`with_v2`), with the browser that page opens in: Chrome for Testing
       at HyperFrames' pin, shown as HyperFrames shows its preview
       (`hyperframes/kiosk.sh`).
+    - **The work page** the session's screen shows (`with_work_page`).
     - **The motion styles' assets** (`with_motion_assets`): the fonts, line
       icons, and map data `cutroom motion` draws with, pinned and checked as
       the tools are.
     - **The score's instruments** (`with_score_instruments`): the recordings
       `cutroom score` plays, pinned and checked likewise.
+    - **The sound libraries** (`with_sound_libraries`): the synthesizers,
+      samplers, and effects `moody-sound` plays, pinned and checked likewise.
     - **The skills taken from upstream** (`with_skills`), since the agent's
       own workspace runs this image: their files at `SKILLS_ROOT`, and the
       programs and Node packages their recipes call; and, above the
       studio's Python, the walkable-worlds kit at `WORLD_KIT`
       (`with_world_kit`).
+    - **Blender** (`blender_install`, the Blender app's own download) under the
+      tools, and Moody's Blender tools over it (`with_blender_tools`), since
+      the agent makes, converts, and glimpses 3D work on its workspace, a
+      machine with no GPU and no display.
 
-    The session's screen is a terminal on the log of those commands
-    (`cutroom/autostart`), until the versions page is put over it. The layers
+    The session's screen is the work page, the newest picture or video in the
+    project folder (`cutroom/autostart`), until the versions page is put over
+    it. The layers
     are ordered by how often they change: the tools (`cutroom_tools`), v2,
-    the motion assets, the score's instruments, the skills, then the small
-    files and the scripts, so a changed script rebuilds a layer of kilobytes.
+    the motion assets, the score's instruments, the sound libraries, the
+    skills, then the small files and the scripts, so a changed script
+    rebuilds a layer of kilobytes.
     """
     cutroom = HERE / "cutroom"
     return (
-        with_skills(with_score_instruments(with_motion_assets(with_v2(cutroom_tools()))))
+        with_work_page(with_blender_tools(with_skills(with_sound_libraries(with_score_instruments(with_motion_assets(with_v2(cutroom_tools())))))))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(cutroom / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(cutroom / "run.sh", "/usr/local/bin/cutroom", copy=True)
-        .add_local_file(HERE / "hyperframes" / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
         .add_local_dir(cutroom / "scripts", f"{CUTROOM_ROOT}/scripts", copy=True, ignore=["**/__pycache__"])
         .add_local_file(control_module("guide_plan.py"), f"{CUTROOM_ROOT}/lib/guide_plan.py", copy=True)
         .add_local_file(control_module("palettes.py"), f"{CUTROOM_ROOT}/lib/palettes.py", copy=True)
@@ -800,6 +879,8 @@ def cutroom_tools() -> modal.Image:
     chrome = f"sh {SHARE}/hyperframes/install.sh"
     return (
         modal.Image.from_registry(BASE_IMAGE)
+        # First, so the layer is the one the Blender app already built
+        .dockerfile_commands(*blender_install())
         .add_local_file(cutroom / "install.sh", f"{SHARE}/cutroom/install.sh", copy=True)
         .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
         .add_local_file(cutroom / "python.lock", f"{SHARE}/cutroom/python.lock", copy=True)
@@ -910,6 +991,89 @@ def with_score_instruments(image: modal.Image) -> modal.Image:
             f"{install} instruments {shared}/instruments.lock {shared}/score",
             f"{install} verify {shared}/score",
         )
+    )
+
+
+def with_sound_libraries(image: modal.Image, extent: str = "") -> modal.Image:
+    """`image` with the sound libraries that are downloaded whole: VST3 plug-ins with their patches, each at its pin.
+
+    Surge XT, Cardinal, sfizz, OB-Xf, Dexed, and CHOW Tape Model from their
+    releases, checked against `sound/sound.lock`, and Dragonfly Reverb and LSP
+    Plugins from the distribution (`sound/install.sh` documents each step).
+    All are programs of their own under their own licenses, which are kept in
+    `/opt/sound/licenses`, and `/opt/sound/SOURCES.md` says where the source
+    of each is. Of Cardinal, whose panels have pictures that may not be used
+    for money, the workspace gets the synthesizer with those blanked or
+    deleted (`sound/cardinal_art.py`). About 460 MB, in layers that change with the lock.
+
+    Args:
+        extent: `full` for SoundCraft, where a person also sees the
+            synthesizers' skins, and where Cardinal is not, as it has a
+            window there and nothing to show in it.
+    """
+    folder = HERE / "sound"
+    install = f"sh {SHARE}/sound/install.sh"
+    wanted = f"{SHARE}/sound/sound.lock {extent}".rstrip()
+    return (
+        image.add_local_file(folder / "install.sh", f"{SHARE}/sound/install.sh", copy=True)
+        .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(folder / "sound.lock", f"{SHARE}/sound/sound.lock", copy=True)
+        .add_local_file(folder / "cardinal_art.py", f"{SHARE}/sound/cardinal_art.py", copy=True)
+        .dockerfile_commands(f"RUN {install} surge {wanted}", f"RUN {install} plugins {wanted}")
+    )
+
+
+def with_sound_core(image: modal.Image) -> modal.Image:
+    """`image` with what the recorded instruments are made with: our SFZ, and the modules that make, play, and measure them."""
+    folder = HERE / "sound"
+    core = f"{SHARE}/sound/core"
+    for module in SOUND_CORE:
+        image = image.add_local_file(folder / "moody_sound" / module, f"{core}/moody_sound/{module}", copy=True)
+    return image.add_local_dir(
+        folder / "moody_sound" / "libraries", f"{core}/moody_sound/libraries", copy=True, ignore=["**/__pycache__"]
+    ).add_local_dir(folder / "instruments", f"{core}/instruments", copy=True)
+
+
+def with_plugins(image: modal.Image) -> modal.Image:
+    """`image`, the base container, with the instruments and effects SoundCraft hosts and a person sees in its lists.
+
+    The workspace's libraries but for Cardinal (`with_sound_libraries`), the
+    three that only a window makes useful, and the recordings, at the same paths as on
+    the workspace, so that a track `moody-sound play --soundcraft` writes
+    finds its samples:
+
+    - **Shortcircuit XT, PaulXStretch, and Granade,** which publish no lasting
+      build for Linux, built from the commits of `sound/build.lock` in one
+      step that leaves no compiler behind (`sound/build.sh`), the lowest,
+      since it takes a quarter of an hour.
+    - **The recorded instruments** of `cutroom score` and ours, made in one
+      step with a Python of its own that is removed again.
+
+    They come under the application, since a release of it changes none.
+    """
+    cutroom = HERE / "cutroom"
+    shared = f"{SHARE}/sound"
+    install = f"sh {shared}/install.sh"
+    made = "/var/tmp/moody-sound"
+    build = f"sh {shared}/build.sh"
+    for name in ("build.sh", "build.lock", "granade.patch"):
+        image = image.add_local_file(HERE / "sound" / name, f"{shared}/{name}", copy=True)
+    image = with_sound_libraries(
+        image.dockerfile_commands(
+            f"RUN selkies-privileged-files run {build} tools && {build} plugins {shared}/build.lock && selkies-privileged-files run {build} clean"
+        ),
+        "full",
+    )
+    for module in SCORE_CONVERTER:
+        image = image.add_local_file(cutroom / "scripts" / "scorekit" / module, f"{shared}/score/scorekit/{module}", copy=True)
+    for name in ("instruments.lock", "python.lock", "score-assets.sh"):
+        image = image.add_local_file(cutroom / name, f"{shared}/score/{name}", copy=True)
+    return with_sound_core(image).dockerfile_commands(
+        f"RUN {install} python {shared}/score/python.lock "
+        f"&& DESTDIR={made} sh {shared}/score/score-assets.sh instruments {shared}/score/instruments.lock {shared}/score "
+        f"&& mkdir -p {CUTROOM_ROOT} && mv {made}{CUTROOM_ROOT}/instruments {CUTROOM_ROOT}/instruments "
+        f"&& {install} samples {shared}/sound.lock {shared}/core && rm -rf {made}",
+        f"RUN {install} verify",
     )
 
 
@@ -1056,6 +1220,186 @@ def with_world_kit(image: modal.Image) -> modal.Image:
     )
 
 
+def with_blood(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with the studio's Python on it, with Blood and Moody's Blood kit at `BLOOD_KIT`, proven.
+
+    A Blood scene (moody/skills/blood) is compiled to WebAssembly on the
+    agent's workspace, so the image holds the compiler and everything a build
+    reads, and a build needs no network (`blood/install.sh` documents each
+    step):
+
+    - **Clang and wasm-ld,** from the distribution.
+    - **Blood,** the release `blood/blood.lock` pins by version and SHA-256,
+      with the standard library it was compiled with beside it.
+    - **The kit,** `blood/` as it stands, read-only, with `moody-blood` on
+      PATH.
+
+    The proof builds a template's scene as the session's user. These layers
+    sit under Bloodshot's alone, so a change to the kit rebuilds the kit's
+    own files, that build, and Bloodshot's layers, and neither downloads Blood
+    again nor rebuilds anything under it.
+    """
+    folder = HERE / "blood"
+    install = f"sh {SHARE}/blood/install.sh"
+    return (
+        image.add_local_file(folder / "install.sh", f"{SHARE}/blood/install.sh", copy=True)
+        .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(folder / "blood.lock", f"{SHARE}/blood/blood.lock", copy=True)
+        .dockerfile_commands(f"RUN {install} toolchain {SHARE}/blood/blood.lock")
+        .add_local_dir(folder, BLOOD_KIT, copy=True, ignore=["**/__pycache__", "tests"])
+        .dockerfile_commands(f"RUN {install} kit {BLOOD_KIT}", f"RUN {install} prove {BLOOD_KIT}")
+    )
+
+
+def with_bloodshot(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with Blood on it, with Bloodshot and Moody's part of it at `BLOODSHOT_KIT`, proven.
+
+    A Bloodshot film is a Blood program that renders a video with sound on the
+    agent's workspace, so the image holds everything a film's build and render
+    read, and neither needs a network (`bloodshot/install.sh` documents each
+    step):
+
+    - **Clang 20, LLD, glslc,** the headers a film links, the software Vulkan
+      driver, and fonts, from the distribution, with nothing already on the
+      image upgraded: a header package that would need that is unpacked into
+      the engine's libraries instead.
+    - **The engine and its libraries,** what `bloodshot/bloodshot.lock` pins:
+      upstream's commit with the Blood 0.0.23 compiler its own installer
+      brings, which stays inside it, and wgpu-native and FFmpeg 8 under
+      `/opt/bloodshot/native`, which no other program loads.
+    - **The kit,** `bloodshot/` as it stands, read-only, with `moody-bloodshot`
+      on PATH.
+
+    `/etc` is handed back to the session's user first, as the base keeps it: a
+    file Modal copies under it leaves it root's, and `ldconfig`, which the
+    packages' libraries trigger, then cannot write its cache under fakeroot.
+
+    The proof makes a film from a template as the session's user, checks it,
+    and renders its draft. These layers are the topmost of the image's proofs,
+    so a change to the kit downloads nothing again.
+    """
+    folder = HERE / "bloodshot"
+    install = f"sh {SHARE}/bloodshot/install.sh"
+    return (
+        image.add_local_file(folder / "install.sh", f"{SHARE}/bloodshot/install.sh", copy=True)
+        .dockerfile_commands("RUN chown 1000:1000 /etc", f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(folder / "cc.sh", f"{SHARE}/bloodshot/cc.sh", copy=True)
+        .add_local_file(folder / "bloodshot.lock", f"{SHARE}/bloodshot/bloodshot.lock", copy=True)
+        .dockerfile_commands(f"RUN {install} engine {SHARE}/bloodshot/bloodshot.lock")
+        .add_local_dir(folder, BLOODSHOT_KIT, copy=True, ignore=["**/__pycache__", "test_bloodshot.py"])
+        .dockerfile_commands(f"RUN {install} kit {BLOODSHOT_KIT}", f"RUN {install} prove {BLOODSHOT_KIT}")
+    )
+
+
+def with_retina(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with Bloodshot on it, with Retina and Moody's part of it at `RETINA_KIT`, proven.
+
+    Retina is a path tracer written in Blood, which renders 3D films on the
+    processor through Mesa's software Vulkan (`retina/install.sh` documents
+    each step):
+
+    - **Clang 20 and the software Vulkan driver,** from the distribution. The
+      compiler is the Blood 0.0.23 that Bloodshot's engine brought, so this
+      step comes after `with_bloodshot`.
+    - **The engine,** what `retina/retina.lock` pins: upstream's commit with
+      `retina/cpu.patch`, its shaders compiled here by Vulkan SDK tools that
+      are then dropped, Open Image Denoise's CPU libraries, and the licenses,
+      under `/opt/retina`.
+    - **The kit,** `retina/` as it stands, read-only, with `moody-retina` on
+      PATH. The step fails unless lavapipe offers ray queries.
+
+    The proof makes a film from each template as the session's user, checks
+    it, and renders one.
+    """
+    folder = HERE / "retina"
+    install = f"sh {SHARE}/retina/install.sh"
+    return (
+        image.add_local_file(folder / "install.sh", f"{SHARE}/retina/install.sh", copy=True)
+        .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(folder / "cpu.patch", f"{SHARE}/retina/cpu.patch", copy=True)
+        .add_local_file(folder / "retina.lock", f"{SHARE}/retina/retina.lock", copy=True)
+        .dockerfile_commands(f"RUN {install} engine {SHARE}/retina/retina.lock")
+        .add_local_dir(folder, RETINA_KIT, copy=True, ignore=["**/__pycache__", "test_retina.py"])
+        .dockerfile_commands(f"RUN {install} kit {RETINA_KIT}", f"RUN {install} prove {RETINA_KIT}")
+    )
+
+
+def soundmap_sources() -> tuple[Path, Path, Path]:
+    """The page kit's folder, the one module of the site it imports, and the script that builds it.
+
+    All are the site's (`moody/web`) when this runs from a checkout, or where
+    the control plane's image carries them beside this file's own copy, in
+    the same places under `soundmap-web` (`carried` in moody/control/app.py).
+
+    Raises:
+        FileNotFoundError: Neither place holds them.
+    """
+    for web in (HERE.parent.parent / "moody" / "web", HERE.parent / "soundmap-web"):
+        found = (web / "src" / "soundmap", web / "src" / "lib" / "narrow.ts", web / "scripts" / "soundmap.ts")
+        if all(path.exists() for path in found):
+            return found
+    raise FileNotFoundError(f"no moody/web/src/soundmap with its script beside {HERE}")
+
+
+def sound_experiments() -> Path:
+    """The pages the `sound-and-image` skill starts from, of the checkout or of the skills the control plane's image carries.
+
+    Raises:
+        FileNotFoundError: Neither place holds them.
+    """
+    for skills in (HERE.parent.parent / "moody" / "skills", HERE.parent / "skills"):
+        pages = skills / "sound-and-image" / "experiments"
+        if (pages / "starter.html").is_file():
+            return pages
+    raise FileNotFoundError(f"no sound-and-image skill with its experiments beside {HERE}")
+
+
+def with_sound(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with the sound libraries on it, with `sound/` at `SOUND_KIT` and its instruments, proven.
+
+    `moody-sound` measures a track into a control track, bakes that for
+    whatever draws, and plays and processes sound without a screen
+    (`sound/install.sh` documents each step):
+
+    - **The sampled instruments:** FreePats' picks, and ours in SFZ over
+      recordings in the public domain, made here from the pinned files.
+    - **The index:** every patch there is, each played once and measured, so
+      that the agent finds a sound by what it is like. This and the step
+      before it stand on `SOUND_CORE` and the libraries' modules alone, so a
+      change to another command measures nothing again.
+    - **The page kit** (`moody/web/src/soundmap`), built by the site's own
+      script with the site's version of its bundler, which is not kept.
+    - **The kit,** read-only, with `moody-sound` on PATH.
+    - **The skill's experiments** (`sound_experiments`), for the agent to copy
+      a page from, which it reads in the control plane alone otherwise.
+
+    The proof plays a note through every kind of instrument and effect, and
+    then runs the tests that need the libraries (`SOUND_TESTS`), a minute.
+    """
+    folder = HERE / "sound"
+    shared = f"{SHARE}/sound"
+    install = f"sh {shared}/install.sh"
+    image = with_sound_core(image).dockerfile_commands(
+        f"RUN {install} samples {shared}/sound.lock {shared}/core", f"RUN {install} index {shared}/core"
+    )
+    kit, narrow, script = soundmap_sources()
+    for name in ("package.json", "package-lock.json"):
+        image = image.add_local_file(folder / "bundler" / name, f"{shared}/web/{name}", copy=True)
+    image = (
+        image.add_local_dir(folder, SOUND_KIT, copy=True, ignore=["**/__pycache__", "test_*.py", "twin.py", "bundler", "*.sh", "*.lock"])
+        .add_local_file(narrow, f"{shared}/web/src/lib/narrow.ts", copy=True)
+        .add_local_file(script, f"{shared}/web/scripts/soundmap.ts", copy=True)
+        .add_local_dir(kit, f"{shared}/web/src/soundmap", copy=True, ignore=["fixtures", "**/*.test.ts"])
+        .dockerfile_commands(
+            f"RUN {install} web {shared}/web {SOUND_KIT}", f"RUN {install} kit {SOUND_KIT}", f"RUN {install} verify {SOUND_KIT}"
+        )
+        .add_local_dir(sound_experiments(), f"{SOUND_KIT}/experiments", copy=True, ignore=["*", "!*.html"])
+    )
+    for name in ("test.lock", *SOUND_TESTS):
+        image = image.add_local_file(folder / name, f"{shared}/tests/{name}", copy=True)
+    return image.dockerfile_commands(f"RUN {install} test {SOUND_KIT} {shared}/tests {shared}/tests/test.lock")
+
+
 def with_v2(image: modal.Image) -> modal.Image:
     """`image`, one that has Chrome for Testing, with v2: the versions of the video a session makes, and their page.
 
@@ -1129,14 +1473,14 @@ def hyperframes_image() -> modal.Image:
     HyperFrames (HeyGen's, Apache 2.0) renders a composition of HTML, CSS,
     and seekable animation by stepping a headless browser through its frames
     and encoding them with FFmpeg. A session is driven with shell commands, as
-    the Cut Room is, and has two things to watch, one at a time in one
-    browser window (`hyperframes/kiosk.sh`): the live preview, and the
-    versions page of v2 (`with_v2`).
+    the Cut Room is, and its screen is one browser window
+    (`hyperframes/kiosk.sh`): the work page (`with_work_page`), with the live
+    preview or the versions page of v2 (`with_v2`) over it while one is shown.
 
     - **Pinned**, as every engine's parts are (`hyperframes/install.sh`):
-      Node.js, which the CLI runs on; Chrome for Testing, which the preview
-      and the versions page open in on the session's screen
-      (`hyperframes/preview.sh`, `v2/versions.sh`); the libraries a Chrome
+      Node.js, which the CLI runs on; Chrome for Testing, which the work page,
+      the preview, and the versions page open in on the session's screen
+      (`work/work.py`, `hyperframes/preview.sh`, `v2/versions.sh`); the libraries a Chrome
       links; the Cut Room's fonts (`cutroom_fonts`); and v2. FFmpeg is the
       base image's.
     - **Following upstream**, the one place this engine differs: the
@@ -1183,11 +1527,10 @@ def hyperframes_image() -> modal.Image:
         )
     )
     return (
-        with_v2(tools)
+        with_work_page(with_v2(tools))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(hyperframes / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(hyperframes / "preview.sh", "/usr/local/bin/hyperframes-preview", copy=True)
-        .add_local_file(hyperframes / "kiosk.sh", "/usr/local/bin/selkies-modal-kiosk", copy=True)
     )
 
 
@@ -1237,7 +1580,7 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
     far, sits under everything else and nothing above it fetches it again.
     """
     unreal = HERE / "unreal"
-    return (
+    desktop = (
         image.dockerfile_commands(*blender_install())
         .add_local_file(unreal / "install.sh", f"{SHARE}/unreal/install.sh", copy=True)
         .dockerfile_commands(
@@ -1317,10 +1660,6 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(HERE / "blender" / "session.py", f"{SHARE}/blender-session.py", copy=True)
         .add_local_file(HERE / "blender" / "run-python.sh", "/usr/local/bin/selkies-modal-blender", copy=True)
-        # What both sets of tools finish with (render_kit.py), and Moody's Blender tools, as the blender app has them
-        .add_local_file(HERE / "render_kit.py", f"{SHARE}/render_kit.py", copy=True)
-        .add_local_file(HERE / "blender" / "moody_blender.py", f"{SHARE}/blender/moody_blender.py", copy=True)
-        .add_local_file(HERE / "blender" / "blender_tool.py", "/usr/local/bin/selkies-modal-blender-tool", copy=True)
         .run_commands(
             # s6 runs as the session's user and writes its state into the services' folder and beside
             # each service, so both stay that user's, as the base image has them; adding the view's
@@ -1333,6 +1672,8 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
             f"ln -sfn ../../send_to_unreal.py {SHARE}/unreal/blender/addons/send_to_unreal.py",
         )
     )
+    # Moody's Blender tools, as the blender app has them, with what they and Unreal's tools finish with
+    return with_blender_tools(desktop)
 
 
 def unreal_editor_archive() -> str | None:
@@ -1584,8 +1925,15 @@ def nuke_image(workspace: str | None) -> modal.Image:
     instead. The copy is the workspace's own install, whose license its user
     accepted (`nuke/setup.sh`), into the account's own private image; it is
     rebuilt when the workspace has a newer Nuke, which names the step, and the
-    session takes this copy where it has one (`/opt/nuke`).
+    session takes this copy where it has one (`/opt/nuke`). Over it, so the
+    copy's layer is the same with or without them, the desktop shell's defaults
+    (`nuke/desktop-config`).
     """
+    return nuke_copy(workspace).add_local_file(HERE / "nuke" / "desktop-config", "/etc/xdg/selkies-desktop/config", copy=True)
+
+
+def nuke_copy(workspace: str | None) -> modal.Image:
+    """The Nuke session image with the workspace's installed Nuke copied to `/opt/nuke`, where there is one."""
     image = session_image("nuke")
     if not workspace:
         return image

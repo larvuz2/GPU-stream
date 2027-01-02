@@ -9,8 +9,9 @@ other files are what its text sends the agent to. Nothing of a skill is put in t
 prompt here: the loop lists each offered skill by its description and loads
 its text, then a reference file, when the work calls for it (`loop.py`), so
 this module decides which skills a project is offered (`skills_for`). The one
-piece of a skill a turn is handed unasked is a kind's opening card, on the
-project's first turn (`opening_card`), so the first answer waits on no skill.
+pieces of a skill a turn is handed unasked are a kind's opening card, on the
+project's first turn (`opening_card`), or where no kind's opening is, the table
+of routes (`routes_card`), so the first answer waits on no skill.
 
 Beside Moody's own skills are those it takes from other repositories
 (`read_upstream_skills`): each vendored unmodified under
@@ -22,6 +23,14 @@ disciplines read the skill and what the agent is told it is for, and whose
 text is put before upstream's: what differs in Moody, said once, while the
 upstream text stays as its authors wrote it. A deployment reads both
 (`deployed_skills`), and a name may be one or the other's, never both's.
+
+A skill may be offered and not listed (`listed: false` in its front matter):
+the agent opens it by name, and neither loop spends a line of its list on what
+it is for. Four of them are for a person who asks by name or a project that
+already uses them (`UNLISTED_GUIDES`, which the prompt names), and one is read
+by the guides that use it. A guide that became a page of another keeps its old
+name the same way (`MOVED`, `moved_skills`), so a stored project, a saved
+prompt, and an old habit still open the craft they named.
 
 A person's account may keep skills of its own, written or accepted by them
 (`memory.py`): rows, not files, made into skills as a turn begins
@@ -55,21 +64,25 @@ import re
 from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 import memory
+from models import MODEL_TIERS
 from service import STARTABLE, Catalog
+from toolbox import MOVED
 
 HERE = Path(__file__).resolve().parent
 # The `disciplines` a skill or a subagent names to be offered to every project
 EVERY_DISCIPLINE = "all"
-# The model tiers a subagent's definition may name, the first being the agent's own model
-MODEL_TIERS = ("inherit", "balanced", "light")
 # The template an app's operator is made from, and the tools one drives its engine with unless the template says
 OPERATOR_TEMPLATE = "_operator.md"
 OPERATOR_TOOLS = ("engine_*", "preview")
 # The heading a kind's reference writes its opening card under (`opening_card`)
 OPENING_HEADING = "## The opening card"
+# Where the table of routes is in the skill that holds it, and the heading it is written under (`routes_card`)
+ROUTES_SKILL = "studio"
+ROUTES_REFERENCE = "references/routes.md"
+ROUTES_HEADING = "## The routes"
 # The directory the skills Moody takes from upstream are under, beside `skills`: the lock, a folder of vendored
 # skills per source, which the lock names, and Moody's overlays (`read_upstream_skills`)
 UPSTREAM_DIRECTORY = "skills-upstream"
@@ -80,6 +93,14 @@ UPSTREAM_OVERLAYS = "overlays"
 # whatever puts the files in the workspace reads too
 SKILL_DIR_TOKEN = "{skill_dir}"
 WORKSPACE_SKILLS = "/opt/moody-skills"
+# The guides offered without a line in the list and opened only where the person names one or the project uses it,
+# each with what its name alone leaves unclear
+UNLISTED_GUIDES: Mapping[str, str] = {
+    "blood": "the visual language, not the word",
+    "hyperframes": "",
+    "previs-film": "",
+    "v2": "",
+}
 # Where an account's skill would have its files, which it has none of (`account_skill`)
 ACCOUNT_SKILLS = Path("/nonexistent/account-skills")
 
@@ -107,6 +128,12 @@ class Skill:
     upstream: str = ""
     # Whether it is one of the person's own skills, kept in their account rather than in the image (`account_skill`)
     account: bool = False
+    # Whether the operator wrote its description over the file's (`controls.Controls.skills`)
+    redescribed: bool = False
+    # Whether the list of guides names what it is for (`listed: false`)
+    listed: bool = True
+    # The guide whose page it is, where it is an old name of that page (`moved_skills`)
+    moved: str = ""
 
 
 @dataclass(frozen=True)
@@ -194,6 +221,7 @@ def read_skills(directory: Path) -> list[Skill]:
                 body.strip(),
                 path.parent,
                 listed(fields.get("operator_tools", "")),
+                listed=fields.get("listed", "").lower() != "false",
             )
         )
     return skills
@@ -303,9 +331,29 @@ def account_skill(row: dict[str, Any]) -> Skill:
     )
 
 
+def moved_skills(offered: list[Skill]) -> list[Skill]:
+    """The old names of the guides that are now pages (`MOVED`), for each whose holding guide is offered.
+
+    Each opens as its page, unlisted: the text, under a line saying where it is
+    kept and from where its links read.
+    """
+    held = {skill.name: skill for skill in offered}
+    moved = []
+    for old, (name, page) in MOVED.items():
+        home = held.get(name)
+        path = home and home.directory / page
+        if old in held or not path or not path.is_file():
+            continue
+        note = f"`{old}` is now the page `{page}` of the `{name}` guide, and its links read from `references/`."
+        moved.append(
+            replace(home, name=old, body=f"{note}\n\n{prose(path.read_text())}", listed=False, moved=name, operator_tools=())
+        )
+    return moved
+
+
 def account_skills(rows: list[dict[str, Any]], deployed: list[Skill]) -> list[Skill]:
     """The account's enabled skills a turn is offered: each but one whose name a deployed skill has, which a loop keys by."""
-    taken = {skill.name for skill in deployed}
+    taken = {skill.name for skill in deployed} | set(MOVED)
     return [account_skill(row) for row in rows if row.get("enabled", True) and row["name"] not in taken]
 
 
@@ -343,7 +391,22 @@ def opening_card(skill: Skill, kind: str) -> str:
     path = skill.directory / "references" / kind_reference(kind)
     if not path.is_file():
         return ""
-    found = re.search(rf"^{re.escape(OPENING_HEADING)}\n(.*?)(?=^## |\Z)", path.read_text(), re.S | re.M)
+    return section(path, OPENING_HEADING)
+
+
+def routes_card(skill: Skill) -> str:
+    """The table of routes a first turn is handed where no kind's opening is: its section of the `studio` skill's reference.
+
+    `references/routes.md` writes it under `ROUTES_HEADING`; empty where the
+    skill has no such file.
+    """
+    path = skill.directory / ROUTES_REFERENCE
+    return section(path, ROUTES_HEADING) if path.is_file() else ""
+
+
+def section(path: Path, heading: str) -> str:
+    """The text under a heading of a Markdown file, up to the next heading of the same level; empty where it has none."""
+    found = re.search(rf"^{re.escape(heading)}\n(.*?)(?=^## |\Z)", path.read_text(), re.S | re.M)
     return found.group(1).strip() if found else ""
 
 

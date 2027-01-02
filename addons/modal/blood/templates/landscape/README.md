@@ -1,0 +1,1 @@
+`landscape`: a slow flight along a lake between mountain ranges at golden hour: a height field baked at load and drawn in rings of detail with long shadows and haze, a baked sky with streak clouds, and water that mirrors it in wind ripples; drag to look around.

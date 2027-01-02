@@ -6,7 +6,8 @@
     cutroom listen FILE... [--cues "18 whale, 38 expansion, 1:02 drop"] [--picture out.png]
         [--allow-silence] [--json]
     cutroom listen --page PAGE.html [--media score=exports/score.mp3 ...] [--click SELECTOR] [--key KEY]
-        [--seconds 12] [--save heard.wav] [--cues ...] [--picture out.png] [--allow-silence] [--json]
+        [--seconds 12] [--zero sound|press] [--save heard.wav] [--cues ...] [--picture out.png]
+        [--allow-silence] [--json]
     cutroom listen --page http://127.0.0.1:8000/ --click "#start"
 
 The agent cannot hear, so nothing with sound is called ready before this has
@@ -47,15 +48,20 @@ the cues, the silences, and the faults marked, to look at with `preview`.
 
 **A page** is opened in the workspace's Chrome, its sound is recorded as the
 page sends it out, from Web Audio and from `<audio>` and `<video>` alike, for
-`--seconds` after the press, and the recording is measured as a file is.
-0:00 is the press (`--click` on a CSS selector or `--key`, such as `Space`),
-or the page's opening where neither is given. Added to the facts: when sound
-first came out after the press, the page's errors, whether its AudioContext
+`--seconds`, and the recording is measured as a file is. The press is
+`--click` on a CSS selector or `--key`, such as `Space`; with neither, the
+page's opening stands for it. 0:00 is where the page's own sound begins, since
+a browser takes a moment to start it and cues are counted in the sound's
+seconds: the start of the file the page plays, else the first sound heard.
+`--zero press` counts from the press, for a page that is meant to be silent at
+first. Added to the facts: how long after the press 0:00 is, when sound first
+came out, the page's errors, whether its AudioContext
 stayed suspended, and, for a silent page, the cause, where it shows. A browser
 holds a page's sound until the person presses something, and so does this one.
 
-A FILE is opened as the studio opens a published page: in a sandboxed frame
-with no origin and no network. It loads nothing but itself, the libraries'
+A FILE, which may carry a query for the page to read (`PAGE.html?tune=1`), is
+opened as the studio opens a published page: in a sandboxed frame with no
+origin and no network. It loads nothing but itself, the libraries'
 hosts, and its library files, which it addresses as `moody-media://NAME`.
 `--media NAME=FILE` says which file each name is; a name the page uses and
 `--media` does not give is an error. From another origin, as those files are,
@@ -80,7 +86,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -107,6 +113,8 @@ HOPS = 100
 LOW_HZ, HIGH_HZ = 200.0, 4000.0
 BANDS, BAND_LOW, BAND_HIGH = 96, 30.0, 16000.0
 LANDS = 0.15
+# How long after the press, in seconds, a page's sound may begin and still be recorded for all of `--seconds`
+STARTS = 1.0
 NOTES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 # How strongly each step of a scale is heard to belong to its key (Krumhansl and Kessler's probe-tone ratings)
 MAJOR = (6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
@@ -222,12 +230,29 @@ def spectra(samples: np.ndarray, size: int, hop: int) -> np.ndarray:
     return (power * (2 / (size * float((window**2).sum())))).astype(np.float32)
 
 
+def attacks(channel: np.ndarray, at: int, rate: int) -> bool:
+    """Whether the step into sample `at` is the front of a hit: it climbs there over three samples or more, and is 20 dB louder after.
+
+    A sound that is cut in away from zero is as much louder after its first
+    sample, and jumps in that one.
+    """
+    edge = rate // 100
+    steps = np.diff(channel[max(0, at - 3):at + 3])
+    size = steps[np.abs(steps).argmax()] if len(steps) else 0.0
+    before, after = channel[max(0, at - edge):max(0, at - 3)], channel[at:at + edge]
+    if not len(before) or not len(after):
+        return False
+    climbs = np.count_nonzero(steps * np.sign(size) > abs(size) / 4) >= 3
+    return bool(climbs and (after**2).mean() > 100 * (before**2).mean())
+
+
 def faults(chunk: np.ndarray, rate: int, first: bool) -> tuple[list[int], list[tuple[int, int]]]:
     """The clicks, and the (start, end) of the dropouts, in a stretch of samples, as sample numbers.
 
     A click is one step between two samples six times larger than any step
     in the millisecond on either side of it; a drum's attack goes on after
-    its first step, so it is not one. More than three close together are the
+    its first step, so it is not one, and neither is a hit out of silence
+    that climbs over several samples (`attacks`). More than three close together are the
     corners of a buzzing wave and are left out. A dropout is 3 to 500 ms of
     nothing that starts and ends at full level, with no decay into it.
     """
@@ -238,7 +263,7 @@ def faults(chunk: np.ndarray, rate: int, first: bool) -> tuple[list[int], list[t
         smooth = np.sqrt(np.convolve(step**2, np.ones(rate // 100) / (rate // 100), "same"))
         for at in np.flatnonzero((step > 0.04) & (step > 5 * smooth))[:5000]:
             before, after = step[max(0, at - reach):max(0, at - near)], step[at + near:at + reach]
-            if len(after) >= reach - near and step[at] > 6 * max(before.max(initial=0.0), after.max(initial=0.0)):
+            if len(after) >= reach - near and step[at] > 6 * max(before.max(initial=0.0), after.max(initial=0.0)) and not attacks(channel, int(at), rate):
                 clicks.add(int(at))
     merged: list[int] = []
     for at in sorted(clicks):
@@ -932,10 +957,11 @@ TYPES = {".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".oga":
 
 
 class Storage(BaseHTTPRequestHandler):
-    """Serves the frame at `/` and each of `--media` at `/media/NAME`, as the studio's storage does: typed, open to any origin, a range as a 206."""
+    """Serves the frame at `/`, a page with a query at `/page`, and each of `--media` at `/media/NAME`, as the studio's storage does: typed, open to any origin, a range as a 206."""
 
     protocol_version = "HTTP/1.1"
     frame = b""
+    inner = b""
     media: dict[str, str] = {}
 
     def log_message(self, *_: Any) -> None:
@@ -946,11 +972,12 @@ class Storage(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         file = Path(self.media[name]) if (name := path.removeprefix("/media/")) in self.media and path.startswith("/media/") else None
         if file is None:
-            self.send_response(200 if path == "/" else 204 if path == "/favicon.ico" else 404)
+            said = {"/": self.frame, "/page": self.inner}.get(path, b"")
+            self.send_response(200 if said or path == "/" else 204 if path == "/favicon.ico" else 404)
             self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(self.frame) if path == "/" else 0))
+            self.send_header("Content-Length", str(len(said)))
             self.end_headers()
-            self.wfile.write(self.frame if path == "/" else b"")
+            self.wfile.write(said)
             return
         size = file.stat().st_size
         asked = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
@@ -990,25 +1017,66 @@ def attribute(value: str) -> str:
     return value.replace("&", "&amp;").replace('"', "&quot;")
 
 
-def framed(page: str, media: dict[str, str]) -> str:
+def queried(page: str) -> tuple[str, str]:
+    """A page file as it is named to the command: its path, and the query after it, `?` and all, or nothing."""
+    path, mark, query = page.partition("?")
+    return (page, "") if not mark or Path(page).is_file() else (path, mark + query)
+
+
+def framed(page: str, media: dict[str, str], query: str = "") -> tuple[str, str]:
     """The document the studio runs a published page in (`moody/web/src/studio/ui/sandbox.ts`): a sandboxed frame with the page's policy, its files' names written as their addresses.
 
     The studio puts a second, empty frame around this one, which only keeps a
     link from leading away and changes nothing a page can hear. The recorder
     is written into the document, since a script Chrome is told to run first
     in every frame may come after the first ones of a sandboxed frame.
+
+    Returns that frame's surroundings and the document in it. The first holds
+    the second, as the studio's does; with a `query` it fetches it from `/page`
+    instead, since a document held in an attribute has no address to read one from.
     """
     files = " ".join(media.values())
     policy = "; ".join((
-        "default-src 'none'", f"script-src 'unsafe-inline' {SCRIPTS}", f"style-src 'unsafe-inline' {SCRIPTS} https://fonts.googleapis.com",
+        "default-src 'none'", f"script-src 'unsafe-inline' 'wasm-unsafe-eval' {SCRIPTS}", f"style-src 'unsafe-inline' {SCRIPTS} https://fonts.googleapis.com",
         f"img-src data: blob: {files}", f"media-src data: blob: {files}", f"font-src data: https://fonts.gstatic.com {LIBRARIES}",
         "frame-src 'none'", "form-action 'none'", "base-uri 'none'",
     ))
     page = MEDIA_REFERENCE.sub(lambda found: media.get(found[1], found[0]), page)
     inner = (f'<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{attribute(policy)}">'
              f'<meta name="color-scheme" content="light"><script>{RECORDER}</script></head><body>{page}</body></html>')
+    holds = f'src="/page{attribute(query)}"' if query else f'srcdoc="{attribute(inner)}"'
     return ('<!doctype html><html><head><meta charset="utf-8"><style>html,body{height:100%;margin:0}iframe{display:block;width:100%;height:100%;border:0}</style>'
-            f'</head><body><iframe sandbox="allow-scripts" allow="midi" srcdoc="{attribute(inner)}"></iframe></body></html>')
+            f'</head><body><iframe sandbox="allow-scripts" allow="midi" {holds}></iframe></body></html>'), inner
+
+
+def served(page: str | None, media: dict[str, str]) -> tuple[ThreadingHTTPServer, str, dict[str, str]]:
+    """A server of a page's frame (`framed`) and its library files, running, with its address and each file's."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Storage)
+    root = f"http://127.0.0.1:{server.server_port}"
+    addresses = {name: f"{root}/media/{name}" for name in media}
+    Storage.media = media
+    if page:
+        path, query = queried(page)
+        frame, inner = framed(Path(path).read_text(encoding="utf-8", errors="replace"), addresses, query)
+        Storage.frame, Storage.inner = frame.encode(), inner.encode()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, root, addresses
+
+
+def chrome(playwright: Any, note: Callable[[str, str], None]) -> Any:
+    """The image's Chrome, else Playwright's own, started; the script ends, saying why, where neither starts."""
+    from playwright.sync_api import Error
+
+    path = os.environ.get("CHROME") or (CHROME if Path(CHROME).exists() else None)
+    said = ""
+    # Chrome's own sandbox needs a user that is not root and a machine that lets it make namespaces
+    for sandbox in (True, False) if os.geteuid() else (False,):
+        try:
+            return playwright.chromium.launch(executable_path=path, args=FLAGS, chromium_sandbox=sandbox)
+        except Error as error:
+            said = str(error).strip().splitlines()[0]
+            note("launch", said)
+    raise SystemExit(f"Chrome did not start: {said}")
 
 
 def record_page(spec: dict[str, Any]) -> None:
@@ -1036,25 +1104,9 @@ def record_page(spec: dict[str, Any]) -> None:
     def note(kind: str, text: str) -> None:
         events.append({"kind": kind, "wall": time.time() * 1000, "text": text})
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Storage)
-    root = f"http://127.0.0.1:{server.server_port}"
-    addresses = {name: f"{root}/media/{name}" for name in spec["media"]}
-    Storage.media = spec["media"]
-    if spec["page"]:
-        Storage.frame = framed(Path(spec["page"]).read_text(encoding="utf-8", errors="replace"), addresses).encode()
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    chrome = os.environ.get("CHROME") or (CHROME if Path(CHROME).exists() else None)
+    server, root, addresses = served(spec["page"], spec["media"])
     with sync_playwright() as p:
-        browser = None
-        # Chrome's own sandbox needs a user that is not root and a machine that lets it make namespaces
-        for sandbox in (True, False) if os.geteuid() else (False,):
-            try:
-                browser = p.chromium.launch(executable_path=chrome, args=FLAGS, chromium_sandbox=sandbox)
-                break
-            except Error as error:
-                note("launch", str(error).strip().splitlines()[0])
-        if browser is None:
-            raise SystemExit(f"Chrome did not start: {events[-1]['text']}")
+        browser = chrome(p, note)
         page = browser.new_page(viewport={"width": 1280, "height": 800})
         page.expose_binding("__cutroomListen", heard)
         if not spec["page"]:
@@ -1077,8 +1129,8 @@ def record_page(spec: dict[str, Any]) -> None:
                     target.evaluate("() => { document.body.tabIndex = -1; document.body.focus(); }")
                 page.keyboard.press(spec["key"])
             if not any(one["kind"] == "unpressed" for one in events):
-                # Half a second more than is measured, so the recording's own end is not heard as one
-                page.wait_for_timeout(1000 * spec["seconds"] + 500)
+                # More than is measured: a page's sound begins after the press, and the recording's own end is not to be heard as one
+                page.wait_for_timeout(1000 * (spec["seconds"] + STARTS) + 500)
             if target.evaluate("() => window.__cutroomStop?.()") is not True:
                 note("trouble", "the page could not be recorded.")
             for frame in page.frames:
@@ -1187,6 +1239,21 @@ def assembled(events: list[dict[str, Any]], folder: Path, start: float, seconds:
     return mix
 
 
+def own_start(events: list[dict[str, Any]], start: float, first: float) -> float:
+    """How long after the press, in seconds, the page's own sound begins: 0:00 of the file it plays, where the page starts at that, or the `first` sound, whichever is earlier.
+
+    The file's own place tells more than the first sound does, since a song
+    may open in silence.
+    """
+    elements: dict[int, list[dict[str, Any]]] = {}
+    for one in events:
+        if one["kind"] == "element":
+            elements.setdefault(one["id"], []).append(one)
+    opened = [stretches[0] for told in elements.values() if (stretches := played(told))]
+    begun = [(began - 1000 * at / pace - start) / 1000 for began, _, at, pace in opened if pace > 0 and at < 0.5]
+    return max(0.0, min([first, *begun]))
+
+
 def named(text: str) -> str:
     """An address, or a message with one in it, as the page wrote it: a library file by its name, and cut short."""
     return re.sub(r"http://127\.0\.0\.1:\d+/media/([a-z0-9_-]+)", r"moody-media://\1", text)[:240]
@@ -1229,19 +1296,25 @@ def causes(events: list[dict[str, Any]], pressed: bool, studio: bool) -> list[st
     return list(dict.fromkeys(said))
 
 
+def page_media(page: str, given: Sequence[tuple[str, str]]) -> dict[str, str]:
+    """The file of each library name a page file addresses, by its full path; the script ends, naming what is missing."""
+    page = queried(page)[0]
+    if not Path(page).is_file():
+        sys.exit(f"ERROR: {page} is not there.")
+    media = {name: str(Path(file).resolve()) for name, file in given}
+    asked = set(MEDIA_REFERENCE.findall(Path(page).read_text(encoding="utf-8", errors="replace")))
+    if missing := sorted(asked - set(media)):
+        sys.exit("ERROR: the page addresses " + ", ".join(f"moody-media://{name}" for name in missing)
+                 + ", which --media does not give: add " + " ".join(f"--media {name}=FILE" for name in missing) + ".")
+    return media
+
+
 def check_page(args: argparse.Namespace, folder: Path) -> tuple[Path | None, dict[str, Any]]:
-    """Record a page's sound, and say what the page did: the recording from the press on, and the page's facts."""
-    media = dict(args.media)
+    """Record a page's sound, and say what the page did: the recording from its 0:00 on, and the page's facts."""
     url = args.page if is_url(args.page) else None
-    if not url:
-        if not Path(args.page).is_file():
-            sys.exit(f"cutroom listen: {args.page} is not there.")
-        asked = set(MEDIA_REFERENCE.findall(Path(args.page).read_text(encoding="utf-8", errors="replace")))
-        if missing := sorted(asked - set(media)):
-            sys.exit("ERROR: the page addresses " + ", ".join(f"moody-media://{name}" for name in missing)
-                     + ", which --media does not give: add " + " ".join(f"--media {name}=FILE" for name in missing) + ".")
+    media = {} if url else page_media(args.page, args.media)
     spec = {"folder": str(folder), "page": None if url else str(Path(args.page).resolve()), "url": url,
-            "media": {name: str(Path(file).resolve()) for name, file in media.items()},
+            "media": media,
             "click": args.click, "key": args.key, "seconds": args.seconds}
     try:
         done = subprocess.run([page_python(), str(Path(__file__).resolve()), "--record-page", json.dumps(spec)], capture_output=True, text=True,
@@ -1258,16 +1331,19 @@ def check_page(args: argparse.Namespace, folder: Path) -> tuple[Path | None, dic
     start = of["press"][0]["wall"] if pressing and "press" in of else of["ready"][0]["wall"]
     if not pressing:
         start = min([start, *(one["wall"] for one in of.get("stream", []) + of.get("element", []))])
-    mix = assembled(events, folder, start, args.seconds)
+    mix = assembled(events, folder, start, args.seconds + STARTS)
+    level = db(moving((mix.astype(np.float64) ** 2).mean(axis=1)[: len(mix) // 480 * 480].reshape(-1, 480).mean(axis=1), 3))
+    loud = np.flatnonzero(level > FLOOR)
+    zero = own_start(events, start, float(loud[0]) / 100) if len(loud) and args.zero == "sound" else 0.0
+    mix = mix[round(zero * 48000):][:round(args.seconds * 48000)]
     heard = folder / "heard.wav"
     subprocess.run([tool("ffmpeg"), "-v", "error", "-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "-", "-c:a", "pcm_f32le", "-y", str(heard)],
                    input=mix.tobytes(), check=True)
     contexts = {one["id"]: one["state"] for one in of.get("context", [])}
-    loud = np.flatnonzero(db(moving((mix.astype(np.float64) ** 2).mean(axis=1)[: len(mix) // 480 * 480].reshape(-1, 480).mean(axis=1), 3)) > FLOOR)
     facts: dict[str, Any] = {
         "page": args.page, "opened_as": "an address" if url else "the studio opens a published page",
         "pressed": " then ".join(filter(None, (args.click, args.key))) or None,
-        "first_sound": round(float(loud[0]) / 100, 2) if len(loud) else None,
+        "first_sound": round(float(loud[0]) / 100, 2) if len(loud) else None, "zero": round(zero, 2),
         "contexts": list(contexts.values()), "stayed_suspended": "suspended" in contexts.values(),
         "played": sorted({named(one["src"]) for one in of.get("element", []) if one["playing"] and one["src"]}),
         "errors": list(dict.fromkeys([named(one["text"]) for one in of.get("exception", []) + of.get("console", [])]))[:8],
@@ -1286,12 +1362,15 @@ def report(facts: dict[str, Any]) -> str:
     kind = {1: "mono", 2: "stereo"}.get(facts["channels"], f"{facts['channels']} channels")
     lines = [f"{name}: {clock(facts['seconds'], 1)}" + (" recorded from the page" if page else f", {facts['codec']}, {kind}, {facts['sample_rate']} Hz")]
     if page:
-        lines.append(f"  page       opened as {page['opened_as']}, " + (f"pressed {page['pressed']} at 0:00" if page["pressed"] else "nothing pressed"))
+        lines.append(f"  page       opened as {page['opened_as']}, " + (f"pressed {page['pressed']}" if page["pressed"] else "nothing pressed"))
         lines.append("  contexts   " + (", ".join(page["contexts"]) or "none") + ("; one stayed suspended" if page["stayed_suspended"] else ""))
         if page["played"]:
             lines.append("  played     " + ", ".join(page["played"]))
         if page["first_sound"] is not None:
-            lines.append(f"  first      sound {page['first_sound']:.2f} s after the {'press' if page['pressed'] else 'page opened'}")
+            since = "press" if page["pressed"] else "page opened"
+            lines.append(f"  first      sound {page['first_sound']:.2f} s after the {since}")
+            lines.append("  0:00       is " + (f"where the page's own sound begins, {page['zero']:.2f} s after the {since}; --zero press counts from there" if page["zero"]
+                                               else "the press" if page["pressed"] else "the page's opening"))
         lines += [f"  error      {one}" for one in page["errors"]]
     if facts["state"] != "silent":
         lines.append(f"  like       {facts['sounds_like']}")
@@ -1409,11 +1488,13 @@ def main() -> None:
         return
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="*", metavar="FILE", help="a sound, or a video whose sound is meant")
-    ap.add_argument("--page", metavar="FILE.html|URL", help="listen to a web page instead")
+    ap.add_argument("--page", metavar="FILE.html|URL", help="listen to a web page instead; a file may carry a query, as in page.html?tune=1")
     ap.add_argument("--media", action="append", type=parse_media, default=[], metavar="NAME=FILE", help="the file the page addresses as moody-media://NAME; repeat for each")
     ap.add_argument("--click", metavar="SELECTOR", help="what to click to start the page's sound, as a CSS selector")
     ap.add_argument("--key", help="the key that starts it, such as Space or Enter")
     ap.add_argument("--seconds", type=float, default=12, help="how long to record the page (12)")
+    ap.add_argument("--zero", choices=("sound", "press"), default="sound",
+                    help="what 0:00 is, for the cues and every time said: where the page's own sound begins (sound), or the press")
     ap.add_argument("--save", metavar="FILE.wav", help="keep what the page sent out")
     ap.add_argument("--cues", type=parse_cues, default=[], help='moments to check: "18 whale, 1:02 drop"')
     ap.add_argument("--picture", metavar="FILE.png", help="draw the waveform and the spectrogram")
@@ -1424,6 +1505,8 @@ def main() -> None:
         ap.error("name one or more files, or a page with --page")
     if not args.page and (args.media or args.click or args.key or args.save):
         ap.error("--media, --click, --key, and --save are for --page")
+    if not args.page and args.zero != "sound":
+        ap.error("--zero is for --page")
     if args.page and args.media and is_url(args.page):
         ap.error("--media is for a page given as a file: an address has files of its own")
     if not 0 < args.seconds <= 600:

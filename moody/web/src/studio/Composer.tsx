@@ -11,9 +11,14 @@
  * Enter sends and Shift+Enter starts a new line; Enter that confirms an input method's
  * composition (a word chosen in a Japanese or Chinese IME) does neither. A message sent leaves the
  * field at once, since the conversation shows it from that moment; one that is refused comes back
- * to the field, ahead of anything typed since. The field grows with its text up to a limit, then
- * scrolls. Its text is held by the workspace, so a suggestion from
- * elsewhere (the welcome's openings) can fill it.
+ * to the field, ahead of anything typed since. Its text is held outside it, so a suggestion from
+ * elsewhere (the welcome's openings) can fill it: a conversation's in a store that this box alone
+ * follows ({@link DraftComposer}), so that a letter renders the box and not the page around it.
+ *
+ * The field grows with its text up to a limit, then scrolls. An unseen copy of the text in the same
+ * grid cell gives it its height (`.composer-field` in `studio.css`), since reading the height a
+ * text needs from the field itself lays the whole page out, a long conversation included, before
+ * each letter shows.
  *
  * While a turn runs the field stays open, and one button stands at its corner: the send arrow while
  * there is something to send, the stop square while the field is empty, as a coding agent's
@@ -33,13 +38,9 @@
  * way, or one that was refused and not removed, would be sent as less than the person sees. A
  * message may be files alone, sent mid-turn as any other.
  *
- * While subagents work, a small blue tag over the box counts them ("3 subagents working") and opens
- * their list in the right column; it sits above the box, never in it, so the field and its send
- * arrow stay as they are, and the person goes on talking to the agent while they work.
- *
  * While the agent's open question recommends an answer (`agree`), Enter in the empty field sends
  * that answer: agreeing with the agent is then as short as saying yes, and the field's placeholder
- * says so. Anything typed is sent as it is, as ever.
+ * says so, the one place the page says it. Anything typed is sent as it is, as ever.
  *
  * While a movie is on the Screen (`MovieScreen.tsx`), one small chip in the box's lower row says
  * where the person is on it, the playhead's time and the shot there ("0:43 · Shot 7"), and a
@@ -49,11 +50,12 @@
  * back; it never takes the focus from the field or stands in the way of typing.
  * @module
  */
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { ArrowUp, Crosshair, Plus, Square, X } from 'lucide-react';
 import type { MessagePriority, ScreenPointer } from '../lib/api';
 import { AttachmentChips } from './Attachments';
 import { ErrorNotice, Notice } from './Notice';
+import { useDraft, type DraftStore } from './draft';
 import { PASTED_TEXT_TYPE, pastedTextFile } from './pastedText';
 import { stamp } from './playerClock';
 import { usePointing, type PointerStore } from './pointing';
@@ -94,10 +96,6 @@ interface ComposerProps {
   onStop: () => Promise<void>;
   /** The files attached to the message. */
   attachments: Attaching;
-  /** How many subagents are working now, which the tag over the box counts while there are any. */
-  subagents: number;
-  /** Shows the subagents at work in the right column. */
-  onSubagents: () => void;
   /** Whether the message box takes the focus as it appears, as it does in a new conversation. */
   autoFocus?: boolean;
   /**
@@ -127,8 +125,6 @@ export function Composer({
   onSend,
   onStop,
   attachments,
-  subagents,
-  onSubagents,
   autoFocus = false,
   filled = 0,
   placeholder,
@@ -170,14 +166,6 @@ export function Composer({
       element.scrollTop = element.scrollHeight;
     }
   }, [filled]);
-
-  useLayoutEffect(() => {
-    const element = field.current;
-    if (element !== null) {
-      element.style.height = 'auto';
-      element.style.height = `${element.scrollHeight}px`;
-    }
-  }, [value]);
 
   /**
    * Sends the text and the files attached to it and clears both, or keeps them with the reason
@@ -282,6 +270,11 @@ export function Composer({
   }
 
   const refusal = turnRunningText(error);
+  const hint = running
+    ? 'The agent is working. Write here and it reads it as it goes'
+    : canAgree
+      ? 'Pick one above or write your own. Enter takes the recommended'
+      : (placeholder ?? 'Describe what to make next, or answer the agent');
   return (
     <div className="mx-auto w-full max-w-[46rem] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
       {blocked === null ? null : (
@@ -294,37 +287,26 @@ export function Composer({
           {refusal === null ? <ErrorNotice error={error} /> : <Notice tone="warn">{refusal}</Notice>}
         </div>
       )}
-      {subagents === 0 ? null : (
-        <div className="mb-2 flex">
-          <button type="button" className="subagent-tag" title="See each one in the side panel" onClick={onSubagents}>
-            {subagents} {subagents === 1 ? 'subagent' : 'subagents'} working
-          </button>
-        </div>
-      )}
       <div className="composer">
         <AttachmentChips items={attachments.items} onRemove={attachments.remove} />
         <label htmlFor={fieldId} className="sr-only">
           Message the agent
         </label>
-        <textarea
-          ref={field}
-          id={fieldId}
-          rows={1}
-          placeholder={
-            running
-              ? 'The agent is working. Write here and it reads it as it goes'
-              : canAgree
-                ? 'Enter to agree with the recommendation, or answer in your own words'
-                : (placeholder ?? 'Describe what to make next, or answer the agent')
-          }
-          value={value}
-          disabled={blocked !== null}
-          onChange={(event) => {
-            onChange(event.target.value);
-          }}
-          onKeyDown={onKey}
-          onPaste={onPaste}
-        />
+        <div className="composer-field" data-text={value === '' ? hint : value}>
+          <textarea
+            ref={field}
+            id={fieldId}
+            rows={1}
+            placeholder={hint}
+            value={value}
+            disabled={blocked !== null}
+            onChange={(event) => {
+              onChange(event.target.value);
+            }}
+            onKeyDown={onKey}
+            onPaste={onPaste}
+          />
+        </div>
         <div className="flex items-center gap-2 px-2.5 pb-2.5">
           <input
             ref={picker}
@@ -436,5 +418,37 @@ export function Composer({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Props of {@link DraftComposer}: the composer's, with the store of its text in place of the text. */
+interface DraftComposerProps extends Omit<ComposerProps, 'value' | 'onChange'> {
+  /** The text being written. */
+  draft: DraftStore;
+  /** Is told as the person types words, rather than empties the field. */
+  onTyped: () => void;
+}
+
+/**
+ * Renders the composer over a conversation's draft, which it alone follows.
+ *
+ * @param props The component's props.
+ * @returns The composer.
+ */
+export function DraftComposer({ draft, onTyped, ...composer }: DraftComposerProps) {
+  const value = useDraft(draft);
+  return (
+    <Composer
+      {...composer}
+      value={value}
+      onChange={(next) => {
+        if (next === '') {
+          draft.write(next);
+        } else {
+          draft.type(next);
+          onTyped();
+        }
+      }}
+    />
   );
 }

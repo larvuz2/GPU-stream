@@ -11,9 +11,11 @@ lights, a long lens, three views, and a turntable; then a file a printer or a we
 Everything here was run on two objects: a vase 180 mm tall modeled in Blender, and a flat
 bracket of 120 by 80 by 3 mm that came from a CADCraft drawing.
 
-## First questions
+## What to settle
 
-- **Its real size.** One number is enough to start (its height); ask for the others as they
+Show a first version at once, at a size you assume and say; then settle these on the picture.
+
+- **Its real size.** One number is enough (its height); ask for the others as they
   matter. A product modeled at the wrong size lights wrong and prints wrong.
 - **What it is made of**, in the words of look.md's table (glazed ceramic, anodized metal,
   wood, fabric).
@@ -94,6 +96,35 @@ It answers `{"file": ".../product.blend", "object": "Vase", "surface_mm": [88.5,
 
 For a form that is not turned, build it from boxes, cylinders, and booleans at real coordinates
 (modeling.md), in a collection of its own.
+
+## Curved hard surfaces: vehicles and products
+
+A shell of stacked boxes and cylinders reads as a toy, and booleans through a whole body cut slabs
+and holes. Build one smooth surface and lay the detail on it:
+
+1. **Half a cage of cross sections**, one ring of the same points at each station along the length,
+   bridged into quads, then a Mirror modifier (clipping and merge on) and a Subdivision Surface
+   (level 2). Put a station wherever the outline turns: ten to twenty are enough.
+2. **Openings are in the cage, not cut from it.** For a wheel arch or a socket, raise the lower
+   points of the stations it spans along the circle, and give the ring a second, inner point for the
+   well's wall. A lip swept along the opening's edge, following the surface, finishes it.
+3. **Creases make it hard**: 0.9 on an opening's edge and a window's frame, 0.6 to 0.8 on a
+   shoulder line, 0.5 round the two ends. No crease is soap; every edge at 1 is the cage again.
+4. **Set in what is set in.** Glass, screens, and vents: give the faces their material, inset
+   them (`bmesh.ops.inset_region`, a little negative `depth`), and crease the frame.
+5. **Lay detail on the finished surface**: build a `BVHTree.FromObject` of the evaluated shell,
+   ray-cast points onto it, and lift them 4 to 10 mm: thin ribbons for panel and part lines, small
+   draped patches for lamps, intakes, and labels. Never a box floating near the surface.
+6. **Round parts are turned profiles**: a tire and a dished rim as a lathe of (radius, depth)
+   points, spokes as tapered blocks, the object's origin on its axle so it spins. Copies share one
+   mesh. A part that stands off (a mirror, a handle) has a stalk that reaches into the surface.
+7. **Paint**: Principled with Metallic about 0.5, Roughness 0.3, Coat Weight 1, Coat Roughness
+   0.03; glass near black, Roughness under 0.1; rubber 0.8. Leave the world untouched and no lamps,
+   and the first look lends a studio (`blender` skill).
+8. **State the triangles** of the evaluated model (modifiers on). A coupe built this way was about
+   15,000; lower the subdivision for a smaller budget.
+
+Then look from three sides ([SKILL.md](../SKILL.md#start-on-your-workspace)) and fix what you find.
 
 ## The studio
 
@@ -478,8 +509,9 @@ REPAIR {"arrived": {"size_mm": [420.0, 420.0, 900.0], "volume_cm3": 2376.0, "non
 The volume is the proof: 17,032 cm³ is the six boxes' 17,496 less the 464 they shared, where
 the file as it arrived summed to 2,376 because one part counted as negative.
 
-- **Ask the unit before you read the file.** STL has none: 0.001 for millimeters, 1 for meters,
-  0.0254 for inches. A chair that arrives 0.9 mm or 900 m tall was read with the wrong one.
+- **STL has no unit**: 0.001 for millimeters, 1 for meters, 0.0254 for inches. Read it as
+  millimeters, check the size that comes out against what the thing is, and say which you took. A
+  chair that arrives 0.9 mm or 900 m tall was read with the wrong one.
 - **This fixes parts that are each closed.** `open_edges` above 0 on arrival means a surface with
   a hole or with no thickness, which no union closes: say where (the count), and rebuild that
   part from a closed profile or give it a Solidify thickness. That case was not run.

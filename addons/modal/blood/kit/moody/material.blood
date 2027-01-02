@@ -1,0 +1,86 @@
+/// What a surface is made of. One physically based material serves metal, plastic, ceramic, glass, cloth, film, and
+/// light; a scene's own shader changes it point by point.
+namespace moody
+
+/// A material. Every field has a default, so write only what differs: `moody.Material { roughness: 0.2 }`.
+@derive(Copy)
+pub struct Material {
+    /// Linear color: a metal's reflectance, anything else's diffuse color, a glass's tint.
+    pub color: Vec3 = .{ x: 0.5, y: 0.5, z: 0.5 }
+    pub alpha: f32 = 1.0
+    /// 0 or 1; between only to blend two.
+    pub metallic: f32 = 0.0
+    /// 0 a mirror, 1 chalk.
+    pub roughness: f32 = 0.5
+    /// A clear lacquer over the material, 0 to 1.
+    pub clearcoat: f32 = 0.0
+    pub clearcoat_roughness: f32 = 0.05
+    /// The pale rim of velvet and felt, 0 to 1.
+    pub sheen: f32 = 0.0
+    /// Brushed metal: stretches highlights across (positive) or along (negative) the mesh's tangent, -1 to 1.
+    pub anisotropy: f32 = 0.0
+    /// Soap and oil colors, 0 to 1.
+    pub iridescence: f32 = 0.0
+    /// The film's thickness in nanometers, which picks its colors: 250 to 700.
+    pub film: f32 = 420.0
+    /// Light it gives off, linear; above 1 blooms.
+    pub emission: Vec3 = .{}
+    /// 0 opaque, 1 glass: what is behind shows through, bent and blurred by roughness.
+    pub transmission: f32 = 0.0
+    pub ior: f32 = 1.5
+    /// How thick the glass is, in world units.
+    pub thickness: f32 = 0.5
+    /// Three numbers for the scene's own shader, read as `param()`.
+    pub param: Vec3 = .{}
+    /// The scene's shader from [`Setup.shader`], or none for the standard material.
+    pub shader: ShaderId = .{}
+    pub cast_shadow: bool = true
+    pub receive_shadow: bool = true
+}
+
+/// A shader made by [`Setup.shader`]; the default is the standard material.
+@derive(Copy)
+pub struct ShaderId {
+    pub id: u32 = 0
+}
+
+/// A mesh uploaded by [`Setup.mesh`].
+@derive(Copy)
+pub struct MeshId {
+    pub id: u32 = 0
+}
+
+/// A group of instances made by [`Setup.batch`].
+@derive(Copy)
+pub struct BatchId {
+    pub id: u32 = 0
+}
+
+/// A full-screen pass made by [`Setup.pass`].
+@derive(Copy)
+pub struct PassId {
+    pub id: u32 = 0
+}
+
+/// A polished or brushed metal of a linear color.
+pub fn metal(color: Vec3, roughness: f32) -> Material { Material { color, roughness, metallic: 1.0 } }
+
+/// Lacquered paint or plastic.
+pub fn lacquer(color: Vec3, roughness: f32) -> Material { Material { color, roughness, clearcoat: 1.0 } }
+
+/// Glass of a tint (white is clear).
+pub fn glass(tint: Vec3, roughness: f32) -> Material {
+    Material { color: tint, roughness, transmission: 1.0, cast_shadow: false }
+}
+
+/// A light: black, giving off `color` times `strength`.
+pub fn glow(color: Vec3, strength: f32) -> Material {
+    Material { color: .{}, roughness: 0.9, emission: color.scale(strength), cast_shadow: false }
+}
+
+// Reflectances of common metals in linear light.
+pub const GOLD: Vec3 = .{ x: 1.0, y: 0.766, z: 0.336 }
+pub const SILVER: Vec3 = .{ x: 0.972, y: 0.96, z: 0.915 }
+pub const ALUMINUM: Vec3 = .{ x: 0.913, y: 0.922, z: 0.924 }
+pub const COPPER: Vec3 = .{ x: 0.955, y: 0.638, z: 0.538 }
+pub const TITANIUM: Vec3 = .{ x: 0.542, y: 0.497, z: 0.449 }

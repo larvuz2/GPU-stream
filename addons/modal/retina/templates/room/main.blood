@@ -1,0 +1,185 @@
+/// A table by a window in the morning: glass, brass, a steaming cup, and a shallow focus.
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+namespace retina.room
+
+fn film() -> kit.film.Film { kit.film.Film { seconds: 5.0, aspect: 16.0 / 9.0 } }
+
+/// Nothing in the set moves but the camera and the steam, which `pose` makes anew at every instant.
+@derive(Copy)
+struct Cast {
+    unused: u64
+}
+
+fn v3(x: f32, y: f32, z: f32) -> math.Vec3 { kit.film.v3(x, y, z) }
+fn xy(x: f32, y: f32) -> math.Vec2 { kit.film.xy(x, y) }
+fn rgb(c: u32) -> math.Vec3 { kit.film.rgb(c) }
+fn at(x: f32, y: f32, z: f32) -> math.Transform { kit.film.at(x, y, z) }
+
+fn block(mut e: motor.Escena, size: math.Vec3, material: motor.Material, place: math.Transform) {
+    let _ = kit.film.add(mut e, motor.formas.caja(size, 0.015, 3), material, place)
+}
+
+/// A leaf: a pointed oval, slightly cupped, lying in XZ with its stalk at the origin.
+fn leaf() -> motor.Malla {
+    let m = motor.Malla.vacia()
+    let n: u32 = 10
+    for j in 0..=n {
+        let v = j.to_f32() / n.to_f32()
+        let wide = 0.5 * std.f32.sin(kit.film.PI * v) * (1.0 - 0.45 * v)
+        for i in 0..=4 {
+            let u = i.to_f32() / 2.0 - 1.0
+            let p = v3(u * wide, 0.14 * u * u * wide + 0.08 * v * v, v)
+            motor.formas.vertice(mut m, p, v3(-0.28 * u, 1.0, -0.16 * v).normalize_or_zero(), i.to_f32() / 4.0, v)
+        }
+    }
+    for j in 0..n {
+        for i in 0..4u32 {
+            let a = j * 5 + i
+            for q in [a, a + 5, a + 1, a + 1, a + 5, a + 6] { m.indices.push(q) }
+        }
+    }
+    m
+}
+
+/// A branch of round leaves standing in the vase, its stem a tube.
+fn sprig(mut e: motor.Escena, root: math.Vec3, lean: f32, turn: f32, height: f32) {
+    let stem = e.material(motor.Material { base: rgb(0x55603a), rugosidad: 0.7 })
+    let green = e.material(motor.Material { base: rgb(0x6f8a68), base2: rgb(0x516b4c), patron: .Manchas, escala: 9.0, rugosidad: 0.5, hoja: 0.45, hoja_color: rgb(0xd8f0a0) })
+    let shape = e.malla(leaf())
+    let points: Vec<math.Vec3> = []
+    for i in 0..=16 {
+        let u = i.to_f32() / 16.0
+        points.push(root.add(v3(lean * u * u * std.f32.cos(turn), height * u, lean * u * u * std.f32.sin(turn))))
+    }
+    let tube = e.malla(motor.formas.tubo(points, 8, { u => 0.018 * (1.0 - 0.7 * u) }))
+    let _ = e.objeto(tube, stem, math.Transform.IDENTITY)
+    for i in 3..=16u32 {
+        let p = points[i.to_u64()]
+        let k = i.to_f32()
+        let around = turn + k * 2.39996
+        let size = 0.34 - 0.011 * k
+        let place = math.Transform.from_translation(p).mul(kit.film.yaw(around)).mul(kit.film.pitch(-0.55 + 0.25 * anim.vaiven(k, 3))).mul(kit.film.sized(size, size, size))
+        let _ = e.objeto(shape, green, place)
+    }
+}
+
+fn monta(mut e: motor.Escena) -> Cast {
+    let plaster = motor.Material { base: rgb(0xe7dccb), base2: rgb(0xded1bd), patron: .Manchas, escala: 1.4, rugosidad: 0.9, relieve: 0.006 }
+    let oak = motor.Material { base: rgb(0xb07d52), base2: rgb(0x8a5c36), patron: .Madera, escala: 0.55, rugosidad: 0.38, relieve: 0.012 }
+    let paint = motor.Material { base: rgb(0xf1ece2), rugosidad: 0.45 }
+    let brass = motor.Material { base: rgb(0xd8a85c), base2: rgb(0x9c7338), metal: 1.0, rugosidad: 0.2, patron: .MetalUsado, escala: 3.0 }
+    let glaze = motor.Material { base: rgb(0x2f5d73), rugosidad: 0.35, barniz: 1.0, barniz_rugosidad: 0.04 }
+    let glass = motor.Material { base: v3(0.97, 0.985, 0.98), cristal: 1.0, rugosidad: 0.01, ior: 1.5 }
+    let water = motor.Material { base: v3(0.93, 0.98, 0.99), cristal: 1.0, rugosidad: 0.005, ior: 1.33 }
+    let coffee = motor.Material { base: rgb(0x2a1206), rugosidad: 0.08 }
+    let linen = motor.Material { base: rgb(0xd6ccb8), base2: rgb(0xbfb39c), patron: .Manchas, escala: 22.0, rugosidad: 0.95, relieve: 0.004, tela: v3(0.35, 0.32, 0.28), tela_rugosidad: 0.5 }
+    let stripe = motor.Material { base: rgb(0x3f5f74), rugosidad: 0.95, tela: v3(0.2, 0.26, 0.3), tela_rugosidad: 0.5 }
+
+    // Table, back wall, and the wall with the window at the left
+    block(mut e, v3(9.0, 0.3, 4.6), oak, at(0.5, -0.15, 0.0))
+    block(mut e, v3(14.0, 8.0, 0.3), plaster, at(1.0, 1.5, -2.6))
+    let x: f32 = -3.5
+    block(mut e, v3(0.3, 2.0, 6.0), plaster, at(x, -0.55, 0.0))
+    block(mut e, v3(0.3, 2.6, 6.0), plaster, at(x, 4.9, 0.0))
+    block(mut e, v3(0.3, 3.2, 1.3), plaster, at(x, 2.0, -2.0))
+    block(mut e, v3(0.3, 3.2, 2.4), plaster, at(x, 2.0, 2.3))
+    for z in [-1.33f32, -0.12, 1.09] { block(mut e, v3(0.14, 3.2, 0.09), paint, at(x, 2.0, z)) }
+    for y in [0.45f32, 2.05, 3.55] { block(mut e, v3(0.14, 0.09, 2.45), paint, at(x, y, -0.12)) }
+    block(mut e, v3(0.55, 0.1, 2.6), paint, at(x + 0.1, 0.42, -0.12))
+
+    // Brass vase with two branches
+    let _ = kit.film.add(mut e, kit.film.lathe([
+        xy(0.0, 0.0), xy(0.26, 0.0), xy(0.40, 0.10), xy(0.46, 0.34), xy(0.40, 0.58), xy(0.22, 0.78), xy(0.15, 0.95), xy(0.19, 1.12)
+        xy(0.16, 1.13), xy(0.115, 0.96), xy(0.0, 0.9)
+    ]), brass, at(-0.95, 0.0, -0.95))
+    sprig(mut e, v3(-0.95, 0.85, -0.95), 0.75, 2.8, 1.55)
+    sprig(mut e, v3(-0.95, 0.85, -0.95), 0.55, 0.5, 1.6)
+    sprig(mut e, v3(-0.95, 0.85, -0.95), 0.45, 4.3, 1.25)
+
+    // A glass of water
+    let glass_at = at(0.05, 0.0, 0.35)
+    let _ = kit.film.add(mut e, kit.film.lathe([
+        xy(0.0, 0.0), xy(0.27, 0.0), xy(0.285, 0.02), xy(0.33, 0.90), xy(0.322, 0.915), xy(0.305, 0.90), xy(0.262, 0.11), xy(0.245, 0.095), xy(0.0, 0.09)
+    ], 160, 5), glass, glass_at)
+    let _ = kit.film.add(mut e, kit.film.lathe([xy(0.0, 0.094), xy(0.255, 0.102), xy(0.291, 0.60), xy(0.283, 0.606), xy(0.0, 0.602)], 160, 5), water, glass_at)
+
+    // A cup of coffee on its saucer, on a folded cloth
+    let cup = at(1.15, 0.05, 0.45)
+    let cloth = at(1.2, 0.022, 0.45).mul(kit.film.yaw(0.22))
+    block(mut e, v3(1.35, 0.044, 1.15), linen, cloth)
+    // a hem's two stripes along the near edge, a millimeter above the cloth so they never fight its top
+    block(mut e, v3(1.346, 0.002, 0.07), stripe, cloth.mul(at(0.0, 0.022, 0.49)))
+    block(mut e, v3(1.346, 0.002, 0.018), stripe, cloth.mul(at(0.0, 0.022, 0.41)))
+    let _ = kit.film.add(mut e, kit.film.lathe([
+        xy(0.0, 0.0), xy(0.36, 0.0), xy(0.52, 0.05), xy(0.56, 0.085), xy(0.535, 0.095), xy(0.40, 0.055), xy(0.0, 0.05)
+    ]), glaze, cup)
+    let _ = kit.film.add(mut e, kit.film.lathe([
+        xy(0.0, 0.055), xy(0.20, 0.055), xy(0.235, 0.075), xy(0.31, 0.18), xy(0.345, 0.34), xy(0.355, 0.50), xy(0.342, 0.515), xy(0.325, 0.50)
+        xy(0.29, 0.24), xy(0.20, 0.13), xy(0.0, 0.12)
+    ]), glaze, cup)
+    let _ = kit.film.add(mut e, kit.film.lathe([xy(0.0, 0.43), xy(0.20, 0.432), xy(0.317, 0.436), xy(0.0, 0.44)], 96, 3), coffee, cup)
+    let handle: Vec<math.Vec3> = []
+    for i in 0..=32 {
+        let a = -1.9 + 3.8 * i.to_f32() / 32.0
+        handle.push(v3(0.34 + 0.16 * std.f32.cos(a), 0.31 + 0.15 * std.f32.sin(a), 0.0))
+    }
+    let _ = kit.film.add(mut e, motor.formas.tubo(handle, 16, { _ => 0.032 }), glaze, cup.mul(kit.film.yaw(-0.5)))
+
+    // Books behind the glass, a lemon in front
+    let covers: [u32; 2] = [0x8e3b2c, 0x2d4a3e]
+    let pages = motor.Material { base: rgb(0xe9dfc6), rugosidad: 0.85 }
+    for i in 0..2 {
+        let y = 0.02 + 0.25 * i.to_f32()
+        let turn = kit.film.yaw(0.12 - 0.3 * i.to_f32())
+        let cover = motor.Material { base: rgb(covers[i]), rugosidad: 0.55 }
+        block(mut e, v3(1.45, 0.04, 1.0), cover, at(1.55, y, -1.25).mul(turn))
+        block(mut e, v3(1.36, 0.19, 0.94), pages, at(1.55, y + 0.11, -1.25).mul(turn))
+        block(mut e, v3(1.45, 0.04, 1.0), cover, at(1.55, y + 0.22, -1.25).mul(turn))
+    }
+    let skin = motor.Material { base: rgb(0xf2c32e), base2: rgb(0xe0a41c), patron: .Manchas, escala: 6.0, rugosidad: 0.42, translucido: 0.3, alcance: v3(0.06, 0.04, 0.01), relieve: 0.004 }
+    let _ = kit.film.add(mut e, motor.formas.esfera(96, 48), skin, at(-0.95, 0.215, 0.55).mul(kit.film.yaw(0.5)).mul(kit.film.sized(0.30, 0.215, 0.215)))
+
+    // Daylight: the sun through the window, and the sky's softness from the same side
+    e.cielo = motor.Cielo {
+        cenit: v3(0.45, 0.62, 1.0), horizonte: v3(1.1, 1.05, 0.98), suelo: v3(0.32, 0.27, 0.22)
+        sol: v3(-0.72, 0.36, 0.52), luz_sol: v3(7.5, 6.0, 4.2), radio_sol: 1.2, sol_en_cristal: 3.0
+    }
+    let _ = kit.film.softbox(mut e, v3(-4.3, 2.3, -0.1), v3(0.0, 0.6, 0.0), 2.6, 3.0, v3(2.2, 2.35, 2.6))
+    let _ = kit.film.softbox(mut e, v3(2.5, 2.8, 4.5), v3(0.0, 0.5, 0.0), 2.5, 1.8, v3(0.35, 0.30, 0.26))
+    e.revelado = motor.Revelado { exposicion: -0.1, contraste: 1.12, saturacion: 1.1, resplandor: 0.05, vineta: 0.4, grano: 0.0 }
+    Cast { unused: 0 }
+}
+
+/// Steam off the coffee: soft puffs that rise, drift, spread, and fade. Always the same number of them, as the renderer
+/// sets room for volumes aside before the first frame.
+fn steam(t: f32) -> Vec<motor.Humo> {
+    let puffs: Vec<motor.Humo> = []
+    let count: u32 = 10
+    for i in 0..count {
+        let life = t * 0.32 + i.to_f32() / count.to_f32()
+        let age = life - std.f32.floor(life)
+        let k = i.to_f32() * 7.3 + std.f32.floor(life)
+        let drift = v3(0.20 * age * anim.vaiven(t * 0.7 + k, 11), 0.0, 0.14 * age * anim.vaiven(t * 0.6 + k, 12))
+        let p = v3(1.15, 0.56 + 0.95 * age, 0.45).add(drift)
+        let r = 0.07 + 0.17 * age
+        let there = std.f32.smoothstep(0.0, 0.18, age) * std.f32.smoothstep(1.0, 0.45, age)
+        puffs.push(motor.Humo {
+            centro: p, medio: v3(r, r * 1.6, r), densidad: 1.15 * there / r, color: v3(0.95, 0.95, 0.95), adelante: 0.4
+            forma: .Bola, escala: 5.5, umbral: math.Vec2.new(0.30, 0.68), deriva: p.add(v3(0.0, -0.35 * t, 0.0)), tiempo: t * 0.6
+        })
+    }
+    puffs
+}
+
+fn pose(t: f32, c: Cast, mut e: motor.Escena) {
+    let _ = c.unused
+    let u = kit.film.ease(t, -0.8, 5.8)
+    let target = v3(-0.15, 0.85, 0.0).lerp(v3(0.3, 0.74, 0.1), u)
+    let eye = v3(2.4, 2.35, 7.2).lerp(v3(1.2, 2.0, 6.5), u)
+    e.camara = kit.film.camera(eye, target, 29.5, 0.075)
+    e.camara.foco = eye.distance(v3(0.55, 0.45, 0.45))
+    e.humos = steam(t)
+    e.revelado.fundido = kit.film.ease(t, 0.0, 0.5)
+}

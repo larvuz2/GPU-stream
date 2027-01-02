@@ -26,6 +26,8 @@
  * before the fresh one comes, so a player takes no failure for one while it renews
  * (`LiveSource.renewing`). An address that carries no such token (the page's own, a `blob:` one,
  * one outside an open project) is played as it is.
+ *
+ * A player that a press opens is started by {@link playAsItOpens}.
  * @module
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
@@ -130,6 +132,39 @@ export interface LiveSource {
    * lapse is signed afresh first, and giving the element that one loads it the same way.
    */
   rewind: (element: HTMLMediaElement) => void;
+}
+
+/**
+ * Starts a video or a sound that a press opened, as the element that plays it is handed over.
+ *
+ * It asks to play at once, inside the press, which a browser that plays sound only on a press
+ * counts. An element given its address only once that is checked ({@link useLiveSource}) has no
+ * file yet, and the load that follows drops that play, so it is asked once more when the file's
+ * metadata has loaded, unless the element has left the page by then, where nothing would show it or
+ * stop its sound. A browser that refuses leaves it paused, its play button showing. It is one
+ * function for every caller, so a player handed it as its `onPlayer` is not started again by a render.
+ *
+ * @param player The element, or `null` as it goes.
+ */
+export function playAsItOpens(player: HTMLMediaElement | null): void {
+  if (player === null) {
+    return;
+  }
+  const play = (): void => {
+    player.play().catch(() => undefined);
+  };
+  if (player.currentSrc === '') {
+    player.addEventListener(
+      'loadedmetadata',
+      () => {
+        if (player.isConnected) {
+          play();
+        }
+      },
+      { once: true },
+    );
+  }
+  play();
 }
 
 /**
