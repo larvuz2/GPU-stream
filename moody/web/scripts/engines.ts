@@ -44,6 +44,10 @@
  * of `boot`. Every file of it must be under `app/` by a path of plain names, since it is built here
  * to that shape.
  *
+ * An app may have a bank as well (`bank` in its entry): recordings its page loads one at a time. The
+ * archive, `<id>-bank-<version>.zip`, holds them by plain names and nothing else, is checked by its
+ * hash in the same way, and is unpacked into `public/engines/<id>-bank/` with a mark that says `bank`.
+ *
  * An archive the repository carries in `engines/archives/` is taken before any other, checked by
  * the same hash. A folder already holding the pinned build is left alone, so only the first build
  * and a build after the pin moved download anything. Where there is no network,
@@ -110,8 +114,11 @@ interface Pin {
   sha256: string;
 }
 
-/** What a fetched build is marked with: how it starts, or that the site's page frames it. */
-type Mark = Pin & ({ boot: EngineBoot } | { framed: true });
+const isPin = (value: unknown): value is Pin =>
+  typeof value === 'object' && value !== null && 'version' in value && typeof value.version === 'string' && 'sha256' in value && typeof value.sha256 === 'string';
+
+/** What a fetched build is marked with: how it starts, that the site's page frames it, or that it is a bank. */
+type Mark = Pin & ({ boot: EngineBoot } | { framed: true } | { bank: true });
 
 /** One file of a zip archive, as its directory lists it. */
 interface Entry {
@@ -225,7 +232,7 @@ async function archiveOf(name: string, url: string): Promise<Buffer> {
  *
  * @param folder The app's folder.
  * @param pin The pin.
- * @returns Whether its mark names that pin and says how the build starts or that it is framed; a
+ * @returns Whether its mark names that pin and says how the build starts, or which other kind it is; a
  * folder fetched before marks said that is fetched again.
  */
 async function holds(folder: string, pin: Pin): Promise<boolean> {
@@ -239,7 +246,8 @@ async function holds(folder: string, pin: Pin): Promise<boolean> {
       mark.version === pin.version &&
       mark.sha256 === pin.sha256 &&
       (('boot' in mark && typeof mark.boot === 'object' && mark.boot !== null) ||
-        ('framed' in mark && mark.framed === true))
+        ('framed' in mark && mark.framed === true) ||
+        ('bank' in mark && mark.bank === true))
     );
   } catch {
     return false;
@@ -436,6 +444,50 @@ function framedFiles(name: string, entries: readonly Entry[]): { entry: Entry; p
 }
 
 /**
+ * Reads an archive and holds it to its pin.
+ *
+ * @param name The archive's file name.
+ * @param url Where the release has it.
+ * @param pin The pin.
+ * @returns The archive.
+ * @throws Error where it cannot be read or is not the one pinned.
+ */
+async function pinned(name: string, url: string, pin: Pin): Promise<Buffer> {
+  const archive = await archiveOf(name, url);
+  const sha256 = createHash('sha256').update(archive).digest('hex');
+  if (sha256 !== pin.sha256) {
+    throw new Error(`${name} has the SHA-256 ${sha256}, not the ${pin.sha256} the catalog pins`);
+  }
+  return archive;
+}
+
+/**
+ * Puts an app's recordings beside its build.
+ *
+ * @param id The app's identifier.
+ * @param source The app's repository, whose releases would hold an archive the repository does not carry.
+ * @param pin The pin.
+ * @throws Error where the archive cannot be read, is not the one pinned, or holds a folder.
+ */
+async function fetchBank(id: string, source: string, pin: Pin): Promise<void> {
+  const folder = path.join(ENGINES, `${id}-bank`);
+  if (await holds(folder, pin)) {
+    console.log(`engines: the bank of ${id} ${pin.version} is already here`);
+    return;
+  }
+  const name = `${id}-bank-${pin.version}.zip`;
+  const archive = await pinned(name, `${source}/releases/download/v${pin.version}/${name}`, pin);
+  const files = entriesOf(archive).map((entry) => {
+    if (!PLAIN_PATH.test(entry.name) || entry.name.includes('/')) {
+      throw new Error(`${name} holds ${entry.name}, which is not a plain name`);
+    }
+    return { entry, plain: entry.name };
+  });
+  await install(folder, archive, files, { ...pin, bank: true });
+  console.log(`engines: unpacked the bank of ${id} ${pin.version}, ${files.length} files`);
+}
+
+/**
  * Puts the pinned build of one app in its folder.
  *
  * @param id The app's identifier.
@@ -450,11 +502,7 @@ async function fetchEngine(id: string, source: string, pin: Pin): Promise<void> 
     return;
   }
   const name = `${id}-web-${pin.version}.zip`;
-  const archive = await archiveOf(name, `${source}/releases/download/v${pin.version}/${name}`);
-  const sha256 = createHash('sha256').update(archive).digest('hex');
-  if (sha256 !== pin.sha256) {
-    throw new Error(`${name} has the SHA-256 ${sha256}, not the ${pin.sha256} the catalog pins`);
-  }
+  const archive = await pinned(name, `${source}/releases/download/v${pin.version}/${name}`, pin);
   const top = `${id}-web-${pin.version}/`;
   const entries = entriesOf(archive);
   if (!entries.some((entry) => entry.name.startsWith(top)) && entries.some((entry) => entry.name === FRAMED_PAGE)) {
@@ -487,5 +535,8 @@ async function fetchEngine(id: string, source: string, pin: Pin): Promise<void> 
 for (const app of catalog.apps) {
   if ('browser' in app && app.browser !== undefined && 'source' in app && typeof app.source === 'string') {
     await fetchEngine(app.id, app.source, app.browser);
+    if ('bank' in app && isPin(app.bank)) {
+      await fetchBank(app.id, app.source, app.bank);
+    }
   }
 }

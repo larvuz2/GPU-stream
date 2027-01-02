@@ -17,9 +17,10 @@
  * seven half steps at most and up by four, since a low sound that is lowered stays what it is and a
  * raised one turns small.
  *
- * As it is, a recording goes to the program as the file it came as. What is turned, or what a
- * browser decoded with the silence that an MP3 encoder puts in front of it, goes as a WAV file that
- * begins and ends where the sound does, which is what makes a loop go round and a hit land.
+ * As it is, a recording goes to the program as the file it came as. What is turned, what goes round
+ * (whose file goes on around the loop, since an encoder leaves a click at a file's ends), or what a
+ * browser decoded with some of the silence that an MP3 encoder puts in front of it, goes as a WAV
+ * file that begins and ends where the sound does, which is what makes a loop go round and a hit land.
  * @module
  */
 import { arrayOf, isNumber, isRecord, isString } from '../../lib/narrow';
@@ -33,6 +34,10 @@ interface Origin {
   file: string;
   /** Its size in bytes. */
   bytes: number;
+  /** The seconds the file goes on around the sound, on both sides; 0 for one that does not go round. */
+  around: number;
+  /** The sample of the file its front is at, as {@link frontOf} finds it. */
+  front: number;
   /** Its key, 0 for C, or `null` for one that has none. */
   root: number | null;
   /** What it is made of, each with its license. */
@@ -57,6 +62,8 @@ export const BANK: readonly Recording[] = readSounds([bankData]).map((sound, ind
     recording: {
       file: field(from, 'file', isString),
       bytes: field(from, 'bytes', isNumber),
+      around: field(from, 'around', isNumber),
+      front: field(from, 'front', isNumber),
       root: field(from, 'root', isRoot),
       sources: field(from, 'sources', arrayOf(isString)),
       credit: field(from, 'credit', arrayOf(isString)),
@@ -122,10 +129,17 @@ export function tuned(sound: Recording, key: Key | null, bpm: number | null): Tu
 const PLACE = '../scoreroom-bank/';
 /** The rate everything is at. */
 const RATE = 48000;
-/** The samples of silence an encoder and a decoder put in front, where nothing took them off. */
-const ENCODER_DELAY = 576 + 529;
-/** How many samples a decoded file may differ in length and still be taken as it is. */
-const SAME = 64;
+
+/**
+ * Finds the front of a sound.
+ *
+ * @param left The samples of its left side.
+ * @returns The first that is over half the loudest.
+ */
+export function frontOf(left: Float32Array): number {
+  const loudest = left.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+  return left.findIndex((sample) => Math.abs(sample) > loudest / 2);
+}
 
 /**
  * Writes sound as a WAV file, 16 bits.
@@ -177,15 +191,18 @@ export async function loaded(sound: Recording, name: string, speed: number): Pro
   }
   const bytes = new Uint8Array(await response.arrayBuffer());
   const buffer = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(bytes.slice().buffer);
-  const frames = Math.round(sound.measured.seconds * RATE);
-  const over = buffer.length - frames;
-  if (speed === 1 && Math.abs(over) <= SAME) {
+  const around = sound.recording.around * RATE;
+  const first = around + frontOf(buffer.getChannelData(0)) - sound.recording.front;
+  if (speed === 1 && first === 0) {
     return { name: `${name}.mp3`, bytes };
   }
-  const context = new OfflineAudioContext(2, Math.round(frames / speed), RATE);
+  // A resampler starts from silence, so a loop is turned with what is before it, which is cut off then.
+  const before = Math.min(first, around);
+  const skipped = Math.round(before / speed);
+  const context = new OfflineAudioContext(2, skipped + Math.round((sound.measured.seconds * RATE) / speed), RATE);
   const source = new AudioBufferSourceNode(context, { buffer, playbackRate: speed });
   source.connect(context.destination);
-  source.start(0, over > SAME ? ENCODER_DELAY / RATE : 0);
+  source.start(0, Math.max(0, first - before) / RATE);
   const turned = await context.startRendering();
-  return { name: `${name}.wav`, bytes: written([turned.getChannelData(0), turned.getChannelData(1)]) };
+  return { name: `${name}.wav`, bytes: written([0, 1].map((side) => turned.getChannelData(side).subarray(skipped))) };
 }

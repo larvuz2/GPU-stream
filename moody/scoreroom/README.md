@@ -47,6 +47,26 @@ The sounds, chains, moods, and stage templates themselves are the page's, in
 `stages/`). The agent's guide to them is the `scoreroom` skill, whose tests hold every command and
 mood it names to these files.
 
+## The bank
+
+What the program's own instruments cannot stand for, real brass, strings, choirs, pianos, metal, and
+stone, comes as recordings: sounds of `moody-sound cinema` (`addons/modal/sound`), rendered once.
+`bank/bank.toml` names them, and one command makes them where the sound libraries are installed
+(`addons/modal/sound/install.sh`, whose archives `sound.lock` pins):
+
+```bash
+python3 moody/scoreroom/bank/build.py --pin
+```
+
+It writes `moody/web/engines/archives/scoreroom-bank-<version>.zip` (an MP3 for each sound, and
+`NOTICES.txt`), its SHA-256 into `moody/catalog.json`, and what the page knows of them into
+`moody/web/src/engines/scoreroom/sounds/bank.json`. `npm run engines` unpacks the archive into
+`public/engines/scoreroom-bank/`, and the page loads a file when `sound.add` asks for its sound
+(`bank.ts`). Raise `version` in `bank.toml` with every change, and remove the archive before it.
+
+Every source is CC0, MIT, CC BY, or made here, so a finished piece with a bank sound may be given to
+anybody and sold. `sound.list`, `sound.get`, and `sound.add` say where a piece has to show a credit.
+
 ## What is changed
 
 `overlay/` is the program's page: its own entry, the module that publishes `window.scoreRoomApp`,

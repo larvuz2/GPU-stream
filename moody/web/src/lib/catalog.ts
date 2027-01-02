@@ -81,6 +81,8 @@ export interface CatalogApp {
    * fetches by (`scripts/engines.ts`).
    */
   browser?: BrowserBuild;
+  /** The archive of recordings the app's page loads from beside the program, as it needs them (`scripts/engines.ts`). */
+  bank?: BankBuild;
   /**
    * `false` for an app that runs in the person's browser and on no machine, which its entry's
    * {@link CatalogApp.browser} then builds: it is offered no machine, price, or image
@@ -93,6 +95,14 @@ export interface CatalogApp {
    * started, since a project whose kind names it ({@link Kind.app}) has it from the start.
    */
   tab?: string;
+}
+
+/** The pin of an app's recordings. */
+export interface BankBuild {
+  /** The archive's own version. */
+  version: string;
+  /** The SHA-256 of the archive, in hexadecimal. */
+  sha256: string;
 }
 
 /** The pin of an app's build for the browser. */
