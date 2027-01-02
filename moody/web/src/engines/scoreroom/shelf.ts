@@ -16,15 +16,20 @@
  *   same recipe is painted again rather than made again. The level a sound has of itself is that of
  *   a finished film score; a mood has its master turn everything up by a fixed amount, so that
  *   amount is taken off, and what comes out is as loud in one piece as in another.
+ * - The sounds of the bank (`bank.ts`) are recordings and stand among the others. Their steps have
+ *   one command the program does not have, `add_recording`, which loads the file, or finds it among
+ *   the piece's own.
  * - `chain.list` and `chain.add` are the effect chains (`chains.json`). A chain that names a
  *   loudness is a master: the piece is rendered, its loudness is read, and the master's limiter is
  *   set to make up the difference, then the piece is rendered again to say where it came out.
  * @module
  */
 import { arrayOf, isNumber, isRecord, isString } from '../../lib/narrow';
+import { BANK, isRecording, loaded, tuned, type Recording } from './bank';
 import chainData from './chains.json';
 import { command, object, seconds } from './commands';
-import type { ScoreRoomTool } from './contract';
+import type { ScoreRoomFile, ScoreRoomTool } from './contract';
+import { stemNames } from './control';
 import { runSteps, type Step } from './moods';
 import type { Finished, Hands, Part } from './part';
 import {
@@ -54,8 +59,10 @@ import motion from './sounds/motion.json';
 import paletteData from './sounds/palettes.json';
 import small from './sounds/small.json';
 
-/** The sounds of the library. */
+/** The sounds of the library that the program makes. */
 export const SOUNDS: readonly Sound[] = readSounds([hits, motion, beat, beds, color, small]);
+/** Every sound there is: those, and the recordings of the bank. */
+const ALL: readonly Sound[] = [...SOUNDS, ...BANK];
 /** Their families. */
 export const FAMILIES = readFamilies(familyData);
 
@@ -150,14 +157,14 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'sound.list',
     'Film sounds',
-    'The film sounds there are, in short rows: id, name, family, what it is, seconds, the second its peak falls on, and whether it loops. family keeps to one; word must be in it; for finds by purpose in any words ("hit when the door opens"), the best first. Without any of them it answers the families.',
+    'The film sounds there are, in short rows: id, name, family, what it is, seconds, the second its peak falls on, and whether it loops. recorded marks a recording of real instruments; credit is what a piece with it has to show. family keeps to one; word must be in it; for finds by purpose in any words ("hit when the door opens"), the best first. Without any of them it answers the families.',
     true,
     object({ family: { type: 'string', enum: FAMILIES.map((family) => family.id) }, word: { type: 'string' }, for: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 200 } }),
   ),
   command(
     'sound.get',
     'About a film sound',
-    'All of one film sound: when to take it, its settings with their ranges, what was measured of it, how a picture follows it (mappings with its own numbers), and the steps that make it.',
+    'All of one film sound: when to take it, its settings with their ranges (a recording has none, and says what it is made of and under which licenses), what was measured of it, how a picture follows it (mappings with its own numbers), and the steps that make it.',
     true,
     object({ id: { type: 'string' } }, ['id']),
   ),
@@ -244,6 +251,20 @@ const text = (value: unknown): string | null => (isString(value) && value.trim()
 const number = (value: unknown): number | null => (isNumber(value) ? value : null);
 const tenths = (value: number): number => Math.round(value * 10) / 10;
 
+/** What a piece with a recording has to show, where it has to show anything. */
+const creditOf = ({ recording }: Recording): Record<string, unknown> => (recording.credit.length === 0 ? {} : { credit: recording.credit });
+
+/** How a recording comes into a key. */
+function recordedKey({ recording: { root }, bpm }: Recording): string {
+  if (root !== null) {
+    return `A recording in ${keyWords({ root, scale: null })}; sound.add plays it faster or slower to come into the piece’s key, up to 7 half steps down and 4 up, which makes it longer or shorter as well.`;
+  }
+  return bpm === null ? 'A recording with no pitch to move: it is the same in every key and tempo.' : 'A recording of one tempo; sound.add plays it faster or slower to keep the piece’s, and it is the same in every key.';
+}
+
+/** Under which name {@link Shelf} keeps the file a recording is in, beside the sounds of its steps. */
+const FILE = 'file of the recording';
+
 /** A sound in a short row. */
 const rowOf = (sound: Sound): Record<string, unknown> => ({
   id: sound.id,
@@ -254,13 +275,14 @@ const rowOf = (sound: Sound): Record<string, unknown> => ({
   ...(sound.loop ? { loop: true } : {}),
   lands: sound.lands,
   landSec: sound.measured.landSec,
+  ...(isRecording(sound) ? { recorded: true, ...creditOf(sound) } : {}),
 });
 
 /** The sound of an id. */
 function soundOf(id: unknown): Sound {
-  const sound = SOUNDS.find((one) => one.id === id);
+  const sound = ALL.find((one) => one.id === id);
   if (sound === undefined) {
-    const near = isString(id) ? found(SOUNDS, FAMILIES, id).slice(0, 5) : [];
+    const near = isString(id) ? found(ALL, FAMILIES, id).slice(0, 5) : [];
     throw new Error(`There is no sound ${String(id)}. ${near.length > 0 ? `Near it: ${near.map((one) => one.id).join(', ')}. ` : ''}sound.list names them.`);
   }
   return sound;
@@ -281,10 +303,15 @@ export class Shelf implements Part {
   private readonly made = new Map<string, number>();
 
   private readonly hands: Hands;
+  private readonly load: typeof loaded;
 
-  /** @param hands What the room lends. */
-  constructor(hands: Hands) {
+  /**
+   * @param hands What the room lends.
+   * @param load Loads a recording of the bank.
+   */
+  constructor(hands: Hands, load: typeof loaded = loaded) {
     this.hands = hands;
+    this.load = load;
   }
 
   answer(method: string, params: Record<string, unknown>): Promise<unknown> {
@@ -314,12 +341,12 @@ export class Shelf implements Part {
     const purpose = text(params.for);
     if (family === null && word === null && purpose === null) {
       return {
-        families: FAMILIES.map(({ id, name, line }) => ({ id, name, line, sounds: SOUNDS.filter((sound) => sound.family === id).length })),
-        total: SOUNDS.length,
+        families: FAMILIES.map(({ id, name, line }) => ({ id, name, line, sounds: ALL.filter((sound) => sound.family === id).length })),
+        total: ALL.length,
         next: 'sound.list {"for": "hit when the door opens"} or {"family": "riser"}; sound.palette {"for": "sci-fi trailer"}',
       };
     }
-    const kept = SOUNDS.filter((sound) => family === null || sound.family === family);
+    const kept = ALL.filter((sound) => family === null || sound.family === family);
     const held = word === null ? kept : found(kept, FAMILIES, word);
     const rows = purpose === null ? held : found(held, FAMILIES, purpose);
     const limit = number(params.limit) ?? (purpose === null ? 200 : 12);
@@ -332,7 +359,9 @@ export class Shelf implements Part {
     return {
       ...sound,
       settings: sound.settings.map(({ id: name, does, least }) => ({ id: name, does, least, most: 1 })),
-      transpose: sound.pitched
+      transpose: isRecording(sound)
+        ? recordedKey(sound)
+        : sound.pitched
         ? `Written in ${sound.mode === null ? 'E' : `E ${sound.mode}`}; sound.add moves it to the piece’s key by the nearest way${sound.fixed.length > 0 ? `, but not its ${sound.fixed.join(', ')}` : ''}.`
         : 'Not pitched: it is the same in every key.',
       ...(family === undefined ? {} : { picture: { see: sound.see, mappings: pictureOf(sound, family) } }),
@@ -382,7 +411,38 @@ export class Shelf implements Part {
     return new Set(sounds.flatMap((sound) => (isRecord(sound) && isNumber(sound.soundId) ? [sound.soundId] : [])));
   }
 
-  /** Runs the steps of a sound, painting again what was made before. */
+  /** The piece's own sounds with a name, whatever its ending: their ids and file names. */
+  private async owned(name: string): Promise<{ soundId: number; name: string } | null> {
+    const listed = await this.hands.tool('list_sounds', { source: 'local', query: name, limit: 200 });
+    const sounds: unknown[] = isRecord(listed) && Array.isArray(listed.sounds) ? listed.sounds : [];
+    for (const sound of sounds) {
+      if (isRecord(sound) && isNumber(sound.soundId) && isString(sound.name) && (sound.name === `${name}.mp3` || sound.name === `${name}.wav`)) {
+        return { soundId: sound.soundId, name: sound.name };
+      }
+    }
+    return null;
+  }
+
+  /** Carries out `add_recording`: finds the recording among the piece's sounds, or loads it. */
+  private async recorded({ id, name, speed }: Record<string, unknown>): Promise<{ soundId: number; name: string }> {
+    const sound = BANK.find((one) => one.id === id);
+    if (sound === undefined || !isString(name) || !isNumber(speed)) {
+      throw new Error(`The bank has no ${String(id)}.`);
+    }
+    const there = await this.owned(name);
+    if (there !== null) {
+      return there;
+    }
+    const file: ScoreRoomFile = await this.load(sound, name, speed);
+    return { soundId: (await this.hands.sound(file)).soundId, name: file.name };
+  }
+
+  /**
+   * Runs the steps of a sound, painting again what was made before.
+   *
+   * @param steps The steps.
+   * @returns The id each kept sound has, and under {@link FILE} the file name of a recording.
+   */
   private async paint(steps: readonly Step[]): Promise<Map<string, unknown>> {
     const there = await this.kept();
     const names = new Map<string, unknown>();
@@ -394,7 +454,15 @@ export class Shelf implements Part {
       names.set(step.as, soundId);
       return false;
     });
-    await runSteps(todo, (name, args) => this.hands.tool(name, args), names);
+    const run = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
+      if (name !== 'add_recording') {
+        return this.hands.tool(name, args);
+      }
+      const recording = await this.recorded(args);
+      names.set(FILE, recording.name);
+      return recording;
+    };
+    await runSteps(todo, run, names);
     for (const step of todo) {
       const soundId = step.as === null ? undefined : names.get(step.as);
       if (isNumber(soundId)) {
@@ -405,8 +473,8 @@ export class Shelf implements Part {
   }
 
   private async add(params: Record<string, unknown>): Promise<unknown> {
-    const sound = soundOf(params.id);
-    const family = FAMILIES.find((one) => one.id === sound.family);
+    const chosen = soundOf(params.id);
+    const family = FAMILIES.find((one) => one.id === chosen.family);
     const named = text(params.key);
     const key = named === null ? await this.key() : readKey(named);
     const limiter = limiterOf(await this.hands.tool('get_channel', { channel: 'master' }));
@@ -415,6 +483,11 @@ export class Shelf implements Part {
     const { bpm, pieceSec } = this.hands.piece();
     const settings = Object.fromEntries(Object.entries(isRecord(params.settings) ? params.settings : {}).flatMap(([id, value]) => (isNumber(value) ? [[id, value]] : [])));
     const less = limiter?.gain ?? 0;
+    if (isRecording(chosen) && Object.keys(settings).length > 0) {
+      throw new Error(`${chosen.id} is a recording and has no settings. chain.add changes a sound that is there; the seconds, the key, and gainDb may be asked for.`);
+    }
+    const recorded = isRecording(chosen) ? tuned(chosen, key, bpm) : null;
+    const sound = recorded?.sound ?? chosen;
     const row = number(params.row) ?? sound.row;
     const fit = fitted(sound, {
       atSec: number(params.atSec),
@@ -430,6 +503,9 @@ export class Shelf implements Part {
     });
     const names = await this.paint(fit.steps);
     await this.hands.refresh();
+    const file = names.get(FILE);
+    const [lead = sound.measured.lead] = isString(file) ? stemNames([file]) : [];
+    const heard: Sound = { ...sound, measured: { ...sound.measured, lead } };
     return {
       id: sound.id,
       sounds: fit.steps.flatMap((step) => (step.as === null ? [] : [{ soundId: names.get(step.as), name: step.args.name }])),
@@ -437,10 +513,11 @@ export class Shelf implements Part {
       landSec: fit.landSec,
       endSec: fit.endSec,
       ...(fit.cut ? { cut: 'Its end is cut at the end of the piece.' } : {}),
-      ...(sound.pitched && key !== null ? { key: keyWords(key), halfSteps: fit.halfSteps } : {}),
+      ...(sound.pitched && key !== null ? { key: keyWords(key), halfSteps: recorded?.halfSteps ?? fit.halfSteps } : {}),
       ...(sound.bpm === null ? {} : { bpm: tenths(sound.bpm / fit.rate) }),
       ...(less === 0 ? {} : { level: `Painted ${Math.abs(tenths(less))} dB ${less > 0 ? 'lower' : 'higher'}, since the master turns the piece ${less > 0 ? 'up' : 'down'} by that.` }),
-      ...(family === undefined ? {} : { picture: { see: sound.see, mappings: pictureOf(sound, family, gainDb - less, fit.rate, row) } }),
+      ...(family === undefined ? {} : { picture: { see: sound.see, mappings: pictureOf(heard, family, gainDb - less, fit.rate, row) } }),
+      ...(isRecording(chosen) ? creditOf(chosen) : {}),
     };
   }
 

@@ -258,6 +258,7 @@ const hands: Hands = {
     }
     return Promise.resolve({});
   },
+  sound: () => Promise.reject(new Error('no recordings here')),
   serial: (work) => work(),
   refresh: () => Promise.resolve(),
   piece: () => ({ bpm: 120, barBeats: 4, markers: [], pieceSec: 32, strokes: 0 }),

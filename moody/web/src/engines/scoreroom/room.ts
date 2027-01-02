@@ -435,6 +435,7 @@ export class Room {
   add<P extends Part>(make: (hands: Hands) => P): P {
     const part = make({
       tool: (name, args) => this.tool(name, args),
+      sound: (file) => this.app.addSound(file),
       serial: (work) => this.serial(work),
       refresh: () => this.refresh(),
       piece: () => this.told,

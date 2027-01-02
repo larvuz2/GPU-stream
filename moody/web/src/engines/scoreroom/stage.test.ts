@@ -75,10 +75,12 @@ const hands: Hands = {
           ? { soundId: 1, name: 'Bell', durationSec: 1, recipe: { notes: [{ atSec: 0.5 }] } }
           : null,
     ),
+  sound: () => Promise.reject(new Error('no sounds here')),
   serial: (work) => work(),
   refresh: () => Promise.resolve(),
   piece: () => piece,
   film: () => null,
+  still: () => Promise.resolve(new Blob(['film'])),
   revision: () => revision,
   read: (path) => {
     const file = files.get(path);
@@ -122,11 +124,14 @@ const easel: EaselPort = {
     }
     if (read?.kind === 'hello' && answers) {
       queueMicrotask(() => {
+        speak({ moodyStage: 'here' });
         speak(posted({ kind: 'ready', title: 'Glow', knobs: { glow: { min: 0, max: 1, value: 0.2 } }, bindings: { glow: { from: 'level' } } }));
       });
     }
   },
   size: () => undefined,
+  from: 'control.test',
+  join: (_page, film) => Promise.resolve(new Blob([film === null ? 'alone' : 'joined'])),
   clear: () => {
     shown = '';
   },
@@ -186,7 +191,7 @@ await stage.answer('stage.map', { bindings: { glow: null } });
 
 const looked = await stage.answer('stage.look', { atSec: 1.25 });
 check(isRecord(looked) && looked.path === '/frames/stage-1.25.png' && looked.made === true && last('track')?.track?.title === 'Tide', 'a picture is taken from the finished track, which is made first');
-check(files.get('/frames/stage-1.25.png')?.size === 3, 'the picture is in the file table');
+check((await files.get('/frames/stage-1.25.png')?.text()) === 'joined', 'the picture is in the file table, over the frame of the film');
 await stage.answer('stage.export', { name: 'Glow.html' });
 check((await files.get('/exports/Glow.html')?.text())?.includes('soundmap-control') === true, 'the page is taken away with its track');
 
@@ -206,6 +211,11 @@ files.set('/files/dot.png', new Blob([new Uint8Array([1])]));
 await stage.answer('stage.open', { html: '<img src="dot.png"><img src="gone.png">', name: 'Dot' });
 check(shown.includes('src="data:image/png;base64,AQ=="') && shown.includes('src="gone.png"') && stage.uses().includes('dot.png'), 'a picture the page names as lying beside it is found in the project');
 answers = false;
+await stage.restore({ template: 'silk' });
+check(stage.view()?.trouble?.includes('control.test, which did not answer') === true, 'a frame that did not open is told as that, with the host it comes from');
+check(await refuses(stage.answer('stage.look', { atSec: 1 }), 'control.test'), 'a page that did not open is not waited for to be pictured');
+speak({ moodyStage: 'here' });
+check(stage.view()?.trouble?.includes('SoundMap.open') === true, 'a page that runs and does not follow the music is told what to call');
 speak(posted({ kind: 'meter', values: {} }));
 await stage.answer('stage.close', {});
 check(stage.view() === null && changes > 0, 'the stage is cleared');

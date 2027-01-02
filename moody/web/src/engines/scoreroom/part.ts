@@ -14,7 +14,7 @@
  * is made with.
  * @module
  */
-import type { ScoreRoomTool } from './contract';
+import type { ScoreRoomFile, ScoreRoomTool } from './contract';
 import type { LoadedFilm, Marker } from './room';
 
 /** What the room knows of the piece as it stands. */
@@ -43,6 +43,8 @@ export interface Finished {
 export interface Hands {
   /** Runs one of the program's commands; rejects with its words. */
   tool(name: string, args?: unknown): Promise<unknown>;
+  /** Takes a sound file into the program, to paint with. */
+  sound(file: ScoreRoomFile): Promise<{ soundId: number }>;
   /** Runs work that changes or renders the piece after what was asked before it. */
   serial<T>(work: () => Promise<T>): Promise<T>;
   /** Reads the piece anew. */
