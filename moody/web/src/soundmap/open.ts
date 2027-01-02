@@ -13,7 +13,7 @@
  * | `control` | the track | nothing, on a silent clock |
  * | `control`, `audio` | the track | `audio` |
  * | `audio` | an analysis made here, of `audio` and `stems` | `audio` |
- * | `audio`, `live: true` | what is heard, with `stems` heard beside it | `audio` |
+ * | `audio`, `live: true` | what is heard, with `stems` played beside it, unheard by people | `audio` |
  * | `live: 'mic'` | the microphone | nothing |
  * | `live: node` | the node | wherever the page connected it |
  * | `live: 'parent'` | the page around, once it speaks; until then whatever else is given | that page |
@@ -25,12 +25,16 @@
  * An analysis here decodes the whole sound and takes about a second and a half for each minute of it,
  * spread over the page's turns. Where the picture is to be rendered, or opened twice, make the track
  * once and give it as `control`.
+ *
+ * What is made here for a scene, {@link Scene.close} takes down again: the player and its file, the
+ * microphone, and the audio context. What the page gave stays the page's, and so does a context an
+ * element of the page was tapped through, since the element can play through no other.
  * @module
  */
 import { analyzeInTurns, beatsOf, channelsOf, type Samples } from './analyzer';
-import { bufferClock, contextClock, elementClock, silentClock, type Clock } from './clock';
+import { bufferClock, contextClock, elementClock, silentClock, together, type Clock } from './clock';
 import { Control, CONTROL_FORMAT, CONTROL_RATE, openControl, type ControlTrack, type Cue, type Tempo } from './control';
-import { Ear, elementNode, microphone, outputLatency } from './ear';
+import { contextOfElement, Ear, elementNode, microphone, outputLatency } from './ear';
 import { embedded, Scene, type SceneOptions } from './scene';
 import { Stream } from './stream';
 
@@ -65,10 +69,21 @@ export interface OpenOptions extends SceneOptions {
  * The context a page's sound plays in.
  *
  * @param options What the page gave.
- * @returns Its context, that of its output, or a fresh one.
+ * @param sources What is to play in it.
+ * @param end Closes one that is made here, unless an element of the page is to play through it.
+ * @returns The page's context, that of its output, the one an element already plays through, or a
+ *   fresh one.
  */
-function contextOf({ context, output }: OpenOptions): AudioContext {
-  return context ?? (output?.context instanceof AudioContext ? output.context : new AudioContext());
+function contextOf({ context, output }: OpenOptions, sources: readonly unknown[], end: AbortSignal): AudioContext {
+  const given = context ?? (output?.context instanceof AudioContext ? output.context : undefined) ?? sources.map(contextOfElement).find((one) => one !== undefined);
+  if (given !== undefined) {
+    return given;
+  }
+  const made = new AudioContext();
+  if (!sources.some((source) => source instanceof HTMLMediaElement)) {
+    end.addEventListener('abort', () => void made.close());
+  }
+  return made;
 }
 
 /**
@@ -76,9 +91,10 @@ function contextOf({ context, output }: OpenOptions): AudioContext {
  *
  * @param source The sound.
  * @param loop Whether it starts over at its end.
+ * @param end Lets go of an element that is made here, and of its file.
  * @returns The element: the one given, or a fresh one.
  */
-function elementOf(source: string | Blob | HTMLMediaElement, loop: boolean): HTMLMediaElement {
+function elementOf(source: string | Blob | HTMLMediaElement, loop: boolean, end: AbortSignal): HTMLMediaElement {
   if (source instanceof HTMLMediaElement) {
     return source;
   }
@@ -87,6 +103,13 @@ function elementOf(source: string | Blob | HTMLMediaElement, loop: boolean): HTM
   element.preload = 'auto';
   element.loop = loop;
   element.src = typeof source === 'string' ? source : URL.createObjectURL(source);
+  end.addEventListener('abort', () => {
+    if (typeof source !== 'string') {
+      URL.revokeObjectURL(element.src);
+    }
+    element.removeAttribute('src');
+    element.load();
+  });
   return element;
 }
 
@@ -188,11 +211,17 @@ function told(control: Control, { cues, tempo }: OpenOptions): Control {
  * @param stream Where it goes.
  * @param clock Says the moment that is heard at the speakers now.
  * @param known Whether the pulse is given, and need not be looked for.
+ * @param end Stops listening.
  * @returns `hear`, called once a frame, and `wave`, which writes the newest samples.
  */
-function listen(context: AudioContext, mix: AudioNode, stems: Readonly<Record<string, AudioNode>>, stream: Stream, clock: Clock, known: boolean): { hear: () => void; wave: (into: Float32Array) => void } {
+function listen(context: AudioContext, mix: AudioNode, stems: Readonly<Record<string, AudioNode>>, stream: Stream, clock: Clock, known: boolean, end: AbortSignal): { hear: () => void; wave: (into: Float32Array) => void } {
   const ear = new Ear(context, mix, { pulse: !known });
   const beside = Object.entries(stems).map(([name, node]) => ({ name, ear: new Ear(context, node, { light: true, spectrum: 0, pulse: false }) }));
+  end.addEventListener('abort', () => {
+    for (const one of [ear, ...beside.map((stem) => stem.ear)]) {
+      one.close();
+    }
+  });
   const wave = (into: Float32Array): void => {
     const from = ear.left.length - into.length;
     for (let index = 0; index < into.length; index += 1) {
@@ -247,25 +276,42 @@ async function analyzed(sound: AudioBuffer, options: OpenOptions): Promise<Contr
 }
 
 /**
- * Waits until an element knows how long its sound is.
+ * Waits until an element knows how long its sound is. One that failed before says so no more, and
+ * one whose every `<source>` failed never does of itself, so both are looked for.
  *
  * @param element The element.
  * @returns The element.
  * @throws {Error} Where it cannot be played.
  */
 async function ready(element: HTMLMediaElement): Promise<HTMLMediaElement> {
-  if (element.readyState < 1) {
+  const settled = new AbortController();
+  const { signal } = settled;
+  try {
     await new Promise<void>((resolve, reject) => {
-      element.addEventListener('loadedmetadata', () => {
+      // A turn later: an element that was just given its address has no source yet either.
+      const look = (): void => {
+        setTimeout(() => {
+          if (element.error !== null || (element.readyState < 1 && element.networkState === element.NETWORK_NO_SOURCE)) {
+            reject(new Error(`The sound ${(element.currentSrc || element.src).slice(0, 200)} cannot be played: ${(element.error?.message ?? '') === '' ? 'there is none the browser can read' : element.error?.message}.`));
+          }
+        });
+      };
+      const known = (): void => {
         resolve();
-      });
-      element.addEventListener('error', () => {
-        reject(new Error(`The sound ${element.src.slice(0, 200)} cannot be played: ${element.error?.message ?? 'no reason is given'}.`));
-      });
+      };
+      element.addEventListener('loadedmetadata', known, { signal });
+      element.addEventListener('error', look, { signal, capture: true });
+      if (element.readyState >= 1) {
+        resolve();
+        return;
+      }
+      look();
       if (element.preload === 'none') {
         element.load();
       }
     });
+  } finally {
+    settled.abort();
   }
   return element;
 }
@@ -276,19 +322,25 @@ async function ready(element: HTMLMediaElement): Promise<HTMLMediaElement> {
  * @param context The context.
  * @param source The sound.
  * @param loop Whether it starts over at its end.
- * @param output Where it goes.
+ * @param output Where it goes, or `null` where nobody is to hear it.
+ * @param end Takes down what is made here.
  * @returns Both.
  */
-async function nodeOf(context: AudioContext, source: SoundSource | AudioNode, loop: boolean, output: AudioNode): Promise<{ node: AudioNode; clock: Clock }> {
+async function nodeOf(context: AudioContext, source: SoundSource | AudioNode, loop: boolean, output: AudioNode | null, end: AbortSignal): Promise<{ node: AudioNode; clock: Clock }> {
   if (source instanceof AudioNode) {
     return { node: source, clock: contextClock(context) };
   }
   if (source instanceof AudioBuffer) {
     const gain = new GainNode(context);
-    gain.connect(output);
+    if (output !== null) {
+      gain.connect(output);
+    }
+    end.addEventListener('abort', () => {
+      gain.disconnect();
+    });
     return { node: gain, clock: bufferClock(context, source, gain, loop) };
   }
-  const element = await ready(elementOf(source, loop));
+  const element = await ready(elementOf(source, loop, end));
   return { node: elementNode(context, element, output), clock: elementClock(element, context) };
 }
 
@@ -297,23 +349,28 @@ async function nodeOf(context: AudioContext, source: SoundSource | AudioNode, lo
  *
  * @param source The sound, a node, or `'mic'` for the microphone.
  * @param options What the page gave.
+ * @param end Ends the scene, and takes down what is made for it.
  * @returns The scene.
  */
-async function openLive(source: SoundSource | AudioNode, options: OpenOptions): Promise<Scene> {
+async function openLive(source: SoundSource | AudioNode, options: OpenOptions, end: AbortController): Promise<Scene> {
+  const { signal } = end;
+  const given = Object.entries(options.stems ?? {});
   const own = source instanceof AudioNode && source.context instanceof AudioContext ? source.context : undefined;
-  const context = own ?? contextOf(options);
+  const context = own ?? contextOf(options, [source, ...given.map(([, stem]) => stem)], signal);
   const loop = options.loop ?? false;
-  const output = options.output ?? context.destination;
-  const { node, clock } = source === 'mic' ? { node: await microphone(context), clock: contextClock(context) } : await nodeOf(context, source, loop, output);
-  const stems: Record<string, AudioNode> = {};
-  for (const [name, stem] of Object.entries(options.stems ?? {})) {
-    stems[name] = (await nodeOf(context, stem, loop, output)).node;
-  }
+  const mix = source === 'mic' ? { node: await microphone(context, signal), clock: contextClock(context) } : await nodeOf(context, source, loop, options.output ?? context.destination, signal);
+  const beside = await Promise.all(given.map(async ([name, stem]) => ({ name, ...(await nodeOf(context, stem, loop, null, signal)) })));
+  const { clock, align } = together(mix.clock, beside.map((stem) => stem.clock).filter((one) => one.shared !== true));
+  const stems = Object.fromEntries(beside.map((stem) => [stem.name, stem.node]));
   const stream = new Stream();
   stream.tempo = tempoOf(options.tempo ?? null);
   stream.named = cuesOf(options.cues ?? []);
-  const heard = listen(context, node, stems, stream, clock, options.tempo !== undefined);
-  return new Scene({ clock, control: null, stream, samples: null, sampleRate: context.sampleRate, ...heard, options });
+  const { hear, wave } = listen(context, mix.node, stems, stream, clock, options.tempo !== undefined, signal);
+  const heard = (): void => {
+    align();
+    hear();
+  };
+  return new Scene({ clock, control: null, stream, samples: null, sampleRate: context.sampleRate, hear: heard, wave, options, end });
 }
 
 /**
@@ -324,6 +381,23 @@ async function openLive(source: SoundSource | AudioNode, options: OpenOptions): 
  * @throws {Error} Saying which part could not be fetched, decoded, or read.
  */
 export async function open(options: OpenOptions = {}): Promise<Scene> {
+  const end = new AbortController();
+  try {
+    return await opened(options, end);
+  } catch (error) {
+    end.abort();
+    throw error;
+  }
+}
+
+/**
+ * Opens a sound for a picture, in the order the module's table has it.
+ *
+ * @param options What there is of the sound.
+ * @param end Ends the scene, and takes down what is made for it.
+ * @returns The scene.
+ */
+async function opened(options: OpenOptions, end: AbortController): Promise<Scene> {
   const inside = typeof document === 'undefined' ? null : document.getElementById('soundmap-audio');
   const audio = options.audio ?? (inside instanceof HTMLMediaElement ? inside : undefined);
   const live = options.live ?? false;
@@ -332,36 +406,44 @@ export async function open(options: OpenOptions = {}): Promise<Scene> {
     if (source === undefined) {
       throw new Error("live: true hears the page's audio: give audio, or live: 'mic', or a node.");
     }
-    return openLive(source, options);
+    return openLive(source, options, end);
   }
   const carried = options.control ?? embedded('soundmap-control');
   let samples: Float32Array[] | null = null;
   let control: Control | null = null;
+  let sampleRate = DECODE_RATE;
+  const read = async (sound: SoundSource): Promise<AudioBuffer> => {
+    const decoded = await decode(sound);
+    samples = channelsOf(decoded);
+    ({ sampleRate } = decoded);
+    return decoded;
+  };
   if (carried !== null) {
     control = told(await loadControl(carried), options);
-    samples = options.wave === true && audio !== undefined ? channelsOf(await decode(audio)) : null;
+    if (options.wave === true && audio !== undefined) {
+      await read(audio);
+    }
   } else if (audio !== undefined) {
-    const sound = await decode(audio);
-    samples = channelsOf(sound);
     const { cues } = options;
-    control = told(new Control(await analyzed(sound, options)), cues === undefined ? {} : { cues });
+    control = told(new Control(await analyzed(await read(audio), options)), cues === undefined ? {} : { cues });
   } else if (options.tempo !== undefined || options.cues !== undefined) {
     control = told(new Control({ format: CONTROL_FORMAT, title: '', seconds: 0, rate: CONTROL_RATE, tempo: null, beats: [], channels: {}, events: {}, cues: [] }), options);
   }
   const length = control?.track.seconds ?? 0;
-  let clock = silentClock(length > 0 ? length : Infinity);
+  const loop = options.loop ?? false;
+  let clock = silentClock(length > 0 ? length : Infinity, loop);
   if (audio instanceof AudioBuffer) {
-    const context = contextOf(options);
-    clock = bufferClock(context, audio, options.output ?? context.destination, options.loop ?? false);
+    const context = contextOf(options, [], end.signal);
+    clock = bufferClock(context, audio, options.output ?? context.destination, loop);
   } else if (audio !== undefined) {
-    const element = await ready(elementOf(audio, options.loop ?? false));
-    const context = options.output === undefined ? null : contextOf(options);
-    if (context !== null && options.output !== undefined) {
+    const element = await ready(elementOf(audio, loop, end.signal));
+    const context = options.output === undefined ? (contextOfElement(element) ?? null) : contextOf(options, [element], end.signal);
+    if (context !== null) {
       elementNode(context, element, options.output);
     }
     clock = elementClock(element, context);
   }
-  const scene = new Scene({ clock, control, stream: live === 'parent' ? new Stream() : null, samples, sampleRate: DECODE_RATE, hear: null, options });
+  const scene = new Scene({ clock, control, stream: live === 'parent' ? new Stream() : null, samples, sampleRate, hear: null, options, end });
   if (live === 'parent') {
     await scene.meetHost();
   }

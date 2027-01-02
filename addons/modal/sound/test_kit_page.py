@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The browser's kit in a page of Chrome, over drums made here: what it reads, what it moves, and the picture it leaves.
+"""The browser's kit in a page of Chrome, over drums made here: what it reads, what it moves, the picture it leaves, and what it lets go of.
 
 The kit's own tests (`moody/web/src/soundmap`) run under Node, with no sound
 card, canvas, or stylesheet. Here the built file is opened in a page that
@@ -76,10 +76,10 @@ def site(tmp_path_factory: pytest.TempPathFactory) -> dict[str, tuple[str, bytes
 
 
 @pytest.fixture
-def page(site: dict[str, tuple[str, bytes]]) -> Iterator[Any]:
-    """The page, open, with nothing playing; a script that fails in it fails the test."""
+def page(site: dict[str, tuple[str, bytes]], request: pytest.FixtureRequest) -> Iterator[Any]:
+    """The page, open, with nothing playing, on a telephone where the test asks for it; a script that fails in it fails the test."""
     failed: list[str] = []
-    with twin.chrome(viewport={"width": 320, "height": 240}) as shown:
+    with twin.chrome(viewport={"width": 320, "height": 240}, **getattr(request, "param", {})) as shown:
 
         def answer(route: Any) -> None:
             kind, body = site.get(route.request.url.removeprefix(HOST), ("", b""))
@@ -156,3 +156,178 @@ def test_every_look_moves_something_and_lets_go(page: Any) -> None:
         }).map(({ name }) => name)"""
     )
     assert still == []
+
+
+COUNTED = """() => {
+  window.held = { frames: 0, contexts: [], tracks: [], hosts: 0, files: 0 };
+  const [Context, frame, hear] = [AudioContext, requestAnimationFrame.bind(window), EventTarget.prototype.addEventListener];
+  window.AudioContext = class extends Context { constructor(...given) { super(...given); held.contexts.push(this); } };
+  window.requestAnimationFrame = (run) => { held.frames += 1; return frame(run); };
+  EventTarget.prototype.addEventListener = function (kind, run, options) {
+    if (this === window && kind === 'message') {
+      held.hosts += 1;
+      options?.signal?.addEventListener('abort', () => (held.hosts -= 1));
+    }
+    return hear.call(this, kind, run, options);
+  };
+  const [make, drop] = [URL.createObjectURL, URL.revokeObjectURL];
+  URL.createObjectURL = (file) => { held.files += 1; return make(file); };
+  URL.revokeObjectURL = (address) => { held.files -= 1; drop(address); };
+  navigator.mediaDevices ??= {};
+  navigator.mediaDevices.getUserMedia = async () => {
+    const { stream } = new Context().createMediaStreamDestination();
+    held.tracks.push(...stream.getTracks());
+    return stream;
+  };
+  window.wait = (ms) => new Promise((done) => setTimeout(done, ms));
+}"""
+"""Counts what a scene takes: turns of the loop, audio contexts, microphones, and files."""
+
+
+def test_a_closed_scene_holds_nothing(page: Any) -> None:
+    page.evaluate(COUNTED)
+    left = page.evaluate(
+        """async () => {
+          const file = await (await fetch('drums.wav')).blob();
+          const sound = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await file.arrayBuffer());
+          const control = { format: 'moody.control/1', seconds: 4, rate: 60, channels: {} };
+          for (const given of [{ audio: file, live: true }, { audio: sound, control }, { audio: 'drums.wav', live: true, stems: { drums: file } }, { live: 'mic' }, { control, live: 'parent' }]) {
+            const sm = await SoundMap.open(given);
+            sm.onFrame(() => undefined);
+            await sm.play();
+            await wait(50);
+            sm.close();
+            sm.close();
+          }
+          await wait(300);
+          const { frames } = held;
+          await wait(200);
+          return {
+            frames: held.frames - frames,
+            contexts: held.contexts.map(({ state }) => state),
+            tracks: held.tracks.map(({ readyState }) => readyState),
+            files: held.files,
+            hosts: held.hosts,
+          };
+        }"""
+    )
+    assert left == {"frames": 0, "contexts": ["closed"] * 4, "tracks": ["ended"], "files": 0, "hosts": 0}
+
+
+def test_an_element_is_opened_again_and_goes_where_it_is_sent(page: Any) -> None:
+    levels = page.evaluate(
+        """async () => {
+          const element = new Audio('drums.wav');
+          const context = new AudioContext();
+          const ends = [0, 1].map(() => new AnalyserNode(context, { fftSize: 32768 }));
+          const loud = (end) => { const samples = new Float32Array(32768); end.getFloatTimeDomainData(samples); return Math.max(...samples) > 0.1; };
+          const heard = [];
+          for (const output of ends) {
+            const sm = await SoundMap.open({ audio: element, live: true, output });
+            await sm.play();
+            await new Promise((done) => setTimeout(done, 900));
+            heard.push([sm.get('level') > 0, ...ends.map(loud)]);
+            sm.pause();
+          }
+          const again = await SoundMap.open({ audio: element, live: true });
+          heard.push([await again.play(), again.sampleRate === context.sampleRate, element.paused]);
+          return heard;
+        }"""
+    )
+    assert levels == [[True, True, False], [True, False, True], [True, True, False]]
+
+
+@pytest.mark.parametrize("stem", ["address", "file", "buffer"])
+def test_a_stem_of_a_live_sound_is_heard_beside_it(page: Any, stem: str) -> None:
+    heard = page.evaluate(
+        """async (stem) => {
+          const file = await (await fetch('drums.wav')).blob();
+          const given = { address: 'drums.wav', file, buffer: await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await file.arrayBuffer()) };
+          const sm = await SoundMap.open({ audio: 'drums.wav', live: true, stems: { drums: given[stem] } });
+          const apart = [];
+          const kicks = [];
+          sm.onEvent('drums.kick', (_, second) => kicks.push(second));
+          await sm.play();
+          return new Promise((done) => sm.onFrame((t) => {
+            if (t > 1.5) apart.push(Math.abs(sm.get('level') - sm.get('drums.level')));
+            if (t > 4) done({ kicks, apart: apart.sort((one, other) => one - other)[apart.length >> 1] });
+          }));
+        }""",
+        stem,
+    )
+    struck = [at for at in KICKS if 0.5 < at < 3.8]
+    found = [at for at in struck if min(abs(at - second) for second in heard["kicks"]) < 0.08]
+    assert len(found) >= len(struck) - 1
+    assert heard["apart"] < 0.05
+
+
+def test_the_waveform_of_a_buffer_is_at_its_own_rate(page: Any) -> None:
+    peaks = page.evaluate(
+        """async () => {
+          const audio = new AudioBuffer({ length: 44100 * 10, sampleRate: 44100, numberOfChannels: 1 });
+          audio.getChannelData(0)[44100 * 8] = 1;
+          const sm = await SoundMap.open({ audio, control: { format: 'moody.control/1', seconds: 10, rate: 60, channels: {} }, wave: true });
+          return [8, 8 * 44100 / 48000].map((second) => Math.max(...sm.draw(second).wave(new Float32Array(1024))));
+        }"""
+    )
+    assert peaks == [1, 0]
+
+
+@pytest.mark.parametrize("markup", ["<audio id='lost' src='lost.wav'></audio>", "<audio id='lost'><source src='lost.wav'><source src='gone.wav'></audio>"])
+def test_an_element_that_has_failed_is_refused(page: Any, markup: str) -> None:
+    told = page.evaluate(
+        """async (markup) => {
+          document.body.insertAdjacentHTML('beforeend', markup);
+          await new Promise((done) => setTimeout(done, 500));
+          const control = { format: 'moody.control/1', seconds: 4, rate: 60, channels: {} };
+          const opened = SoundMap.open({ audio: document.getElementById('lost'), control }).then(() => 'opened', (error) => error.message);
+          return Promise.race([opened, new Promise((done) => setTimeout(done, 2000, 'waits'))]);
+        }""",
+        markup,
+    )
+    assert "cannot be played" in told
+
+
+class Hands:
+    """A person at a page that plays by itself as it opens, in which nothing but their own hands counts as theirs: Playwright's calls into a page count as a click."""
+
+    def __init__(self, page: Any) -> None:
+        self.page, self.wire = page, page.context.new_cdp_session(page)
+
+    def read(self, script: str) -> Any:
+        """What a script of the page answers."""
+        told = self.wire.send("Runtime.evaluate", {"expression": script, "userGesture": False, "awaitPromise": True, "returnByValue": True})
+        assert "exceptionDetails" not in told, told
+        return told["result"].get("value")
+
+    def refused(self, options: str = "{}") -> bool:
+        """Whether the browser holds the page's own first try back, of a scene opened with these."""
+        return self.read(f"(async () => {{ await ready({options}); await sm.play(); return sm.waiting && !sm.playing; }})()")
+
+    def plays(self) -> bool:
+        """Whether it plays within five seconds."""
+        for _ in range(50):
+            self.page.wait_for_timeout(100)
+            if self.read("sm.playing && !sm.waiting && sm.time > 0.2"):
+                return True
+        return False
+
+
+@pytest.mark.parametrize("page", [{"has_touch": True, "is_mobile": True}], indirect=True)
+@pytest.mark.parametrize("options", ["{}", "{ live: true }", "{ audio: await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await (await fetch('drums.wav')).arrayBuffer()) }"])
+def test_one_tap_starts_the_sound_that_waits(page: Any, options: str) -> None:
+    hands = Hands(page)
+    assert hands.refused(options)
+    hands.read("document.onclick = null")
+    hands.wire.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 200, "y": 20}]})
+    page.wait_for_timeout(120)
+    hands.wire.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    assert hands.plays()
+
+
+def test_a_button_that_plays_or_stops_starts_what_waits(page: Any) -> None:
+    hands = Hands(page)
+    assert hands.refused()
+    hands.read("document.onclick = () => void (sm.playing ? sm.pause() : sm.play())")
+    page.mouse.click(200, 20)
+    assert hands.plays()

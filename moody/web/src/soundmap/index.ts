@@ -27,7 +27,7 @@
  */
 export { audioTexture, bands, bars, followLottie, followTimeline, followVideo, liveUniforms, numbers, setUniforms, soundPixels } from './adapters';
 export { analyze, analyzeInTurns, analyzeStem, beatsOf, channelsOf } from './analyzer';
-export { calmHits, calmMapping } from './calm';
+export { Calm, calmMapping } from './calm';
 export { Control, CONTROL_FORMAT, encodeChannel, levelOfRms, openControl, readControl, rmsOfLevel } from './control';
 export { Ear, elementNode, microphone, outputLatency } from './ear';
 export { curveOf, evaluate, Mapper, readerOf, readMapping } from './mapper';

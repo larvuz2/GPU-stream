@@ -11,9 +11,9 @@
  */
 import { analyze } from './analyzer';
 import { bands, bars, followLottie, followTimeline, liveUniforms, numbers, setUniforms, soundPixels } from './adapters';
-import { calmHits, calmMapping } from './calm';
+import { calmMapping } from './calm';
 import { silentClock } from './clock';
-import { Control, type ControlTrack, type Hit } from './control';
+import { Control, CONTROL_FORMAT, type ControlTrack } from './control';
 import { check, near } from './fixtures/check';
 import { render } from './fixtures/recipe';
 import { Scene, type SceneOptions } from './scene';
@@ -99,6 +99,97 @@ function scene(options: SceneOptions = {}): Scene {
   check(told.drop === 1, 'the cue is told once');
 }
 
+// a sound that loops tells every hit, beat, and cue of every round once, those at its very start and end too
+{
+  const events = { kick: [0, 0.5, 1, 1.5, 1.99].map((at) => [at, 1] as const) };
+  const control = new Control({ format: CONTROL_FORMAT, title: '', seconds: 2, rate: 60, tempo: { bpm: 120, offset: 0, meter: 4, confidence: 1 }, beats: [], channels: {}, events, cues: [{ at: 0, name: 'one' }] });
+  let at = -1;
+  const clock = {
+    ...silentClock(2),
+    now: () => Math.max(0, at) % 2,
+    get playing() {
+      return at >= 0;
+    },
+    round: 2,
+  };
+  const sm = new Scene({ clock, control, stream: null, samples: null, sampleRate: 48000, hear: null, options: {} });
+  const told = { kicks: [] as number[], beats: [] as number[], cues: 0 };
+  sm.onEvent('kick', (_, second) => told.kicks.push(second));
+  sm.onBeat((beat) => told.beats.push(beat));
+  sm.onCue('one', () => (told.cues += 1));
+  sm.update();
+  for (let n = 0; n * 0.0167 < 6; n += 1) {
+    at = n * 0.0167;
+    sm.update();
+  }
+  check(told.kicks.join() === [0, 1, 2].map(() => '0,0.5,1,1.5,1.99').join(), `the kicks told are ${told.kicks.join()}`);
+  check(told.beats.join() === '0,1,2,3,0,1,2,3,0,1,2,3' && told.cues === 3, `the beats told are ${told.beats.join()}, and ${told.cues} cues`);
+}
+
+// a picture drawn by hand before it plays follows the sound once it does; a page that draws for itself is left to it; a closed scene is still
+{
+  const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+  let asked = 0;
+  Object.assign(globalThis, {
+    requestAnimationFrame: (turn: () => void) => {
+      asked += 1;
+      return setTimeout(turn, 4);
+    },
+    cancelAnimationFrame: clearTimeout,
+  });
+  for (const first of ['draw', 'update', 'nothing'] as const) {
+    const sm = scene();
+    let drawn = 0;
+    sm.onFrame(() => {
+      drawn += 1;
+    });
+    if (first === 'draw') {
+      sm.draw(1);
+      drawn = 0;
+      await wait(30);
+      check(drawn === 0, 'after a picture drawn by hand the scene rests');
+    } else if (first === 'update') {
+      sm.update();
+    }
+    await sm.play();
+    drawn = 0;
+    await wait(60);
+    check(drawn >= 3 && sm.playing && !sm.still, `after ${first} and play, ${drawn} frames are drawn`);
+    drawn = 0;
+    for (let n = 0; n < 10; n += 1) {
+      sm.update();
+      await wait(6);
+    }
+    check(drawn === 10, `a page that draws ten frames has ${drawn}`);
+    sm.pause();
+    drawn = 0;
+    await wait(300);
+    check(drawn === 0, 'a scene the page drew is not drawn again once it is stopped');
+    sm.close();
+    asked = 0;
+    drawn = 0;
+    await wait(30);
+    check(asked === 0 && drawn === 0 && !sm.playing && !(await sm.play()), 'a closed scene draws nothing, and does not play');
+  }
+  Object.assign(globalThis, { requestAnimationFrame: undefined, cancelAnimationFrame: undefined });
+}
+
+// a clock with no sound starts over where it is to loop
+{
+  const clock = silentClock(0.04, true);
+  await clock.play();
+  await new Promise((done) => setTimeout(done, 60));
+  check(clock.playing && clock.now() < 0.04 && clock.round === 0.04, `it stands at ${clock.now()}`);
+}
+
+// how an event rings is read at another second too
+{
+  const sm = scene();
+  sm.draw(1);
+  const then = sm.get('kick', 0.5);
+  check(then !== sm.get('kick') && then === sm.draw(0.5).get('kick'), 'what it was half a second ago');
+}
+
 // a number by chance stays for its beat and is the same every time
 {
   const sm = scene();
@@ -123,20 +214,6 @@ function scene(options: SceneOptions = {}): Scene {
   check(part.size === bound, 'a look taken off writes nothing');
 }
 
-// no second holds more than three of the hits that flash, and of a track the strong ones are kept
-{
-  const hats: Hit[] = Array.from({ length: 64 }, (_, index) => [index * 0.11, index % 9 === 4 ? 1 : 0.4]);
-  for (const strongest of [true, false]) {
-    const kept = calmHits(hats, strongest);
-    check(kept.length >= 14, `${kept.length} hits are kept of 7 s`);
-    for (const [second] of kept) {
-      check(kept.filter((hit) => hit[0] >= second && hit[0] < second + 1).length <= 3, `three at most in the second from ${second}`);
-    }
-    check(kept[0]?.[0] === 0 || strongest, 'heard as they come, the first is kept');
-    check(!strongest || kept.filter((hit) => hit[1] === 1).length === 7, 'of a track, every strong one is');
-  }
-}
-
 // a flash on a cue that comes five times within a second comes three times
 {
   const cues = [1, 1.2, 1.4, 1.6, 1.8].map((at) => ({ at, name: 'cut' }));
@@ -159,7 +236,6 @@ function scene(options: SceneOptions = {}): Scene {
   check(calmMapping({ from: 'beat', every: 0.25 }, 0.5, 4).every === 1, 'a sixteenth at 120 BPM becomes a beat');
   const channel = calmMapping({ from: 'level' }, 0.5, 4);
   check(channel.attack === 0.1 && channel.release === 0.35, 'a channel rises and falls slowly');
-  check(calmMapping({ from: 'kick', release: 0.1 }, 0.5, 4, true).release === 0.1, 'a hit keeps its shape');
   const crowded = (calm: boolean): boolean => {
     const sm = scene({ calm });
     const light = { on: 0 };

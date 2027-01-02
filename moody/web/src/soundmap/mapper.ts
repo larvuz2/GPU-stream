@@ -38,8 +38,8 @@
  * 2. **The range**: `u = (x - low) / (high - low)`, held inside 0 to 1. `low` above `high` turns it over.
  * 3. **The lag**, where `attack` or `release` is given: `y = a y + (1 - a) u` at each control frame,
  *    `a = exp(-dt / tau)`, `tau` being `attack` where `u` is above `y` and `release` where it is not,
- *    from `y = u` at frame 0; read on a straight line between frames. Each mapping is run over the
- *    whole track once, and kept. 63 percent of a step is there after one `tau`, 90 after 2.3.
+ *    from `y = u` at frame 0; read on a straight line between frames. Each mapping is run from the
+ *    start once, and kept. 63 percent of a step is there after one `tau`, 90 after 2.3.
  * 4. **The curve**: `linear`; `smooth`, `u u (3 - 2 u)`; `ease-in`, `u^2`; `ease-out`, `1 - (1 - u)^2`;
  *    `pow:n`, `u^n`; `db`, `10^(3 (u - 1))` and 0 at 0, a straight line in decibels; `steps:n`, `n`
  *    levels from 0 to 1, `min(n - 1, floor(n u)) / (n - 1)`.
@@ -88,7 +88,7 @@ export interface Mapping {
 export interface Reader {
   /** The second of the control frame `index` is `index / rate`, or `null` where the sound is not known ahead. */
   readonly rate: number | null;
-  /** How many control frames there are. */
+  /** How many control frames there are: `Infinity` for a pulse or cues alone, which have no end. */
   readonly count: number;
   /** Beats in a bar. */
   readonly meter: number;
@@ -265,6 +265,19 @@ function cueAt(cues: readonly Hit[], way: 'until' | 'since' | 'cue', { attack = 
 }
 
 /**
+ * Puts how far a mapping is driven on its output: step 5.
+ *
+ * @param mapping The mapping.
+ * @param shaped How far, from 0 to 1, after its curve.
+ * @param base The value already there, which `add` and `multiply` start from.
+ * @returns The value.
+ */
+export function meet({ to: [least, most] = [0, 1], blend }: Mapping, shaped: number, base: number): number {
+  const out = least + (most - least) * shaped;
+  return blend === 'add' ? base + out : blend === 'multiply' ? base * out : out;
+}
+
+/**
  * Reads what counts up, such as beats, so that in a film it comes to a whole number on a frame.
  *
  * @param count Reads the count at a second.
@@ -336,7 +349,7 @@ interface Running {
 /** Evaluates mappings of one sound, keeping what each needs between moments. */
 export class Mapper {
   readonly #reader: Reader;
-  readonly #lagged = new Map<string, Float64Array>();
+  readonly #lagged = new Map<string, number[]>();
   readonly #running = new Map<string, Running>();
   readonly #curves = new Map<string, (u: number) => number>();
 
@@ -368,12 +381,21 @@ export class Mapper {
    * @returns The value.
    */
   value(mapping: Mapping, second: number, base = 0): number {
+    return meet(mapping, this.shape(mapping, second), base);
+  }
+
+  /**
+   * How far a mapping is driven, with its curve: steps 1 to 4.
+   *
+   * @param mapping The mapping.
+   * @param second The moment.
+   * @returns From 0 to 1.
+   */
+  shape(mapping: Mapping, second: number): number {
     const name = mapping.curve ?? 'linear';
     const curve = this.#curves.get(name) ?? curveOf(name);
     this.#curves.set(name, curve);
-    const [least, most] = mapping.to ?? [0, 1];
-    const out = least + (most - least) * curve(this.#drive(mapping, second));
-    return mapping.blend === 'add' ? base + out : mapping.blend === 'multiply' ? base * out : out;
+    return curve(this.#drive(mapping, second));
   }
 
   /**
@@ -389,7 +411,8 @@ export class Mapper {
       return this.#ranged(mapping, second);
     }
     const key = `${mapping.from}|${mapping.every ?? ''}|${mapping.phase ?? ''}|${mapping.low ?? ''}|${mapping.high ?? ''}|${mapping.attack ?? ''}|${mapping.release ?? ''}`;
-    return this.#reader.rate === null ? this.#step(key, mapping, second) : readLinear(this.#run(key, mapping, this.#reader.rate), second * this.#reader.rate);
+    const { rate } = this.#reader;
+    return rate === null ? this.#step(key, mapping, second) : readLinear(this.#run(key, mapping, rate, second * rate), second * rate);
   }
 
   /**
@@ -406,29 +429,27 @@ export class Mapper {
   }
 
   /**
-   * Runs the lag over the whole track, once.
+   * Runs the lag from the start of the track, each frame once, as far as it is asked for: a scene with
+   * a pulse alone has no end.
    *
    * @param key What the run depends on.
    * @param mapping The mapping.
    * @param rate Control frames a second.
-   * @returns The lagged value at each control frame.
+   * @param position How far, in control frames.
+   * @returns The lagged value at each control frame, past the position or to the end.
    */
-  #run(key: string, mapping: Mapping, rate: number): Float64Array {
-    const held = this.#lagged.get(key);
-    if (held !== undefined) {
-      return held;
-    }
+  #run(key: string, mapping: Mapping, rate: number, position: number): readonly number[] {
+    const values = this.#lagged.get(key) ?? [];
+    this.#lagged.set(key, values);
     const rise = stay(1 / rate, mapping.attack ?? 0);
     const fall = stay(1 / rate, mapping.release ?? 0);
-    const values = new Float64Array(this.#reader.count);
-    let value = this.#ranged(mapping, 0);
-    for (let index = 0; index < values.length; index += 1) {
-      const wanted = this.#ranged(mapping, index / rate);
+    let value = values.at(-1) ?? this.#ranged(mapping, 0);
+    while (values.length < Math.min(this.#reader.count, position + 2)) {
+      const wanted = this.#ranged(mapping, values.length / rate);
       const left = wanted > value ? rise : fall;
       value = left * value + (1 - left) * wanted;
-      values[index] = value;
+      values.push(value);
     }
-    this.#lagged.set(key, values);
     return values;
   }
 
@@ -466,7 +487,7 @@ export function readerOf(control: Control): Reader {
   const { track } = control;
   return {
     rate: track.rate,
-    count: Math.floor(track.seconds * track.rate) + 1,
+    count: track.seconds > 0 ? Math.floor(track.seconds * track.rate) + 1 : Infinity,
     meter: track.tempo?.meter ?? 4,
     channel: (address, second) => (control.frames(address) === null ? null : control.at(address, second)),
     hits: (address) => (address.startsWith('hit:') ? cuesNamed(track.cues, address.slice(4)) : control.hits(address)),

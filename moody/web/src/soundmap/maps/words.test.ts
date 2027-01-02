@@ -102,6 +102,7 @@ async function run(body: string, given: Readonly<Record<string, unknown>>): Prom
       const list: unknown[] = typeof value === 'object' && value !== null ? Object.values(value) : [value];
       const numbers = list.filter(isNumber);
       check(value !== undefined && numbers.every((one) => Number.isFinite(one)), `${slug}: ${name} is ${String(value)}`);
+      check(name !== 'taps' || numbers.every((one, k) => one === 0.5 ** (k + 1) * sm.draw(5.3 - 0.25 * k).get('kick')), `${slug}: each tap is what was struck then`);
     }
   }
 }

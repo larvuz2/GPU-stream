@@ -181,3 +181,11 @@ for (const wrong of [null, {}, { from: 'level', curve: 'wavy' }, { from: 'level'
   }
   check(live.value(mapping, 0.5) === 0, 'a seek back keeps the lag it had');
 }
+
+// with a pulse alone, which has no last frame, a beat with a lag goes on
+{
+  const alone = new Mapper(readerOf(new Control({ ...track, seconds: 0, tempo: { bpm: 120, offset: 0, meter: 4, confidence: 1 }, beats: [], channels: {}, events: {} })));
+  const late = alone.value({ from: 'beat', release: 0.05 }, 30.45);
+  near(alone.value({ from: 'beat', release: 0.05 }, 2.45), 0.9, 0.01, 'asked for after a later one');
+  near(late, 0.9, 0.01, 'the end of a beat half a minute in');
+}

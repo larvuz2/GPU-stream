@@ -341,8 +341,19 @@ export class Ear {
   }
 }
 
-/** The one source node a browser allows each element, by the element. */
-const elementNodes = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>();
+/** The one source node a browser allows each element, and where it goes, by the element. */
+const elementNodes = new WeakMap<HTMLMediaElement, { readonly node: MediaElementAudioSourceNode; output: AudioNode | null }>();
+
+/**
+ * The context an element already plays through, which it cannot leave.
+ *
+ * @param source What may be an element.
+ * @returns Its context, or `undefined` where it has none.
+ */
+export function contextOfElement(source: unknown): AudioContext | undefined {
+  const context = source instanceof HTMLMediaElement ? elementNodes.get(source)?.node.context : undefined;
+  return context instanceof AudioContext ? context : undefined;
+}
 
 /**
  * Taps the sound of an element, which plays on as before through the context.
@@ -353,14 +364,27 @@ const elementNodes = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>(
  *
  * @param context The context it is to play through. An element belongs to the first it was given.
  * @param element The element.
- * @param output Where its sound goes: the speakers where left out.
- * @returns Its node.
- * @throws {Error} Where its sound is another origin's and it was not marked `crossorigin`.
+ * @param output Where its sound goes from now on: the speakers where left out, and `null` for nowhere.
+ * @returns Its node, the same each time.
+ * @throws {Error} Where it already plays through another context, or its sound is another origin's
+ *   and it was not marked `crossorigin`.
  */
-export function elementNode(context: AudioContext, element: HTMLMediaElement, output: AudioNode = context.destination): MediaElementAudioSourceNode {
+export function elementNode(context: AudioContext, element: HTMLMediaElement, output: AudioNode | null = context.destination): MediaElementAudioSourceNode {
   const held = elementNodes.get(element);
   if (held !== undefined) {
-    return held;
+    if (held.node.context !== context) {
+      throw new Error('This element plays through another audio context already, and a browser lets it have one: give that one as context, or another element.');
+    }
+    if (held.output !== output) {
+      if (held.output !== null) {
+        held.node.disconnect(held.output);
+      }
+      if (output !== null) {
+        held.node.connect(output);
+      }
+      held.output = output;
+    }
+    return held.node;
   }
   const source = element.currentSrc === '' ? element.src : element.currentSrc;
   const url = URL.canParse(source, document.baseURI) ? new URL(source, document.baseURI) : null;
@@ -368,8 +392,10 @@ export function elementNode(context: AudioContext, element: HTMLMediaElement, ou
     throw new Error(`The sound comes from ${url.origin}: set crossorigin="anonymous" on the element before its src, or serve the file beside the page.`);
   }
   const node = new MediaElementAudioSourceNode(context, { mediaElement: element });
-  node.connect(output);
-  elementNodes.set(element, node);
+  if (output !== null) {
+    node.connect(output);
+  }
+  elementNodes.set(element, { node, output });
   return node;
 }
 
@@ -380,11 +406,17 @@ export function elementNode(context: AudioContext, element: HTMLMediaElement, ou
  * a picture would follow. It is not played back.
  *
  * @param context The context.
+ * @param end Lets go of the microphone, and with it of the light beside it.
  * @returns Its node.
  * @throws {DOMException} Where the person or the browser refuses.
  */
-export async function microphone(context: AudioContext): Promise<MediaStreamAudioSourceNode> {
+export async function microphone(context: AudioContext, end?: AbortSignal): Promise<MediaStreamAudioSourceNode> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  end?.addEventListener('abort', () => {
+    for (const track of stream.getTracks()) {
+      track.stop();
+    }
+  });
   return new MediaStreamAudioSourceNode(context, { mediaStream: stream });
 }
 

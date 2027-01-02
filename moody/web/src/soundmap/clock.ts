@@ -26,6 +26,10 @@ export interface Clock {
   pause(): void;
   /** Moves it. */
   seek(second: number): void;
+  /** The seconds after which it starts over, where it does. */
+  readonly round?: number | undefined;
+  /** Whether it is the page's own and runs on when the scene is closed. */
+  readonly shared?: boolean;
 }
 
 /** How far a player's own time may be from what was worked out before it is believed at once, in seconds. */
@@ -57,7 +61,9 @@ async function woken(context: AudioContext): Promise<boolean> {
  *
  * Browsers move an element's `currentTime` in steps of up to 40 ms, which a picture would show as a
  * stutter, so the time runs on by the system's clock between steps and is pulled toward the
- * element's own by a tenth of the difference a reading. A difference over 80 ms is a seek.
+ * element's own by a tenth of the difference a reading. A difference over 80 ms is a seek. It
+ * counts as playing once the browser has let it, so that a button that plays or stops does not take
+ * the click it was started by for one that stops it.
  *
  * @param element The element.
  * @param context The context it is heard through, where its sound is tapped, or `null`.
@@ -66,6 +72,7 @@ async function woken(context: AudioContext): Promise<boolean> {
 export function elementClock(element: HTMLMediaElement, context: AudioContext | null): Clock {
   let anchor = { second: 0, at: 0 };
   const late = (): number => (context === null ? 0 : outputLatency(context));
+  let asked = 0;
   return {
     now: () => {
       const at = performance.now() / 1000;
@@ -80,17 +87,24 @@ export function elementClock(element: HTMLMediaElement, context: AudioContext | 
       return Math.max(0, anchor.second - late() * element.playbackRate);
     },
     get playing() {
-      return !element.paused && !element.ended;
+      return asked === 0 && !element.paused && !element.ended;
+    },
+    get round() {
+      return element.loop ? element.duration : undefined;
     },
     play: async () => {
+      asked += 1;
       try {
-        await element.play();
-        return context === null || (await woken(context));
+        // Both are asked for while the browser still takes this for the person's own doing.
+        const [wakes] = await Promise.all([context === null || woken(context), element.play()]);
+        return wakes;
       } catch (error) {
         if (error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'AbortError')) {
           return false;
         }
         throw error;
+      } finally {
+        asked -= 1;
       }
     },
     pause: () => {
@@ -141,6 +155,7 @@ export function bufferClock(context: AudioContext, buffer: AudioBuffer, output: 
     get playing() {
       return source !== null && context.state === 'running' && (loop || now() < buffer.duration);
     },
+    ...(loop ? { round: buffer.duration } : {}),
     play: () => {
       if (source === null || now() >= buffer.duration) {
         from = now() >= buffer.duration ? 0 : now();
@@ -165,18 +180,24 @@ export function bufferClock(context: AudioContext, buffer: AudioBuffer, output: 
 /**
  * Runs by the system's clock with no sound: for a picture drawn from a control track alone.
  *
- * @param seconds Where it stops, or `Infinity`.
+ * @param seconds Where it ends, or `Infinity`.
+ * @param loop Whether it starts over there, and does not stop.
  * @returns The clock.
  */
-export function silentClock(seconds: number): Clock {
+export function silentClock(seconds: number, loop = false): Clock {
+  const round = loop && seconds < Infinity ? seconds : undefined;
   let from = 0;
   let started: number | null = null;
-  const now = (): number => Math.min(seconds, started === null ? from : from + performance.now() / 1000 - started);
+  const now = (): number => {
+    const second = started === null ? from : from + performance.now() / 1000 - started;
+    return round === undefined ? Math.min(seconds, second) : second % round;
+  };
   return {
     now,
     get playing() {
       return started !== null && now() < seconds;
     },
+    round,
     play: () => {
       from = now() >= seconds ? 0 : now();
       started = performance.now() / 1000;
@@ -201,6 +222,7 @@ export function silentClock(seconds: number): Clock {
  */
 export function contextClock(context: AudioContext): Clock {
   return {
+    shared: true,
     now: () => Math.max(0, context.currentTime - outputLatency(context)),
     get playing() {
       return context.state === 'running';
@@ -213,22 +235,85 @@ export function contextClock(context: AudioContext): Clock {
   };
 }
 
-/** The gestures a browser lets sound start on. */
-const GESTURES = ['pointerdown', 'keydown', 'touchend'] as const;
+/** How far a stem may be from its mix before it is moved back to it, in seconds. */
+const APART_SEC = 0.05;
+/** How long a moved stem is left to settle, in seconds. */
+const SETTLE_SEC = 1;
 
 /**
- * Runs something once, on the person's first click, tap, or key.
+ * Runs the stems of a live sound beside it.
  *
- * @param run What to run.
+ * They are started in the same turn, and one that is found apart from the mix while both play, as
+ * elements that load each for itself come to be, is moved to it.
+ *
+ * @param lead The mix's clock, which is the one that is read.
+ * @param stems Theirs.
+ * @returns The clock of all of them, and what brings them together, to be called on every frame.
  */
-export function onGesture(run: () => void): void {
-  const once = (): void => {
-    for (const gesture of GESTURES) {
-      removeEventListener(gesture, once, true);
+export function together(lead: Clock, stems: readonly Clock[]): { readonly clock: Clock; readonly align: () => void } {
+  const moved = new Map<Clock, number>();
+  const clock: Clock = {
+    now: () => lead.now(),
+    get playing() {
+      return lead.playing;
+    },
+    get round() {
+      return lead.round;
+    },
+    shared: lead.shared ?? false,
+    play: async () => {
+      for (const stem of lead.playing ? [] : stems) {
+        stem.seek(lead.now());
+      }
+      const [started] = await Promise.all([lead.play(), ...stems.map((stem) => stem.play())]);
+      return started;
+    },
+    pause: () => {
+      for (const one of [lead, ...stems]) {
+        one.pause();
+      }
+    },
+    seek: (second) => {
+      for (const one of [lead, ...stems]) {
+        one.seek(second);
+      }
+    },
+  };
+  const align = (): void => {
+    const at = performance.now() / 1000;
+    for (const stem of stems) {
+      if (lead.playing && stem.playing && Math.abs(stem.now() - lead.now()) > APART_SEC && at - (moved.get(stem) ?? -Infinity) > SETTLE_SEC) {
+        moved.set(stem, at);
+        stem.seek(lead.now());
+      }
     }
-    run();
+  };
+  return { clock, align };
+}
+
+/** What a browser takes for the person's own doing, whether by mouse, finger, or key: a finger that goes down may still scroll, and is none. */
+const GESTURES = ['click', 'touchend', 'keydown'] as const;
+
+/**
+ * Tries something on each of the person's clicks, taps, and keys, within it, until it works.
+ *
+ * @param attempt What to try.
+ * @param end Stops waiting.
+ */
+export function onGesture(attempt: () => Promise<boolean>, end: AbortSignal): void {
+  const stop = (): void => {
+    for (const gesture of GESTURES) {
+      removeEventListener(gesture, turn, true);
+    }
+  };
+  const turn = (): void => {
+    void attempt().then((done) => {
+      if (done) {
+        stop();
+      }
+    });
   };
   for (const gesture of GESTURES) {
-    addEventListener(gesture, once, true);
+    addEventListener(gesture, turn, { capture: true, signal: end });
   }
 }

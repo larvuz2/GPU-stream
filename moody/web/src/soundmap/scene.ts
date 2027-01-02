@@ -35,17 +35,20 @@
  * **Sound starts on a click.** Browsers refuse it before the person has clicked, tapped, or typed.
  * {@link Scene.play} tries, and where it is refused waits for the first of those and answers `false`,
  * so that the page can say what to do ({@link Scene.waiting}).
+ *
+ * **One scene at a time.** A scene draws, listens, and keeps its player until {@link Scene.close}: a
+ * page that opens another over the same picture closes the first.
  * @module
  */
 import { isNumber, isRecord } from '../lib/narrow';
 import { SPECTRUM_BANDS, SPECTRUM_HIGH, SPECTRUM_LOW } from './analyzer';
 import { slotOf, type Slot } from './bind';
-import { calmMapping, calmReader, wantsLessMotion } from './calm';
+import { Calm, wantsLessMotion } from './calm';
 import { onGesture, type Clock } from './clock';
 import { Control, countUntil, type Cue, type Hit, type Tempo } from './control';
 import { filmOf } from './film';
 import { METER_MS, posted, readHostMessage, type HostMessage, type Knob, type PageMessage } from './link';
-import { countOn, cueOf, Mapper, readerOf, readMapping, type Mapping, type Reader } from './mapper';
+import { countOn, HAIR, Mapper, readerOf, readMapping, type Mapping, type Reader } from './mapper';
 import type { LookLane } from './presets';
 import { Stream } from './stream';
 
@@ -65,8 +68,8 @@ export interface BindOptions {
   readonly unit?: string;
   /** Makes what is written from the number, in place of it. */
   readonly format?: (value: number) => string | number;
-  /** Whether it flashes a large part of the picture, and is calmed. */
-  readonly flash?: boolean;
+  /** Whether it flashes a large part of the picture, and is calmed; `'invert'` where it turns light to dark. */
+  readonly flash?: boolean | 'invert';
   /** What `add` and `multiply` start from, where it is not what the target holds when it is bound. */
   readonly base?: number;
 }
@@ -77,7 +80,7 @@ export type FrameListener = (second: number, values: Readonly<Record<string, num
 /** One mapping of a bound number. */
 interface Lane {
   readonly mapping: Mapping;
-  readonly flash: boolean;
+  readonly flash: boolean | 'invert';
 }
 
 /** A number bound to the sound, with every mapping that moves it, in the order they were bound. */
@@ -94,8 +97,8 @@ interface Bound {
 interface Reading {
   readonly reader: Reader;
   readonly mapper: Mapper;
-  /** Reads what flashes, in a calm scene. */
-  readonly calmed: Mapper;
+  /** Reads what flashes, in a calm scene: `null` until a lane does, and stale once other lanes do. */
+  calm: { readonly reads: Calm; readonly fresh: boolean } | null;
   /** The second each cue happens at. */
   readonly cues: readonly number[] | null;
 }
@@ -118,8 +121,12 @@ export interface Parts {
   /** Writes the newest of what is heard, where there is no decoded sound. */
   readonly wave?: (into: Float32Array) => void;
   readonly options: SceneOptions;
+  /** Ends the scene, and takes down whatever listens to it. */
+  readonly end?: AbortController;
 }
 
+/** How long after a page's own call to {@link Scene.update} the scene leaves the drawing to it, in milliseconds. */
+const DRIVEN_MS = 250;
 /** The longest a drawn frame may be after the one before it for what passed between to be told, in seconds. */
 const SKIP_SEC = 0.5;
 /** How near a second has to be to a film's frame to be that frame, in seconds: a renderer may round it. */
@@ -177,8 +184,10 @@ export class Scene {
   #bindings: Record<string, Mapping> = {};
   readonly #resting: Record<string, number> = {};
   readonly #pending = new Set<Promise<unknown>>();
+  readonly #end: AbortController;
   #request: number | null = null;
   #ownLoop = true;
+  #driven = -Infinity;
   #told = 0;
   #host: { readonly window: MessageEventSource; at: number; playing: boolean; heardAt: number; metered: number; told: string } | null = null;
 
@@ -197,6 +206,7 @@ export class Scene {
     this.#wave = parts.wave ?? null;
     this.#options = parts.options;
     this.calm = parts.options.calm ?? true;
+    this.#end = parts.end ?? new AbortController();
     this.#now = this.#reading(0);
   }
 
@@ -214,7 +224,7 @@ export class Scene {
     }
     const film = this.control !== null && rate > 0 ? filmOf(this.control, rate) : null;
     const reader = film?.reader ?? (this.control === null ? (this.#stream ?? new Stream()) : readerOf(this.control));
-    const made = { reader, mapper: new Mapper(reader), calmed: new Mapper(calmReader(reader)), cues: film?.shown ?? null };
+    const made: Reading = { reader, mapper: new Mapper(reader), calm: null, cues: film?.shown ?? null };
     this.#readings.set(rate, made);
     return made;
   }
@@ -263,7 +273,7 @@ export class Scene {
 
   /** Whether the sound runs. */
   get playing(): boolean {
-    return this.#host === null ? this.#clock.playing : this.#host.playing;
+    return !this.#end.signal.aborted && (this.#host?.playing ?? this.#clock.playing);
   }
 
   /** The exposed knobs' values now. */
@@ -279,13 +289,14 @@ export class Scene {
   }
 
   /**
-   * Reads a channel now, or how far an event still rings.
+   * Reads a channel, or how far an event still rings.
    *
    * @param address `level`, `drums.bass`, `kick`.
+   * @param second The moment: now where left out. Of a live sound, the last two seconds are known.
    * @returns From 0 to 1; 0 where the sound has no such thing.
    */
-  get(address: string): number {
-    return this.#now.reader.channel(address, this.time) ?? this.#now.mapper.value({ from: address }, this.time);
+  get(address: string, second: number = this.time): number {
+    return this.#now.reader.channel(address, second) ?? this.#now.mapper.value({ from: address }, second);
   }
 
   /**
@@ -393,8 +404,10 @@ export class Scene {
     } else {
       held.lanes.push(lane);
     }
+    this.#recalm(lane);
     this.#wake();
     return () => {
+      this.#recalm(lane);
       for (const [index, bound] of this.#bounds.entries()) {
         if (bound.lanes.includes(lane)) {
           bound.lanes.splice(bound.lanes.indexOf(lane), 1);
@@ -405,6 +418,17 @@ export class Scene {
         }
       }
     };
+  }
+
+  /**
+   * Has what flashes be thought over, since a lane comes or goes.
+   *
+   * @param lane The lane.
+   */
+  #recalm({ flash }: Lane): void {
+    for (const reading of flash === false ? [] : this.#readings.values()) {
+      reading.calm &&= { ...reading.calm, fresh: false };
+    }
   }
 
   /**
@@ -423,7 +447,7 @@ export class Scene {
       if (part === undefined) {
         return [];
       }
-      const options = { flash: lane.flash ?? false };
+      const options: BindOptions = { flash: lane.flash === true && (lane.drives === 'invert' ? 'invert' : true) };
       return [typeof part === 'function' ? this.bind(part, '', lane.map, options) : this.bind(part[0], part[1], lane.map, { ...part[2], ...options })];
     });
     if (undo.length === 0) {
@@ -555,19 +579,30 @@ export class Scene {
     };
   }
 
-  /** Starts the scene's own loop, unless the page has one or the scene is being rendered. */
+  /** Starts the scene's own loop, unless the scene is being rendered. A turn is left to a page that has just drawn for itself, and so is every one while the sound is stopped. */
   #wake(): void {
-    if (!this.#ownLoop || this.#request !== null || typeof requestAnimationFrame !== 'function') {
+    if (!this.#ownLoop || this.#end.signal.aborted || this.#request !== null || typeof requestAnimationFrame !== 'function') {
       return;
     }
     const turn = (): void => {
       this.#request = requestAnimationFrame(turn);
-      this.#advance();
+      const alone = performance.now() - this.#driven;
+      if (alone === Infinity || (alone > DRIVEN_MS && this.playing)) {
+        this.#advance();
+      }
     };
     this.#request = requestAnimationFrame(turn);
   }
 
-  /** Stops the scene's own loop for good. */
+  /** Follows the sound again, after a picture was drawn by hand. */
+  #follow(): void {
+    this.#ownLoop = true;
+    this.still = false;
+    this.#driven = -Infinity;
+    this.#wake();
+  }
+
+  /** Stops the scene's own loop, until it is to follow the sound again. */
   #rest(): void {
     this.#ownLoop = false;
     if (this.#request !== null) {
@@ -577,13 +612,14 @@ export class Scene {
   }
 
   /**
-   * Brings the scene to what is heard now, for a page with a loop of its own: the first call stops
-   * the scene's.
+   * Brings the scene to what is heard now, for a page with a loop of its own: while it calls this
+   * frame after frame, the scene's own loop draws nothing. Once the page stops calling it, that loop
+   * goes on by itself only as long as the sound plays.
    *
    * @returns The scene.
    */
   update(): this {
-    this.#rest();
+    this.#driven = performance.now();
     this.still = false;
     this.#advance();
     return this;
@@ -596,6 +632,12 @@ export class Scene {
     const host = this.#host;
     const run = host === null ? this.#clock.now() : host.at + (host.playing ? Math.min(0.05, (performance.now() - host.heardAt) / 1000) : 0);
     const second = Math.max(0, run - (this.#options.latency ?? 0));
+    const round = host === null ? (this.#clock.round ?? Infinity) : Infinity;
+    if (this.playing && second < this.#told && round + second - this.#told <= SKIP_SEC) {
+      // The sound started over: what is left of the last round is told first, up to its end, which is the next one's start.
+      this.#pass(this.#told, round - HAIR);
+      this.#told = -JUST_SEC;
+    }
     const gap = second - this.#told;
     const since = gap < 0 || gap > SKIP_SEC || !this.playing ? second - JUST_SEC : this.#told;
     this.#told = this.playing ? second : since;
@@ -603,7 +645,20 @@ export class Scene {
   }
 
   /**
-   * Puts the scene at a moment and draws it at once: for a render, with no sound.
+   * Tells what passed.
+   *
+   * @param since The moment after which it is told.
+   * @param second The moment until which it is.
+   */
+  #pass(since: number, second: number): void {
+    for (const watcher of this.#watchers) {
+      watcher(since, second);
+    }
+  }
+
+  /**
+   * Puts the scene at a moment and draws it at once: for a render, with no sound. The scene's own
+   * loop rests from then on, until {@link Scene.play}.
    *
    * @param second The moment.
    * @param fps Frames a second of the film the moment is a frame of, where it is one: hits, cues, and
@@ -664,14 +719,13 @@ export class Scene {
   #show(since: number, second: number, passes: boolean): void {
     this.previous = since;
     this.time = second;
+    const calm = this.#calmed();
     for (const { slot, base, lanes, options } of this.#bounds) {
-      const value = lanes.reduce((held, lane) => this.#laneValue(lane, held), base);
+      const value = lanes.reduce((held, lane) => this.#laneValue(lane, held, calm), base);
       slot.write(options.format === undefined ? (options.unit === undefined ? value : `${value}${options.unit}`) : options.format(value));
     }
     if (passes) {
-      for (const watcher of this.#watchers) {
-        watcher(since, second);
-      }
+      this.#pass(since, second);
     }
     const { values } = this;
     for (const draw of this.#listeners) {
@@ -681,42 +735,83 @@ export class Scene {
   }
 
   /**
+   * What reads the lanes that flash, all of them together, at the moment that is drawn.
+   *
+   * @returns It, or `null` where none does, or none is to be calmed.
+   */
+  #calmed(): Calm | null {
+    const flashing = this.calm ? this.#bounds.flatMap(({ lanes }) => lanes.filter((lane) => lane.flash !== false)) : [];
+    if (flashing.length === 0) {
+      return null;
+    }
+    const now = this.#now;
+    if (now.calm?.fresh !== true) {
+      const options = { beatSec: () => 60 / (this.tempo?.bpm ?? 60), inverts: flashing.some((lane) => lane.flash === 'invert'), before: now.calm?.reads ?? null };
+      now.calm = { fresh: true, reads: new Calm(now.reader, flashing.map((lane) => lane.mapping), options) };
+    }
+    if (this.control === null) {
+      now.calm.reads.heed(this.time);
+    }
+    return now.calm.reads;
+  }
+
+  /**
    * Evaluates one mapping of a bound number, calmed where it flashes.
    *
    * @param lane The mapping.
    * @param base What it meets.
+   * @param calm What reads the lanes that flash.
    * @returns The value.
    */
-  #laneValue({ mapping, flash }: Lane, base: number): number {
-    if (!flash || !this.calm) {
+  #laneValue({ mapping, flash }: Lane, base: number, calm: Calm | null): number {
+    if (flash === false || calm === null) {
       return this.#now.mapper.value(mapping, this.time, base);
     }
-    const struck = cueOf(mapping.from) !== null || this.#now.reader.hits(mapping.from) !== null;
-    const gentle = calmMapping(mapping, 60 / (this.tempo?.bpm ?? 60), this.#now.reader.meter, struck);
     // Where less motion is asked for, the lane reads a source that is not there: its value for no sound.
-    return this.#now.calmed.value(wantsLessMotion() ? { ...gentle, from: '-' } : gentle, this.time, base);
+    return wantsLessMotion() ? this.#now.mapper.value({ ...mapping, from: '-' }, this.time, base) : calm.value(mapping, this.time, base);
   }
 
   /**
-   * Starts the sound.
+   * Starts the sound, and has the picture follow it, where one was drawn by hand before.
    *
-   * @returns Whether it started; `false` where the browser waits for the person's first click, on
-   *   which it then starts.
+   * @returns Whether it started; `false` where the browser waits for the person's first click, tap,
+   *   or key, on which it then starts, and in a scene that is closed.
    */
   async play(): Promise<boolean> {
+    if (this.#end.signal.aborted) {
+      return false;
+    }
+    this.#follow();
     if (this.#host !== null) {
       return true;
     }
-    this.#wake();
     const started = await this.#clock.play();
-    if (!started && !this.waiting) {
+    if (started) {
+      this.waiting = false;
+    } else if (!this.waiting) {
       this.waiting = true;
-      onGesture(() => {
-        this.waiting = false;
-        void this.play();
-      });
+      onGesture(async () => !this.waiting || (await this.play()), this.#end.signal);
     }
     return started;
+  }
+
+  /**
+   * Ends the scene: stops its sound and its loop, lets go of the microphone and of every listener,
+   * and takes down what was made for it (`open.ts`). What is bound keeps the value it has, and what
+   * the page gave, its audio context among it, runs on. A page calls it before it opens another scene
+   * on the same picture, over which this one would go on drawing, or when the picture goes.
+   */
+  close(): void {
+    if (this.#clock.shared !== true) {
+      this.#clock.pause();
+    }
+    this.#rest();
+    this.#end.abort();
+    this.waiting = false;
+    this.#host = null;
+    this.#bounds.length = 0;
+    this.#watchers.clear();
+    this.#listeners.clear();
   }
 
   /** Stops the sound where it is. */
@@ -748,7 +843,7 @@ export class Scene {
     }
     await new Promise<void>((resolve) => {
       setTimeout(resolve, HOST_WAIT_MS);
-      addEventListener('message', (event) => {
+      const hear = (event: MessageEvent): void => {
         const { source } = event;
         if (source === null || !around.has(source) || (this.#host !== null && this.#host.window !== source)) {
           return;
@@ -758,7 +853,8 @@ export class Scene {
           this.#take(message, source);
           resolve();
         }
-      });
+      };
+      addEventListener('message', hear, { signal: this.#end.signal });
     });
   }
 
@@ -780,7 +876,7 @@ export class Scene {
         this.#stream.named = message.cues;
       }
       this.#answer();
-      this.#wake();
+      this.#follow();
       return;
     }
     const [host, stream] = [this.#host, this.#stream];
@@ -795,6 +891,9 @@ export class Scene {
         const events = message.events.map(([stem, name, second, strength]) => ({ address: stem === null ? name : `${stem}.${name}`, hit: [second, strength] as const }));
         stream?.push({ at: message.at, channels: message.channels, stems: message.stems, events, ...(message.spectrum === undefined ? {} : { spectrum: Float32Array.from(message.spectrum) }) });
         Object.assign(host, { at: message.at, playing: message.playing, heardAt: performance.now() });
+        if (message.playing && !this.#ownLoop) {
+          this.#follow();
+        }
         break;
       }
       case 'bye':

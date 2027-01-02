@@ -33,8 +33,8 @@ const KIT = path.resolve(import.meta.dirname, '../src/soundmap');
 
 /** The scripts a page loads, each with its source, its format, and the most bytes it may have. */
 const SCRIPTS = [
-  { file: 'soundmap.js', entry: 'global.ts', format: 'iife', most: 51_000 },
-  { file: 'soundmap.mjs', entry: 'index.ts', format: 'esm', most: 51_000 },
+  { file: 'soundmap.js', entry: 'global.ts', format: 'iife', most: 56_000 },
+  { file: 'soundmap.mjs', entry: 'index.ts', format: 'esm', most: 56_000 },
   { file: 'soundmap-maps.js', entry: 'maps/global.ts', format: 'iife', most: 60_000 },
   { file: 'soundmap-maps.mjs', entry: 'maps/index.ts', format: 'esm', most: 60_000 },
 ] as const;
