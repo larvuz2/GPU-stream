@@ -24,10 +24,11 @@ import type { ToolOutcome } from '@/agent/tool';
 import { AGENT_TOOLS } from '@/agent/tools';
 import { audioExtension } from '@/audio/audio-file';
 import { renderBounce } from '@/audio/bounce';
+import { pieceSecOf } from '@/audio/loop-brace';
 import { LOOP_LENGTH_SEC } from '@/pages/live/timeline-model';
 import { sessionFileName } from '@/pages/live/session-file';
 
-import type { ScoreRoomApp, ScoreRoomClock, ScoreRoomFile, ScoreRoomReply, ScoreRoomStem, ScoreRoomTool } from './contract';
+import type { ScoreRoomApp, ScoreRoomClock, ScoreRoomFile, ScoreRoomGate, ScoreRoomReply, ScoreRoomStem, ScoreRoomTool } from './contract';
 import { collecting, offerSession, savedSession, setFileHandler } from './files';
 import { addLocalFiles } from './local-folders-tap';
 import { notOffered, offered, roomGuide, withoutElsewhere } from './words';
@@ -173,6 +174,8 @@ async function loaded<T>(work: () => Promise<T>): Promise<T> {
 
 /** Builds the app over the live page. */
 function scoreRoomApp(live: () => AgentHost): ScoreRoomApp {
+  /** The gate of each engine, which the page may start again. */
+  const gates = new WeakMap<object, ScoreRoomGate>();
   let turn: Promise<unknown> = Promise.resolve();
   /** Runs what takes the program's next file after what was asked before it. */
   const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
@@ -382,6 +385,35 @@ function scoreRoomApp(live: () => AgentHost): ScoreRoomApp {
       return () => {
         master.removeTap(node);
       };
+    },
+    gate() {
+      const engine = live().engine();
+      if (engine === null) {
+        return null;
+      }
+      const made = gates.get(engine);
+      if (made !== undefined) {
+        return made;
+      }
+      const { master } = engine.engine;
+      const node = engine.context.createGain();
+      node.connect(master.router.output);
+      master.playInto(node);
+      let last: number | null = null;
+      const gate: ScoreRoomGate = {
+        node,
+        beganAt() {
+          if (live().state().transport !== 'playing') {
+            last = null;
+          } else if (!engine.betweenLoops) {
+            const now = engine.context.currentTime;
+            last = now - pieceSecOf(engine.placeAt(now).positionSec) + engine.masterLatencySec();
+          }
+          return last;
+        },
+      };
+      gates.set(engine, gate);
+      return gate;
     },
     onFiles: setFileHandler,
   };

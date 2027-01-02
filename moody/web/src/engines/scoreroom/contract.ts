@@ -72,6 +72,22 @@ export interface ScoreRoomStem {
   channels: Float32Array[];
 }
 
+/**
+ * The gain everything passes last on its way to the loudspeakers, after the master's effects and every
+ * tap; no render passes it. It is the page's to set, and at 1 until then.
+ */
+export interface ScoreRoomGate {
+  node: GainNode;
+  /**
+   * When, on the clock of the gain's own context, the piece's start passes or passed it, had it
+   * played through to where it is now: read off the sound's clock, and counting what the
+   * master's effects hold the sound back by, where {@link ScoreRoomApp.clock} is as exact as the page's frames.
+   *
+   * @returns The time in seconds, or `null` while nothing plays.
+   */
+  beganAt(): number | null;
+}
+
 /** The program, as the page around it reaches it. */
 export interface ScoreRoomApp {
   /** The build's version, the catalog's `browser.version`. */
@@ -125,6 +141,12 @@ export interface ScoreRoomApp {
    * @returns What takes the node off again, or `null` where the sound has no channel.
    */
   tap(soundId: number | null, node: AudioNode): (() => void) | null;
+  /**
+   * The gain everything passes last on its way to the loudspeakers.
+   *
+   * @returns It, or `null` where the engine did not start.
+   */
+  gate(): ScoreRoomGate | null;
   /**
    * Takes the files the program would otherwise download, those asked for together as one list.
    *

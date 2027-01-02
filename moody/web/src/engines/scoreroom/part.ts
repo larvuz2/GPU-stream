@@ -70,6 +70,14 @@ export interface Hands {
   changed(): void;
 }
 
+/** What a part does to the finished sound after it is rendered. */
+export interface Finishing {
+  /** What tells one state of it from another. */
+  key: string;
+  /** Does it to a WAV. */
+  over: (wav: Uint8Array<ArrayBuffer>) => Uint8Array<ArrayBuffer>;
+}
+
 /** A part of the Score Room. */
 export interface Part {
   /** What its note is kept under in the saved piece. */
@@ -78,6 +86,8 @@ export interface Part {
   readonly commands: readonly ScoreRoomTool[];
   /** Carries one out. */
   answer(method: string, params: Record<string, unknown>): Promise<unknown>;
+  /** What it does to the finished sound, or `null` for nothing. */
+  finishing?(): Finishing | null;
   /** What is saved with the piece, or `undefined` for nothing. */
   saved?(): unknown;
   /** Takes back what was saved, or nothing of it where another piece opened. */

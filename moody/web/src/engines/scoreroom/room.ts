@@ -41,8 +41,10 @@
  * last save or open; each new state is told to the studio (`<id>:dirty`), which saves a few
  * seconds later (`file.save`).
  *
- * **Parts** with commands of their own (the control track, the stage, the program's visuals) are
- * added to the room ({@link Room.add}) and reach the piece through what it lends them (`part.ts`).
+ * **Parts** with commands of their own (the control track, the stage, the film sounds, the
+ * silences, the loudness of the moments, the program's visuals) are added to the room
+ * ({@link Room.add}) and reach the piece through what it lends them (`part.ts`). One may change the
+ * finished sound after its render ({@link Part.finishing}).
  *
  * Work that changes what is open (opening, importing, saving, fitting, marking) runs one at a
  * time, in the order it was asked.
@@ -53,11 +55,12 @@ import { arrayOf, isBoolean, isNumber, isRecord, isString, type Guard } from '..
 import { PAGE_COMMANDS, PAGE_GUIDE } from './commands';
 import type { ScoreRoomApp, ScoreRoomTool } from './contract';
 import filmMoodData from './moods-film.json';
+import { loudnessOf } from './levels';
 import moodData from './moods.json';
 import { landings, readMoods, readSteps, refitted, retimed, runSteps, StepError, timeMap, type Mood, type Step } from './moods';
-import type { Finished, Hands, Part } from './part';
+import type { Finished, Finishing, Hands, Part } from './part';
 import { stamped, stampOf } from './stamp';
-import { cutWav } from './wav';
+import { cutWav, shaped } from './wav';
 
 /** The app's identifier. */
 export const APP = 'scoreroom';
@@ -244,6 +247,9 @@ const PROJECT_NAME = /\.ambient$/i;
 const PAGE_NAME = /\.html?$/i;
 const PICTURE_NAME = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
 
+/** The highest true peak a finished sound has, in dB: the formats a film is posted in raise peaks, which then clip over 0. */
+const PEAK_MOST_DB = -1.5;
+
 /** Checks a value into a marker of the program's state. */
 const isProgramMarker: Guard<{ positionSec: number; name: string }> = (value): value is { positionSec: number; name: string } =>
   isRecord(value) && isNumber(value.positionSec) && isString(value.name);
@@ -329,6 +335,16 @@ export function stem(name: string): string {
 /** The last part of a path. */
 function baseName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
+}
+
+/** The name a file brought in is given: its own, without what a path is taken apart by. */
+function plainName(name: string): string {
+  return baseName(name).replace(/[\\\p{Cc}]/gu, ' ').trim() || 'file';
+}
+
+/** What an import says where another file had the name already, so that the old path is not taken for this one. */
+function renamed(name: string, path: string): { renamed?: string } {
+  return baseName(path) === plainName(name) ? {} : { renamed: `There is another ${plainName(name)} already, which stays as it is; this file is ${path}.` };
 }
 
 /**
@@ -469,9 +485,14 @@ export class Room {
     return part;
   }
 
+  /** What the parts do to the finished sound. */
+  private finishings(): Finishing[] {
+    return this.parts.flatMap((part) => part.finishing?.() ?? []);
+  }
+
   /** What tells one state of the finished sound from another. */
   private soundRevision(): string {
-    return JSON.stringify([this.app.revision(), this.told.markers, this.film?.seconds ?? null]);
+    return JSON.stringify([this.app.revision(), this.told.markers, this.film?.seconds ?? null, this.finishings().map(({ key }) => key)]);
   }
 
   /** Empties the field and starts following the program. */
@@ -640,14 +661,14 @@ export class Room {
   }
 
   /**
-   * A name in `/files/` for a file brought in: its own, or numbered where another file has it.
+   * A name in `/files/` for a sound, a film, or a picture brought in: its own, or numbered where another file has it.
    *
    * @param name The file's name.
    * @param blob The file.
    * @returns The path; that of the same file where it is already there.
    */
   private async place(name: string, blob: Blob): Promise<string> {
-    const plain = baseName(name).replace(/[\\\p{Cc}]/gu, ' ').trim() || 'file';
+    const plain = plainName(name);
     const dot = plain.lastIndexOf('.');
     const [head, ending] = dot > 0 ? [plain.slice(0, dot), plain.slice(dot)] : [plain, ''];
     const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -681,10 +702,17 @@ export class Room {
       await this.openProject(name, new Uint8Array(await blob.arrayBuffer()));
       return { path: `/projects/${baseName(name)}`, item: { kind: 'project', name: baseName(name) } };
     }
-    if (PAGE_NAME.test(name) || PICTURE_NAME.test(name)) {
+    if (PAGE_NAME.test(name)) {
+      // A page brought in again is the same page, worked on: its path stays, and shows it as it is now.
+      const path = `/files/${plainName(name)}`;
+      const replaced = this.files.has(path);
+      this.put(path, blob);
+      return { path, item: { kind: 'page', name: baseName(path), ...(replaced ? { replaced: true, next: `stage.open {"path": "${path}"} shows it as it is now.` } : {}) } };
+    }
+    if (PICTURE_NAME.test(name)) {
       const path = await this.place(name, blob);
       this.put(path, blob);
-      return { path, item: { kind: PAGE_NAME.test(name) ? 'page' : 'image', name: baseName(path) } };
+      return { path, item: { kind: 'image', name: baseName(path), ...renamed(name, path) } };
     }
     const video = blob.type.startsWith('video/') || (VIDEO_NAME.test(name) && !blob.type.startsWith('audio/'));
     const sound = blob.type.startsWith('audio/') || SOUND_NAME.test(name);
@@ -709,12 +737,12 @@ export class Room {
       }
       this.mark();
       this.look();
-      return { path, item: { kind: 'video', name: file, ...info } };
+      return { path, item: { kind: 'video', name: file, ...info, ...renamed(name, path) } };
     }
     const added = await this.app.addSound({ name: file, bytes: new Uint8Array(await blob.arrayBuffer()) });
     this.put(path, blob);
     await this.refresh();
-    return { path, item: { kind: 'sound', ...added } };
+    return { path, item: { kind: 'sound', ...added, ...renamed(name, path) } };
   }
 
   /**
@@ -1403,24 +1431,35 @@ export class Room {
       });
       return;
     }
-    this.put(`/exports/${name}`, new Blob([bytes]));
+    const made = /\.wav$/i.test(name) ? this.finishings().reduce((wav, { over }) => over(wav), bytes) : bytes;
+    this.put(`/exports/${name}`, new Blob([made]));
     if (this.outside.hosted) {
-      const sent = bytes.slice().buffer;
+      const sent = made.slice().buffer;
       this.outside.post({ type: `${APP}:save`, name, saveAs: false, bytes: sent }, [sent]);
     } else {
-      this.outside.download(name, bytes);
+      this.outside.download(name, made);
     }
   }
 
-  /** The finished sound: the piece rendered, and cut to the film where there is one. */
+  /**
+   * The finished sound: the piece rendered, cut to the film where there is one, with what the parts
+   * do to it, and turned down where its true peak is over {@link PEAK_MOST_DB}.
+   *
+   * A whole file turned down keeps its dynamics, where a limiter would change them, and a piece with
+   * no master of its own is the one that needs it. The loudness is read of what comes out.
+   */
   private async finished(name: string): Promise<{ bytes: Uint8Array<ArrayBuffer>; seconds: number; loudnessLufs: number | null; truePeakDb: number | null }> {
     const film = this.film;
     const render = await this.app.render(name);
+    const whole = this.finishings().reduce((wav, { over }) => over(wav), film === null ? render.bytes : cutWav(render.bytes, film.seconds));
+    const peak = render.truePeakDb ?? -Infinity;
+    const down = Math.min(0, PEAK_MOST_DB - peak);
+    const bytes = down === 0 ? whole : shaped(whole, () => 10 ** (down / 20));
     return {
-      bytes: film === null ? render.bytes : cutWav(render.bytes, film.seconds),
+      bytes,
       seconds: film === null ? render.seconds : film.seconds,
-      loudnessLufs: render.loudnessLufs,
-      truePeakDb: render.truePeakDb,
+      loudnessLufs: loudnessOf(bytes),
+      truePeakDb: render.truePeakDb === null ? null : Math.round((peak + down) * 10) / 10,
     };
   }
 

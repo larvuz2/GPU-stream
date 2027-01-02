@@ -17,6 +17,7 @@
  */
 import { Ear } from '../../soundmap/ear';
 import type { ScoreRoomApp } from './contract';
+import type { Gates } from './silence';
 import type { Heard, Hearing } from './stage';
 
 /** How long a tap the program did not give is left before it is asked for again, in milliseconds. */
@@ -35,10 +36,15 @@ export class Ears implements Hearing {
   private wanted: readonly { soundId: number; name: string }[] | null = null;
   private askedAt = -Infinity;
   private readonly app: ScoreRoomApp;
+  private readonly gates: Pick<Gates, 'follow'>;
 
-  /** @param app The program. */
-  constructor(app: ScoreRoomApp) {
+  /**
+   * @param app The program.
+   * @param gates Hold the piece's silences on what is listened through, as on what is heard.
+   */
+  constructor(app: ScoreRoomApp, gates: Pick<Gates, 'follow'>) {
     this.app = app;
+    this.gates = gates;
   }
 
   follow(sounds: readonly { soundId: number; name: string }[]): void {
@@ -63,12 +69,14 @@ export class Ears implements Hearing {
     if (untap === null) {
       return null;
     }
+    const release = this.gates.follow(node);
     const ear = new Ear(context, node, soundId === null ? { pulse: false } : { light: true, spectrum: 0, pulse: false });
     return {
       ear,
       end: () => {
         ear.close();
         untap();
+        release();
       },
     };
   }

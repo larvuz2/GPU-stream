@@ -59,6 +59,12 @@ MINE = """<!doctype html><title>Mine</title><script src="soundmap.js"></script><
     sm.onFrame((t, v) => { dot.style.opacity = v.glow; });
   });
 </script>"""
+HEARD = """() => {
+  const app = [...document.querySelectorAll('iframe')].map((one) => one.contentWindow.scoreRoomApp).find(Boolean);
+  const { node, beganAt } = app.gate();
+  const began = beganAt();
+  return [began === null ? -1 : node.context.currentTime - began, node.gain.value];
+}"""
 DEAF = "<!doctype html><title>Deaf</title><p>It does not listen.</p>"
 
 
@@ -164,3 +170,17 @@ def test_a_page_that_does_not_listen_is_told_apart_from_a_frame_that_did_not_ope
     assert not room.locator("#easel iframe").is_visible()
     room.down = False
     assert call(room, "stage.open", template="terrain")["driven"] is True
+
+
+def test_a_silence_is_held_on_the_way_to_the_loudspeakers(room: Any) -> None:
+    room.mouse.click(5, 5)
+    call(room, "start_audio")
+    call(room, "sound.add", id="impact-trailer", atSec=0)
+    call(room, "silence.add", fromSec=1, toSec=3)
+    call(room, "set_transport", state="playing")
+    seen: list[tuple[float, float]] = []
+    until(room, lambda: seen.append(tuple(room.evaluate(HEARD))) or seen[-1][0] > 3.2, 30)
+    held = [gain for at, gain in seen if 1.1 < at < 2.9]
+    heard = [gain for at, gain in seen if 0 < at < 0.9 or at > 3.05]
+    assert held and max(held) == 0, seen
+    assert heard and min(heard) == 1, seen

@@ -199,7 +199,10 @@ export async function mixed(live: LiveMix, steps: readonly Step[], only: string 
     }
     const from = Math.round(number(stroke.startSec, 0) * RATE);
     const length = Math.round(lengthOf(stroke) * RATE);
-    const gain = 10 ** ((number(stroke.gainDb, 0) - (number(stroke.row, 0) * 12) / 22) / 20);
+    const rows = number(stroke.rows, 2);
+    // As the field plays it: 6 dB for each doubling of the brush, and 12 dB less at the back than in front.
+    const back = Math.min(22, Math.max(0, number(stroke.row, 0) + rows / 2 - 1));
+    const gain = 10 ** ((number(stroke.gainDb, 0) + 6 * Math.log2(rows / 2) - (back * 12) / 22) / 20);
     const rise = Math.round(number(stroke.fadeInSec, 0) * RATE);
     const fall = Math.round(number(stroke.fadeOutSec, 0) * RATE);
     const phase = Math.round(number(stroke.phaseSec, 0) * RATE);

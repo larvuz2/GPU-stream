@@ -38,6 +38,7 @@ import {
   found,
   keyWords,
   matched,
+  paintedOf,
   pictureOf,
   readFamilies,
   readKey,
@@ -46,7 +47,6 @@ import {
   wordsOf,
   type Key,
   type Sound,
-  type Taken,
   type Weighed,
 } from './sounds';
 import beat from './sounds/beat.json';
@@ -171,7 +171,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'sound.add',
     'Add a film sound',
-    'Makes a film sound in the piece’s key and tempo and paints it. landOnSec puts its peak (a hit, a whoosh) or its end (a riser) on that second, such as a cut; atSec puts its start there. seconds says how long a loop lasts. Answers the program’s sounds it is made of, where it lies, and how a picture follows it.',
+    'Makes a film sound in the piece’s key and tempo and paints it. landOnSec puts its peak (a hit, a whoosh) or its end (a riser) on that second, such as a cut; atSec puts its start there. seconds says how long a loop lasts. Its layers take the free rows nearest the front, since the field plays what is further back duller as well as quieter: rows answers each layer’s row and topHz, the treble its row leaves it, and far names those that came to lie dull. Answers also the program’s sounds it is made of, where it lies, and how a picture follows it.',
     false,
     object(
       {
@@ -237,15 +237,8 @@ function limiterOf(channel: unknown): Limiter | null {
   return index === -1 ? null : { index, gain: params.autoGain === 0 ? gain : 0 };
 }
 
-/** The strokes of the piece, as rows and times. */
-function takenOf(listed: unknown): Taken[] {
-  const strokes: unknown[] = isRecord(listed) && Array.isArray(listed.strokes) ? listed.strokes : [];
-  return strokes.flatMap((stroke) =>
-    isRecord(stroke) && isNumber(stroke.startSec) && isNumber(stroke.endSec) && isNumber(stroke.row)
-      ? [{ row: stroke.row, rows: isNumber(stroke.rows) ? stroke.rows : 2, startSec: stroke.startSec, endSec: stroke.endSec }]
-      : [],
-  );
-}
+/** Under this top end a bright sound is heard to be dull, in hertz. */
+const DULL_HZ = 8000;
 
 const text = (value: unknown): string | null => (isString(value) && value.trim() !== '' ? value : null);
 const number = (value: unknown): number | null => (isNumber(value) ? value : null);
@@ -478,7 +471,7 @@ export class Shelf implements Part {
     const named = text(params.key);
     const key = named === null ? await this.key() : readKey(named);
     const limiter = limiterOf(await this.hands.tool('get_channel', { channel: 'master' }));
-    const taken = takenOf(await this.hands.tool('list_strokes', {}));
+    const taken = paintedOf(await this.hands.tool('list_strokes', {}));
     const gainDb = number(params.gainDb) ?? 0;
     const { bpm, pieceSec } = this.hands.piece();
     const settings = Object.fromEntries(Object.entries(isRecord(params.settings) ? params.settings : {}).flatMap(([id, value]) => (isNumber(value) ? [[id, value]] : [])));
@@ -504,6 +497,9 @@ export class Shelf implements Part {
     const names = await this.paint(fit.steps);
     await this.hands.refresh();
     const file = names.get(FILE);
+    const ours = new Set(names.values());
+    const placed = paintedOf(await this.hands.tool('list_strokes', {})).filter(({ soundId, startSec, endSec }) => ours.has(soundId) && startSec >= fit.startSec - 0.01 && endSec <= fit.endSec + 0.01);
+    const dull = placed.filter(({ topHz }) => topHz !== null && topHz < DULL_HZ);
     const [lead = sound.measured.lead] = isString(file) ? stemNames([file]) : [];
     const heard: Sound = { ...sound, measured: { ...sound.measured, lead } };
     return {
@@ -512,6 +508,8 @@ export class Shelf implements Part {
       startSec: fit.startSec,
       landSec: fit.landSec,
       endSec: fit.endSec,
+      rows: placed.map(({ name, row: at, topHz }) => ({ name, row: at, ...(topHz === null ? {} : { topHz }) })),
+      ...(dull.length === 0 ? {} : { far: `${[...new Set(dull.map(({ name }) => name))].join(', ')}: the rows in front are taken meanwhile, and further back the field takes the treble over topHz off. Give another second, end what is painted there sooner, or move it with update_strokes to a lower row.` }),
       ...(fit.cut ? { cut: 'Its end is cut at the end of the piece.' } : {}),
       ...(sound.pitched && key !== null ? { key: keyWords(key), halfSteps: recorded?.halfSteps ?? fit.halfSteps } : {}),
       ...(sound.bpm === null ? {} : { bpm: tenths(sound.bpm / fit.rate) }),
@@ -578,7 +576,7 @@ export class Shelf implements Part {
       await this.hands.tool('add_effect', { ...where, ...effect });
     }
     await this.hands.refresh();
-    const level = chain.lufs === null ? null : await this.level(chain.lufs, chain.truePeak ?? -1);
+    const level = chain.lufs === null ? null : await this.level(chain.lufs, chain.truePeak ?? -1.5);
     return { id: chain.id, ...where, effects: chain.effects.map((effect) => effect.deviceId), ...level };
   }
 }

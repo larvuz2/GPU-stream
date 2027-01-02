@@ -40,6 +40,7 @@ import type { ScoreRoomApp } from './contract';
 import { Tracks } from './control';
 import { Easel } from './easel';
 import { Ears } from './hearing';
+import { Levels } from './levels';
 import { MappingPanel } from './mapping';
 import type { Mood } from './moods';
 import { APP, MOODS, NOTHING_PAINTED, Room, wordsOf, type Marker, type Outside, type RoomView } from './room';
@@ -48,6 +49,7 @@ import { Projector } from './screen';
 import { loadScripts } from './scripts';
 import { Shelf } from './shelf';
 import { pictureOfPage } from './shot';
+import { Gates, Silences } from './silence';
 import { Stage } from './stage';
 import { TEMPLATES } from './stages';
 import { Visuals } from './visuals';
@@ -57,6 +59,8 @@ import { endOfFilm } from './sync';
 const LOAD_MS = 90_000;
 /** How often the frame is looked at for the program. */
 const POLL_MS = 100;
+/** How often the silences are held to where the music is. */
+const GATES_MS = 50;
 /** How far an arrow key moves through the film, in seconds. */
 const ARROW_SEC = 1;
 /** The strip's least height, and the share of the window it may take. */
@@ -828,9 +832,15 @@ async function start(): Promise<void> {
   program.src = `app/index.html${version === '' ? '' : `?v=${encodeURIComponent(version)}`}`;
   const app = await programInFrame();
   const room = new Room(app, projector, outside);
-  const tracks = room.add((hands) => new Tracks(hands, (soundIds) => app.renderSounds(soundIds), analyzeApart));
-  const stage = room.add((hands) => new Stage(hands, tracks, new Easel(byId('easel', HTMLElement)), new Ears(app), TEMPLATES, loadScripts));
+  const gates = new Gates(app);
+  const silences = room.add((hands) => new Silences(hands, gates));
+  setInterval(() => {
+    gates.keep();
+  }, GATES_MS);
+  const tracks = room.add((hands) => new Tracks(hands, async (soundIds) => silences.within(await app.renderSounds(soundIds)), analyzeApart));
+  const stage = room.add((hands) => new Stage(hands, tracks, new Easel(byId('easel', HTMLElement)), new Ears(app, gates), TEMPLATES, loadScripts));
   room.add((hands) => new Shelf(hands));
+  room.add((hands) => new Levels(hands));
   room.add((hands) => new Visuals(hands, app, () => program.contentDocument));
   const panel = new MappingPanel(mapping, stage, {
     act: (work) => {

@@ -1,0 +1,261 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * Silences: stretches of the piece in which nothing is heard, whatever is painted there.
+ *
+ * A half second of nothing ahead of a hit makes the hit large, and the piece cannot give it by its
+ * strokes alone: tails, echoes, and the master's room ring on past the last of them. So a silence
+ * lies after all of it, as a gain on the finished sound:
+ *
+ * - in a render, over its samples ({@link Silences.finishing}), and over those of the sounds
+ *   rendered one by one, which the control track is measured from;
+ * - live, on the gain the program passes last on its way to the loudspeakers
+ *   ({@link ScoreRoomApp.gate}), and on those the stage listens through ({@link Gates}), so that a
+ *   picture rests with the sound.
+ *
+ * Both follow {@link gainAt}. What sounds is faded out from where the silence begins, and the gain
+ * is back at the very second it ends, a few milliseconds of fade ahead of it, so that a hit there
+ * keeps its front. The film's own sound is not the piece's, and plays on.
+ * @module
+ */
+import { isNumber, isRecord } from '../../lib/narrow';
+import { command, object, seconds } from './commands';
+import type { ScoreRoomApp, ScoreRoomTool } from './contract';
+import type { Finishing, Hands, Part } from './part';
+import { shaped } from './wav';
+
+/** A stretch of the piece nothing is heard in. */
+export interface Silence {
+  fromSec: number;
+  toSec: number;
+}
+
+/** How long what sounds is faded out, and how long ahead of its end the gain comes back. */
+export const CLOSE_SEC = 0.03;
+export const OPEN_SEC = 0.003;
+/** The shortest silence. */
+const LEAST_SEC = 0.1;
+/** The most there are. */
+const MOST = 64;
+/** How far the music may stray from where the gates were set for before they are set again. */
+const STRAY_SEC = 0.002;
+
+const COMMANDS: readonly ScoreRoomTool[] = [
+  command(
+    'silence.add',
+    'Hold a silence',
+    'Holds the whole score silent from one second to another, tails, echoes, and the master’s effects included, live and in every render: {"fromSec": 7.5, "toSec": 8} ahead of a hit at 8. What sounds fades out over the first 30 ms, and a sound that starts at toSec keeps its front. It touches no stroke and not the film’s own sound. One that meets another becomes one with it. Answers all there are.',
+    false,
+    object({ fromSec: seconds, toSec: seconds }, ['fromSec', 'toSec']),
+  ),
+  command('silence.list', 'The silences', 'The silences there are, each fromSec and toSec.', true, object({})),
+  command(
+    'silence.remove',
+    'Take a silence away',
+    'Takes away the silence at a second, or all of them where none is given.',
+    false,
+    object({ atSec: seconds }),
+  ),
+];
+
+/**
+ * What the sound is turned to at a second.
+ *
+ * @param silences The silences, none across another.
+ * @param atSec The second.
+ * @returns From 0 to 1.
+ */
+export function gainAt(silences: readonly Silence[], atSec: number): number {
+  const held = silences.find(({ fromSec, toSec }) => atSec > fromSec && atSec < toSec);
+  return held === undefined ? 1 : Math.max(0, 1 - (atSec - held.fromSec) / CLOSE_SEC, 1 - (held.toSec - atSec) / OPEN_SEC);
+}
+
+/**
+ * Puts a silence among others, those it meets made one with it.
+ *
+ * @param silences Them, in order.
+ * @param one The silence.
+ * @returns All, in order.
+ */
+export function joined(silences: readonly Silence[], one: Silence): Silence[] {
+  const met = silences.filter(({ fromSec, toSec }) => fromSec <= one.toSec && toSec >= one.fromSec);
+  const whole = { fromSec: Math.min(one.fromSec, ...met.map(({ fromSec }) => fromSec)), toSec: Math.max(one.toSec, ...met.map(({ toSec }) => toSec)) };
+  return [...silences.filter((other) => !met.includes(other)), whole].sort((first, second) => first.fromSec - second.fromSec);
+}
+
+/** The gains that are heard through, set ahead of the music on the clock the sound runs on. */
+export class Gates {
+  private silences: readonly Silence[] = [];
+  private readonly apart = new Set<GainNode>();
+  /** What the gains are set for: where on the sound's clock the piece began, or `null` while it stands. */
+  private set: { node: GainNode | null; beganAt: number | null } = { node: null, beganAt: null };
+  private stale = false;
+  private readonly app: Pick<ScoreRoomApp, 'gate'>;
+
+  /** @param app The program. */
+  constructor(app: Pick<ScoreRoomApp, 'gate'>) {
+    this.app = app;
+  }
+
+  /** Takes the silences to hold from now on. */
+  hold(silences: readonly Silence[]): void {
+    this.silences = silences;
+    this.stale = true;
+    this.keep();
+  }
+
+  /**
+   * Holds the silences on another gain too, one the stage listens through.
+   *
+   * @param node The gain.
+   * @returns What lets it go.
+   */
+  follow(node: GainNode): () => void {
+    this.apart.add(node);
+    this.stale = true;
+    return () => {
+      this.apart.delete(node);
+    };
+  }
+
+  /** Sets the gains where the music started, stopped, or was moved since; asked several times a second. */
+  keep(): void {
+    if (this.silences.length === 0 && !this.stale) {
+      return;
+    }
+    const gate = this.app.gate();
+    if (gate === null) {
+      return;
+    }
+    const { node } = gate;
+    const beganAt = gate.beganAt();
+    const now = node.context.currentTime;
+    const was = this.set;
+    const same = was.node === node && (beganAt === null || was.beganAt === null ? beganAt === was.beganAt : Math.abs(beganAt - was.beganAt) < STRAY_SEC);
+    if (same && !this.stale) {
+      return;
+    }
+    this.stale = false;
+    this.set = { node, beganAt };
+    for (const { gain } of [node, ...this.apart]) {
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(beganAt === null ? 1 : gainAt(this.silences, now - beganAt), now);
+      if (beganAt === null) {
+        continue;
+      }
+      for (const { fromSec, toSec } of this.silences) {
+        for (const [from, to] of [[fromSec, fromSec + CLOSE_SEC], [toSec - OPEN_SEC, toSec]] as const) {
+          if (beganAt + to > now) {
+            const start = Math.max(now, beganAt + from);
+            gain.setValueAtTime(gainAt(this.silences, start - beganAt), start);
+            gain.linearRampToValueAtTime(gainAt(this.silences, to), beganAt + to);
+          }
+        }
+      }
+    }
+  }
+}
+
+/** The silences of the piece, as a part of the room. */
+export class Silences implements Part {
+  readonly name = 'silence';
+  readonly commands = COMMANDS;
+  private silences: readonly Silence[] = [];
+  private readonly hands: Hands;
+  private readonly gates: Pick<Gates, 'hold'>;
+
+  /**
+   * @param hands What the room lends.
+   * @param gates The gains that are heard through.
+   */
+  constructor(hands: Hands, gates: Pick<Gates, 'hold'>) {
+    this.hands = hands;
+    this.gates = gates;
+  }
+
+  private hold(silences: readonly Silence[]): void {
+    this.silences = silences;
+    this.gates.hold(silences);
+    this.hands.changed();
+  }
+
+  answer(method: string, params: Record<string, unknown>): Promise<unknown> {
+    switch (method) {
+      case 'silence.add':
+        this.add(params);
+        break;
+      case 'silence.remove': {
+        const { atSec } = params;
+        const kept = isNumber(atSec) ? this.silences.filter(({ fromSec, toSec }) => atSec < fromSec || atSec > toSec) : [];
+        if (kept.length === this.silences.length && isNumber(atSec)) {
+          throw new Error(`There is no silence at ${atSec} s.`);
+        }
+        this.hold(kept);
+        break;
+      }
+      case 'silence.list':
+        break;
+      default:
+        throw new Error(`There is no command ${method}.`);
+    }
+    return Promise.resolve({ silences: this.silences });
+  }
+
+  private add({ fromSec, toSec }: Record<string, unknown>): void {
+    if (!isNumber(fromSec) || !isNumber(toSec) || fromSec < 0 || toSec - fromSec < LEAST_SEC - 1e-9) {
+      throw new Error(`silence.add needs fromSec and toSec, at least ${LEAST_SEC} s apart.`);
+    }
+    const { pieceSec } = this.hands.piece();
+    if (fromSec >= pieceSec) {
+      throw new Error(`The piece ends at ${pieceSec.toFixed(2)} s, before that silence.`);
+    }
+    const all = joined(this.silences, { fromSec, toSec });
+    if (all.length > MOST) {
+      throw new Error(`There are ${MOST} silences already.`);
+    }
+    this.hold(all);
+  }
+
+  finishing(): Finishing | null {
+    const { silences } = this;
+    return silences.length === 0 ? null : { key: JSON.stringify(silences), over: (wav) => shaped(wav, (atSec) => gainAt(silences, atSec)) };
+  }
+
+  /**
+   * Holds the silences in sounds rendered one by one.
+   *
+   * @param stems The sounds, each from the piece's start.
+   * @returns Them, their samples turned down in place.
+   */
+  within<S extends { rate: number; channels: Float32Array[] }>(stems: S[]): S[] {
+    for (const { rate, channels } of stems) {
+      for (const { fromSec, toSec } of this.silences) {
+        for (const channel of channels) {
+          for (let frame = Math.ceil(fromSec * rate); frame < Math.min(channel.length, toSec * rate); frame += 1) {
+            channel[frame] = (channel[frame] ?? 0) * gainAt(this.silences, frame / rate);
+          }
+        }
+      }
+    }
+    return stems;
+  }
+
+  saved(): unknown {
+    return this.silences.length === 0 ? undefined : this.silences;
+  }
+
+  restore(saved: unknown): Promise<void> {
+    const entries: unknown[] = Array.isArray(saved) ? saved : [];
+    this.hold(
+      entries.reduce<Silence[]>(
+        (all, one) => (isRecord(one) && isNumber(one.fromSec) && isNumber(one.toSec) && one.toSec > one.fromSec ? joined(all, { fromSec: one.fromSec, toSec: one.toSec }) : all),
+        [],
+      ),
+    );
+    return Promise.resolve();
+  }
+}

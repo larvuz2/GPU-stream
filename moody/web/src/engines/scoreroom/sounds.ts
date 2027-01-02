@@ -25,8 +25,9 @@
  *   nearer, so it is never stretched by more than about 1.4.
  * - Its peak, its end, or its start is put where it is asked for, and it is cut at the end of the
  *   piece.
- * - Its strokes take rows nothing is painted on meanwhile ({@link freeRow}), and what a row further
- *   back takes off their level is given back.
+ * - Its strokes take the nearest rows where no other fades them ({@link freeRow}), the layer that
+ *   leads first, one row thick where the level allows, and what the row takes off their level is
+ *   given back.
  *
  * **The picture** ({@link pictureOf}) is the family's mappings (`sounds/families.json`) with the
  * numbers measured of the entry written in, naming the layer that leads as the stem to follow.
@@ -508,32 +509,95 @@ export interface Taken {
   endSec: number;
 }
 
+/** A stroke as the program lists it. */
+export interface Painted extends Taken {
+  soundId: number | null;
+  name: string;
+  muted: boolean;
+  /** The most treble its place leaves it, in hertz, or `null` in front, where it keeps all. */
+  topHz: number | null;
+}
+
+/**
+ * Reads the program's list of strokes.
+ *
+ * @param listed What `list_strokes` answered.
+ * @returns The strokes.
+ */
+export function paintedOf(listed: unknown): Painted[] {
+  const strokes: unknown[] = isRecord(listed) && Array.isArray(listed.strokes) ? listed.strokes : [];
+  return strokes.flatMap((stroke) => {
+    if (!isRecord(stroke) || !isNumber(stroke.startSec) || !isNumber(stroke.endSec) || !isNumber(stroke.row)) {
+      return [];
+    }
+    const place = isRecord(stroke.place) ? stroke.place : {};
+    return [
+      {
+        row: stroke.row,
+        rows: isNumber(stroke.rows) ? stroke.rows : STROKE_ROWS,
+        startSec: stroke.startSec,
+        endSec: stroke.endSec,
+        soundId: isNumber(stroke.soundId) ? stroke.soundId : null,
+        name: isString(stroke.name) ? stroke.name : '',
+        muted: stroke.muted === true,
+        topHz: isNumber(place.lowpassHz) ? place.lowpassHz : null,
+      },
+    ];
+  });
+}
+
 /** How many rows the field has, and how many a stroke of the usual brush covers. */
 const FIELD_ROWS = 24;
 const STROKE_ROWS = 2;
+/** What a stroke of one row is quieter by than one of the usual brush, in decibels. */
+const THIN_DB = 6;
 /** What a row further back takes off a stroke, in decibels. */
 const ROW_DB = 12 / 22;
 /** What lies a row to the side is worth this many rows further back. */
 const SIDE_ROWS = 6;
 
+/** How far back the middle of a stroke lies, in rows: 0 in front. */
+const depthOf = (row: number, rows: number): number => Math.max(0, row + rows / 2 - 1);
+
 /**
- * The row nearest to one asked for where nothing is painted meanwhile.
+ * How long two strokes that share a row fade into each other, in seconds.
  *
- * Two strokes that share a row fade into each other for as long as they overlap, which takes the
- * front off a hit, so no stroke of a library sound is laid across another. Rows in the middle of the
- * stereo field (every fourth) are taken before those to its sides.
+ * The program fades the earlier one out and the later one in for as long as they overlap, which
+ * takes the front off a hit. One that begins after the other and ends with it or before lies inside
+ * it and is left whole, as a hit over a bed is.
+ */
+function faded(one: Taken, other: Taken): number {
+  const [first, second] = one.startSec <= other.startSec ? [one, other] : [other, one];
+  const shared = one.row < other.row + other.rows && other.row < one.row + one.rows;
+  const inside = second.startSec > first.startSec + 1e-3 && second.endSec <= first.endSec;
+  const overlap = Math.min(first.endSec, second.endSec) - second.startSec;
+  return shared && !inside && overlap > 1e-3 ? overlap : 0;
+}
+
+/**
+ * The row nearest to one asked for where a stroke is left whole and leaves the others whole.
+ *
+ * A row further back is duller as well as quieter, down to 2.4 kHz at the last, and only the level
+ * can be made up for, so the nearest counts. Rows in the middle of the stereo field (every fourth)
+ * are taken before those to its sides.
  *
  * @param base The row asked for.
  * @param taken What is painted.
  * @param start When the stroke starts.
  * @param end When it ends.
- * @returns The row, or the one asked for where all are taken.
+ * @param rows How many rows it covers.
+ * @returns The row; where there is none, the one where the fades into others are the shortest.
  */
-export function freeRow(base: number, taken: readonly Taken[], start: number, end: number): number {
-  const rows = Array.from({ length: FIELD_ROWS - STROKE_ROWS + 1 }, (_, row) => row);
-  const far = (row: number): number => Math.abs(row - base) + SIDE_ROWS * Math.abs(Math.sin((2 * Math.PI * row) / 8)) * Math.sqrt(row / FIELD_ROWS);
-  const free = rows.filter((row) => !taken.some((one) => one.startSec < end - 1e-3 && one.endSec > start + 1e-3 && one.row < row + STROKE_ROWS && row < one.row + one.rows));
-  return free.sort((one, other) => far(one) - far(other))[0] ?? base;
+export function freeRow(base: number, taken: readonly Taken[], start: number, end: number, rows: number = STROKE_ROWS): number {
+  const places = Array.from({ length: FIELD_ROWS - rows + 1 }, (_, row) => {
+    const stroke = { row, rows, startSec: start, endSec: end };
+    return {
+      row,
+      far: Math.abs(row - base) + SIDE_ROWS * Math.abs(Math.sin((2 * Math.PI * row) / 8)) * Math.sqrt(row / FIELD_ROWS),
+      lost: taken.reduce((sum, one) => sum + faded(one, stroke), 0),
+    };
+  });
+  return places.sort((one, other) => one.lost - other.lost || one.far - other.far)[0]?.row ?? base;
 }
 
 /** The fewest and the most decibels a stroke takes. */
@@ -616,7 +680,9 @@ export function fitted(sound: Sound, wish: Wish): Fitted {
   const base = wish.row ?? sound.row;
   const taken = [...wish.taken];
   const end = Math.min(from + seconds, wish.pieceSec);
-  for (const stroke of strokes) {
+  // The layer that leads a sound is heard for its front and its top, so it has the first choice of rows.
+  const leads = (stroke: Record<string, unknown>): boolean => layers.get(String(stroke.soundId).slice(1))?.name === sound.measured.lead;
+  for (const stroke of [...strokes.filter(leads), ...strokes.filter((one) => !leads(one))]) {
     const at = from + startOf(stroke);
     const looped = sound.loop && startOf(stroke) + lengthOf(stroke) >= whole * 0.98;
     const length = Math.min(looped ? from + seconds - at : lengthOf(stroke), end - at);
@@ -631,11 +697,20 @@ export function fitted(sound: Sound, wish: Wish): Fitted {
         stroke[fade] = Math.min(value, Math.max(0, length / 2));
       }
     }
-    const row = freeRow(base, taken, at, at + length);
-    taken.push({ row, rows: STROKE_ROWS, startSec: at, endSec: at + length });
+    const levelDb = (isNumber(stroke.gainDb) ? stroke.gainDb : 0) + gain;
+    const placed = (rows: number): { row: number; gainDb: number } => {
+      const row = freeRow(base, taken, at, at + length, rows);
+      const thin = rows === STROKE_ROWS ? 0 : THIN_DB;
+      return { row, gainDb: levelDb + thin + (depthOf(row, rows) - depthOf(base, STROKE_ROWS)) * ROW_DB };
+    };
+    // One row where the level has room for it, so that twice as many sounds find a place near the front.
+    const thin = placed(1);
+    const rows = thin.gainDb <= STROKE_DB[1] ? 1 : STROKE_ROWS;
+    const { row, gainDb } = rows === 1 ? thin : placed(rows);
+    taken.push({ row, rows, startSec: at, endSec: at + length });
     stroke.row = row;
-    const under = Math.max(0, row - base);
-    stroke.gainDb = rounded(Math.min(STROKE_DB[1], Math.max(STROKE_DB[0], (isNumber(stroke.gainDb) ? stroke.gainDb : 0) + gain + under * ROW_DB)), 1);
+    stroke.rows = rows;
+    stroke.gainDb = rounded(Math.min(STROKE_DB[1], Math.max(STROKE_DB[0], gainDb)), 1);
   }
   const painted = strokes.filter((stroke) => isNumber(stroke.durationSec) && stroke.durationSec >= 0.05);
   if (painted.length === 0) {

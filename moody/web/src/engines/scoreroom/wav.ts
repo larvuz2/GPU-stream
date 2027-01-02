@@ -11,7 +11,8 @@
  * may be shorter or longer than the film it is laid under. A film's sound is exactly the film's
  * length, so the render is cut there, faded over its last moments where something was cut off
  * (a sound stopped mid-wave clicks), and padded with silence where it ends early. Only the
- * integer PCM the program writes is read (16, 24, or 32 bits); anything else is refused.
+ * integer PCM the program writes is read (16, 24, or 32 bits); anything else is refused. The same
+ * samples are turned up and down where a finished sound is changed after its render ({@link shaped}).
  * @module
  */
 
@@ -134,6 +135,31 @@ export function cutWav(bytes: Uint8Array, seconds: number, fadeSec: number = CUT
       for (let channel = 0; channel < shape.channels; channel += 1) {
         const at = start + channel * width;
         writeSample(view, at, width, Math.round(readSample(view, at, width) * gain));
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Turns a WAV up and down over its length.
+ *
+ * @param bytes The WAV.
+ * @param gain What it is turned to at a second.
+ * @returns A copy with its samples turned, and nothing else of it changed.
+ * @throws Error where the bytes are not an integer PCM WAV.
+ */
+export function shaped(bytes: Uint8Array, gain: (atSec: number) => number): Uint8Array<ArrayBuffer> {
+  const { rate, channels, bits, dataAt, frames } = wavShape(bytes);
+  const out = new Uint8Array(bytes);
+  const view = new DataView(out.buffer);
+  const width = bits / 8;
+  for (let frame = 0; frame < frames; frame += 1) {
+    const by = gain(frame / rate);
+    if (by !== 1) {
+      for (let channel = 0; channel < channels; channel += 1) {
+        const at = dataAt + (frame * channels + channel) * width;
+        writeSample(view, at, width, Math.round(readSample(view, at, width) * by));
       }
     }
   }

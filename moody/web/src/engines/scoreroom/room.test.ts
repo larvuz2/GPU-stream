@@ -143,6 +143,7 @@ const app: ScoreRoomApp = {
   render: (name) => Promise.resolve({ name, bytes: wav(), seconds: 1, loudnessLufs: -20, truePeakDb: -3 }),
   renderSounds: () => Promise.resolve([]),
   audioContext: () => null,
+  gate: () => null,
   tap: () => null,
   onFiles: () => undefined,
 };
@@ -206,6 +207,15 @@ check(imported.paths[0] === '/files/cut.mp4' && imported.errors.length === 0 && 
 check(api.files().some((file) => file.path === '/files/cut.mp4' && file.size === 4), 'and is in the file table');
 check(Math.abs(length() - 24) < 0.01 && !transport.loop, 'an empty piece is fitted to it, and its loop turned off');
 check(last('scoreroom:dirty')?.dirty === true && api.docInspect().dirty, 'which is a change to save');
+
+for (const body of ['one', 'two']) {
+  globalThis.fetch = () => Promise.resolve(new Response(new Blob([body])));
+  const page = await api.importUrl('https://example.test/p', 'orbit.html');
+  const replaced = page.items[0]?.replaced === true;
+  check(page.paths[0] === '/files/orbit.html' && new TextDecoder().decode(await api.readFile('/files/orbit.html')) === body && replaced === (body === 'two'), 'a page brought in again takes the place of the one before, and says so');
+  const picture = await api.importUrl('https://example.test/p', 'a.png');
+  check(body === 'one' ? picture.items[0]?.renamed === undefined : picture.paths[0] === '/files/a-2.png' && String(picture.items[0]?.renamed).includes('/files/a-2.png'), 'another picture of the same name says what it is called');
+}
 
 const saved = await api.request('engine.execute', { command: 'file.saveAs', params: { path: '/projects/My film.ambient' } });
 check(isRecord(saved) && saved.path === '/projects/My film.ambient', 'Save As saves under the path’s name');

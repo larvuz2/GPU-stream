@@ -176,11 +176,27 @@ check(near(Math.log2(ratio) % 1, 0, 0.001) && timed.rate > 0.7 && timed.rate < 1
 
 // Rows.
 check(freeRow(0, [], 0, 4) === 0, 'an empty field gives the row asked for');
-check(freeRow(0, [{ row: 0, rows: 2, startSec: 1, endSec: 2 }], 0, 4) >= 2 && freeRow(0, [{ row: 0, rows: 2, startSec: 4, endSec: 6 }], 0, 4) === 0, 'and a taken one only until it is free');
+const front = (startSec: number, endSec: number): { row: number; rows: number; startSec: number; endSec: number }[] => [{ row: 0, rows: 2, startSec, endSec }];
+check(freeRow(0, front(1, 5), 0, 4) >= 2 && freeRow(0, front(4, 6), 0, 4) === 0, 'and a taken one only until it is free');
+check(freeRow(0, front(0, 30), 8, 12) === 0 && freeRow(0, front(0, 30), 28, 32) >= 2, 'a hit lies over a bed it does not outlast, as the program fades neither');
+check(freeRow(0, front(8, 12), 8, 12) >= 2, 'two that start together do not share a row');
+const full = Array.from({ length: 24 }, (_, row) => ({ row, rows: 1, startSec: 2, endSec: row === 7 ? 4.5 : 9 }));
+check(freeRow(0, full, 4, 12, 1) === 7, 'with every row taken, it is the one where the fade is the shortest');
 for (const one of SOUNDS) {
-  const strokes = strokesOf(fitted(one, PLAIN).steps).map(({ row, startSec, durationSec }) => ({ row: Number(row), from: Number(startSec), to: Number(startSec) + Number(durationSec) }));
-  check(strokes.every((stroke, index) => strokes.slice(index + 1).every((other) => Math.abs(stroke.row - other.row) >= 2 || stroke.to <= other.from + 0.002 || other.to <= stroke.from + 0.002)), `${one.id} lays no stroke across another`);
+  const strokes = strokesOf(fitted(one, PLAIN).steps).map(({ row, rows, startSec, durationSec }) => ({ row: Number(row), rows: Number(rows), from: Number(startSec), to: Number(startSec) + Number(durationSec) }));
+  const whole = (stroke: (typeof strokes)[number], other: (typeof strokes)[number]): boolean =>
+    stroke.row >= other.row + other.rows || other.row >= stroke.row + stroke.rows || stroke.to <= other.from + 0.002 || (stroke.from > other.from && stroke.to <= other.to + 0.002);
+  check(strokes.every((stroke, index) => strokes.slice(index + 1).every((other) => whole(stroke, other) || whole(other, stroke))), `${one.id} lays no stroke across another`);
+  check(strokes.every(({ row, rows }) => row >= 0 && row + rows <= 24), `${one.id} stays on the field`);
 }
+
+const levelOf = ({ gainDb, row, rows }: Record<string, unknown>): number => Number(gainDb) + 6 * Math.log2(Number(rows) / 2) - (Math.max(0, Number(row) + Number(rows) / 2 - 1) * 12) / 22;
+const crowd = Array.from({ length: 6 }, (_, index) => ({ row: index * 2, rows: 2, startSec: 2, endSec: 11 }));
+const among = strokesOf(fitted(riser, { ...PLAIN, atSec: 8, gainDb: -8, taken: crowd }).steps);
+const alone = strokesOf(fitted(riser, { ...PLAIN, atSec: 8, gainDb: -8 }).steps);
+check(among.every(({ row }) => Number(row) >= 12) && among.every((stroke, index) => near(levelOf(stroke), levelOf(alone[index] ?? {}), 0.11)), 'what a row takes off a stroke’s level is given back');
+const leading = alone.find(({ soundId }) => soundId === '$air');
+check(riser.measured.lead.endsWith('air') && leading?.row === 0 && leading.rows === 1, 'the layer that leads is in front, one row thick');
 
 // Words.
 const first = (words: string): string[] => found(SOUNDS, FAMILIES, words).slice(0, 5).map(({ family }) => family);
@@ -237,6 +253,7 @@ check(again[0]?.startSec === 16 && again[0].durationSec === 5 && again[1]?.durat
 // The commands.
 const calls: { name: string; args: unknown }[] = [];
 const made: number[] = [];
+let listed: unknown[] = [];
 const hands: Hands = {
   tool: (name, args) => {
     calls.push({ name, args });
@@ -247,7 +264,10 @@ const hands: Hands = {
       return Promise.resolve({ effects: [{ deviceId: 'ambient-eq', params: {} }, { deviceId: 'ambient-limiter', bypass: false, params: { autoGain: 0, gain: 10 } }] });
     }
     if (name === 'list_strokes') {
-      return Promise.resolve({ strokes: [] });
+      return Promise.resolve({ strokes: listed });
+    }
+    if (name === 'add_strokes' && isRecord(args)) {
+      listed = recordsOf(args.strokes).map((stroke) => ({ ...stroke, name: 'Layer', endSec: Number(stroke.startSec) + Number(stroke.durationSec), place: { lowpassHz: 3000 } }));
     }
     if (name === 'list_sounds') {
       return Promise.resolve({ sounds: made.map((soundId) => ({ soundId })) });
@@ -287,8 +307,9 @@ check(recordsOf((await asked('chain.list', { for: 'phone call' })).chains)[0]?.i
 const added = await asked('sound.add', { id: 'impact-trailer', landOnSec: 8 });
 const painted = calls.findLast(({ name }) => name === 'add_strokes')?.args;
 check(added.landSec === 8 && added.key === 'D minor' && isString(added.level), 'sound.add lands it, in the piece’s key, and says what it took off for the master');
-const own = strokesOf(fitted(of('impact-trailer'), PLAIN).steps).map(({ gainDb }) => Number(gainDb));
-check(isRecord(painted) && recordsOf(painted.strokes).every(({ soundId, gainDb }, index) => isNumber(soundId) && near(Number(gainDb), (own[index] ?? 0) - 10, 0.11)), 'and paints it that much lower');
+const own = strokesOf(fitted(of('impact-trailer'), PLAIN).steps).map(levelOf);
+check(isRecord(painted) && recordsOf(painted.strokes).every((stroke, index) => isNumber(stroke.soundId) && near(levelOf(stroke), (own[index] ?? 0) - 10, 0.11)), 'and paints it that much lower');
+check(recordsOf(added.rows).length === own.length && isString(added.far) && added.far.startsWith('Layer:'), 'it answers the rows, and says what came to lie where the field dulls it');
 const before = made.length;
 await asked('sound.add', { id: 'impact-trailer', landOnSec: 16 });
 check(made.length === before, 'the same sound is made once');
