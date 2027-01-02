@@ -198,6 +198,22 @@ check(among.every(({ row }) => Number(row) >= 12) && among.every((stroke, index)
 const leading = alone.find(({ soundId }) => soundId === '$air');
 check(riser.measured.lead.endsWith('air') && leading?.row === 0 && leading.rows === 1, 'the layer that leads is in front, one row thick');
 
+// In the moods, as they are written: how many sounds that land in one still lead with their treble.
+const LANDING = new Set(['riser', 'impact', 'braam', 'whoosh', 'logo']);
+let [landed, dulled] = [0, 0];
+for (const { steps, seconds } of MOODS) {
+  const painted = strokesOf(steps).map(({ row, rows, startSec, durationSec }) => ({ row: Number(row), rows: isNumber(rows) ? rows : 2, startSec: Number(startSec), endSec: Number(startSec) + Number(durationSec) }));
+  for (const one of SOUNDS.filter(({ family }) => LANDING.has(family))) {
+    const { steps: laid } = fitted(one, { ...PLAIN, atSec: null, landOnSec: seconds / 2, taken: [...painted], pieceSec: seconds });
+    const layer = laid.find(({ args }) => args.name === one.measured.lead)?.as ?? '';
+    const lead = strokesOf(laid).find(({ soundId }) => soundId === `$${layer}`);
+    landed += 1;
+    // From ten and a half rows back, the field takes off what is over 8 kHz.
+    dulled += Number(lead?.row) + Number(lead?.rows) / 2 - 1 > 10.5 ? 1 : 0;
+  }
+}
+check(landed > 600 && dulled / landed < 0.1, `in a mood, fewer than one sound in ten leads from where the field dulls it: ${dulled} of ${landed}`);
+
 // Words.
 const first = (words: string): string[] => found(SOUNDS, FAMILIES, words).slice(0, 5).map(({ family }) => family);
 check(first('hit when the door opens').some((family) => family === 'impact' || family === 'braam'), 'a hit for a door is a hit');
