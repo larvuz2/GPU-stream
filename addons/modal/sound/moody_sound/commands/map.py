@@ -37,9 +37,12 @@ a page.
   tell it: the nearest of that kind within 0.03 s goes. An added one may say
   its strength after a colon (1). Given a control track in place of a sound,
   `map` measures nothing and mends that file, its cues, and its title.
-- A strength is counted from the loudest hit of its kind in the file, so a
-  quiet part measured alone has strong hits. To keep a part as it is in the
-  whole, measure the whole and give `bake` or `react` its `--start`.
+- Everything is counted from the loudest of the file it is in. A passage cut
+  out and measured alone has hits as strong as any; in the whole piece the
+  hits of a quieter passage are weaker, and from about 6 dB under the loudest
+  most of its snares are missed.
+  Measure the whole and give `bake` or `react` its `--start` to keep a quiet
+  passage quiet, and measure the passage alone to have its every hit.
 - `--rate` is control frames a second (60). `--bands 0` leaves the spectrum
   out, which halves the file.
 """
