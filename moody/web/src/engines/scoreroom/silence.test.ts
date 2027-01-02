@@ -9,6 +9,7 @@
  * @module
  */
 import { isNumber, isRecord } from '../../lib/narrow';
+import { History } from './history';
 import type { Hands } from './part';
 import { CLOSE_SEC, gainAt, gainOver, Gates, joined, OPEN_SEC, Silences, type Silence } from './silence';
 import { cutWav, readSample, wavShape } from './wav';
@@ -63,6 +64,9 @@ const hands: Hands = {
   still: unused,
   revision: unused,
   edit: () => edit,
+  note: (change, from) => {
+    history.note(change, from);
+  },
   read: unused,
   put: unused,
   place: unused,
@@ -74,6 +78,13 @@ const hands: Hands = {
     changes += 1;
   },
 };
+const history = new History(
+  () => edit,
+  async (way) => {
+    await hands.tool(way, {});
+    return {};
+  },
+);
 const silences = new Silences(hands, { hold: (all) => held.push(all) });
 check(silences.finishing() === null && silences.saved() === undefined, 'with none, the render is left as it is');
 await silences.answer('silence.add', { fromSec: 2, toSec: 2.5, resume: true });
@@ -140,21 +151,22 @@ check(JSON.stringify(silences.saved()) === '[{"fromSec":1,"toSec":2},{"fromSec":
 
 // A silence belongs to its piece, and is a step of its history.
 silences.begin();
-check(silences.all().length === 0 && held.at(-1)?.length === 0 && silences.saved() === undefined && (await silences.undo()) === null, 'a fresh piece begins with none, and nothing to take back');
+history.clear();
+check(silences.all().length === 0 && held.at(-1)?.length === 0 && silences.saved() === undefined && (await history.undoOwn()) === null, 'a fresh piece begins with none, and nothing to take back');
 const undone = (): number => asked.filter(({ name }) => name === 'undo').length;
 await silences.answer('silence.add', { fromSec: 2, toSec: 2.5, resume: true });
-check((await silences.undo()) !== null && silences.all().length === 0 && undone() === 0, 'one that ended nothing is taken back alone, and no work before it');
-check((await silences.redo()) !== null && silences.all().length === 1, 'and comes again');
+check((await history.undoOwn()) !== null && silences.all().length === 0 && undone() === 0, 'one that ended nothing is taken back alone, and no work before it');
+check('silences' in (await history.redo()) && silences.all().length === 1, 'and comes again');
 edits += 1;
 edit = edits;
-check((await silences.undo()) === null && silences.all().length === 1, 'an edit made after it is taken back ahead of it');
+check((await history.undoOwn()) === null && silences.all().length === 1, 'an edit made after it is taken back ahead of it');
 edit -= 1;
-check((await silences.undo()) !== null && silences.all().length === 0, 'then it is its turn');
+check((await history.undoOwn()) !== null && silences.all().length === 0, 'then it is its turn');
 await silences.answer('silence.add', { fromSec: 2, toSec: 2.5 });
-check((await silences.undo()) !== null && silences.all().length === 0 && undone() === 1, 'the strokes one ended come back with it, in one step');
-check((await silences.redo()) !== null && silences.all().length === 1 && asked.at(-1)?.name === 'redo', 'and end again with it');
+check((await history.undoOwn()) !== null && silences.all().length === 0 && undone() === 1, 'the strokes one ended come back with it, in one step');
+check('silences' in (await history.redo()) && silences.all().length === 1 && asked.at(-1)?.name === 'redo', 'and end again with it');
 await silences.answer('silence.remove', {});
-check((await silences.undo()) !== null && silences.all().length === 1, 'one taken away is a step too');
+check((await history.undoOwn()) !== null && silences.all().length === 1, 'one taken away is a step too');
 
 // An export holds them in every pass.
 const pass = { passes: 3, shape: 'one-shot' } as const;

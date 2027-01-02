@@ -30,7 +30,7 @@ export interface ScoreRoomApi {
   /** Takes a file as `<id>:open` does; gives `true` once it is queued. */
   openFile(name: string, bytes: Uint8Array<ArrayBuffer>): boolean;
   /** Describes the piece that is open. */
-  docInspect(): { title: string; path: string | null; dirty: boolean; revision: number };
+  docInspect(): Promise<{ title: string; path: string | null; dirty: boolean; revision: number }>;
 }
 
 /**

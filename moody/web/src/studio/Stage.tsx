@@ -367,6 +367,8 @@ export function Stage({
   // The engines in this tab whose frames are drawn, and the one of them on screen.
   const framed = locals.filter((one) => one.snapshot.phase === 'loading' || one.snapshot.phase === 'ready');
   const local = engine === null ? null : (framed.find((one) => one.engine.id === engine.id) ?? null);
+  // One that broke or was refused while the project's storage did not take what it saved here.
+  const holding = engine === null || local !== null ? null : (locals.find((one) => one.engine.id === engine.id && one.snapshot.held !== null) ?? null);
   const gameShown = game !== null && engine !== null && engine.id === game.engine.id && !workShown;
   const gameBox = useRef<HTMLDivElement>(null);
   const unfolded = focus || open;
@@ -798,6 +800,8 @@ export function Stage({
             )
           ) : local !== null ? (
             <LocalNote local={local} />
+          ) : holding !== null ? (
+            <Unsaved local={holding} />
           ) : running && standIn === undefined ? (
             <p className="mt-2 text-[0.6875rem] text-faint">
               Blank, or asking you to sign in? Your browser may keep the stream out of this page.{' '}
@@ -899,35 +903,116 @@ interface LocalNoteProps {
 }
 
 /**
- * Renders the line under an engine that runs in this tab: what it is doing for the agent, whether
- * the person's changes have reached the project, and otherwise what running here means.
+ * Renders the line under an engine that runs in this tab: that it is saving before it closes, what it is
+ * doing for the agent, whether the person's changes have reached the project, and otherwise what running here means.
  *
  * @param props The component's props.
  * @returns The line.
  */
 function LocalNote({ local }: LocalNoteProps) {
-  const { snapshot, engine } = local;
-  if (snapshot.saveError !== null) {
-    return (
-      <p className="mt-2 text-xs text-bad" role="status">
-        Could not save to the project: {snapshot.saveError} Your changes are still in {engine.app.name}; it is tried
-        again when they change.
-      </p>
-    );
+  const { snapshot } = local;
+  if (snapshot.saveError !== null || snapshot.lost !== null) {
+    return <Unsaved local={local} />;
   }
   return (
     <p className="mt-2 flex items-center gap-1.5 text-[0.6875rem] text-faint" role="status">
-      {snapshot.busy !== null ? (
+      {snapshot.closing === 'saving' ? (
+        'Saving to the project before it closes…'
+      ) : snapshot.busy !== null ? (
         <>
           <span className="dot dot-live dot-busy" aria-hidden="true" />
           <span className="truncate text-lavender">The agent is at work here: {snapshot.busy}</span>
         </>
-      ) : snapshot.dirty ? (
+      ) : snapshot.dirty || snapshot.storing ? (
         'Saving your changes to the project…'
       ) : (
         'Runs in this tab on your own computer, at no credits, while the tab is in front.'
       )}
     </p>
+  );
+}
+
+/**
+ * Renders what of the person's work in an engine in this tab is not in the project, and what they can do about it:
+ * try again, take the saved project as a file where there is one, or close the engine without it.
+ *
+ * @param props The component's props.
+ * @returns The line, with its buttons.
+ */
+function Unsaved({ local }: LocalNoteProps) {
+  const { snapshot, engine } = local;
+  const { name } = engine.app;
+  const open = snapshot.phase === 'ready';
+  const button = 'btn btn-ghost btn-sm h-7 px-2.5 text-xs';
+  return (
+    <div className="mt-2 text-xs" role="status">
+      {snapshot.lost === null ? null : (
+        <p className="text-bad">
+          {snapshot.lost}{' '}
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              engine.noted();
+            }}
+          >
+            OK
+          </button>
+        </p>
+      )}
+      {snapshot.saveError === null ? null : (
+        <>
+          <p className="text-bad">
+            Could not save to the project: {snapshot.saveError}{' '}
+            {snapshot.closing === 'kept'
+              ? `${name} was kept open, because closing it would lose your changes.`
+              : open
+                ? `Your changes are still in ${name}; they are tried again by themselves.`
+                : `The last version saved in ${name} here is still in this tab.`}
+          </p>
+          <p className="mt-1.5 flex flex-wrap justify-center gap-1.5 sm:justify-start">
+            <button
+              type="button"
+              className={button}
+              onClick={() => {
+                if (snapshot.closing === 'kept') {
+                  void engine.stop().catch(() => {
+                    // Why is said here again.
+                  });
+                } else {
+                  engine.retry();
+                }
+              }}
+            >
+              Try again
+            </button>
+            {snapshot.held === null ? null : (
+              <button
+                type="button"
+                className={button}
+                title={snapshot.held}
+                onClick={() => {
+                  engine.takeHeld();
+                }}
+              >
+                Download the file
+              </button>
+            )}
+            {snapshot.closing === 'kept' || !open ? (
+              <button
+                type="button"
+                className={button}
+                onClick={() => {
+                  void engine.discard();
+                }}
+              >
+                {open ? 'Close without saving' : 'Discard it'}
+              </button>
+            ) : null}
+          </p>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -961,6 +1046,7 @@ function Elsewhere({ local, onTakeOver }: ElsewhereProps) {
         >
           Use it here
         </button>
+        {local.snapshot.saveError === null && local.snapshot.lost === null ? null : <Unsaved local={local} />}
       </div>
     </div>
   );

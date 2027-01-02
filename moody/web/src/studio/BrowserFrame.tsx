@@ -12,7 +12,9 @@
  * program and draws it; this component only draws the frame and hands it to the engine
  * (`browserEngine.ts`), which gives the app the project's files and carries out what the agent
  * asks of it. While the program loads and the project's files go in, a line over the frame says
- * so. In the column, a layer over the frame turns a click into focus mode, as it does for a
+ * so; while the engine closes, a line says that the project is being saved. The app takes neither the
+ * pointer nor the keyboard then (`inert`): what it was given before its project is there, or after it
+ * was last saved, would be lost. In the column, a layer over the frame turns a click into focus mode, as it does for a
  * stream: an editor is not worked in at the column's width.
  *
  * The frame is drawn for as long as the engine is open, whatever else has the screen, and is only
@@ -48,20 +50,23 @@ export function BrowserFrame({ local, shown, children }: BrowserFrameProps) {
     },
     [engine],
   );
+  const covered =
+    snapshot.phase === 'loading' ? `Starting ${engine.app.name} in this tab…` : snapshot.closing === 'saving' ? 'Saving to the project before it closes…' : null;
   return (
     <div className="stream-picture" data-shown={shown}>
       <iframe
         ref={attach}
+        inert={covered !== null}
         src={enginePage(engine.app.id, engine.app.browser)}
         title={`${engine.app.name}, running in this tab`}
         allow="autoplay; fullscreen; clipboard-read; clipboard-write"
         allowFullScreen
       />
-      {snapshot.phase === 'loading' ? (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-ink-950/70">
+      {covered !== null ? (
+        <div className="absolute inset-0 grid place-items-center bg-ink-950/70">
           <p className="flex items-center gap-2 text-xs text-muted" role="status">
             <span className="spinner size-3.5" aria-hidden="true" />
-            Starting {engine.app.name} in this tab…
+            {covered}
           </p>
         </div>
       ) : null}

@@ -269,9 +269,10 @@ export function besideNamed(html: string, media: Readonly<Record<string, string>
   return html.replace(BESIDE, (whole: string, ahead: string, file: string) => (Object.hasOwn(media, file) ? `${ahead}moody-media://${media[file] ?? ''}` : whole));
 }
 
-/** Puts the looks and the mappings into a page where it loads them. */
+/** Puts the looks and the mappings into a page where it first loads them, and once however often it does. */
 function withMaps(html: string, maps: string): string {
-  return without(html, MAPS_FILE).join(inline(maps));
+  const [ahead = '', ...behind] = without(html, MAPS_FILE);
+  return behind.length === 0 ? ahead : `${ahead}${inline(maps)}${behind.join('')}`;
 }
 
 /**

@@ -3487,8 +3487,12 @@ export interface ControlPlane {
   browserClaim(projectId: string, request: string, client: string): Promise<boolean>;
   /** Answers a request this page took. */
   browserResult(projectId: string, request: string, client: string, result: BrowserResult): Promise<void>;
-  /** Stores a file of an app in the person's tab with the project, in place of one of that name. */
-  browserPutFile(projectId: string, app: string, name: string, file: Blob): Promise<void>;
+  /**
+   * Stores a file of an app in the person's tab with the project, in place of one of that name.
+   *
+   * @param signal Ends the upload, in place of the limit an upload has otherwise.
+   */
+  browserPutFile(projectId: string, app: string, name: string, file: Blob, signal?: AbortSignal): Promise<void>;
   /**
    * Reads a file stored with `browserPutFile`.
    *
@@ -5775,11 +5779,12 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
    *   request has one.
    * @param authenticated Whether the request carries the user's token; only the health check
    *   does not.
+   * @param signal Ends the request, in place of the time limit it has otherwise.
    * @returns The parsed response body, or `null` for an empty one.
    * @throws ApiError For a response outside the 2xx range, a request that got no response, a
    *   user who is no longer signed in, or a sign-in that cannot be read now.
    */
-  async function request(method: string, path: string, body?: unknown, authenticated = true): Promise<unknown> {
+  async function request(method: string, path: string, body?: unknown, authenticated = true, signal?: AbortSignal): Promise<unknown> {
     const token = authenticated ? await signedToken() : null;
     const form = body instanceof FormData ? body : null;
     const file = body instanceof Blob ? body : null;
@@ -5796,7 +5801,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
             : { 'Content-Type': file === null ? 'application/json' : file.type || 'application/octet-stream' }),
         },
         body: form ?? file ?? (body === undefined ? null : JSON.stringify(body)),
-        signal: AbortSignal.timeout(form === null && file === null ? REQUEST_TIMEOUT_MS : UPLOAD_TIMEOUT_MS),
+        signal: signal ?? AbortSignal.timeout(form === null && file === null ? REQUEST_TIMEOUT_MS : UPLOAD_TIMEOUT_MS),
       });
     } catch {
       throw new ApiError(NETWORK_ERROR, UNREACHABLE);
@@ -6276,8 +6281,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
         ...result,
       });
     },
-    browserPutFile: async (projectId, app, name, file) => {
-      await request('PUT', browserFilePath(projectId, app, name), file);
+    browserPutFile: async (projectId, app, name, file, signal) => {
+      await request('PUT', browserFilePath(projectId, app, name), file, true, signal);
     },
     browserReadFile: async (projectId, app, name) => {
       let url: string;

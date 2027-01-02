@@ -42,7 +42,7 @@ const choices = answerMessage('scoreroom', { kind: 'choices', entries: [choice],
 check(studioMessage('scoreroom', choices)?.kind === 'choices', 'the studio’s choices are read back');
 check(studioMessage('scoreroom', { ...choices, entries: [{ ...choice, url: 1 }] }) === null, 'only whole');
 for (const answer of [
-  answerMessage('scoreroom', { kind: 'brought', tag: null, name: 'a.mp4', error: 'no' }),
+  answerMessage('scoreroom', { kind: 'brought', added: true, tag: null, name: 'a.mp4', error: 'no' }),
   answerMessage('scoreroom', { kind: 'delivered', name: 's.wav', tag: '@score', error: null }),
   { type: 'scoreroom:open', name: 'p.ambient', bytes },
 ]) {

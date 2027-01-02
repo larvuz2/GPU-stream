@@ -229,7 +229,7 @@ const imported = await api.importUrl('https://example.test/a', 'cut.mp4');
 check(imported.paths[0] === '/files/cut.mp4' && imported.errors.length === 0 && shown, 'an imported video is the film');
 check(api.files().some((file) => file.path === '/files/cut.mp4' && file.size === 4), 'and is in the file table');
 check(Math.abs(length() - 24) < 0.01 && !transport.loop, 'an empty piece is fitted to it, and its loop turned off');
-check(last('scoreroom:dirty')?.dirty === true && api.docInspect().dirty, 'which is a change to save');
+check(last('scoreroom:dirty')?.dirty === true && (await api.docInspect()).dirty, 'which is a change to save');
 
 for (const body of ['one', 'two']) {
   globalThis.fetch = () => Promise.resolve(new Response(new Blob([body])));
@@ -245,7 +245,11 @@ check(isRecord(saved) && saved.path === '/projects/My film.ambient', 'Save As sa
 const handed = last('scoreroom:save');
 check(handed?.name === 'My film.ambient' && handed.saveAs === true && handed.bytes instanceof ArrayBuffer, 'and hands the studio the project');
 check(handed?.bytes instanceof ArrayBuffer && stampOf(new Uint8Array(handed.bytes))?.film === 'cut.mp4', 'which names its film');
-check(last('scoreroom:dirty')?.dirty === false && api.docInspect().path === '/projects/My film.ambient', 'and leaves nothing unsaved');
+check(last('scoreroom:dirty')?.dirty === false && (await api.docInspect()).path === '/projects/My film.ambient', 'and leaves nothing unsaved');
+revision += 1;
+check((await api.docInspect()).dirty, 'a change the program has not told of yet counts as one');
+revision -= 1;
+check(!(await api.docInspect()).dirty, 'and none once it is undone');
 
 await api.request('film.sound', { level: 0.2 });
 check(level === 0.2 && last('scoreroom:dirty')?.dirty === true, 'the film’s level alone is a change to save');
@@ -310,6 +314,45 @@ soundNames = ['ping.wav', 'A made sound'];
 await using.save();
 check(JSON.stringify(last('scoreroom:save')?.uses) === '["new.mp4","ping.wav"]', 'a save names the film and the sounds painted');
 soundNames = [];
+check(last('scoreroom:save')?.saveAs === true, 'and that it is the project’s document from then on, also where it never had a name');
+
+// What a saved piece uses and the library does not have is said, and asked for until it has it.
+const keeper = new Room(app, screening, outside);
+let usesPage = true;
+const lent = keeper.add((hands) => ({ name: 'page', commands: [], answer: () => Promise.resolve(null), uses: () => (usesPage ? ['Creation.html'] : []), lend: () => hands })).lend();
+await keeper.start();
+lent.put('/files/Creation.html', new Blob(['<p>one</p>']));
+lent.offer('Creation.html');
+const adds = (): number => posted.filter((one) => one.type === 'scoreroom:add' && one.name === 'Creation.html').length;
+/** Has the studio answer what it was asked to keep. */
+const keepAnswer = (name: string, error: string | null): void => {
+  const said = studioMessage('scoreroom', { type: 'scoreroom:brought', added: true, tag: null, name, error });
+  if (said !== null) {
+    keeper.hear(said);
+  }
+};
+check(adds() === 0, 'a page is asked to be kept once a saved piece uses it');
+const first = keeper.save();
+while (adds() === 0) {
+  await new Promise((resolve) => setTimeout(resolve, 5));
+}
+keepAnswer('Creation.html', 'The library is full.');
+const lacking = await first;
+check(JSON.stringify(lacking.notKept) === '[{"file":"Creation.html","why":"The library is full."}]' && keeper.view().notice?.includes('Creation.html') === true, `a save says what the library did not take: ${JSON.stringify(lacking)}`);
+const slow = await keeper.request('file.save');
+check(adds() === 2 && JSON.stringify(slow).includes('on its way'), `the next save asks again, and waits no longer than a moment: ${JSON.stringify(slow)}`);
+await keeper.save();
+check(adds() === 2, 'what is on its way is not asked for twice');
+keepAnswer('Creation.html', null);
+check((await keeper.save()).notKept === undefined && adds() === 2, 'what the studio has is not asked for again');
+usesPage = false;
+lent.offer('Creation.html');
+check((await keeper.save()).notKept === undefined && adds() === 2, 'nor is a page the piece does not use');
+await keeper.addFromDevice(new File(['film'], 'mine.mp4', { type: 'video/mp4' }));
+keepAnswer('mine.mp4', 'The library is full.');
+await Promise.all([keeper.save(), new Promise((resolve) => setTimeout(resolve, 5))]);
+check(posted.filter((one) => one.type === 'scoreroom:add' && one.name === 'mine.mp4').length === 2, 'a film from the person’s computer is asked for again too');
+keeper.clearFilm().catch(() => undefined);
 
 // Moods.
 strokes = 0;
@@ -519,6 +562,20 @@ check(made === 0, 'nothing of it is loaded before');
 const said = await quiet.request('echo.say');
 const named = await quiet.request('engine.commands', { query: 'echo' });
 check(isRecord(said) && said.method === 'echo.say' && made === 1 && JSON.stringify(named).includes('echo.say'), 'then it answers, and is listed among the commands');
+
+// One that does not load takes none of the others with it.
+let reached = false;
+quiet.addLate(['far.'], () =>
+  reached
+    ? Promise.resolve({ name: 'far', commands: [{ name: 'far.go', title: 'Go', description: '', area: 'page', readOnly: true, input: {} }], answer: () => Promise.resolve(null) })
+    : Promise.reject(new Error('no connection')),
+);
+const some = JSON.stringify(await quiet.request('engine.commands'));
+check(some.includes('silence.add') && some.includes('echo.say') && some.includes('"notLoaded":[{"id":"far.*","why":"It could not be loaded: no connection.'), 'what loaded is listed, and what did not is named');
+const both = JSON.stringify(await quiet.request('engine.describe', { names: ['silence.add', 'film.info', 'far.go'] }));
+check(both.includes('Hold a silence') && both.includes('"notLoaded":[{"id":"far.go"'), 'the others are described all the same');
+reached = true;
+check(!JSON.stringify(await quiet.request('engine.describe', { names: ['far.go'] })).includes('notLoaded'), 'and the next asking tries it again');
 
 // An export of the piece holds them; a take, or a channel's settings, is another file.
 await quiet.request('silence.add', { fromSec: 0.2, toSec: 0.6, resume: true });

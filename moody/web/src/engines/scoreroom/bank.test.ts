@@ -102,6 +102,7 @@ const hands: Hands = {
   film: () => null,
   revision: () => '',
   edit: () => 0,
+  note: () => undefined,
   read: () => Promise.reject(new Error('no files here')),
   put: () => undefined,
   place: () => Promise.reject(new Error('no files here')),

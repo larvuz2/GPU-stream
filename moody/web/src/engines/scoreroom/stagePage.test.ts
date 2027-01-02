@@ -39,6 +39,8 @@ check(!packed.includes('</script><script>alert') && packed.indexOf('soundmap-con
 check(packed.indexOf('UklGRg==') < packed.indexOf('KIT') && packed.indexOf('KIT') < packed.indexOf('OUTSIDE') && !packed.includes('CAMERA'), 'its sound is in it, and what runs it goes behind the kit');
 
 const looks = stageDocument('<script src="soundmap.js"></script><script src="soundmap-maps.js"></script>', {}, { kit: 'KIT', maps: 'MAPS $&', camera: 'CAMERA', outside: 'OUTSIDE' });
+const often = stageDocument(`<head>${'<script src="soundmap-maps.js"></script>'.repeat(30_000)}</head><p>end</p>`, {}, { kit: 'KIT', maps: 'MAPS', camera: 'CAMERA', outside: 'OUTSIDE' });
+check(often.split('<script>MAPS</script>').length === 2 && !often.includes('soundmap-maps.js') && often.includes('</head><p>end</p>'), 'however often a page loads the looks, they are in it once');
 check(looks.indexOf('KIT') < looks.indexOf('<script>MAPS $&</script>') && !packed.includes('MAPS'), 'a page that loads the looks has them behind the kit, and no other has');
 
 const titled = '<h1 id="words" class="a" data-stage-words="Title">Salt &amp; sea</h1><p id="other">Hi</p>';

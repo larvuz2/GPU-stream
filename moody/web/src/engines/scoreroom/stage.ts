@@ -36,9 +36,8 @@
  *
  * **A page that never ends.** A browser that gives a frame no process of its own stops this whole page
  * while a script in the frame runs, and one that never ends would stop it again at every opening. So
- * the browser is told which page is being opened, and it is forgotten once this page's own timer comes
- * round after it. Where a piece opens and that note is still there for its page, the page is not
- * started, and is shown only when someone asks.
+ * the page on the stage is marked for as long as it is there (`onStage.ts`). Where a piece opens whose
+ * page stopped a tab, the page is not started, and is shown only when someone asks.
  * @module
  */
 import { isNumber, isRecord, isString } from '../../lib/narrow';
@@ -48,6 +47,7 @@ import { readMapping, type Mapping } from '../../soundmap/mapper';
 import { command, object, seconds } from './commands';
 import type { ScoreRoomClock, ScoreRoomTool } from './contract';
 import type { PieceFacts, Tracks } from './control';
+import type { Marks } from './onStage';
 import { Pacer } from './pace';
 import type { Hands, Part } from './part';
 import { besideNamed, cameraMessage, namedBeside, packedPage, stageDocument, withWords, wordsOfPage, type PageWords, type Scripts } from './stagePage';
@@ -104,12 +104,6 @@ export interface Waiting {
   why: string | null;
 }
 
-/** A text this browser keeps. */
-export interface Memory {
-  read(): string | null;
-  write(text: string): void;
-}
-
 /** What the stage is drawn from. */
 export interface StageView {
   title: string;
@@ -158,8 +152,6 @@ interface Show extends Saved {
 /** How long the frame is given to open, and the page in it, once it runs, to say that it follows the music. */
 const FRAME_MS = 20_000;
 const READY_MS = 8000;
-/** How long after a page's scripts began this page has to be running itself for the page to be taken as one that ends. */
-const ALIVE_MS = 3000;
 /** How long a page is given to be pictured. */
 const SHOT_MS = 15_000;
 /** How long a page is given to take in the moment and the size it is pictured at. */
@@ -359,11 +351,8 @@ export class Stage implements Part {
   private pacer = new Pacer();
   private greeting: ReturnType<typeof setInterval> | undefined;
   private readonly heardOf = new Map<string, number[]>();
-  /** Files of inline pages the studio has not been asked to keep. */
-  private readonly unkept = new Set<string>();
   /** What the piece was saved with and is not on the stage, as it was written, and why. */
   private wanted: { entry: Record<string, unknown>; why: string | null } | null = null;
-  private answering: ReturnType<typeof setTimeout> | undefined;
 
   private readonly hands: Hands;
   private readonly tracks: Tracks;
@@ -371,7 +360,7 @@ export class Stage implements Part {
   private readonly hearing: Hearing;
   private readonly templates: readonly Template[];
   private readonly scripts: () => Promise<Scripts>;
-  private readonly memory: Memory;
+  private readonly marks: Marks;
 
   /**
    * @param hands What the room lends it.
@@ -380,16 +369,16 @@ export class Stage implements Part {
    * @param hearing The ears.
    * @param templates The site's own creations.
    * @param scripts Reads what goes into every page.
-   * @param memory Where the page being opened is noted.
+   * @param marks Where the page on the stage is marked.
    */
-  constructor(hands: Hands, tracks: Tracks, easel: EaselPort, hearing: Hearing, templates: readonly Template[], scripts: () => Promise<Scripts>, memory: Memory) {
+  constructor(hands: Hands, tracks: Tracks, easel: EaselPort, hearing: Hearing, templates: readonly Template[], scripts: () => Promise<Scripts>, marks: Marks) {
     this.hands = hands;
     this.tracks = tracks;
     this.easel = easel;
     this.hearing = hearing;
     this.templates = templates;
     this.scripts = scripts;
-    this.memory = memory;
+    this.marks = marks;
   }
 
   /** What the page draws of the stage, or `null` where nothing is on it. */
@@ -602,9 +591,6 @@ export class Stage implements Part {
     const camera = cameraMessage(data);
     if (camera !== null) {
       if (camera.moodyStage === 'here') {
-        if (!show.ran) {
-          this.alive(ALIVE_MS);
-        }
         show.ran = true;
         this.hands.changed();
       } else if (camera.moodyStage === 'error') {
@@ -639,28 +625,12 @@ export class Stage implements Part {
     }
   }
 
-  /** Forgets that a page is being opened once so much time passed in which this page ran too. */
-  private alive(milliseconds: number): void {
-    clearTimeout(this.answering);
-    this.answering = setTimeout(() => {
-      this.leave();
-    }, milliseconds);
-  }
-
-  /** Forgets that a page is being opened, as this page goes on or is left. */
-  leave(): void {
-    clearTimeout(this.answering);
-    if (this.memory.read() !== '') {
-      this.memory.write('');
-    }
-  }
-
   /**
    * Puts a page on the stage.
    *
    * @param page Where it is from, its text, and what it is set to.
    * @param asked Whether someone asked for it now, rather than that the piece has it.
-   * @throws Error where it was being opened when this page last stopped, and nobody asked.
+   * @throws Error where it stopped a tab it was on the stage of, and nobody asked.
    */
   private async put(page: Omit<Show, 'settable' | 'media' | 'knobs' | 'own' | 'ran' | 'driven' | 'errors'>, asked: boolean): Promise<Show> {
     if (page.html.length > PAGE_LIMIT) {
@@ -686,9 +656,8 @@ export class Stage implements Part {
       throw new Error('The files are too large to put into the page: 24 MB in all at most.');
     }
     const document = stageDocument(html, media, await this.scripts());
-    const opening = page.template ?? page.page ?? '';
-    if (!asked && this.memory.read() === opening) {
-      throw new Error('the Score Room stopped while it was opened the last time, so it was not started by itself');
+    if (!asked && (await this.marks.stopped(page.html))) {
+      throw new Error('the Score Room stopped while it was on the stage the last time, so it was not started by itself');
     }
     const show: Show = { ...page, html, settable: wordsOfPage(html), files, media, knobs: {}, own: {}, ran: false, driven: false, errors: [] };
     this.clear();
@@ -697,8 +666,10 @@ export class Stage implements Part {
     this.facts = this.hands.piece().strokes === 0 ? null : await this.tracks.facts().catch(() => null);
     this.factsOfRevision = this.facts === null ? '' : this.hands.revision();
     this.track = this.serving(show);
-    this.memory.write(opening);
-    this.alive(FRAME_MS);
+    await this.marks.hold(page.html);
+    if (this.show !== show) {
+      return show;
+    }
     this.easel.show(document, show.title, (data) => {
       this.hear(show, data);
     });
@@ -713,9 +684,7 @@ export class Stage implements Part {
   private clear(): void {
     clearInterval(this.greeting);
     this.easel.clear();
-    if (this.show !== null) {
-      this.leave();
-    }
+    this.marks.leave();
     this.show = null;
     this.meter = {};
     this.heardOf.clear();
@@ -847,7 +816,7 @@ export class Stage implements Part {
       const { path, fresh } = await this.hands.place(`${plain}.html`, new Blob([params.html], { type: 'text/html' }));
       const page = nameIn(path);
       if (fresh) {
-        this.unkept.add(page);
+        this.hands.offer(page);
       }
       return this.put({ ...set, page, title: plain, html: params.html }, asked);
     }
@@ -1036,12 +1005,6 @@ export class Stage implements Part {
     if (show === null) {
       const { page, files } = this.wanted?.entry ?? {};
       return [...(isString(page) ? [page] : []), ...Object.values(readNames(files)).map(nameIn)];
-    }
-    for (const page of this.unkept) {
-      if (page === show.page) {
-        this.unkept.delete(page);
-        this.hands.offer(page);
-      }
     }
     return [...(show.page === undefined ? [] : [show.page]), ...Object.values(show.files).map(nameIn)];
   }

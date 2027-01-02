@@ -13,6 +13,7 @@ import { isRecord } from '../../lib/narrow';
 import { analyze } from '../../soundmap/analyzer';
 import { posted, readHostMessage, type HostMessage } from '../../soundmap/link';
 import { Tracks } from './control';
+import type { Marks } from './onStage';
 import type { Hands, PieceNow } from './part';
 import { passed, readBindings, soundOf, Stage, type EaselPort, type Hearing } from './stage';
 
@@ -89,6 +90,7 @@ const hands: Hands = {
   },
   revision: () => revision,
   edit: () => 0,
+  note: () => undefined,
   read: (path) => {
     const file = files.get(path) ?? files.get(`/files/${path}`);
     return file === undefined ? Promise.reject(new Error(`No ${path}.`)) : file.arrayBuffer().then((bytes) => new Uint8Array(bytes));
@@ -170,16 +172,21 @@ const tracks = new Tracks(
   (channels, rate, options) => Promise.resolve(analyze(channels, rate, options)),
 );
 const template = { id: 'silk', name: 'Silk', line: 'Folds', read: () => Promise.resolve('<title>Silk</title><h1 id="words" data-stage-words="Words">Silk</h1>') };
-/** What the browser keeps of the page being opened. */
-let opening = '';
-const noted = (): string => opening;
-const memory = {
-  read: (): string => opening,
-  write: (text: string): void => {
-    opening = text;
+/** The page marked as on the stage here, and one that stopped a tab. */
+let marked: string | null = null;
+let stopping = '';
+const markOf = (): string | null => marked;
+const marks: Marks = {
+  hold: (html) => {
+    marked = html;
+    return Promise.resolve();
   },
+  leave: () => {
+    marked = null;
+  },
+  stopped: (html) => Promise.resolve(html === stopping),
 };
-const stage = new Stage(hands, tracks, easel, hearing, [template], () => Promise.resolve({ kit: 'KIT', maps: 'MAPS', camera: 'CAMERA', outside: 'OUTSIDE' }), memory);
+const stage = new Stage(hands, tracks, easel, hearing, [template], () => Promise.resolve({ kit: 'KIT', maps: 'MAPS', camera: 'CAMERA', outside: 'OUTSIDE' }), marks);
 /** What was said last of a kind. */
 const last = <K extends HostMessage['kind']>(kind: K): Extract<HostMessage, { kind: K }> | undefined =>
   said.filter((message): message is Extract<HostMessage, { kind: K }> => message.kind === kind).at(-1);
@@ -261,18 +268,19 @@ await stage.restore(entry).catch(() => undefined);
 await stage.answer('stage.open', { template: 'silk' });
 check(stage.saved()?.template === 'silk' && stage.unshown() === null, 'or opens another');
 
-// A page that stopped everything while it was opened is not started again by itself.
-check(opening === 'silk', 'the browser is told which page is being opened');
-stage.leave();
-check(opening === '', 'and that it is not, as this page is left');
+// A page that stopped everything while it was on the stage is not started again by itself.
+const silk = await template.read();
+check(markOf() === silk, 'the page on the stage is marked');
 await stage.restore(undefined);
-opening = 'silk';
-check((await refuses(stage.restore({ template: 'silk' }), 'stopped while it was opened')) && stage.view() === null && shown === '', 'a page that was being opened when everything stopped is not started');
-check(stage.unshown()?.title === 'Silk' && stage.saved()?.template === 'silk' && opening === 'silk', 'it stays with the piece, and noted');
+check(markOf() === null, 'until the stage is clear');
+stopping = silk;
+check((await refuses(stage.restore({ template: 'silk' }), 'stopped while it was on the stage')) && stage.view() === null && shown === '', 'a page that stopped everything is not started');
+check(stage.unshown()?.title === 'Silk' && stage.saved()?.template === 'silk' && markOf() === null, 'it stays with the piece');
 await stage.resume();
-check(stage.view()?.title === 'Glow' && stage.unshown() === null, 'and is shown where someone asks for it');
+check(stage.view()?.title === 'Glow' && stage.unshown() === null && markOf() === silk, 'and is shown where someone asks for it');
 await new Promise((resolve) => setTimeout(resolve, 3100));
-check(noted() === '', 'a page that this one outlives is forgotten');
+check(markOf() === silk, 'however long it is there, it stays marked: a page may begin to run without end at any time');
+stopping = '';
 
 // What a sound moves, it moves under any name.
 await stage.answer('stage.map', { bindings: { glow: { from: 'Bell.level', low: 0.1 } } });

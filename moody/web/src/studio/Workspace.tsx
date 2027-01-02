@@ -1132,7 +1132,16 @@ export function Workspace(props: WorkspaceProps) {
                     }}
                     onStop={async (id) => {
                       const local = locals.find((one) => one.engine.id === id);
-                      await (local === undefined ? data.stopEngine(id) : local.engine.stop());
+                      if (local === undefined) {
+                        await data.stopEngine(id);
+                        return;
+                      }
+                      try {
+                        await local.engine.stop();
+                      } catch {
+                        // Kept open with what is not stored: the Screen says why, and the person decides there.
+                        showEngine(id, false);
+                      }
                     }}
                     onShow={showEngine}
                     onShowPicture={showPicture}

@@ -135,7 +135,7 @@ export const PAGE_COMMANDS: readonly ScoreRoomTool[] = [
       ['mood'],
     ),
   ),
-  command('file.save', 'Save', 'Saves the piece with the project.', false, object({})),
+  command('file.save', 'Save', 'Saves the piece with the project. notKept in the answer names each file of it that the library does not have yet, with why: save again where one failed.', false, object({})),
   command('file.saveAs', 'Save as', 'Saves the piece with the project under a name.', false, object({ path: { type: 'string' } }, ['path'])),
 ];
 
