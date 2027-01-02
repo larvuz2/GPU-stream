@@ -16,11 +16,15 @@ import json
 import re
 import shutil
 import math
+import pickle
 import struct
 import subprocess
+import threading
+import time
 import wave
 from io import BytesIO
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -338,6 +342,46 @@ def test_a_clip_carries_its_sound_trimmed_to_its_length_and_moves_with_its_level
     levels = gray_levels(clip.data, tmp_path)
     assert max(levels) - min(levels) > 40, "the picture moves with the sound"
     assert levels[0] > levels[3] and levels[5] > levels[3], "it is loud on each thump, at 0 and half a second"
+
+
+# The most a container with no network hands back at once: past it, Modal goes through storage on the internet
+MODAL_INLINE_BYTES = 2 * 1024 * 1024
+
+
+def test_a_detailed_segment_leaves_its_renderer_in_pieces_modal_carries_without_the_internet(monkeypatch):
+    import app
+
+    parts = (b"a" * (3 * shaders.PIECE_BYTES + 7), b"", b"b" * shaders.PIECE_BYTES)
+    drawn = [shaders.Drawn(parts, (1.0, 2.0, 3.0), 0.25), shaders.Drawn((b"",), (4.0,), 0.5)]
+
+    def remote_gen(number):
+        for piece in shaders.sent(drawn[number]):
+            assert len(pickle.dumps(piece)) < MODAL_INLINE_BYTES
+            yield piece
+
+    monkeypatch.setattr(app, "shader_segment", SimpleNamespace(remote_gen=remote_gen))
+    assert app.ModalJobs().shader_segments([0, 1]) == drawn, "each segment arrives whole, in order, its empty parts too"
+
+
+def test_a_segment_that_fails_fails_the_clip_without_waiting_for_the_others(monkeypatch):
+    import app
+
+    others = threading.Event()
+
+    def remote_gen(number):
+        if number == 0:
+            raise shaders.Broken(["it does not draw"])
+        others.wait(30)
+        yield from shaders.sent(shaders.Drawn((b"",), (0.0,), 0.0))
+
+    monkeypatch.setattr(app, "shader_segment", SimpleNamespace(remote_gen=remote_gen))
+    began = time.monotonic()
+    try:
+        with pytest.raises(shaders.Broken, match="does not draw"):
+            app.ModalJobs().shader_segments([0, 1])
+        assert time.monotonic() - began < 15, "the other renderer is still drawing"
+    finally:
+        others.set()
 
 
 @draws

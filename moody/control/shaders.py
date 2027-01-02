@@ -101,10 +101,10 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterable, Iterator
 
 import shader_inputs
 from definitions import skills_directory
@@ -173,6 +173,9 @@ RASTER_ENVIRONMENT = {"EGL_PLATFORM": "surfaceless", "LIBGL_ALWAYS_SOFTWARE": "1
 # How many segments a clip's frames are split into where they are drawn side by side, and the fewest frames one takes
 SEGMENTS = 8
 SEGMENT_FRAMES = 12
+# How much of a drawn segment leaves its renderer at once (`sent`): under the 2 MiB a Modal container hands back
+# without storage on the internet, which a renderer cannot reach
+PIECE_BYTES = 1024 * 1024
 # The element of a player page the shader is kept in, as data
 CONFIG_ELEMENT = re.compile(r'<script type="application/json" id="moody-shader">(.*?)</script>', re.S)
 # A line glslang reports a problem on: `ERROR: 0:12: 'x' : undeclared identifier`
@@ -1200,6 +1203,29 @@ def draw_segment(segment: Segment) -> Drawn:
             encoded(encoder(width, height, fps, video_output(segment.qualities[part], name), folder), frames(), deadline)
             parts.append((folder / name).read_bytes())
     return Drawn(tuple(parts), tuple(lights), round(spent / timed, 3) if timed else 0.0)
+
+
+def sent(drawn: Drawn) -> Iterator[Drawn | tuple[int, bytes]]:
+    """What a segment made, in pieces small enough to leave a renderer with no network: the segment without its parts, then each part's bytes.
+
+    A piece is the part's number and at most `PIECE_BYTES` of it, in order; a
+    part with no bytes is one empty piece, so every part arrives. `received`
+    puts them together.
+    """
+    yield replace(drawn, parts=())
+    for number, part in enumerate(drawn.parts):
+        for start in range(0, max(1, len(part)), PIECE_BYTES):
+            yield number, part[start:start + PIECE_BYTES]
+
+
+def received(pieces: Iterable[Drawn | tuple[int, bytes]]) -> Drawn:
+    """The segment `sent` took apart, whole again."""
+    arriving = iter(pieces)
+    drawn = next(arriving)
+    parts: dict[int, list[bytes]] = {}
+    for number, piece in arriving:
+        parts.setdefault(number, []).append(piece)
+    return replace(drawn, parts=tuple(b"".join(held) for held in parts.values()))
 
 
 def local_fan_out(segments: list[Segment]) -> list[Drawn]:
