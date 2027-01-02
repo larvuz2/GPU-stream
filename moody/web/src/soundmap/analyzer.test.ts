@@ -94,6 +94,16 @@ for (const bpm of [60, 84, 93.7, 110.5, 128, 150, 174, 200]) {
   check(read({ seconds: 30, voices: [{ kind: 'hat', at }] }).tempo === null, 'hits at random times have a tempo');
 }
 
+// a pad that breaks off is struck where it begins and not where it stops, in the middle of a sound and at its end; a kick at that moment is heard
+for (const [seconds, kicks] of [[5, []], [3.02, []], [5, [3.02]]] as const) {
+  const sound = Float32Array.from({ length: seconds * 48000 }, (_, index) => (index >= 24000 && index < 3.02 * 48000 ? 0.4 * Math.sin((2 * Math.PI * 110 * index) / 48000) : 0));
+  const [struck] = render({ seconds, voices: [{ kind: 'kick', at: kicks, gain: 0.8 }] }).channels;
+  const { events } = analyze([sound.map((value, index) => value + (struck[index] ?? 0))], 48000);
+  const late = Object.values(events).flatMap((hits) => hits.filter(([second]) => second > 1));
+  check(events.onset?.[0] !== undefined && Math.abs(events.onset[0][0] - 0.5) < 0.01, 'the pad begins with a hit');
+  check(kicks.length === 0 ? late.length === 0 : late.some(([second]) => Math.abs(second - 3.02) < 0.01), `of ${seconds} s with ${kicks.length} kicks, the hits later on are ${JSON.stringify(late)}`);
+}
+
 // a piece that slows is followed beat by beat
 {
   const at: number[] = [];

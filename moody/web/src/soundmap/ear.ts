@@ -285,6 +285,16 @@ export class Listener {
   }
 }
 
+/**
+ * Has something taken down with the scene it was made for.
+ *
+ * @param end Ends the scene.
+ * @param run What to do then.
+ */
+export function atEnd(end: AbortSignal | undefined, run: () => void): void {
+  end?.addEventListener('abort', run);
+}
+
 /** Listens to one audio node. */
 export class Ear {
   /** The newest samples of the left channel, as the last reading had them. */
@@ -373,16 +383,16 @@ export function elementNode(context: AudioContext, element: HTMLMediaElement, ou
   const held = elementNodes.get(element);
   if (held !== undefined) {
     if (held.node.context !== context) {
-      throw new Error('This element plays through another audio context already, and a browser lets it have one: give that one as context, or another element.');
+      throw new Error('This element plays through another audio context, and can have one alone: give that one as context.');
     }
     if (held.output !== output) {
       if (held.output !== null) {
         held.node.disconnect(held.output);
       }
+      held.output = output;
       if (output !== null) {
         held.node.connect(output);
       }
-      held.output = output;
     }
     return held.node;
   }
@@ -412,7 +422,7 @@ export function elementNode(context: AudioContext, element: HTMLMediaElement, ou
  */
 export async function microphone(context: AudioContext, end?: AbortSignal): Promise<MediaStreamAudioSourceNode> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  end?.addEventListener('abort', () => {
+  atEnd(end, () => {
     for (const track of stream.getTracks()) {
       track.stop();
     }

@@ -65,12 +65,15 @@
  *   kick's beater, passes for a snare's. **hat**: picks of *top* at 0.08 with no snare pick within 5
  *   hops.
  * - The hit's second: `step = round(fs / 1000)`, and `e[j]` sums over each step's samples the squares
- *   of `x[s] - x[s-1]` in both channels. Around `floor((n - 1) * hop / step)`, the step `j` of the 51
+ *   of `x[s] - x[s-1]` in both channels, `j` up to `floor(length / step)`, so that the fall to silence
+ *   at the sound's end is in it. Around `floor((n - 1) * hop / step)`, the step `j` of the 51
  *   within 25 of it (inside the sound) with the largest
  *   `sum e[j..j+4] - sum e[j-5..j-1]` is the hit, the first of equals, at `j * step / fs`.
  * - Its strength, by its own kind's run (onset *all*, kick *low*, snare *crack*, hat *top*) against
  *   the largest gain picked: `max(0.05, 1 + 20 log10(gain / largest) / 40)`. A hit less than 50 ms
- *   after the last one kept is dropped.
+ *   after the last one kept is dropped, and so is one where the sound breaks off, which clicks as a
+ *   hit does: where the squares of the samples from 5 to 24 steps after it sum to under a hundredth
+ *   of those from 25 to 6 steps before.
  * - **flux** at a frame is the largest of *all* at the hops in `c[i-1] + 1 .. c[i]`, or at the last
  *   hop at or before `c[i]` where there is none, over `max(0.02, P)`, clamped to 1; `P` is the curve's
  *   99th percentile, item `ceil(0.99 n) - 1` of its `n` sorted values.
@@ -284,10 +287,12 @@ function pick(curve: Float64Array, rise: number): number[] {
   return picks;
 }
 
-/** The energy of the sound's slope in steps of one millisecond, which a hit's own moment is found in. */
+/** The energy of the sound and of its slope in steps of one millisecond, which a hit's own moment is found in. */
 interface Slope {
   /** The sum of squares of the differences between neighboring samples, a step. */
   readonly energy: Float64Array;
+  /** The sum of squares of the samples themselves, a step. */
+  readonly loud: Float64Array;
   /** Samples in a step. */
   readonly step: number;
 }
@@ -298,7 +303,8 @@ const SEARCH_STEPS = 25;
 const EDGE_STEPS = 5;
 
 /**
- * Sums the slope's energy in steps of a millisecond.
+ * Sums the energy of a sound and of its slope in steps of a millisecond, its end, where it falls to
+ * silence, among them.
  *
  * @param left The left channel.
  * @param right The right channel.
@@ -307,14 +313,36 @@ const EDGE_STEPS = 5;
  */
 function slopeOf(left: Samples, right: Samples, sampleRate: number): Slope {
   const step = Math.floor(sampleRate / 1000 + 0.5);
-  const energy = new Float64Array(Math.ceil(left.length / step));
-  for (let index = 0; index < left.length; index += 1) {
-    const l = (left[index] ?? 0) - (left[index - 1] ?? 0);
-    const r = (right[index] ?? 0) - (right[index - 1] ?? 0);
+  const energy = new Float64Array(Math.floor(left.length / step) + 1);
+  const loud = new Float64Array(energy.length);
+  for (let index = 0; index <= left.length; index += 1) {
+    const [l, r] = [left[index] ?? 0, right[index] ?? 0];
     const at = Math.floor(index / step);
-    energy[at] = (energy[at] ?? 0) + l * l + r * r;
+    energy[at] = (energy[at] ?? 0) + (l - (left[index - 1] ?? 0)) ** 2 + (r - (right[index - 1] ?? 0)) ** 2;
+    loud[at] = (loud[at] ?? 0) + l * l + r * r;
   }
-  return { energy, step };
+  return { energy, loud, step };
+}
+
+/** How many steps before and after a moment are compared for whether the sound breaks off there. */
+const BREAK_STEPS = 25;
+/** The share of the energy that is left where a sound breaks off. */
+const BREAK_LEFT = 0.01;
+
+/**
+ * Whether a sound breaks off at a step, and does not strike.
+ *
+ * @param slope The sound's energies.
+ * @param at The step.
+ * @returns Whether what follows has under a hundredth of what was before.
+ */
+function breaksOff({ loud }: Slope, at: number): boolean {
+  let [before, after] = [0, 0];
+  for (let step = EDGE_STEPS; step < BREAK_STEPS; step += 1) {
+    before += loud[at - 1 - step] ?? 0;
+    after += loud[at + step] ?? 0;
+  }
+  return after < BREAK_LEFT * before;
 }
 
 /**
@@ -409,7 +437,7 @@ function eventsOf(novelty: Novelty, left: Samples, right: Samples, sampleRate: n
     const hits: Hit[] = [];
     for (const [index, hop] of hops.entries()) {
       const second = sharpen(slope, (hop - LAG / 2) * novelty.hop, sampleRate);
-      if (second - (hits.at(-1)?.[0] ?? -1) >= SAME_HIT_SEC) {
+      if (second - (hits.at(-1)?.[0] ?? -1) >= SAME_HIT_SEC && !breaksOff(slope, Math.floor((second * sampleRate) / slope.step + 0.5))) {
         hits.push([second, Math.max(LEAST_STRENGTH, 1 + (20 * Math.log10(Math.max(1e-9, gains[index] ?? 0) / loudest)) / STRENGTH_DB)]);
       }
     }

@@ -34,7 +34,7 @@
 import { analyzeInTurns, beatsOf, channelsOf, type Samples } from './analyzer';
 import { bufferClock, contextClock, elementClock, silentClock, together, type Clock } from './clock';
 import { Control, CONTROL_FORMAT, CONTROL_RATE, openControl, type ControlTrack, type Cue, type Tempo } from './control';
-import { contextOfElement, Ear, elementNode, microphone, outputLatency } from './ear';
+import { atEnd, contextOfElement, Ear, elementNode, microphone, outputLatency } from './ear';
 import { embedded, Scene, type SceneOptions } from './scene';
 import { Stream } from './stream';
 
@@ -81,7 +81,7 @@ function contextOf({ context, output }: OpenOptions, sources: readonly unknown[]
   }
   const made = new AudioContext();
   if (!sources.some((source) => source instanceof HTMLMediaElement)) {
-    end.addEventListener('abort', () => void made.close());
+    atEnd(end, () => void made.close());
   }
   return made;
 }
@@ -103,7 +103,7 @@ function elementOf(source: string | Blob | HTMLMediaElement, loop: boolean, end:
   element.preload = 'auto';
   element.loop = loop;
   element.src = typeof source === 'string' ? source : URL.createObjectURL(source);
-  end.addEventListener('abort', () => {
+  atEnd(end, () => {
     if (typeof source !== 'string') {
       URL.revokeObjectURL(element.src);
     }
@@ -217,7 +217,7 @@ function told(control: Control, { cues, tempo }: OpenOptions): Control {
 function listen(context: AudioContext, mix: AudioNode, stems: Readonly<Record<string, AudioNode>>, stream: Stream, clock: Clock, known: boolean, end: AbortSignal): { hear: () => void; wave: (into: Float32Array) => void } {
   const ear = new Ear(context, mix, { pulse: !known });
   const beside = Object.entries(stems).map(([name, node]) => ({ name, ear: new Ear(context, node, { light: true, spectrum: 0, pulse: false }) }));
-  end.addEventListener('abort', () => {
+  atEnd(end, () => {
     for (const one of [ear, ...beside.map((stem) => stem.ear)]) {
       one.close();
     }
@@ -292,7 +292,7 @@ async function ready(element: HTMLMediaElement): Promise<HTMLMediaElement> {
       const look = (): void => {
         setTimeout(() => {
           if (element.error !== null || (element.readyState < 1 && element.networkState === element.NETWORK_NO_SOURCE)) {
-            reject(new Error(`The sound ${(element.currentSrc || element.src).slice(0, 200)} cannot be played: ${(element.error?.message ?? '') === '' ? 'there is none the browser can read' : element.error?.message}.`));
+            reject(new Error(`The sound ${(element.currentSrc || element.src).slice(0, 200)} cannot be played: ${element.error?.message ?? 'no source of it is read'}.`));
           }
         });
       };
@@ -335,7 +335,7 @@ async function nodeOf(context: AudioContext, source: SoundSource | AudioNode, lo
     if (output !== null) {
       gain.connect(output);
     }
-    end.addEventListener('abort', () => {
+    atEnd(end, () => {
       gain.disconnect();
     });
     return { node: gain, clock: bufferClock(context, source, gain, loop) };

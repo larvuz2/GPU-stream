@@ -102,19 +102,32 @@ export function calmMapping(mapping: Mapping, beatSec: number, meter: number): M
 }
 
 /**
- * Finds the nearest moment of a list.
+ * Finds the second of the nearest hit.
  *
- * @param list The moments, in order.
+ * @param list The hits, in order.
  * @param second What it is to be near to.
  * @param reach How far from it, in seconds.
  * @returns The nearest in reach, the earlier of two as near; `null` without one.
  */
-function nearest(list: readonly number[], second: number, reach: number): number | null {
-  const place = countUntil(list.length, (index) => list[index] ?? 0, second);
-  const before = list[place - 1] ?? -Infinity;
-  const after = list[place] ?? Infinity;
+function nearest(list: readonly Hit[], second: number, reach: number): number | null {
+  const place = countUntil(list.length, (index) => list[index]?.[0] ?? 0, second);
+  const before = list[place - 1]?.[0] ?? -Infinity;
+  const after = list[place]?.[0] ?? Infinity;
   const near = after - second < second - before ? after : before;
   return Math.abs(near - second) <= reach + HAIR ? near : null;
+}
+
+/**
+ * Puts something in its place by its second, after what has the same.
+ *
+ * @param list The list, in order.
+ * @param item What to put in.
+ * @returns Its place.
+ */
+function insert<T extends Hit | Swing>(list: T[], item: T): number {
+  const place = countUntil(list.length, (index) => list[index]?.[0] ?? 0, item[0]);
+  list.splice(place, 0, item);
+  return place;
 }
 
 /** Reads the lanes of one scene that flash, so that together they do so at most three times a second. */
@@ -123,7 +136,7 @@ export class Calm {
   readonly #options: CalmOptions;
   readonly #swings: Swing[] = [];
   /** The hits that were kept of any kind, in order. */
-  readonly #strikes: number[] = [];
+  readonly #strikes: Hit[] = [];
   /** What the hits and cues of each address are thinned to, and which way their lane goes. */
   readonly #kept = new Map<string, { readonly way: number; readonly hits: Hit[] }>();
   /** The seconds of the hits of a live sound that were decided on, by their address. */
@@ -218,7 +231,7 @@ export class Calm {
     while ((this.#swings[0]?.[0] ?? second) < second - LIVE_SEC) {
       this.#swings.shift();
     }
-    while ((this.#strikes[0] ?? second) < second - LIVE_SEC) {
+    while ((this.#strikes[0]?.[0] ?? second) < second - LIVE_SEC) {
       this.#strikes.shift();
     }
     const fresh: { address: string; hit: Hit }[] = [];
@@ -242,9 +255,6 @@ export class Calm {
    * @param reach How near a hit has to be to one that is kept to be moved onto it, in seconds.
    */
   #judge(hits: readonly { readonly address: string; readonly hit: Hit }[], reach: number): void {
-    const insert = <T>(list: T[], item: T, at: (one: T) => number): void => {
-      list.splice(countUntil(list.length, (index) => at(list[index] ?? item), at(item)), 0, item);
-    };
     for (const { address, hit } of hits) {
       const kept = this.#kept.get(address);
       if (kept === undefined) {
@@ -255,10 +265,10 @@ export class Calm {
         if (!this.#take([hit[0], kept.way], [hit[0] + JOIN_SEC, -kept.way])) {
           continue;
         }
+        insert(this.#strikes, hit);
         [at] = hit;
-        insert(this.#strikes, at, (one) => one);
       }
-      insert(kept.hits, [at, hit[1]], (one) => one[0]);
+      insert(kept.hits, [at, hit[1]]);
       if (this.#reader.rate === null && kept.hits.length > LIVE_HITS) {
         kept.hits.shift();
       }
@@ -274,11 +284,7 @@ export class Calm {
   #take(...swings: readonly Swing[]): boolean {
     const all = this.#swings;
     const room = 2 * MOST_FLASHES;
-    const places = swings.map((swing) => {
-      const place = countUntil(all.length, (index) => all[index]?.[0] ?? 0, swing[0]);
-      all.splice(place, 0, swing);
-      return place;
-    });
+    const places = swings.map((swing) => insert(all, swing));
     for (let first = Math.max(0, (places[0] ?? 0) - room); first <= (places.at(-1) ?? 0); first += 1) {
       if ((all[first + room]?.[0] ?? Infinity) - (all[first]?.[0] ?? 0) < 1 - HAIR) {
         for (const place of places.reverse()) {
