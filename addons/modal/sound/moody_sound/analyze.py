@@ -81,16 +81,18 @@ class Sound:
 
     def __init__(self, channels: np.ndarray, rate: int) -> None:
         """Takes `(channels, samples)`; one channel is taken twice."""
-        channels = np.atleast_2d(np.asarray(channels, dtype=np.float64))
+        channels = np.atleast_2d(np.asarray(channels))
         self.left, self.right = channels[0], channels[1] if len(channels) > 1 else channels[0]
         self.rate, self.length = rate, len(self.left)
-        self.pair = self.left + 1j * self.right
 
     def windows(self, starts: np.ndarray, size: int) -> np.ndarray:
         """`L + iR` over `size` samples from each start."""
         at = starts[:, None] + np.arange(size)
         inside = (at >= 0) & (at < self.length)
-        return np.where(inside, self.pair[np.clip(at, 0, max(0, self.length - 1))], 0) if self.length else np.zeros(at.shape, complex)
+        if not self.length:
+            return np.zeros(at.shape, complex)
+        place = np.clip(at, 0, self.length - 1)
+        return np.where(inside, self.left[place].astype(np.float64) + 1j * self.right[place].astype(np.float64), 0)
 
     def power(self, starts: np.ndarray, size: int) -> np.ndarray:
         """The one-sided power of each bin in a Hann window from each start, the mean of both channels; bin 0 is 0."""
@@ -127,12 +129,6 @@ def long_size(rate: float) -> int:
     return 2 ** int(rounded(math.log2(0.085 * rate)))
 
 
-def _running(row: np.ndarray, starts: np.ndarray, size: int) -> np.ndarray:
-    """The sum of `size` values from each start, what lies outside counting as nothing."""
-    total = np.concatenate([[0.0], np.cumsum(row)])
-    return total[np.clip(starts + size, 0, len(row))] - total[np.clip(starts, 0, len(row))]
-
-
 def _held(row: np.ndarray, known: np.ndarray) -> np.ndarray:
     """A row whose unknown frames take the last known one before them, those at the start the first known one."""
     if not known.any():
@@ -145,15 +141,16 @@ def levels(sound: Sound, centers: np.ndarray) -> dict[str, np.ndarray]:
     """Section 2: `level`, `peak`, and `width`, with the frames that were not silent under `known`."""
     size = int(rounded(0.02 * sound.rate))
     starts = centers - size // 2
-    energy = _running((sound.left**2 + sound.right**2) / 2, starts, size)
-    # A running sum leaves dust where there is silence
+    energy, side = np.zeros(len(centers)), np.zeros(len(centers))
+    for part in _chunks(len(centers)):
+        pair = sound.windows(starts[part], size)
+        energy[part] = (pair.real**2 + pair.imag**2).sum(axis=1) / 2
+        side[part] = ((pair.real - pair.imag) ** 2).sum(axis=1) / 4
     energy[energy < 1e-11 * size] = 0
-    side = np.maximum(_running(((sound.left - sound.right) / 2) ** 2, starts, size), 0)
     level = perceptual(np.sqrt(energy / size))
-    largest = np.maximum(np.abs(sound.left), np.abs(sound.right))
     first = np.concatenate([[0], centers[:-1] + 1])
     until = np.concatenate([centers[:-1] + 1, [sound.length]])
-    peak = np.array([largest[low:high].max() if high > low and low < sound.length else 0.0 for low, high in zip(first, until, strict=True)])
+    peak = np.array([max(np.abs(sound.left[low:high]).max(), np.abs(sound.right[low:high]).max()) if high > low and low < sound.length else 0.0 for low, high in zip(first, until, strict=True)])
     known = level > 0
     width = np.divide(side, energy, out=np.zeros_like(side), where=known)
     return {"level": level, "peak": perceptual(peak), "width": width, "known": known}
@@ -219,12 +216,22 @@ def pick(curve: np.ndarray, rise: float) -> np.ndarray:
     return np.array(picks, dtype=np.int64)
 
 
-def _slope(sound: Sound) -> tuple[np.ndarray, int]:
-    """The energy of the sound's slope in steps of a millisecond, and how many samples a step has."""
+def _steps(sound: Sound) -> tuple[np.ndarray, np.ndarray, int]:
+    """The energy of the sound's slope and of the sound itself in steps of a millisecond, its end among them, and how many samples a step has."""
     step = int(rounded(sound.rate / 1000))
-    squares = np.diff(sound.left, prepend=0.0) ** 2 + np.diff(sound.right, prepend=0.0) ** 2
-    whole = np.pad(squares, (0, -len(squares) % step))
-    return whole.reshape(-1, step).sum(axis=1), step
+    count = sound.length // step + 1
+    slope, loud = np.zeros(count), np.zeros(count)
+    for part in _chunks(count):
+        at = np.arange(part.start, part.stop) * step
+        pair = sound.windows(at - 1, step + 1)
+        slope[part] = (np.abs(np.diff(pair, axis=1)) ** 2).sum(axis=1)
+        loud[part] = (np.abs(pair[:, 1:]) ** 2).sum(axis=1)
+    return slope, loud, step
+
+
+def _stops(loud: np.ndarray, at: int) -> bool:
+    """Whether the sound breaks off at a step of a millisecond, which clicks as a hit does: what follows has under a hundredth of what was before."""
+    return loud[at + 5 : at + 25].sum() < 0.01 * loud[max(0, at - 25) : max(0, at - 5)].sum()
 
 
 def _moment(energy: np.ndarray, step: int, center: float, rate: int) -> float:
@@ -246,7 +253,7 @@ def hits(sound: Sound, rises: Novelty) -> dict[str, list[Event]]:
     amplitude a hit adds: its body more than its top, and the two against its
     lows.
     """
-    energy, step = _slope(sound)
+    energy, loud, step = _steps(sound)
     curves = rises.curves
     snares = pick(curves["crack"], RISES["snare"])
     snares = np.array([hop for hop in snares if curves["body"][max(0, hop - LAG) : hop + LAG + 1].max() >= 0.1], dtype=np.int64)
@@ -263,7 +270,7 @@ def hits(sound: Sound, rises: Novelty) -> dict[str, list[Event]]:
         kept: list[Event] = []
         for hop, strong in zip(hops.tolist(), strength.tolist(), strict=True):
             second = _moment(energy, step, (hop - LAG / 2) * rises.hop, sound.rate)
-            if not kept or second - kept[-1][0] >= 0.05:
+            if (not kept or second - kept[-1][0] >= 0.05) and not _stops(loud, int(rounded(second * sound.rate / step))):
                 kept.append((second, strong))
         out[kind] = kept
     return out

@@ -209,3 +209,13 @@ def test_a_score_that_slows_has_its_beats_where_it_plays_them(scored, capsys: py
     assert np.abs(hits - np.array(made.beats[: len(hits)])).max() < 0.005
     phase = mp.value({"from": "beat"}, made, hits + 0.01)
     assert phase.max() < 0.04
+
+
+@pytest.mark.parametrize("name", ["pad", "bass"])
+@pytest.mark.parametrize("after", [0.0, 1.0], ids=["at the end of the file", "before a silence"])
+def test_a_sound_that_simply_stops_is_no_hit(name: str, after: float) -> None:
+    at = np.arange(round(3.02 * media.RATE)) / media.RATE
+    made = {"pad": 0.3 * np.sin(2 * np.pi * 110 * at) + 0.15 * np.sin(2 * np.pi * 331 * at), "bass": 0.5 * np.sin(2 * np.pi * 55 * at + 1)}[name]
+    sound = np.concatenate([made * np.minimum(1, at / 0.5), np.zeros(round(after * media.RATE))])
+    events = analyze(np.stack([sound, sound]), media.RATE, bands=0).mix.events
+    assert not [(kind, hit) for kind, hits in events.items() for hit in hits if hit[0] > 1]
