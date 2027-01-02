@@ -42,14 +42,16 @@ class Lane:
     flash: bool = False
     """Whether it lights or darkens the whole picture, and so is calmed."""
 
-    def values(self, control: Control, times: np.ndarray) -> np.ndarray:
-        """The lane at each of these seconds."""
+    def values(self, control: Control, times: np.ndarray, frame: float = 0.0) -> np.ndarray:
+        """The lane at each of these seconds, or at each frame of a picture where `frame` says how long one is."""
+        if frame:
+            control = mapping.framed(control, float(times[0]), frame)
         quiet = calm.track(control) if self.flash else control
         first = self.maps[0].get("blend", "set")
         out: Any = self.base if self.base is not None else 1.0 if first == "multiply" else 0.0
         for made in self.maps:
             try:
-                out = mapping.value(calm.lane(made, control) if self.flash else made, quiet, times, out)
+                out = mapping.value(calm.lane(made, control) if self.flash else made, quiet, times, out, frame)
             except mapping.BadMapping as problem:
                 raise Wrong(f"{self.name}: {problem}") from problem
         return np.asarray(out, dtype=np.float64)

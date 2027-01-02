@@ -89,6 +89,26 @@ def test_each_channel_says_its_quiet_and_its_loud_and_a_still_one_says_so(song: 
     assert story.reach(np.full(600, 0.5)) is None and story.reach(np.zeros(600)) is None
 
 
+def test_a_hit_that_is_none_is_taken_out_and_one_that_was_missed_is_put_in(song: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    track = tmp_path / "x.control.json"
+    asked(capsys, song, "--out", track)
+    whole = ct.read(track)
+    gone, _ = whole.mix.events["snare"][3]
+    asked(capsys, track, "--drop", f"snare@{gone + 0.02:.3f}", "--add", "kick@2.5:0.8, hat@3.25")
+    made = ct.read(track)
+    assert [hit for hit in whole.mix.events["snare"] if hit not in made.mix.events["snare"]] == [whole.mix.events["snare"][3]]
+    assert made.mix.events["kick"][0] == (2.5, 0.8) and made.mix.events["hat"][0] == (3.25, 1.0)
+    assert np.array_equal(made.mix.channels["level"], whole.mix.channels["level"]) and made.tempo == whole.tempo
+    for words, said in (
+        (("--drop", "snare@1"), f"the nearest is at {made.mix.events['snare'][0][0]:.3f} s"),
+        (("--add", "clap@1"), "onset, kick, snare, hat"),
+        (("--add", "drums.kick@1"), "no stem drums"),
+        (("--add", "kick@99"), "past the end"),
+    ):
+        assert cli.main(["map", str(track), *words]) == 1
+        assert said in capsys.readouterr().err
+
+
 def test_stems_are_measured_apart_and_a_returned_reverb_is_left_out(song: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     sound, rate = media.native_sound(song)
     for name in ("drums", "bass", "hall-return"):

@@ -167,6 +167,33 @@ def test_the_two_mappers_agree_on_every_kind_of_mapping(name: str, here: dict[st
         assert np.abs(ours - np.array(row)).max() <= 1e-5 * scale, lane
 
 
+@pytest.mark.parametrize("fps", [24, 30, 30000 / 1001])
+def test_a_page_drawn_frame_by_frame_has_the_numbers_bake_writes(fps: float, here: dict[str, ct.Control]) -> None:
+    if not node_can():
+        pytest.skip("needs Node 22.15 or newer")
+    made = here["drums-93.7"]
+    hits = [at for at, _ in made.mix.events["kick"]]
+    made.cues = [(hits[2] - 0.012, "drop"), (9.0, "end"), (hits[6] + 0.3, "drop")]
+    made = ct.from_json(ct.to_json(made))
+    known = [*LANES, {"from": "since:drop", "over": 0.01}, {"from": "bar", "phase": 0.3}]
+    frames = np.arange(int(made.seconds * fps))
+    theirs = twin.in_node(
+        """
+        const { openControl } = await import(KIT + '/control.ts');
+        const { Mapper, readMapping } = await import(KIT + '/mapper.ts');
+        const { filmOf } = await import(KIT + '/film.ts');
+        const mapper = new Mapper(filmOf(openControl(given.track), given.fps).reader);
+        console.log(JSON.stringify(given.lanes.map(readMapping).map((lane) => given.frames.map((n) => mapper.value(lane, n / given.fps, 3)))));
+        """,
+        {"track": ct.to_json(made), "lanes": known, "frames": frames.tolist(), "fps": fps},
+    )
+    for lane, row in zip(known, theirs, strict=True):
+        ours = lanes.Lane("v", [lane], 3.0).values(made, frames / fps, 1 / fps)
+        scale = max(1, *(abs(end) for end in lane.get("to", (0, 1))))
+        apart = np.abs(ours - np.array(row))
+        assert apart.max() <= 2e-4 * scale, (lane, int(apart.argmax()))
+
+
 def test_every_look_comes_out_the_same_in_a_page_and_here(here: dict[str, ct.Control]) -> None:
     if not node_can():
         pytest.skip("needs Node 22.15 or newer")

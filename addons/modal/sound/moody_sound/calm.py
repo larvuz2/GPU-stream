@@ -29,12 +29,12 @@ ATTACK, RELEASE = 0.1, 0.35
 
 
 def hits(given: Sequence[Event]) -> list[Event]:
-    """Hits thinned so that no second holds more than three, the strongest kept first and of equals the earliest."""
+    """Hits thinned so that no second holds more than three, the strongest kept first and of equals the earliest; on a film's frames a whole second may be short by a rounding, and is one."""
     kept: list[Event] = []
     for hit in sorted(given, key=lambda hit: (-hit[1], hit[0])):
         place = bisect(kept, hit)
         near = [*kept[max(0, place - MOST) : place], hit, *kept[place : place + MOST]]
-        if all(last[0] - first[0] >= 1 for first, last in zip(near, near[MOST:], strict=False)):
+        if all(last[0] - first[0] >= 1 - 1e-6 for first, last in zip(near, near[MOST:], strict=False)):
             kept.insert(place, hit)
     return kept
 

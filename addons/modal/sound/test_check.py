@@ -73,6 +73,24 @@ def test_a_beat_the_picture_does_not_follow_is_not_taken_for_its_own(late: float
     assert late > 0.1 or every.late is not None and abs(every.late - late) <= 1 / FPS
 
 
+def test_a_kind_that_is_not_gone_by_says_why() -> None:
+    times = np.arange(8 * FPS) / FPS
+    light = 0.2 + 0.5 * (times % 1 < 0.2)
+    events = {
+        "onset": [(at, 1.0) for at in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0)],
+        "kick": [(0.1, 1.0), (1.0, 1.0), (2.0, 1.0)],
+        "snare": [(1.0, 1.0), (2.0, 0.2), (3.0, 0.2), (4.0, 0.2)],
+        "hat": [],
+    }
+    found = follow.followed(events, follow.Picture(times, light, np.abs(np.diff(light, prepend=light[0]))))
+    assert [made.kind for made in found.kinds] == ["onset"]
+    assert found.left == {
+        "kick": "2 from 0.4 to 7.6 s; it takes 3",
+        "snare": "4 from 0.4 to 7.6 s, of which 1 is 0.35 strong or more; it takes 3",
+        "hat": "the sound has none",
+    }
+
+
 def test_a_picture_that_follows_nothing_is_seldom_said_to_hit() -> None:
     rng, times, said = np.random.default_rng(1), np.arange(12 * FPS) / FPS, 0
     events = {"kick": [(at, 1.0) for at in np.arange(0.5, 12, 1.0).tolist()], "hat": [(at, 0.6) for at in np.arange(0.25, 12, 0.5).tolist()]}

@@ -11,13 +11,14 @@ It measures the picture itself: how bright it is and how much of it changes,
 frame by frame. It finds the one lag at which the picture's jumps and the
 strong hits answer each other best, the least of those about as good, and
 says for each kind of hit how many are answered there and how many would be
-by chance; and for the channels, which goes best with the picture, how
+by chance, or why a kind is left out; and for the channels, which goes best with the picture, how
 closely (r, from 0 to 1 either way), and at what lag.
 
-A picture in time shows a hit on its next frame, so about half a frame late
-(20 ms at 24 fps) is as good as it gets. To look first is worse than to be
-late: people take a picture up to about 50 ms after the sound as together,
-and one before it as wrong sooner.
+A film in time has each hit on the frame nearest to it, up to half a frame
+either way (20 ms at 24 fps), and a page that plays has it on the next one. To
+be late is worse than to be early: in the broadcasters' tests (ITU-R BT.1359)
+people notice a picture from about 45 ms after its sound, and one before it
+only from about 125 ms.
 
 - `--within 50` fails (status 1) where the hits come further off than that.
 - `--seconds` is how much is watched (20), from `--start`.
@@ -91,8 +92,8 @@ def run(args: argparse.Namespace) -> int:
         print(f"  with the picture {timing(late)}:")
     for made in found.kinds:
         print(f"  {made.answered} of {made.count} strong {made.kind}s answered by a jump (by chance {made.chance * made.count:.0f})")
-    if not found.kinds:
-        print("  too few strong hits in this stretch to go by")
+    for kind, why in found.left.items():
+        print(f"  left out: {kind}s, {why}")
     rows = follow.curves(control, picture)
     if not rows:
         print("  no channel goes with the picture's light or motion")
@@ -100,11 +101,11 @@ def run(args: argparse.Namespace) -> int:
         print(f"  {row.channel} with the {row.side}: r {row.r:+.2f}, the picture {timing(row.late)} (r {row.still:+.2f} unshifted)")
     frame = 1 / picture.fps
     if late is not None:
-        fair = -0.25 * frame <= late <= 1.25 * frame
+        fair = -0.75 * frame <= late <= 1.25 * frame
         kinds = " and ".join(f"{kind}s" for kind in found.by)
         print(f"the picture hits with the {kinds} and is {'in time' if fair else timing(late) + f', {abs(late) / frame:.1f} frames'}")
         if not fair:
-            print(f"  move the picture {'earlier' if late > 0 else 'later'} by {round(abs(late - frame / 2) * 1000)} ms")
+            print(f"  move the picture {'earlier' if late > 0 else 'later'} by {round(abs(late) * 1000)} ms")
             if found.other is not None:
                 print(f"  NOTE: {timing(found.other)}, with the {' and '.join(kind + 's' for kind in found.others)}, fits about as well; look at a frame on a hit before moving it")
     else:

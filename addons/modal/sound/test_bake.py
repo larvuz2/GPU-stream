@@ -422,3 +422,37 @@ def test_the_osc_sender_sends_each_message_at_its_second(wrote, track: Path, tmp
     first = next(data for _, data in heard if data.startswith(b"/cube/scale\0"))
     assert first[12:16] == b",f\0\0" and np.frombuffer(first[16:], ">f4")[0] == pytest.approx(1.5)
     assert any(data == b"/cue\0\0\0\0,s\0\0whale\0\0\0" for _, data in heard)
+
+
+@pytest.mark.parametrize("fps", [24, 25, 30000 / 1001, 60])
+@pytest.mark.parametrize("start", [0.0, 0.513])
+def test_what_happens_is_whole_on_the_nearest_frame_and_a_cue_lets_go_on_its_drums(fps: float, start: float) -> None:
+    at = np.arange(0.507, 9, 0.5)
+    hits = [(second, 0.9) for second in at.tolist()]
+    part = ct.Part({"level": np.full(601, 0.5)}, {"onset": hits, "kick": hits, "snare": [], "hat": []})
+    control = ct.Control("x", 10.0, 60.0, part, ct.Tempo(120, 0.007, 4, 1.0), (0.007 + 0.5 * np.arange(20)).tolist(), cues=[(4.0, "drop")])
+    known = lanes.parsed(
+        {
+            "kick": {"from": "kick", "release": 0.05},
+            "until": {"from": "until:drop", "over": 1},
+            "since": {"from": "cue:drop"},
+            "beat": {"from": "beat"},
+            "level": {"from": "level"},
+        }
+    )
+    values = bake.Baked(control, known, fps, start, 9).values
+    whole = at[at >= start]
+    frames = np.floor((whole - start) * fps + 0.5).astype(int)
+    assert values["kick"][frames] == pytest.approx(0.9, abs=1e-3)
+    assert (values["beat"][frames] < 1 / fps / 0.5).all()
+    drop = frames[np.abs(whole - 4.007).argmin()]
+    assert values["until"][drop] == 0 and values["until"][drop - 1] > 0.9
+    assert values["since"][drop] == 1 and values["since"][drop - 1] == 0
+
+
+def test_strikes_a_whole_second_apart_are_kept_on_any_frames() -> None:
+    for fps in (24, 25, 30, 60):
+        for first in range(200):
+            strikes = [((first + step) / fps, 1.0) for step in (0, fps // 3, 2 * fps // 3, fps)]
+            assert calm.hits(strikes) == strikes
+            assert len(calm.hits([*strikes[:3], ((first + fps - 1) / fps, 1.0)])) == 3

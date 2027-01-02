@@ -103,7 +103,7 @@ def stepped(page: Any, seconds: float, fps: float) -> tuple[list[np.ndarray], li
     """Each frame of a page that seeks."""
     frames, times = [], []
     for index in range(round(seconds * fps)):
-        page.evaluate("async (t) => { await window.seek(t); }", index / fps)
+        page.evaluate("async ([t, fps]) => { await window.seek(t, fps); }", [index / fps, fps])
         frames.append(small(page.screenshot(type="jpeg", quality=90)))
         times.append(index / fps)
     return frames, times

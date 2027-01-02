@@ -5,6 +5,7 @@
 
     moody-sound map AUDIO|VIDEO [--out x.control.json] [--sheet x.png]
     moody-sound map music/tide                    a `cutroom score` folder: its tempo, cues, and stems as written
+    moody-sound map x.control.json --drop "snare@2.255" --add "hat@2.255, kick@4:0.8"
     moody-sound map mix.wav --stems drums=drums.wav bass=bass.wav --cues "18 whale, 1:02 drop" --tempo 120@0.5
 
 Writes `moody.control/1` JSON, beside the sound as `<name>.control.json`
@@ -31,6 +32,14 @@ a page.
 - A section starts where the sound changes for good, to about a quarter of a
   second, or on the bar line within half a second of it; changes less than
   some four seconds apart may be told as one.
+- `--drop` takes out hits that are none and `--add` puts in ones that were
+  missed, each as its kind, an `@`, and its second as `react` and the track
+  tell it: the nearest of that kind within 0.03 s goes. An added one may say
+  its strength after a colon (1). Given a control track in place of a sound,
+  `map` measures nothing and mends that file, its cues, and its title.
+- A strength is counted from the loudest hit of its kind in the file, so a
+  quiet part measured alone has strong hits. To keep a part as it is in the
+  whole, measure the whole and give `bake` or `react` its `--start`.
 - `--rate` is control frames a second (60). `--bands 0` leaves the spectrum
   out, which halves the file.
 """
@@ -39,12 +48,14 @@ from __future__ import annotations
 
 import argparse
 import re
+from dataclasses import replace
 from pathlib import Path
 
 from moody_sound import control as ct
 from moody_sound import media, score, story
 from moody_sound.analyze import SPECTRUM_BANDS, analyze
 from moody_sound.cli import Wrong
+from moody_sound.commands.bake import track_of
 
 ABOUT = "measure a sound into a control track: levels, bands, hits, tempo, and cues over time"
 
@@ -87,11 +98,46 @@ def stems_of(given: list[str]) -> dict[str, Path]:
     return out
 
 
+def hits_of(text: str, option: str) -> list[tuple[str, str, float, float]]:
+    """`"snare@2.255, drums.kick@1:02.5:0.8"` as stems, kinds, seconds, and strengths."""
+    out = []
+    for one in (part.strip() for part in text.split(",") if part.strip()):
+        found = re.fullmatch(r"(?:([^@]+)\.)?(\w+)@(\d+(?:\.\d+)?)(?::(0?\.\d+|1(?:\.0*)?))?", one)
+        if found is None or found[2] not in ct.EVENTS:
+            raise Wrong(f"{option} is a kind of hit ({', '.join(ct.EVENTS)}) and its second, as kick@2.5, drums.snare@12.03, or kick@2.5:0.8, not {one!r}")
+        out.append((found[1] or "", found[2], float(found[3]), float(found[4] or 1)))
+    return out
+
+
+def mended(control: ct.Control, drop: str, add: str) -> ct.Control:
+    """A track without the hits dropped and with those added."""
+    parts = {"": control.mix, **control.stems}
+    for option, given in (("--drop", hits_of(drop, "--drop")), ("--add", hits_of(add, "--add"))):
+        for stem, kind, at, strength in given:
+            if stem not in parts:
+                raise Wrong(f"this track has no stem {stem}; it has {', '.join(control.stems) or 'none'}")
+            part = parts[stem]
+            rows = list(part.events.get(kind, []))
+            if option == "--add":
+                if at > control.seconds:
+                    raise Wrong(f"{kind}@{at:g} is past the end, which is at {control.seconds:.2f} s")
+                rows = sorted([*rows, (at, strength)])
+            else:
+                nearest = min(rows, key=lambda hit: abs(hit[0] - at), default=None)
+                if nearest is None or abs(nearest[0] - at) > 0.03:
+                    raise Wrong(f"there is no {kind} within 0.03 s of {at:g}" + (f"; the nearest is at {nearest[0]:.3f} s" if nearest else ""))
+                rows.remove(nearest)
+            parts[stem] = replace(part, events={**part.events, kind: rows})
+    return replace(control, mix=parts.pop(""), stems=parts)
+
+
 def register(parser: argparse.ArgumentParser) -> None:
     """Adds the parameters."""
-    parser.add_argument("sound", metavar="AUDIO|VIDEO|FOLDER", help="a sound, a video, or a folder `cutroom score` wrote")
+    parser.add_argument("sound", metavar="AUDIO|VIDEO|FOLDER|TRACK", help="a sound, a video, a folder `cutroom score` wrote, or a control track to mend")
     parser.add_argument("--stems", nargs="+", default=[], metavar="FOLDER|name=file", help="parts of the mix, each measured as well")
     parser.add_argument("--cues", default="", help='named moments: "18 whale, 1:02 drop"')
+    parser.add_argument("--drop", default="", help='hits that are none: "snare@2.255, hat@3.1"')
+    parser.add_argument("--add", default="", help='hits that were missed: "kick@2.0, drums.snare@2.5:0.8"')
     parser.add_argument("--tempo", help="the tempo where it is known: 120, or 96.5@1.24/3")
     parser.add_argument("--rate", type=float, default=ct.RATE, help="control frames a second (60)")
     parser.add_argument("--bands", type=int, default=SPECTRUM_BANDS, help="bands of the spectrum (32), or 0 for none")
@@ -105,6 +151,11 @@ def measured(args: argparse.Namespace) -> tuple[ct.Control, Path]:
     if not 1 <= args.rate <= 1000 or not 0 <= args.bands <= 256:
         raise Wrong("--rate is 1 to 1000 and --bands 0 to 256")
     source, played = Path(args.sound), None
+    if source.suffix.lower() == ".json":
+        if args.stems or args.tempo:
+            raise Wrong("--stems and --tempo need the sound itself, not its control track")
+        given = track_of(source)
+        return replace(given, title=args.title or given.title, cues=cues_of(args.cues) or given.cues), source
     if source.is_dir():
         played = score.found(source)
         if played is None:
@@ -133,6 +184,7 @@ def measured(args: argparse.Namespace) -> tuple[ct.Control, Path]:
 def run(args: argparse.Namespace) -> int:
     """Measures, writes, draws, and says what there is."""
     made, place = measured(args)
+    made = mended(made, args.drop, args.add)
     out = args.out or place
     size = ct.write(made, out)
     print(story.summary(made))

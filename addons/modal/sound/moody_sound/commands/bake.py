@@ -21,11 +21,27 @@ the Score Room read:
      "blend": "set"}              or add, multiply, on the lane's mapping before it
 
 Several lanes are one object of them by name, and several mappings of one
-lane a list. `--bind NAME=PLACE` says where a lane goes in the target's own
+lane a list, put on one another in order, here a light that climbs to the
+drop, steps up on it, and jumps with each snare:
+
+    {"light": [{"from": "until:drop", "over": 2, "curve": "ease-in", "to": [0.2, 1]},
+               {"from": "cue:drop", "to": [0, 2], "blend": "add"},
+               {"from": "snare", "release": 0.3, "to": [0, 3], "blend": "add"}]}
+
+- `until:` is 0 from its cue on and `since:` 0 before it; both are 4 s long
+  unless `over` says, and take no `attack` or `release`.
+- `set`, where no `blend` is given, takes the place of what the mappings
+  before it made, `add` is added to it, and `multiply` multiplies it. The first
+  of a lane is put on 1 where it multiplies and on 0 where it adds.
+
+`--bind NAME=PLACE` says where a lane goes in the target's own
 words; each target's are in its manual: `moody-sound bake --to TARGET`.
 
 Frames are worked out from absolute time, so frame 300 is the same however
-it is reached. `--start` and `--end` bake a stretch, its first frame 0.
+it is reached. `--start` and `--end` bake a stretch, its first frame 0. A hit,
+a cue, and a beat are on the frame nearest to them, so up to half a frame
+early or late and never faded, and a cue with a hit within half a frame of it
+is on that hit's frame.
 """
 
 from __future__ import annotations

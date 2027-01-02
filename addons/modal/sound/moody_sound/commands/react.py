@@ -14,7 +14,7 @@ give the track with `--control x.control.json`.
 
 The film is as long as the sound, or as `--start` and `--seconds` say, and a
 video that is shorter starts over. Every frame is worked out from its own
-second, so a hit is seen in the frame that shows at its second. `--cut` cuts
+second, and a hit, a cue, and a cut are on the frame nearest to them. `--cut` cuts
 on `bar`, `beat:4`, `cue`, `kick`, or `onset:0.6`, to the next of several
 sources, or to another part of the only one.
 

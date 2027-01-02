@@ -8,7 +8,8 @@ its line in the list, `ENDING` the ending its file has, and `write(baked,
 out)` writes it and answers with the files it wrote and how each is used.
 
 Frame `n` is at `start + n / fps`, worked out from the beginning every time,
-so nothing drifts however long a piece is.
+so nothing drifts however long a piece is. A hit, a cue, and a beat are on
+the frame nearest to them, at their full strength there (`mapping.framed`).
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ import numpy as np
 from moody_sound.cli import Wrong
 from moody_sound.control import Control, Event
 from moody_sound.lanes import Lane
+from moody_sound.mapping import beat_number, beside
 
 Written = list[tuple[Path, str]]
 """The files a target wrote, each with what to do with it."""
@@ -50,7 +52,7 @@ class Baked:
     values: dict[str, np.ndarray] = field(init=False)
 
     def __post_init__(self) -> None:
-        self.values = {lane.name: lane.values(self.control, self.times) for lane in self.lanes}
+        self.values = {lane.name: lane.values(self.control, self.times, 1 / self.fps) for lane in self.lanes}
 
     @property
     def frames(self) -> int:
@@ -131,14 +133,12 @@ def moments(baked: Baked, what: str) -> list[float]:
     except ValueError as problem:
         raise Wrong(f"{what!r} ends in {number!r}, which is no number") from problem
     if kind == "cue":
-        return [at for at, _ in baked.cues]
+        return [at - baked.start for at, _ in beside(control, 0.5 / baked.fps) if baked.start <= at < baked.end]
     if kind in ("beat", "bar"):
         if control.tempo is None:
             raise Wrong(f"this track has no tempo, so there is no {kind} to cut on; cut on onset:0.6 or on cue")
         every = round(amount or 1) * (control.tempo.meter if kind == "bar" else 1)
         beats = np.array(control.beats)
-        from moody_sound.mapping import beat_number
-
         number_of = np.rint(beat_number(control, beats)).astype(int)
         return [float(at) - baked.start for at in beats[number_of % max(1, every) == 0] if baked.start <= at < baked.end]
     stem, _, event = kind.rpartition(".")

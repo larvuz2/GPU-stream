@@ -34,6 +34,16 @@ after it, and stays there until the next. `hit:drop` is the cues as hits of
 strength 1, each falling by `release`. What `until` and `since` read is shaped
 already, so `attack` and `release` do nothing to them.
 
+**Frames.** For a picture drawn frame by frame (`framed`, and `frame` of
+`value`), what happens at a moment happens on the frame nearest to it: a hit
+is at its full strength there, a cue steps there, and a `beat` or a `bar`
+starts over there. A cue with an onset within half a frame of it goes to that
+onset's frame, so what lets go at a drop does so as the drum strikes. A
+`since` no longer than a frame is a step. Read at
+the frames' own seconds instead, a hit would show up to a frame late, and
+faded by as much. Channels, the `lfo`, and `time` are read at the frame's own
+second.
+
 **Smoothing** is a one-pole filter run over the track's own frames from the
 first, whatever frames are asked for, so the value at a second is the same
 when a picture is played, sought, or rendered out of order. Its rise and its
@@ -45,11 +55,12 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
 
-from moody_sound.control import Control, Event, linear
+from moody_sound.control import Control, Event, Part, linear
 
 CLOCKS = ("beat", "bar", "lfo", "time")
 """The sources that come from the clock and not from the sound."""
@@ -66,6 +77,8 @@ EVENT_RELEASE = 0.25
 """The time constant a hit falls by unless the mapping says."""
 GRID_SLACK = 0.002
 """How far a beat may lie from the steady grid, in seconds, before the beats themselves are read."""
+HAIR = 1e-6
+"""A rounding's worth: a hit is put so many seconds before its frame, so that the frame's own second is never short of it, and what is half a frame from two goes to the later."""
 CURVES = ("linear", "smooth", "ease-in", "ease-out", "pow:2", "db", "steps:4")
 
 Lane = Mapping[str, Any]
@@ -129,6 +142,30 @@ def beat_number(control: Control, t: np.ndarray) -> np.ndarray | None:
     return index - zero + (t - beats[index]) / np.maximum(1e-6, beats[index + 1] - beats[index])
 
 
+def beside(control: Control, reach: float) -> list[tuple[float, str]]:
+    """The cues, each at the second of the nearest onset of the mix where one is within `reach` seconds."""
+    onsets = np.array([at for at, _ in control.mix.events.get("onset", [])])
+
+    def settled(at: float) -> float:
+        nearest = float(onsets[np.abs(onsets - at).argmin()]) if len(onsets) else np.inf
+        return nearest if abs(nearest - at) <= reach + HAIR else at
+
+    return [(settled(at), name) for at, name in control.cues]
+
+
+def framed(control: Control, first: float, frame: float) -> Control:
+    """The track with its hits and cues on the nearest of the frames that are `frame` seconds long, one of them at the second `first`."""
+
+    def near(at: float) -> float:
+        return first + math.floor((at - first) / frame + 0.5 + HAIR) * frame - HAIR
+
+    def part(given: Part) -> Part:
+        return replace(given, events={kind: [(near(at), strength) for at, strength in hits] for kind, hits in given.events.items()})
+
+    cues = [(near(at), name) for at, name in beside(control, frame / 2)]
+    return replace(control, mix=part(control.mix), stems={name: part(stem) for name, stem in control.stems.items()}, cues=cues)
+
+
 def strongest(hits: Sequence[Event], t: np.ndarray, attack: float, release: float) -> np.ndarray:
     """The largest of the hits' envelopes at each second: a straight rise over `attack`, then an exponential fall."""
     out = np.zeros_like(t)
@@ -176,14 +213,14 @@ def missing(control: Control, lane: Lane) -> str:
     return f'nothing called "{name}" in this track; it has {", ".join([*part.channels, "rms", *part.events, *CLOCKS])}'
 
 
-def source(control: Control, name: str, lane: Lane) -> tuple[Callable[[np.ndarray], np.ndarray], bool]:
+def source(control: Control, name: str, lane: Lane, frame: float = 0.0) -> tuple[Callable[[np.ndarray], np.ndarray], bool]:
     """How a mapping's input is read at any seconds, and whether its own attack and release already shaped it."""
     if name in CLOCKS:
-        return _clock(control, name, lane), False
+        return _clock(control, name, lane, frame), False
     if missing(control, lane):
         return np.zeros_like, False
     if name.startswith(CUES):
-        return _cue(control, name, lane), True
+        return _cue(control, name, lane, frame), True
     stem, _, channel = name.rpartition(".")
     part = control.part(stem or None)
     if channel == "rms" and channel not in part.channels:
@@ -197,7 +234,7 @@ def source(control: Control, name: str, lane: Lane) -> tuple[Callable[[np.ndarra
     return lambda t: held(row, control.rate, t), False
 
 
-def _cue(control: Control, name: str, lane: Lane) -> Callable[[np.ndarray], np.ndarray]:
+def _cue(control: Control, name: str, lane: Lane, frame: float) -> Callable[[np.ndarray], np.ndarray]:
     """A source that comes from the cues of one name, of which the track has at least one."""
     how, _, wanted = name.partition(":")
     cues = sorted(at for at, cue in control.cues if cue == wanted)
@@ -217,13 +254,15 @@ def _cue(control: Control, name: str, lane: Lane) -> Callable[[np.ndarray], np.n
         if how == "until":
             return np.clip(1 - (around[following] - t) / over, 0.0, 1.0)
         last = around[following - 1]
+        if over <= frame + HAIR:
+            return np.isfinite(last).astype(float)
         return np.where(np.isfinite(last), np.clip((t - last) / over, 0.0, 1.0), 0.0)
 
     return read
 
 
-def _clock(control: Control, name: str, lane: Lane) -> Callable[[np.ndarray], np.ndarray]:
-    """A source that comes from the clock alone."""
+def _clock(control: Control, name: str, lane: Lane, frame: float) -> Callable[[np.ndarray], np.ndarray]:
+    """A source that comes from the clock alone; with frames, a ramp that starts over within half a frame either way does so there."""
     if name == "time":
         return lambda t: t
     every, phase = float(lane.get("every", EVERY[name])), float(lane.get("phase", 0))
@@ -238,13 +277,16 @@ def _clock(control: Control, name: str, lane: Lane) -> Callable[[np.ndarray], np
         if beats is None:
             return np.zeros_like(t)
         turned = beats / length + phase
-        return turned - np.floor(turned)
+        if not frame:
+            return turned - np.floor(turned)
+        began, begun = (np.floor(beat_number(control, t + side * frame / 2) / length + phase - HAIR) for side in (-1, 1))
+        return np.where(begun > began, 0.0, turned - np.floor(turned))
 
     return read
 
 
-def value(lane: Lane, control: Control, times: np.ndarray | Sequence[float] | float, base: np.ndarray | float = 0.0) -> np.ndarray:
-    """What a mapping gives at each of `times`, in seconds, put on `base` by its `blend`."""
+def value(lane: Lane, control: Control, times: np.ndarray | Sequence[float] | float, base: np.ndarray | float = 0.0, frame: float = 0.0) -> np.ndarray:
+    """What a mapping gives at each of `times`, in seconds, put on `base` by its `blend`; `frame` is how long each is shown, where they are the frames of a picture."""
     strange = [field for field in lane if field not in FIELDS and not str(field).startswith("_")]
     if strange or "from" not in lane:
         wrong = f"does not know {', '.join(map(repr, strange))}" if strange else 'needs a "from"'
@@ -255,7 +297,7 @@ def value(lane: Lane, control: Control, times: np.ndarray | Sequence[float] | fl
     t = np.atleast_1d(np.asarray(times, dtype=np.float64))
     low, high = float(lane.get("low", 0)), float(lane.get("high", 1))
     attack, release = float(lane.get("attack", 0)), float(lane.get("release", 0))
-    read, shaped = source(control, str(lane["from"]), lane)
+    read, shaped = source(control, str(lane["from"]), lane, frame)
 
     def spread(at: np.ndarray) -> np.ndarray:
         return (read(at) >= high).astype(float) if high == low else np.clip((read(at) - low) / (high - low), 0.0, 1.0)

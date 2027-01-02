@@ -14,8 +14,9 @@ picture that flickers all the time being near every hit. The lag taken is the
 one where those hits find jumps and the jumps, by their size, find those hits:
 on a steady beat a kind the picture does not follow finds every jump too, a
 part of a beat away, but leaves the others unexplained. Of two that do about
-as well the smaller is taken. A picture that is in time shows a hit on the
-next frame it has, so it is half a frame late on average and never early.
+as well the smaller is taken. A film that is in time has each hit on the
+frame nearest to it, so up to half a frame either way; a page that plays shows
+it on its next frame, so up to one late.
 
 **Curves.** The correlation of a channel with the light, or of its rise with
 the motion, at every shift up to `MOST` either way. The best shift is read
@@ -27,7 +28,7 @@ about as high.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -51,6 +52,8 @@ ALIKE = 0.4
 """The least correlation worth naming."""
 STRONG = 0.35
 """How strong a hit is to be looked for."""
+LEAST = 3
+"""How many strong hits a kind needs to be gone by."""
 
 
 @dataclass(frozen=True)
@@ -94,6 +97,8 @@ class Followed:
     late: float | None
     kinds: list[Hits]
     by: tuple[str, ...] = ()
+    left: dict[str, str] = field(default_factory=dict)
+    """Why a kind of hit is not among `kinds`."""
     other: float | None = None
     others: tuple[str, ...] = ()
 
@@ -140,14 +145,26 @@ def nearest(seen: np.ndarray, at: np.ndarray) -> np.ndarray:
     return np.where(-before < after, before, after)
 
 
+def _few(hits: Sequence[Event], strong: int, first: float, last: float) -> str:
+    """Why a kind of hit is not gone by."""
+    if not hits:
+        return "the sound has none"
+    inside = sum(first <= at <= last for at, _ in hits)
+    told = f"{inside} from {first:.1f} to {last:.1f} s"
+    if strong < inside:
+        told += f", of which {strong} {'is' if strong == 1 else 'are'} {STRONG} strong or more"
+    return f"{told}; it takes {LEAST}"
+
+
 def followed(events: Mapping[str, Sequence[Event]], picture: Picture) -> Followed:
-    """How late a picture is for the hits it follows, and how each kind is answered at that lag; kinds with fewer than three strong hits are left out."""
+    """How late a picture is for the hits it follows, and how each kind is answered at that lag; kinds with fewer than `LEAST` strong hits are left out."""
     first, last = picture.times[0] + FAR, picture.times[-1] - FAR
     strong = {kind: np.array([at for at, strength in hits if strength >= STRONG and first <= at <= last]) for kind, hits in events.items()}
-    strong = {kind: rows for kind, rows in strong.items() if len(rows) >= 3}
+    left = {kind: _few(events[kind], len(rows), first, last) for kind, rows in strong.items() if len(rows) < LEAST}
+    strong = {kind: rows for kind, rows in strong.items() if len(rows) >= LEAST}
     seen = jumps(picture)
     if not strong or not len(seen):
-        return Followed(None, [Hits(kind, len(rows), 0, 0.0) for kind, rows in strong.items()])
+        return Followed(None, [Hits(kind, len(rows), 0, 0.0) for kind, rows in strong.items()], left=left)
     chance = float((np.abs(nearest(seen, np.arange(first, last, 0.01))) <= NEAR).mean())
     weight = np.interp(seen, picture.times, picture.motion)
 
@@ -175,8 +192,8 @@ def followed(events: Mapping[str, Sequence[Event]], picture: Picture) -> Followe
     rows = [Hits(kind, len(hits), int((np.abs(nearest(seen, hits + (late or 0.0))) <= NEAR).sum()), chance) for kind, hits in strong.items()]
     by = tuple(made.kind for made in sorted(rows, key=lambda made: -made.over) if made.kind in tried[best][1] or late is not None and made.over > ALONG)
     if not tried[second][1] or fits[second] < fits[best] - CLOSE:
-        return Followed(late, rows, by)
-    return Followed(late, rows, by, settled(float(lags[second]), tried[second][1]), tuple(tried[second][1]))
+        return Followed(late, rows, by, left)
+    return Followed(late, rows, by, left, settled(float(lags[second]), tried[second][1]), tuple(tried[second][1]))
 
 
 def together(a: np.ndarray, b: np.ndarray, rate: float) -> tuple[float, float, float]:

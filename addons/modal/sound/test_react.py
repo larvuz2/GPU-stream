@@ -66,7 +66,7 @@ def starts(path: Path) -> np.ndarray:
 
 
 @pytest.mark.parametrize("fps", [24, 30, 29.97])
-def test_a_flash_shows_on_the_first_frame_at_or_after_its_click(sound: Path, card: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], fps: float) -> None:
+def test_a_flash_shows_on_the_frame_nearest_to_its_click(sound: Path, card: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], fps: float) -> None:
     out = tmp_path / "out.mp4"
     asked(capsys, card, sound, "--preset", "flash", "--fps", fps, "--out", out)
     light = gray(out).mean(axis=(1, 2))
@@ -76,7 +76,7 @@ def test_a_flash_shows_on_the_first_frame_at_or_after_its_click(sound: Path, car
     assert clicks == pytest.approx(CLICKS, abs=0.002)
     late = seen - clicks
     assert len(late) == len(CLICKS)
-    assert late.min() > -0.002 and late.max() < 1 / fps + 0.002
+    assert np.abs(late).max() < 0.5 / fps + 0.002
 
 
 def test_a_film_that_starts_later_stays_in_time(sound: Path, card: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
