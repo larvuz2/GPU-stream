@@ -440,6 +440,10 @@ export class Room {
       refresh: () => this.refresh(),
       piece: () => this.told,
       film: () => this.film,
+      still: async (atSec) => {
+        const { film } = this;
+        return film === null ? null : new Blob([(await this.screening.frame(Math.min(Math.max(atSec, 0), film.seconds))).png], { type: 'image/png' });
+      },
       revision: () => this.soundRevision(),
       read: (path) => this.readFile(path),
       put: (path, file) => {

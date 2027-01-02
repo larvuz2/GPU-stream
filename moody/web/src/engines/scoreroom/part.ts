@@ -51,6 +51,8 @@ export interface Hands {
   refresh(): Promise<void>;
   piece(): PieceNow;
   film(): LoadedFilm | null;
+  /** A PNG of the film's frame at a second, or of its last where it is over; `null` with no film. */
+  still(atSec: number): Promise<Blob | null>;
   /** What tells one state of the finished sound from another. */
   revision(): string;
   /** A file of the table, by its path or its name. */

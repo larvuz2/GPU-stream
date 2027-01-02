@@ -252,7 +252,7 @@ export class MappingPanel {
   /** Draws the stage as it is; the rows stay while the knobs and the sounds do, so a slider held is not taken away. */
   draw(): void {
     const view = this.stage.view();
-    const shape = JSON.stringify(view === null ? null : [view.title, view.driven, view.knobs, view.sounds, view.words]);
+    const shape = JSON.stringify(view === null ? null : [view.title, view.trouble, view.knobs, view.sounds, view.words]);
     if (shape !== this.shape) {
       this.shape = shape;
       const open = new Set([...this.rows].filter(([, row]) => row.details.open).map(([name]) => name));
@@ -335,7 +335,7 @@ export class MappingPanel {
   private knobs(view: StageView, open: ReadonlySet<string>): HTMLElement {
     const entries = Object.entries(view.knobs);
     if (entries.length === 0) {
-      return made('p', 'empty', view.driven ? 'This picture has nothing to set.' : 'This page does not follow the music.');
+      return made('p', 'empty', view.trouble ?? 'This picture has nothing to set.');
     }
     const list = made('div', 'knobs');
     list.append(

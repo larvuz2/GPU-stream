@@ -26,6 +26,7 @@ import { pageDocument, policy } from '../../studio/ui/sandbox';
 
 /** What the camera says to the stage. */
 export type CameraMessage =
+  | { moodyStage: 'here' }
   | { moodyStage: 'shot'; id: number; png: string; width: number; height: number }
   | { moodyStage: 'shot'; id: number; error: string }
   | { moodyStage: 'error'; error: string };
@@ -43,6 +44,9 @@ const ERROR_LENGTH = 300;
 export function cameraMessage(data: unknown): CameraMessage | null {
   if (!isRecord(data)) {
     return null;
+  }
+  if (data.moodyStage === 'here') {
+    return { moodyStage: 'here' };
   }
   if (data.moodyStage === 'error' && isString(data.error)) {
     return { moodyStage: 'error', error: data.error.slice(0, ERROR_LENGTH) };

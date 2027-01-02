@@ -263,6 +263,7 @@ const hands: Hands = {
   refresh: () => Promise.resolve(),
   piece: () => ({ bpm: 120, barBeats: 4, markers: [], pieceSec: 32, strokes: 0 }),
   film: () => null,
+  still: () => Promise.resolve(null),
   revision: () => '',
   read: () => Promise.reject(new Error('No file is read.')),
   put: () => undefined,

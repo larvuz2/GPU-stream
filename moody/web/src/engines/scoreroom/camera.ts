@@ -6,7 +6,9 @@
 
 /**
  * What the stage runs in the page it shows, ahead of the page's own scripts: a camera, since
- * nothing outside a frame of another origin can read its picture, and word of the page's errors.
+ * nothing outside a frame of another origin can read its picture, and word of the page's errors. It
+ * says first that it is there, by which the stage tells a page that never ran from one that ran and
+ * does not follow the music.
  *
  * The stage asks for a picture by a message (`moodyShot`). It is taken inside one of the browser's
  * frames, after the page has drawn its own, where a WebGL canvas still holds what it drew, and two
@@ -33,6 +35,9 @@ import type { CameraMessage } from './stagePage';
 
 /** The widest and tallest a picture is, in pixels. */
 const MOST = 3840;
+
+/** The computed color of an element with no ground. */
+const CLEAR = 'rgba(0, 0, 0, 0)';
 
 /** The `@font-face` rules the page carries itself, which an image of it may use. */
 function ownFaces(): string[] {
@@ -67,8 +72,8 @@ async function shoot(width: number): Promise<{ png: string; width: number; heigh
   if (context === null) {
     throw new Error('This browser gives no picture of the page.');
   }
-  const ground = [document.body, document.documentElement].map((element) => getComputedStyle(element).backgroundColor).find((color) => color !== 'rgba(0, 0, 0, 0)');
-  context.fillStyle = ground ?? '#080808';
+  // A page with no ground is pictured with none, so that it can be laid over the film.
+  context.fillStyle = [document.body, document.documentElement].map((element) => getComputedStyle(element).backgroundColor).find((color) => color !== CLEAR) ?? CLEAR;
   context.fillRect(0, 0, onto.width, onto.height);
   const canvas = onlyCanvas();
   if (canvas !== null) {
@@ -106,6 +111,7 @@ function start(): void {
   const say = (message: CameraMessage): void => {
     stage.postMessage(message, '*');
   };
+  say({ moodyStage: 'here' });
   const words = (failure: unknown): string => (failure instanceof Error ? failure.message : String(failure)).slice(0, 300);
   window.addEventListener('error', (event) => {
     say({ moodyStage: 'error', error: `${event.message}${event.lineno > 0 ? ` (line ${event.lineno})` : ''}`.slice(0, 300) });

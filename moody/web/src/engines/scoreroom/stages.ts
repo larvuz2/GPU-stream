@@ -46,4 +46,5 @@ export const TEMPLATES: readonly Template[] = [
   template('terrain', 'Terrain', 'The music as a landscape of lines, each moment a ridge that drifts away'),
   template('product', 'Product light', 'An object in a dark studio, its lights moved by the music'),
   template('echo', 'Image echo', 'Your picture, rippling and echoing with the sound'),
+  template('strand', 'Strand', 'Over a film: a title and strands of light across its lower part, with no ground of their own'),
 ];

@@ -49,6 +49,10 @@ export interface EaselPort {
   say(message: unknown): void;
   /** Lays it out this many pixels wide, drawn no larger than before, or as wide as it is shown (`null`). */
   size(width: number | null): void;
+  /** Lays a picture of the page, as a `data:` address, over a frame of the film, or over the dark where there is none. */
+  join(page: string, film: Blob | null): Promise<Blob>;
+  /** The host the frame is loaded from, or `null` where this page writes it. */
+  readonly from: string | null;
   /** Takes it away. */
   clear(): void;
 }
@@ -85,8 +89,8 @@ export interface Template {
 /** What the stage is drawn from. */
 export interface StageView {
   title: string;
-  /** Whether the page took the music's word. */
-  driven: boolean;
+  /** Why the page does not follow the music, or `null` where it does. */
+  trouble: string | null;
   knobs: Record<string, Knob>;
   /** The page's words that may be set. */
   words: readonly PageWords[];
@@ -118,11 +122,15 @@ interface Show extends Saved {
   knobs: Record<string, Knob>;
   /** What the page is moved by of itself. */
   own: Record<string, Mapping>;
+  /** Whether its frame opened and its scripts run. */
+  ran: boolean;
+  /** Whether it took the music's word. */
   driven: boolean;
   errors: string[];
 }
 
-/** How long a page is given to say that it follows the music. */
+/** How long the frame is given to open, and the page in it, once it runs, to say that it follows the music. */
+const FRAME_MS = 20_000;
 const READY_MS = 8000;
 /** How long a page is given to be pictured. */
 const SHOT_MS = 15_000;
@@ -184,7 +192,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'stage.look',
     'A picture of the stage',
-    'Writes what the page on the stage shows at a time to /frames/stage-<seconds>.png, as the finished film would have it: from the piece’s control track, which is made first where the piece changed since the last one (made: true, about as long as a render). live: true takes it from the page as it is heard now, at once. The page is laid out at the width of the picture (1280 where not given) while it is taken. A page that is one canvas is pictured from the canvas; any other is copied element by element, without images and fonts of other hosts. The film under a page is not in the picture.',
+    'Writes what the page on the stage shows at a time to /frames/stage-<seconds>.png, as the finished film would have it: from the piece’s control track, which is made first where the piece changed since the last one (made: true, about as long as a render). live: true takes it from the page as it is heard now, at once. The page is laid out at the width of the picture (1280 where not given) while it is taken. A page that is one canvas is pictured from the canvas; any other is copied element by element, without images and fonts of other hosts. The film’s frame is under it, so a page with no ground of its own is seen on the film.',
     true,
     object({ atSec: seconds, width: { type: 'number', minimum: 64, maximum: SHOT_MOST }, live: { type: 'boolean' } }),
   ),
@@ -192,7 +200,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'stage.export',
     'Take the page away',
-    'Writes the page on the stage as one HTML file that runs anywhere without this page, /exports/<name>.html: the kit, the piece’s control track, the mappings as they are set, and the files it shows are in it. It plays when it is opened, and a click stops and starts it; window.seek(second) draws one moment, for a renderer. sound: true puts the finished WAV in too (about 9 MB for 30 s), which starts on the first click. Makes the control track first where the piece changed since the last one.',
+    'Writes the page on the stage as one HTML file that runs anywhere without this page, /exports/<name>.html: the kit, the piece’s control track, the mappings as they are set, and the files it shows are in it. It plays when it is opened, and a click stops and starts it; window.seek(second) draws one moment, for a renderer: moody-sound film PAGE.html OUT.mp4 --over FILM.mp4 --sound SCORE.wav films it on the workspace, over the film where it has no ground of its own. The film is not in the file. sound: true puts the finished WAV in too (about 9 MB for 30 s), which starts on the first click. Makes the control track first where the piece changed since the last one.',
     false,
     object({ name: { type: 'string' }, sound: { type: 'boolean' } }),
   ),
@@ -280,12 +288,6 @@ export function passed(facts: PieceFacts, from: number, to: number): LinkEvent[]
   );
 }
 
-/** A PNG's bytes from its `data:` address. */
-function bytesOf(address: string): Uint8Array<ArrayBuffer> {
-  const text = atob(address.slice(address.indexOf(',') + 1));
-  return Uint8Array.from(text, (character) => character.charCodeAt(0));
-}
-
 /** Bytes in base64. */
 function base64(bytes: Uint8Array): string {
   let text = '';
@@ -358,7 +360,7 @@ export class Stage implements Part {
     const { show } = this;
     return show === null
       ? null
-      : { title: show.title, driven: show.driven, knobs: show.knobs, words: wordsOfPage(show.html), bindings: this.bindings(show), meter: this.meter, sounds: this.sounds() };
+      : { title: show.title, trouble: this.trouble(show), knobs: show.knobs, words: wordsOfPage(show.html), bindings: this.bindings(show), meter: this.meter, sounds: this.sounds() };
   }
 
   /** The creations there are. */
@@ -534,7 +536,10 @@ export class Stage implements Part {
     }
     const camera = cameraMessage(data);
     if (camera !== null) {
-      if (camera.moodyStage === 'error') {
+      if (camera.moodyStage === 'here') {
+        show.ran = true;
+        this.hands.changed();
+      } else if (camera.moodyStage === 'error') {
         if (show.errors.length < ERRORS && !show.errors.includes(camera.error)) {
           show.errors.push(camera.error);
         }
@@ -595,7 +600,7 @@ export class Stage implements Part {
       throw new Error('The files are too large to put into the page: 24 MB in all at most.');
     }
     const document = stageDocument(html, media, await this.scripts());
-    const show: Show = { ...page, html, files, media, knobs: {}, own: {}, driven: false, errors: [] };
+    const show: Show = { ...page, html, files, media, knobs: {}, own: {}, ran: false, driven: false, errors: [] };
     this.clear();
     this.show = show;
     this.facts = this.hands.piece().strokes === 0 ? null : await this.tracks.facts().catch(() => null);
@@ -641,6 +646,18 @@ export class Stage implements Part {
     return this.show;
   }
 
+  /** Why a page does not follow the music: its frame never opened, or it ran and does not ask to. */
+  private trouble(show: Show): string | null {
+    if (show.driven) {
+      return null;
+    }
+    if (show.ran) {
+      return 'The page runs and does not follow the music: it has to call SoundMap.open({live: "parent"}).';
+    }
+    const { from } = this.easel;
+    return `The page did not open, and nothing of it has run, so the fault is not in the page: ${from === null ? 'its frame did not start' : `its frame is loaded from ${from}, which did not answer`}. Try stage.open again; stage.export does not need the frame.`;
+  }
+
   /** The mappings that name a sound the piece does not have, which move nothing. */
   private unheard(show: Show): string[] {
     const sounds = this.sounds();
@@ -653,11 +670,12 @@ export class Stage implements Part {
   private told(show: Show): Record<string, unknown> {
     const unheard = this.unheard(show);
     const words = wordsOfPage(show.html);
+    const trouble = this.trouble(show);
     return {
       title: show.title,
       ...(show.template === undefined ? { page: show.page } : { template: show.template }),
       driven: show.driven,
-      ...(show.driven ? {} : { note: 'The page does not follow the music: it has to call SoundMap.open({live: "parent"}).' }),
+      ...(trouble === null ? {} : { note: trouble }),
       knobs: Object.fromEntries(
         Object.entries(show.knobs).map(([name, knob]) => [name, { ...knob, ...(show.values[name] === undefined ? {} : { value: show.values[name] }), ...(this.meter[name] === undefined ? {} : { now: Math.round(this.meter[name] * 1000) / 1000 }) }]),
       ),
@@ -673,10 +691,14 @@ export class Stage implements Part {
 
   /** Waits until the page says that it follows the music. */
   private async ready(show: Show): Promise<void> {
-    const end = Date.now() + READY_MS;
-    while (!show.driven && this.show === show && Date.now() < end) {
-      await pause(50);
-    }
+    const until = async (done: () => boolean, milliseconds: number): Promise<void> => {
+      const end = Date.now() + milliseconds;
+      while (!done() && this.show === show && Date.now() < end) {
+        await pause(50);
+      }
+    };
+    await until(() => show.ran, FRAME_MS);
+    await until(() => show.driven || !show.ran, READY_MS);
     // What the page breaks on in its first frames is told with it.
     await pause(200);
   }
@@ -789,6 +811,9 @@ export class Stage implements Part {
     if (!live && !isNumber(params.atSec)) {
       throw new Error('stage.look needs atSec, or live: true for the page as it is now.');
     }
+    if (!show.ran) {
+      throw new Error(this.trouble(show) ?? 'The page is not open.');
+    }
     const atSec = Math.min(Math.max(isNumber(params.atSec) ? params.atSec : 0, 0), this.tracks.seconds());
     const width = Math.min(SHOT_MOST, Math.max(64, isNumber(params.width) ? Math.round(params.width) : SHOT_WIDTH));
     const made = live ? false : (await this.finished(show)).made;
@@ -816,10 +841,11 @@ export class Stage implements Part {
     if ('error' in shot) {
       throw new Error(`The stage could not be pictured: ${shot.error}`);
     }
-    const bytes = bytesOf(shot.png);
-    const path = `/frames/stage-${(live ? Math.max(0, this.at) : atSec).toFixed(2)}.png`;
-    this.hands.put(path, new Blob([bytes], { type: 'image/png' }));
-    return { path, width: shot.width, height: shot.height, made, ...(live ? { atSec: this.at } : { atSec }), values: this.meter, errors: show.errors };
+    const taken = live ? Math.max(0, this.at) : atSec;
+    const film = await this.hands.still(taken);
+    const path = `/frames/stage-${taken.toFixed(2)}.png`;
+    this.hands.put(path, await this.easel.join(shot.png, film));
+    return { path, width: shot.width, height: shot.height, made, film: film !== null, ...(live ? { atSec: this.at } : { atSec }), values: this.meter, errors: show.errors };
   }
 
   private async pack(params: Record<string, unknown>): Promise<unknown> {
