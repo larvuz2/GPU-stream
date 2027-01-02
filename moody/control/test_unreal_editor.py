@@ -104,7 +104,7 @@ def machine_commands(launcher: Any, text: str) -> list[tuple[str, str]]:
 
 def test_the_builder_tier_has_no_gpu_and_the_memory_unreal_needs_and_unreal_starts_there_by_default():
     builder = CATALOG.tiers["builder"]
-    assert (builder["gpu"], builder["cpu"], builder["memory_gb"], builder["cost_usd_hour"]) == (None, 4, 16, 0.95)
+    assert (builder["gpu"], builder["cpu"], builder["memory_gb"], builder["cost_usd_hour"]) == (None, 4, 16, 0.85)
     assert [tier["id"] for tier in CATALOG.data["tiers"]][:3] == ["cpu", "builder", "t4"], "listed from the cheapest"
     unreal = CATALOG.apps["unreal"]
     assert "requires_gpu" not in unreal and (unreal["min_memory_gb"], unreal["default_tier"]) == (16, "builder")

@@ -57,19 +57,22 @@ up starts at once, on a database connection that is already open. A person's
 message seldom comes without warning, so the API starts a worker as their
 page says they are about to write (`TurnWorker.warm`, `Sessions.warm_agent`),
 and the turn their message starts finds it up. A worker that idles holds what
-it reserves, a CPU and its memory, for the window and no longer.
+it reserves for the window and no longer, so it reserves little and uses more
+as it works.
 
 A turn is the Claude Agent SDK's loop (`loop.py`), whose `claude` program the
 SDK's package carries and the worker runs as a child process, so `TurnWorker`
-reserves a CPU and memory for both (`AGENT_TURN_CPUS`,
-`AGENT_TURN_MEMORY_MB`). Anthropic's hosting guidance for one agent starts at
-a gibibyte of memory, five of disk, and a CPU. The memory here is twice that:
-a turn of two model calls and one tool, measured in this image
-(`trial.py`), peaks near 760 MiB, of which the program is 620 and the
-worker's Python 140, and a real conversation, a subagent's beside it, and a
-picture in a result add to it. The disk is within what every Modal container
-has. A turn that waits (for the person's approval, for an engine to start)
-holds its worker for that long and no other.
+reserves for both (`AGENT_TURN_CPUS`, `AGENT_TURN_MEMORY_MB`). A turn mostly
+waits, on the model, on a generation, on the person, and Modal bills the higher
+of what is reserved and what is used, lending up to 16 cores and the host's
+memory beyond the reservation, so what is reserved is what a waiting turn
+needs: half a core, and a gibibyte of memory, where a turn of two model calls
+and one tool, measured in this image (`trial.py`), peaks near 760 MiB, of which
+the program is 620 and the worker's Python 140. A real conversation, a
+subagent's beside it, and a picture in a result go past it and are billed while
+they do. The disk is within what every Modal container has. A turn that waits
+(for the person's approval, for an engine to start) holds its worker for that
+long and no other.
 
 Everything the deployment is configured with is the environment of the Modal
 Secret `moody`, read once per container (`config`). The Supabase secret key,
@@ -263,14 +266,14 @@ MODULES = (
 )
 # A turn's worker may run this long; a turn is a few model calls, a few generations, and an engine's start
 AGENT_TURN_SECONDS = 3600
-# What a turn's worker is given: the loop's program runs beside the worker's own Python
-AGENT_TURN_CPUS = 1.0
-AGENT_TURN_MEMORY_MB = 2048
+# What a turn's worker reserves, and may go past: the loop's program runs beside the worker's own Python
+AGENT_TURN_CPUS = 0.5
+AGENT_TURN_MEMORY_MB = 1024
 # How long the API's container outlives its last request, so a page that comes back finds one running
 API_IDLE_SECONDS = 1200
 # How long a turn's worker outlives its last turn, so the person's next message, written after reading the answer,
-# finds one up
-TURN_IDLE_SECONDS = 1200
+# finds one up; past it, one is started as they begin to write (`TurnWorker.warm`)
+TURN_IDLE_SECONDS = 600
 # How long a publish's job may run: past the bound its command has on the machine (`service.PUBLISH_SECONDS`, 45
 # minutes) and the wait for its build to show (`service.BUILD_ARRIVAL_SECONDS`), so the job writes how it ended
 PUBLISH_JOB_SECONDS = 3000
@@ -286,6 +289,9 @@ SHADER_SEGMENT_MEMORY_MB = 4096
 SHADER_LANES = 8
 # How long one renderer may run: past the bound of a render (`shaders.RENDER_SECONDS`) and its encoding's
 SHADER_SEGMENT_SECONDS = 480
+# How long a renderer outlives the segment it drew, the least Modal takes: a clip's segments all start at once, so the
+# cores a renderer would hold for the next one wait for nothing
+SHADER_IDLE_SECONDS = 2
 # How long one run of work for a person who is away may take, under `away.DEAD_SECONDS`
 AWAY_JOB_SECONDS = 900
 # How long one learning pass over an account's sessions may take, under the time its claim lapses (`portrait.STALE_MINUTES`)
@@ -572,7 +578,10 @@ def stop_job(session_id: str, reason: str) -> None:
     sessions().run_stop(session_id, reason)
 
 
-@app.function(image=image, cpu=SHADER_SEGMENT_CPUS, memory=SHADER_SEGMENT_MEMORY_MB, timeout=SHADER_SEGMENT_SECONDS, block_network=True)
+@app.function(
+    image=image, cpu=SHADER_SEGMENT_CPUS, memory=SHADER_SEGMENT_MEMORY_MB, timeout=SHADER_SEGMENT_SECONDS,
+    scaledown_window=SHADER_IDLE_SECONDS, block_network=True,
+)
 def shader_segment(segment: Any) -> Iterator[Any]:
     """Draw one segment of a shader clip (`shaders.draw_segment`): with no Secret and no network, since the shader is code a model wrote.
 
@@ -837,7 +846,7 @@ def check(gpu: str = "") -> dict[str, Any]:
 
     launcher = ModalLauncher()
     session = {"id": f"check-{int(time.time())}", "user_id": "check", "app": "blender"}
-    tier = {"gpu": gpu or None, "cpu": 2, "memory_gb": 4}
+    tier = {"gpu": gpu or None, "cpu": 2, "cpu_reserved": 1, "memory_gb": 4}
     started = time.monotonic()
     sandbox_id = launcher.start(session, tier, None)
     report: dict[str, Any] = {"sandbox": sandbox_id, "ready_seconds": round(time.monotonic() - started, 1)}

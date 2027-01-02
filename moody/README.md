@@ -46,7 +46,8 @@ kind: `opening`, and each kind's line, icon, and first library sections under
    frame would lose.
 5. Once a minute the control plane charges every running session, stops the
    ones whose user ran out of credits, and closes the row of every Sandbox that
-   ended itself: unused for ten minutes, stopped, or crashed. A machine's price
+   ended itself: unused for ten minutes (the agent's own workspace, for five),
+   stopped, or crashed. A machine's price
    is a whole number of credits an hour, what it costs Moody plus the margin
    of `compute`, and each minute is charged a sixtieth of it; credits are kept
    to three decimals, so the charge is exact. The agent's turns on Moody's key

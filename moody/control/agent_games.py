@@ -16,7 +16,7 @@ import browser
 import game
 from looking import LOOK_BYTES, NoPicture, picture_of
 from service import BUILD_STOPPED, GAME_EVENT, LIBRARY_BUCKET, Refused, default_sections
-from agent_base import PICTURE_SIGNATURES, Result, TurnStopped, credits_said
+from agent_base import PICTURE_SIGNATURES, Result, TurnStopped
 
 if TYPE_CHECKING:
     from typing import Any
@@ -179,7 +179,7 @@ class GameTools:
             return newest if newest and newest["rev"] > previous["rev"] else previous
 
         try:
-            output, files, left, credits = self.fal_ran(turn, found, arguments, sent)
+            output, files, left = self.fal_ran(turn, found, arguments, sent)
             wanted = next((one for field in service["model"] for one in files if one.where == field), None)
             target, media, _ = self.keep(turn, [wanted.url], row, row["tag"].lstrip("@"), left) if wanted else (row, [], [])
         except (GenerationStopped, TurnStopped):
@@ -195,8 +195,7 @@ class GameTools:
             with turn.game_lock:
                 self.change_game(turn, latest(), character={**building, "failed": game.NO_MODEL, "finished": finished})
             failed = f"{found.id} answered without a model to keep ({'; '.join(left) or 'none of ' + ', '.join(service['model'])})."
-            charged = "" if credits is None else f" The call was charged, {credits_said(credits)}, as fal billed it."
-            raise Refused(502, f"{failed} The picture stays in the game.", f"{failed}{charged} The picture stays in the game.")
+            raise Refused(502, f"{failed} The picture stays in the game.")
         kept = target["media"][0]
         with turn.game_lock:
             self.change_game(
@@ -211,7 +210,7 @@ class GameTools:
             f"{row['tag']} beside its picture. Look at the game with engine_screenshot on {engine} before you describe it."
             f"\n{json.dumps(facts)}"
         )
-        return Result(text, self.costed(f"{named} in 3D in {seconds:.0f} s", credits), media=media)
+        return Result(text, f"{named} in 3D in {seconds:.0f} s", media=media)
 
     def tool_game_set(self, turn: Turn, tuning: dict[str, Any]) -> Result:
         """Change the game's tuning knobs, held to `game.json`'s table (`game.tuned`), as one `game` event the page plays at once.
@@ -745,7 +744,7 @@ class GameTools:
             return building
 
         try:
-            output, made, left, credits = self.fal_ran(turn, found, arguments, sent)
+            output, made, left = self.fal_ran(turn, found, arguments, sent)
             wanted_file = next((one for field in service["model"] for one in made if one.where == field), None)
             target, media, _ = self.keep(turn, [wanted_file.url], row, row["tag"].lstrip("@"), left) if wanted_file else (row, [], [])
         except (GenerationStopped, TurnStopped):
@@ -764,8 +763,7 @@ class GameTools:
                 base = latest()
                 ended(base, base["files"], game.NO_MODEL, finished)
             failed = f"{found.id} answered without a model to keep ({'; '.join(left) or 'none of ' + ', '.join(service['model'])})."
-            charged = "" if credits is None else f" The call was charged, {credits_said(credits)}, as fal billed it."
-            raise Refused(502, f"{failed} The picture stays in the game.", f"{failed}{charged} The picture stays in the game.")
+            raise Refused(502, f"{failed} The picture stays in the game.")
         kept = target["media"][0]
         with turn.game_lock:
             base = latest()
@@ -777,4 +775,4 @@ class GameTools:
             f"{named} is in the game as a 3D model, {seconds:.0f} seconds after the build started, kept in {row['tag']} "
             f"beside its picture; change it by its id with game_world. {how} {json.dumps(facts)}"
         ).replace("  ", " ")
-        return Result(self.game_report(turn, built, told, look=True), self.costed(f"{named} in 3D in {seconds:.0f} s", credits), media=media)
+        return Result(self.game_report(turn, built, told, look=True), f"{named} in 3D in {seconds:.0f} s", media=media)

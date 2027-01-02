@@ -36,12 +36,12 @@ from service import CLONING_ELSEWHERE, LIBRARY_BUCKET, MEGABYTE, Refused, Taken,
 import relay
 from treg import SEARCH_LISTED as TREG_LISTED, NotFetched, TooLarge as TregTooLarge, TregRefused, urls_in, Upload as TregUpload, forwardable as treg_forwardable, media_type_of
 import treg as treg_module
-from agent_base import OUTPUT_LIMIT, Result, credits_said, folder_path, project_folder, readable_size, sounds_of
+from agent_base import OUTPUT_LIMIT, Result, folder_path, project_folder, readable_size, sounds_of
 from agent_tools import TREG_DEFAULT_USD, TREG_MOST_USD
 
 if TYPE_CHECKING:
     from typing import Any, Callable
-    from treg import Treg
+    from treg import Called, Treg
     from agent_base import Turn
 
 # How many of the project's charged steps and turns `credits` lists, newest first, and among how many of its latest
@@ -195,7 +195,7 @@ class ServiceTools:
             ],
             {"Content-Type": "application/json"}, json.dumps(input).encode(),
         )
-        called, credits = self.treg_paid(turn, treg, tool, input, max_usd, uploads, extra)
+        called = self.treg_paid(turn, treg, tool, input, max_usd, uploads, extra)
         if isinstance(called.body, (dict, list)) and not called.pending:
             called.body = self.sessions.connector_answer_owned(
                 treg_rules, called.method, owned_path, called.body, turn.project["user_id"], turn.project_id,
@@ -234,8 +234,6 @@ class ServiceTools:
             text = json.dumps(facts, default=str)
         made = f", {len(media)} file{'s' if len(media) != 1 else ''} kept" if media else ""
         summary = tool + (" (still running)" if called.pending else "") + made
-        if credits is not None:
-            summary += f", {credits_said(credits)}" + (" reserved" if called.reserved and called.pending else "")
         return Result(text[:OUTPUT_LIMIT], summary, media=media)
 
     def tool_brand_kit(self, turn: Turn, url: str, refresh: bool = False) -> Result:
@@ -269,9 +267,9 @@ class ServiceTools:
             raise Refused(400, f"{wrong} Nothing was looked up.") from None
         saved = turn.project.get("brand")
         if isinstance(saved, dict) and saved.get("domain") == domain and not refresh:
-            return self.brand_result(saved, [], [], None, reused=True, kept=True)
+            return self.brand_result(saved, [], [], reused=True, kept=True)
         treg = self.require_treg()
-        answered, credits = self.treg_paid(turn, treg, brand.SIMPLIFIED, {"domain": domain}, brand.CALL_MOST_USD)
+        answered = self.treg_paid(turn, treg, brand.SIMPLIFIED, {"domain": domain}, brand.CALL_MOST_USD)
         found = brand.brand_of(answered.body)
         if found is None:
             raise Refused(
@@ -280,13 +278,10 @@ class ServiceTools:
         notes: list[str] = []
         guide: Any = None
         try:
-            styled, more = self.treg_paid(
+            guide = self.treg_paid(
                 turn, treg, brand.STYLEGUIDE, {"domain": domain}, brand.CALL_MOST_USD,
                 reference=f"{turn.call_reference()}:styleguide",
-            )
-            guide = styled.body
-            if more is not None:
-                credits = round((credits or 0) + more, 3)
+            ).body
         except Refused as refused:
             notes.append(f"The style guide was not read ({refused.message}), so the kit has no fonts and no color roles.")
         kit = brand.kit_from(domain, found, guide)
@@ -316,7 +311,7 @@ class ServiceTools:
             turn.event("library", {"asset": self.sessions.kept_asset(row)})
         kit["fetched_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         kept = self.sessions.save_brand(turn.project, kit)
-        return self.brand_result(kit, media, notes, credits, reused=False, kept=kept)
+        return self.brand_result(kit, media, notes, reused=False, kept=kept)
 
     @staticmethod
     def brand_files(
@@ -382,12 +377,9 @@ class ServiceTools:
 
     @staticmethod
     def brand_result(
-        kit: dict[str, Any], media: list[dict[str, Any]], notes: list[str], credits: float | None, reused: bool, kept: bool
+        kit: dict[str, Any], media: list[dict[str, Any]], notes: list[str], reused: bool, kept: bool
     ) -> Result:
-        """What `brand_kit` gives back: the kit as data, how to show it, and what was not kept.
-
-        What it cost is in the summary the page shows and never in what the agent reads.
-        """
+        """What `brand_kit` gives back: the kit as data, how to show it, and what was not kept."""
         tag = kit.get("tag")
         logos = [one for one in kit.get("logos") or [] if isinstance(one, dict)]
         shown = ", ".join(
@@ -418,8 +410,6 @@ class ServiceTools:
             facts["not_kept"] = notes
         text = json.dumps(facts) + "\n" + how
         summary = f"Brand of {kit.get('domain')}" + (" (saved)" if reused else f", {len(media)} file{'s' if len(media) != 1 else ''} kept")
-        if credits is not None:
-            summary += f", {credits_said(credits)}"
         return Result(text[:OUTPUT_LIMIT], summary, media=media)
 
     def brand_state(self, project: dict[str, Any]) -> list[str]:
@@ -459,16 +449,15 @@ class ServiceTools:
         uploads: list[TregUpload] | None = None,
         extra: dict[str, str] | None = None,
         reference: str | None = None,
-    ) -> tuple[Any, float | None]:
-        """One call of a treg tool, charged the moment treg answers it; the call's answer and its price in credits.
+    ) -> Called:
+        """One call of a treg tool, charged the moment treg answers it, and its answer.
 
         This is the one path every treg call of the agent's is made and paid
         through (`tool_treg_call`, `tool_brand_kit`): the person's and the
         project's ids tag it in treg's ledger, a video tool needs a plan or credits bought or granted, and
         what treg answers it cost is charged under the item of what the tool
         makes (`treg_item`), once under `reference` (the call's own unless
-        given, `Turn.charged`), and given back where a task fails. The price
-        is `None` where nothing was charged.
+        given, `Turn.charged`), and given back where a task fails.
 
         Raises:
             Refused: 413 for uploads larger than one call sends; the call's refusal with treg's status (402 where
@@ -497,7 +486,7 @@ class ServiceTools:
                 503, f"treg did not answer ({type(failed).__name__}). The call may have run and been charged: do not call it "
                 "again in this turn; say so to the person."
             ) from failed
-        return called, charged[0] if charged else None
+        return called
 
     def treg_uploads(
         self, turn: Turn, files: list[dict[str, Any]], most: int | None = None
@@ -560,7 +549,7 @@ class ServiceTools:
         The agent is told no money otherwise, neither in the turn's state
         (`state`) nor in a result (`generated`): a model told the balance
         sizes the work to it. A charge is a step's `tool_end` or a turn's
-        `usage` that carries its `credits`, as the page shows them.
+        `usage` that carries its `credits`.
         """
         balance = math.floor(self.sessions.spendable(self.sessions.me(turn.user)["usage"]))
         rows = self.store.rows(
@@ -823,8 +812,6 @@ class ServiceTools:
         summary = " ".join((method, *(() if known.name in relay.OWN_TOOLS else (known.title,)), admitted.path))[:120]
         if media:
             summary += f", {len(media)} file{'s' if len(media) != 1 else ''} kept"
-        if credits is not None:
-            summary += f", {credits_said(credits)}"
         return Result(said[:OUTPUT_LIMIT], summary, media=media)
 
     @staticmethod

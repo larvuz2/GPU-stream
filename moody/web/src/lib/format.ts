@@ -233,23 +233,6 @@ export function creditCount(credits: number): string {
 }
 
 /**
- * Writes what something was charged, in whole credits.
- *
- * A charge is exact to a thousandth of a credit. Small print rounds it to the nearest credit, and
- * says a charge under one credit is that rather than nothing.
- *
- * @param credits The credits charged, which may be fractional.
- * @returns Text such as `52 credits`, `1 credit`, or `under 1 credit`.
- */
-export function chargeText(credits: number): string {
-  if (credits > 0 && credits < 1) {
-    return 'under 1 credit';
-  }
-  const whole = Math.round(credits);
-  return `${count.format(whole)} ${whole === 1 ? 'credit' : 'credits'}`;
-}
-
-/**
  * Writes a number of tokens as briefly as a line of small print allows.
  *
  * @param tokens The number of tokens.

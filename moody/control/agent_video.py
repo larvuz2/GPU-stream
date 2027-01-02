@@ -28,7 +28,7 @@ import takes as takes_module
 from looking import NoPicture
 from service import LIBRARY_BUCKET, SIGNED_URL_SECONDS, PlanNeeded, Refused, normal_tag
 import video_look
-from agent_base import LOOK_SOURCE_BYTES, OUTPUT_LIMIT, REDOING_LOCK, SILENCE_HELD, TAKE_FIRST, VIDEO_SECONDS, Result, fal_refusals, file_of, log, past_its_hour, priced_first
+from agent_base import LOOK_SOURCE_BYTES, OUTPUT_LIMIT, REDOING_LOCK, SILENCE_HELD, VIDEO_SECONDS, Result, fal_refusals, file_of, log, past_its_hour, priced_first
 from agent_prompt import CLIP_STANDARD, TAKE_STANDARD
 from gates import LOOK_HELD, look_row, reference_media
 
@@ -724,7 +724,7 @@ class VideoTools:
             sent = tuple(one for one in sent if one.line != looks.APPROVED) if listed else ()
         elif self.asks_before_video(turn):
             if not self.clip_waits(turn):
-                raise Refused(409, TAKE_FIRST)
+                raise Refused(409, self.take_first(turn))
             if not self.picture_answered(turn):
                 raise Refused(409, free.ASK_FIRST)
         elif soundtrack.switched_off(audio, input) and (silent := self.silence_refused(turn, silent_because)):
@@ -784,11 +784,15 @@ class VideoTools:
         return result if slot is None else self.noted(result, free.GLIMPSE_MADE)
 
     def video_choice(self, turn: Turn) -> str:
-        """The video model a call that names none is settled by: the person's, or the free clip's while one is to be made."""
+        """The video model a call that names none is settled by: the person's, or the free clip's while one is to be made.
+
+        In a scheduled run of a person who chose none it is the one pass of `media_models.SCHEDULED_DEFAULTS`.
+        """
         taste = self.sessions.catalog.free
         if free.held(self.sessions, turn.user.id) is not None and free.clips_left(self.sessions, turn.user.id):
             return taste.clip_model
-        return str(turn.settings.get(media_models.SETTINGS["video"]) or "")
+        own = str(turn.settings.get(media_models.SETTINGS["video"]) or "")
+        return own or ("" if turn.scheduled is None else media_models.SCHEDULED_DEFAULTS["video"])
 
     def claimed_clip(
         self, turn: Turn, model: str, film: bool, references: list[str], seconds: int | None, input: dict[str, Any] | None,
@@ -946,10 +950,10 @@ class VideoTools:
         self.reserve(turn, endpoint, "video", units)
         target = self.save_target(turn, save_to)
         output, billed = self.submitted(turn, endpoint, arguments, VIDEO_SECONDS)
-        credits = turn.charged("videos", call_cost(generator, endpoint, billed, units), endpoint=endpoint, units=units)
+        turn.charged("videos", call_cost(generator, endpoint, billed, units), endpoint=endpoint, units=units)
         stem = ((target or {}).get("tag") or "video").lstrip("@")
         target, media, files = self.keep(turn, [output["video"]["url"]], target, stem, silent=silent)
-        return self.generated("video", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
+        return self.generated("video", endpoint, media, target, output.get("seed"), self.pictured(files) if look else None)
 
     def noted_draft(
         self, result: Result, endpoint: str, arguments: dict[str, Any], output: Any, target: dict[str, Any] | None, pictures: int,
@@ -1050,11 +1054,11 @@ class VideoTools:
             target = self.save_target(turn, note["entry"]) if note.get("entry") else None
             wait = max(600.0, 2 * (start + each * seconds))
             output, billed = self.submitted(turn, endpoint, arguments, min(wait, turn.time_left()))
-            credits = turn.charged("videos", call_cost(generator, endpoint, billed, units), endpoint=endpoint, units=units)
+            turn.charged("videos", call_cost(generator, endpoint, billed, units), endpoint=endpoint, units=units)
             stem = ((target or {}).get("tag") or "video").lstrip("@")
             target, media, files = self.keep(turn, [output["video"]["url"]], target, stem, board_pictures=pictures, notes=told)
             looked = self.pictured(files) if look else None
-            result = self.generated("video", endpoint, media, target, None, credits, looked, told)
+            result = self.generated("video", endpoint, media, target, None, looked, told)
             result.record["finished"] = call_id
             return result
         finally:
@@ -1085,10 +1089,9 @@ class VideoTools:
         editor of `takes` (`TakeCard.tsx`). Each take is checked whole
         (`takes.read_takes`) and its references found in the library before
         anything is shown, and each is shown with what makes it in plain words
-        (`takes.headline`), the prompt it would be sent as (`takes.assemble`),
-        and its price in credits (`Sessions.take_credits`), so the person approves the
-        words and the number that are sent and charged, and the wait they are
-        in for. A sharper resolution that makes a take long to make and that
+        (`takes.headline`) and the prompt it would be sent as
+        (`takes.assemble`), so the person approves the words that are sent and
+        the wait they are in for; no amount is on it. A sharper resolution that makes a take long to make and that
         they never asked for (`unasked_resolution`) is shown at the usual one,
         with a line of the answer that says so (`RESOLUTION_LOWERED`), and not
         refused: it is one value of a card they can raise it on. Every reference's
@@ -1227,13 +1230,11 @@ class VideoTools:
         data, proposed, rejected = take_card(
             self.sessions, generator, turn.project, title, proposed, save_to, offers, shown_look,
         )
-        shown = data["takes"]
         turn.asked = True
         turn.event("ui", {**data, **settled_by})
         expected = {take.take_id: said for take in proposed if (said := takes_module.expected_time(take))}
         answer = {
             "shown": data["title"], "ui_id": data["ui_id"], "takes": [take.take_id for take in proposed],
-            "credits": {item["take_id"]: item["credits"] for item in shown},
             **({"expected_time": expected} if expected else {}),
             **({"lowered": lowered, "lowered_note": RESOLUTION_LOWERED} if lowered else {}),
             **({"models": " ".join(model_lines)} if model_lines else {}),

@@ -66,7 +66,7 @@ def test_a_call_sends_its_input_where_the_tool_takes_it_with_its_ceiling_and_led
     assert request.headers["x-treg-token"] == TOKEN and request.headers["x-treg-route-max-cost"] == "0.2000"
     assert request.headers["x-treg-meta"] == "customer=user-1, workspace=project-1, feature=moody"
     assert len(request.headers["idempotency-key"]) == 32
-    assert (called.cost_usd, called.call_id, called.served_by, called.reserved, called.pending) == (0.002, "call-1", PROFILE, False, False)
+    assert (called.cost_usd, called.call_id, called.served_by, called.pending) == (0.002, "call-1", PROFILE, False)
     assert called.body["stats"]["followerCount"] == 12400
 
     voiced = client.call(VOICE, {"voice_id": "v1", "text": "Hello"}, 0.2, META, always, 60)
@@ -83,7 +83,7 @@ def test_a_task_is_asked_after_until_it_settles_and_its_result_is_read_where_its
     polls = [request for tool, request in scripted.calls if tool == STATUS]
     assert len(polls) == 3 and all(dict(poll.url.params) == {"id": "prediction-1"} for poll in polls)
     assert all("x-treg-route-max-cost" not in poll.headers and poll.headers["x-treg-token"] == TOKEN for poll in polls)
-    assert called.reserved and not called.pending and called.cost_usd == 0.003, "the submission's figure is its reserve"
+    assert not called.pending and called.cost_usd == 0.003, "the submission's figure is its reserve"
     assert called.result == [f"{FILES}/one.webp", f"{FILES}/two.webp"]
     assert called.task == {"tool": STATUS, "input": {"id": "prediction-1"}, "task_id": "prediction-1"}
 

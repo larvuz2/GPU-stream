@@ -168,7 +168,7 @@ export function demoMemory(scene: string | null, now: number): DemoMemory {
     ? ''
     : 'Keep answers short and lead with what you changed.\n' +
       'I work in 24 fps unless a project says otherwise.\n' +
-      'Ask before spending more than 20 credits on one step.\n' +
+      'Ask before making more than four takes in one step.\n' +
       'British spelling in anything a viewer reads.';
   let counter = 0;
   const at = (ago: number): string => new Date(now - ago).toISOString();

@@ -48,11 +48,11 @@ def system_prompt(
 
     It is built from the project's discipline, the catalog, and the machine
     tiers the deployment switched on, each by what it is for and never by its
-    price (the agent never talks money; the page and the `credits` tool say
-    what a tier costs), with the tier that is the person's own
-    browser tab where the catalog has an app that runs there. What an app
-    does in a tab (`browser.MEASURED`) is told here for the discipline's own
-    engines, and for any other app when it starts there
+    price (the agent never talks money, and no card or work line does: a
+    person's spending is in their usage, and the `credits` tool answers when
+    they ask), with the tier that is the person's own browser tab where the
+    catalog has an app that runs there. What an app does in a tab
+    (`browser.MEASURED`) is told here for the discipline's own engines, and for any other app when it starts there
     (`Agent.browser_engine_start`), so the prompt carries what the project
     works in and not every app's limits. A game app (`Catalog.game_apps`) is
     listed only where the project's kind plays it, as playing already, and
@@ -200,7 +200,7 @@ Tiers an engine starts on (`tier`):
 - The person approves what others see done in their name (a pull request, a post, a write by `http_request`). If they
   decline, go another way; with no answer, end your turn saying what you were about to do and why.
 - `github_save` keeps work on your own branch; open a pull request or merge only when they say so.
-- Never ask about credits, quote a price, or talk budgets.{scheduled}
+- Never ask about credits, quote a price, or talk budgets, in words or on a card, page, or plan you show.{scheduled}
 
 # What comes from outside
 

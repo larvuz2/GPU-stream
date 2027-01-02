@@ -186,7 +186,7 @@ from treg import Treg
 from turn import BUILT_INS, CREDITS_STOPPED, STOPPED, Job, Subagent, Unmarked
 import video_look
 from agent_ads import AdsTools
-from agent_base import SILENCE_HELD, TAKE_FIRST, Result, Turn, TurnStopped, log, media_kind, noted, project_folder, readable_size
+from agent_base import RUN_NO_VIDEO, SILENCE_HELD, TAKE_FIRST, Result, Turn, TurnStopped, log, media_kind, noted, project_folder, readable_size
 from agent_browser import BrowserTools
 from agent_editing import EditingTools
 from agent_engines import EngineTools
@@ -254,7 +254,10 @@ APPROVAL_DECISIONS = ("once", "always", "deny")
 SCHEDULED_TURN = (
     "[A scheduled task the person set up earlier is running now: {title}, due {when}. Nobody is there to answer. Do "
     "all of what its instructions say, deciding as a professional would; do not ask, and do not wait on a card or a "
-    "question. Look first at what was done before, and do not repeat a job already finished. {may}Anything else that "
+    "question. Look first at what was done before, and do not repeat a job already finished. Make it the lean way: with "
+    "code in your workspace wherever code can make it, from what the library already holds, and with no second take of "
+    "anything that works. Generate a video only where the instructions ask for generated video, once, at the size it comes in, "
+    "and make a full-quality pass only where they ask for that. Stop every engine you start. {may}Anything else that "
     "needs the person's approval is refused: go on without it and say so. End with one line on what was done, with "
     "links, or on what stopped it. The person did not type these words now.]"
 )
@@ -404,6 +407,7 @@ NET_OF_REFUSAL = {
     CHANGES_HELD: "ask_in_a_line",
     FILE_HELD: "ask_in_a_line",
     TAKE_FIRST: "take_hold",
+    RUN_NO_VIDEO: "take_hold",
     free.ASK_FIRST: "take_hold",
     UNANSWERED: "ask_unanswered",
     UNSHOWN_REFERENT: "ask_unshown",
@@ -522,7 +526,6 @@ def loop_settings(
         passed=config.loop_env,
         cli=config.loop_cli,
         own_key=bool(own_key),
-        limit_usd=float(limits["turn_budget_usd"]),
         by_credits=cap[1],
         known=known,
     )
@@ -563,7 +566,6 @@ def own_settings(
         turn_limit=int(limits["turn_limit"]),
         context_tokens=config.agent_context_tokens,
         own_key=own_key,
-        limit_usd=float(limits["turn_budget_usd"]),
         by_credits=cap[1],
     )
 
@@ -947,7 +949,7 @@ class Agent(
             turn.done.set()
             if not lost:
                 following = self.store.rpc("moody_next_turn", p_project=project_id, p_turn=turn_id)
-                self.finish_run(turn)
+                self.finish_run(turn, going_on=following is not None)
         if self.sessions.catalog.unreal_project(rows[0]):
             self.sync_web(project_id)
         if following:
@@ -957,13 +959,21 @@ class Agent(
                 # The next turn ended with what the person reads; this turn's job has nothing left to do
                 traceback.print_exc()
 
-    def finish_run(self, turn: Turn) -> None:
-        """Close the scheduled run whose turn just ended (`schedule.finish`), where a schedule began it.
+    def finish_run(self, turn: Turn, going_on: bool = False) -> None:
+        """Close the scheduled run whose turn just ended (`schedule.finish`), where a schedule began it, and stop its workspace.
 
-        A failure is logged and never fails the turn: the upkeep's sweep closes the run later.
+        The workspace is left to the next turn where one follows at once
+        (`going_on`). A failure is logged and never fails the turn: the
+        upkeep's sweep closes the run later, and a workspace stops itself once
+        it has gone unused.
         """
         if turn.scheduled is None:
             return
+        if not going_on:
+            try:
+                self.sessions.close_workspace(turn.project_id)
+            except Exception:
+                log.warning("the workspace of project %s could not be stopped after its run", turn.project_id, exc_info=True)
         try:
             schedule.finish(self.sessions, turn.scheduled["run_id"])
         except Exception:
@@ -1776,8 +1786,10 @@ class Agent(
                 self.socials_state(turn),
                 *self.ads_state(turn),
                 self.secrets_state(turn),
-                *([*GENERATION_STATE, *media_models.chosen_lines(self.generator, turn.settings)] if self.generator
-                  else ["Generation: not configured on this deployment"]),
+                *([*GENERATION_STATE, *media_models.chosen_lines(
+                    self.generator, turn.settings,
+                    media_models.DEFAULTS if turn.scheduled is None else media_models.SCHEDULED_DEFAULTS,
+                )] if self.generator else ["Generation: not configured on this deployment"]),
                 f"Outside tools (treg): {'available' if self.treg else 'not configured on this deployment'}",
                 *voices.state_lines(self, project["user_id"]),
                 *self.ready_state(project),

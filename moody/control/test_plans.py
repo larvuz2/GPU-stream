@@ -179,14 +179,14 @@ def test_an_account_without_a_plan_runs_its_workspace_on_granted_credits_charged
     (machine,) = workspace_rows(store)
     assert launcher.started and limits_shown(studio, film["id"]) == []
 
-    assert sessions.hour_credits(CATALOG.workspace["tier"]) == 44, "the Starter tier's $0.38 an hour plus the machines' 15%"
-    assert machine["credits_per_minute"] == sessions.minute_credits(CATALOG.workspace["tier"]) == 0.7333
+    assert sessions.hour_credits("workspace") == 22, "its own $0.19 an hour plus the machines' 15%"
+    assert machine["credits_per_minute"] == sessions.minute_credits("workspace") == 0.3667
     before = store.profiles[ALICE.id]["credits"]
     machine["charged_until"] = (moment() - timedelta(minutes=3, seconds=5)).isoformat()
     assert sessions.reconcile()["out_of_credits"] == 0
     (row,) = [row for row in store.tables["credit_ledger"].values() if row["reason"] == "compute"]
-    assert (row["delta"], row["allowance"]) == (-round(3 * 0.7333, 3), 0), "three whole minutes, from the extra credits"
-    assert store.profiles[ALICE.id]["credits"] == round(before - 3 * 0.7333, 3)
+    assert (row["delta"], row["allowance"]) == (-round(3 * 0.3667, 3), 0), "three whole minutes, from the extra credits"
+    assert store.profiles[ALICE.id]["credits"] == round(before - 3 * 0.3667, 3)
 
     store.profiles[ALICE.id]["credits"] = 0
     assert sessions.reconcile()["out_of_credits"] == 1 and machine["sandbox_id"] in launcher.stopped
@@ -261,8 +261,8 @@ def test_an_account_at_a_balance_of_nothing_meets_the_out_of_credits_stop_for_it
     client, model, launcher, store = studio.client, studio.model, studio.launcher, studio.store
     film = without_plan(studio)
     grant(studio, 10)
-    # Half a credit starts the turn but pays no minute of the workspace, which is 0.7333 a minute
-    store.profiles[ALICE.id]["credits"] = 0.5
+    # A quarter of a credit starts the turn but pays no minute of the workspace, which is 0.3667 a minute
+    store.profiles[ALICE.id]["credits"] = 0.25
     work = use("workspace", command="python3 make_pdf.py", description="Making the PDF")
     model.script(reply(work), reply(say("That waits on you.")))
     assert message(client, film["id"], "Make me a PDF").status_code == 202

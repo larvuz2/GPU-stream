@@ -12,7 +12,7 @@
  * document for the sandboxed frame, so the gallery is also the worked reference for both: a look
  * tuned by sliders over a before and after pair, a lead picked from portraits, a style chosen
  * from boards, a storyboard put in order, a poster taken apart into its layers, a shot list with
- * its budget, two cues to choose between, a piece of music with its parts and its files (`tune.ts`,
+ * its length, two cues to choose between, a piece of music with its parts and its files (`tune.ts`,
  * which makes it from code as the page opens), four showcases (the video styles an explainer may take,
  * the kinds of light, the camera moves, and a project's own cuts and stills in every shape), and
  * three documents of the agent's own (`documents.ts`): an equalizer, a simulation, and the frame's
@@ -540,11 +540,11 @@ export const EXAMPLES: Example[] = [
   },
   {
     id: 'shots',
-    asked: 'We are over budget on the opening. What do we cut?',
-    says: 'Every shot of the opening with what it costs to generate and finish, and where the money goes. Tick the shots you can live without: they light up in the chart, so you see what each cut buys back.',
+    asked: 'The opening runs long. What do we cut?',
+    says: 'Every shot of the opening with how long it holds, and where the time goes. Tick the shots you can live without: they light up in the chart, so you see how much time each cut buys back.',
     ui: {
       ui_id: 'ui-shots',
-      title: 'The opening: shots and budget',
+      title: 'The opening: shots and length',
       kind: 'components',
       spec: {
         type: 'stack',
@@ -553,14 +553,14 @@ export const EXAMPLES: Example[] = [
             type: 'table',
             id: 'cut',
             pick: 'many',
-            columns: ['Shot', 'What happens', 'Lens', 'Seconds', 'Cost $'],
+            columns: ['Shot', 'What happens', 'Lens', 'Seconds', 'Frames'],
             rows: [
-              ['1A', 'The city, far below', '24mm', 5, 420],
-              ['1B', 'The market wakes', '35mm', 6, 610],
-              ['2A', 'Mara, waiting', '85mm', 3, 180],
-              ['2B', 'Theo’s workshop', '50mm', 4, 240],
-              ['3A', 'The letter', '100mm macro', 2, 95],
-              ['3B', 'The road out', '24mm', 5, 455],
+              ['1A', 'The city, far below', '24mm', 5, 120],
+              ['1B', 'The market wakes', '35mm', 6, 144],
+              ['2A', 'Mara, waiting', '85mm', 3, 72],
+              ['2B', 'Theo’s workshop', '50mm', 4, 96],
+              ['3A', 'The letter', '100mm macro', 2, 48],
+              ['3B', 'The road out', '24mm', 5, 120],
             ],
             value: ['3B'],
           },
@@ -570,28 +570,26 @@ export const EXAMPLES: Example[] = [
               {
                 type: 'chart',
                 kind: 'bar',
-                label: 'Cost by shot',
-                unit: '$',
+                label: 'Frames by shot',
                 highlight: '$cut',
                 data: [
-                  { label: '1A', value: 420 },
-                  { label: '1B', value: 610 },
-                  { label: '2A', value: 180 },
-                  { label: '2B', value: 240 },
-                  { label: '3A', value: 95 },
-                  { label: '3B', value: 455 },
+                  { label: '1A', value: 120 },
+                  { label: '1B', value: 144 },
+                  { label: '2A', value: 72 },
+                  { label: '2B', value: 96 },
+                  { label: '3A', value: 48 },
+                  { label: '3B', value: 120 },
                 ],
               },
               {
                 type: 'chart',
                 kind: 'share',
-                label: 'Where the $2,000 goes',
-                unit: '$',
+                label: 'Where the 25 seconds go',
+                unit: 's',
                 data: [
-                  { label: 'Generation', value: 940 },
-                  { label: 'Compositing', value: 520 },
-                  { label: 'Sound', value: 310 },
-                  { label: 'Color', value: 230 },
+                  { label: 'The city and the market', value: 11 },
+                  { label: 'Mara and Theo', value: 7 },
+                  { label: 'The letter and the road', value: 7 },
                 ],
               },
             ],
@@ -1056,7 +1054,7 @@ export const EXAMPLES: Example[] = [
   },
   {
     id: 'idle',
-    asked: 'Actually, hold on. First tell me what the scene costs.',
+    asked: 'Actually, hold on. First tell me how long the scene runs.',
     says: 'Of course. The card above stays where it is while I work that out: you can still try things on it, and I will ask again when the look is the next thing to settle.',
     ui: {
       ui_id: 'ui-look-idle',

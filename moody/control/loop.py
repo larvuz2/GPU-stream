@@ -344,8 +344,8 @@ class Settings:
     `key` is Moody's Anthropic key, or the person's own where they brought
     one (`own_key`), and is left out of `repr` so no log shows it.
     `budget_usd` is what the turn's model may cost (`turn.BaseTurn`), which
-    is `limit_usd`, the person's own limit, or what their credits pay for
-    where `by_credits` says that is the lesser.
+    is the person's own limit, or what their credits pay for where
+    `by_credits` says that is the lesser.
     """
 
     key: str = field(repr=False)
@@ -367,7 +367,6 @@ class Settings:
     cli: str
     # Whether `key` is the person's own, which goes to Anthropic's own address alone (`child_environment`)
     own_key: bool = False
-    limit_usd: float | None = None
     by_credits: bool = False
     # A model as the registry has priced it (`models.Models.seen`), for what the program cannot price (`billed`)
     known: Callable[[str], Model | None] = field(default=lambda model_id: None, repr=False)
@@ -731,7 +730,6 @@ class TurnLoop(BaseTurn):
             settings.turn_limit,
             settings.budget_usd,
             settings.own_key,
-            settings.limit_usd,
             settings.by_credits,
         )
         self.brief = brief

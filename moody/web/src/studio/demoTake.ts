@@ -10,7 +10,7 @@
  * card opens folded on what it is about to make, and View details shows the rest.
  *
  * - `take`: the first shot, ten seconds of Mara at the glasshouse door in three beats, with its
- *   references, its standing paragraphs, and its price.
+ *   references and its standing paragraphs.
  * - `take-sequence`: the whole cold open as one card of three takes, two on Kling 4.5 draft and one
  *   on Happy Wan, one of whose references is a sound with no picture and one an entry with no file
  *   yet.
@@ -23,11 +23,11 @@
  *   happens, the world around it, and sound), with its staging and its score.
  *
  * Generate answers with the made video beside the card, and "Ask for changes" with the take shown
- * again on a fresh card. The prompt and the price the card asks for as it is edited are this
+ * again on a fresh card. The prompt and the wait the card asks for as it is edited are this
  * module's stand-in for the control plane's (`demoTakePreview`): the same sections, in the same
  * order, as `takes.TimedFamily` writes them (header, references, look, staging, lighting, camera,
- * acting, shots, sound, music, and constraints, an empty part left out), at the demo's own prices and
- * waits (`waitOf`).
+ * acting, shots, sound, music, and constraints, an empty part left out), at the demo's own waits
+ * (`waitOf`).
  * The film's library carries statuses in this scene (`takeLibrary`), so the card's chips and its
  * "Add from the library" picker show the approved entries first and leave a rejected one out.
  * @module
@@ -168,25 +168,6 @@ const MODELS = [
   { ...OFFERS.seedance, id: "draft", label: "Seedance 2.5 draft", resolutions: ["480p"], resolution: "480p" },
   { ...OFFERS.muse, id: "long", label: "Muse Video 2", resolutions: ["720p"], resolution: "720p" },
 ];
-
-/** The demo's credits a second of video, by resolution, at the model's own rate. */
-const PER_SECOND: Readonly<Record<string, number>> = {
-  "480p": 4.6,
-  "720p": 9.2,
-  "1080p": 20.7,
-  "4k": 41.4,
-};
-
-/** How much less a second costs on each model than on Seedance 2.5. */
-const MODEL_RATE: Readonly<Record<string, number>> = {
-  "kling-draft": 0.4,
-  kling: 0.6,
-  "happy-wan": 1.15,
-  standard: 1,
-  fast: 0.6,
-  draft: 0.4,
-  long: 0.8,
-};
 
 /** The demo's minutes of waiting a second of Happy Wan, by resolution. */
 const WAIT_PER_SECOND: Readonly<Record<string, number>> = {
@@ -567,23 +548,6 @@ function waitOf(
 }
 
 /**
- * The demo's price of a take.
- *
- * @param take The take.
- * @returns Its credits.
- */
-function priceOf(take: TakeFields): number {
-  return (
-    Math.round(
-      take.duration_seconds *
-        (PER_SECOND[take.resolution] ?? 9.2) *
-        (MODEL_RATE[take.model] ?? 1) *
-        10,
-    ) / 10
-  );
-}
-
-/**
  * A take's prompt, as the timed family writes one.
  *
  * @param take The take.
@@ -705,7 +669,7 @@ function statusOf(library: readonly Asset[], tag: string): AssetStatus | null {
  *
  * @param take The take.
  * @param library The project's library.
- * @returns The take, with what it makes and costs.
+ * @returns The take, with what it makes.
  */
 function shownTake(take: TakeFields, library: readonly Asset[]): ShownTake {
   const names = namesOf(library);
@@ -725,7 +689,6 @@ function shownTake(take: TakeFields, library: readonly Asset[]): ShownTake {
     models: modelsFor(take),
     prompt: promptOf(take, names),
     family: "timed",
-    credits: priceOf(take),
     ...waitOf(take),
   };
 }
@@ -1020,11 +983,11 @@ export function takeReply(
 }
 
 /**
- * The demo's stand-in for the control plane's assembly and price of a take as it is edited.
+ * The demo's stand-in for the control plane's assembly of a take as it is edited.
  *
  * @param take The take as it stands.
  * @param library The project's library.
- * @returns Its prompt and price, or what is wrong.
+ * @returns Its prompt and wait, or what is wrong.
  */
 export function demoTakePreview(
   take: TakeFields,
@@ -1043,7 +1006,6 @@ export function demoTakePreview(
     family: shown.family,
     headline: shown.headline,
     model_label: shown.model_label,
-    credits: shown.credits,
     expected_minutes: shown.expected_minutes,
     fast: shown.fast,
   };

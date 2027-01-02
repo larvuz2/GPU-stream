@@ -22,7 +22,7 @@ import movie
 import timeline
 from service import LIBRARY_BUCKET, SIGNED_URL_SECONDS, WORKSPACE as WORKSPACE_ID, Refused, media_kind as typed_kind, safe_name, fal_item
 from agent_base import (
-    MADE_ITEMS, OUTPUT_LIMIT, REDOING_LOCK, RUN_SECONDS, TAKE_FIRST, Result, TurnStopped, added, fal_refusals, folder_path, library_reference, log, priced_first, project_folder, readable_size,
+    MADE_ITEMS, OUTPUT_LIMIT, REDOING_LOCK, RUN_SECONDS, Result, TurnStopped, fal_refusals, folder_path, library_reference, log, priced_first, project_folder, readable_size,
 )
 from agent_tools import EXEC_SECONDS
 
@@ -128,7 +128,7 @@ class EditingTools:
                 record={"media_edit": {**recorded, **status}},
             )
         if needs_plan and approval is None and self.asks_before_video(turn):
-            raise Refused(409, TAKE_FIRST)
+            raise Refused(409, self.take_first(turn))
         if needs_plan:
             self.sessions.paid_needed(turn.user)
         self.reserve(turn, found.id, fal_item(found.category), asked_units(arguments, found.category.rsplit("-to-", 1)[-1]))
@@ -263,8 +263,8 @@ class EditingTools:
 
     def fal_charged(
         self, turn: Turn, endpoint: str, made: str, arguments: dict[str, Any], units: dict[str, float], wait: float, part: str | None = None
-    ) -> tuple[dict[str, Any], float | None]:
-        """Run one call of a movie tool on fal and charge it at once: fal's answer, and what it cost in credits.
+    ) -> dict[str, Any]:
+        """Run one call of a movie tool on fal and charge it at once, and return fal's answer.
 
         The call reserves its estimate first (`reserve`), runs on fal's queue
         for `wait` seconds at most, canceled with the turn, and is charged what
@@ -284,12 +284,12 @@ class EditingTools:
         reference = None if part is None else f"{turn.call_reference()}:{part}"
         self.reserve(turn, endpoint, made, units, reference=reference)
         output, billed = self.submitted(turn, endpoint, arguments, wait, part)
-        credits = turn.charged(MADE_ITEMS[made], call_cost(generator, endpoint, billed, units), reference, endpoint=endpoint, units=units)
-        return output, credits
+        turn.charged(MADE_ITEMS[made], call_cost(generator, endpoint, billed, units), reference, endpoint=endpoint, units=units)
+        return output
 
     def separated(
         self, turn: Turn, url: str, seconds: float, size: int, music: bool, part: str | None
-    ) -> tuple[dict[str, list[str]], str, str | None, float | None]:
+    ) -> tuple[dict[str, list[str]], str, str | None]:
         """A sound's stems on fal, by lane, as fal's URLs: from Seed Audio, else SAM Audio (`movie` module docblock).
 
         Seed Audio is passed over for a sound outside its length or size, an
@@ -299,8 +299,7 @@ class EditingTools:
         this. Only files on fal's own hosts are taken (`fal_url`).
 
         Returns:
-            The URLs by lane, the endpoint that separated it, why Seed Audio did not where it did not, and the
-            credits all of it cost.
+            The URLs by lane, the endpoint that separated it, and why Seed Audio did not where it did not.
 
         Raises:
             Refused: as `fal_settled` and `fal_charged` do, for SAM Audio.
@@ -312,12 +311,11 @@ class EditingTools:
             why = f"Seed Audio separates {movie.STEMS_SECONDS[0]:g} to {movie.STEMS_SECONDS[1]:g} seconds, and this is {seconds:.1f}"
         elif size > movie.STEMS_BYTES:
             why = f"Seed Audio takes at most {readable_size(movie.STEMS_BYTES)}, and this is {readable_size(size)}"
-        credits: float | None = None
         if why is None:
             asked = {"audio_url": url, "prompt": movie.STEMS_PROMPTS[music], "output_format": "wav", "sample_rate": movie.SAMPLE_RATE}
             try:
                 arguments = self.fal_settled(movie.STEMS_ENDPOINT, asked)
-                output, credits = self.fal_charged(turn, movie.STEMS_ENDPOINT, "audio", arguments, units, RUN_SECONDS, part)
+                output = self.fal_charged(turn, movie.STEMS_ENDPOINT, "audio", arguments, units, RUN_SECONDS, part)
             except Refused as refused:
                 if refused.status == 402:
                     raise
@@ -329,14 +327,13 @@ class EditingTools:
             else:
                 lanes = {lane: [one for one in urls if fal_url(one)] for lane, urls in movie.seed_stems(output, music).items()}
                 if any(lanes.values()):
-                    return lanes, movie.STEMS_ENDPOINT, None, credits
+                    return lanes, movie.STEMS_ENDPOINT, None
                 why = "Seed Audio answered no stems"
-        lanes, spent = self.sam_separated(turn, url, units, music, part)
-        return lanes, movie.STEMS_FALLBACK, why, added(credits, spent)
+        return self.sam_separated(turn, url, units, music, part), movie.STEMS_FALLBACK, why
 
     def instruments_separated(
         self, turn: Turn, url: str, seconds: float, part: str | None
-    ) -> tuple[dict[str, list[str]], str, None, float | None]:
+    ) -> tuple[dict[str, list[str]], str, None]:
         """A song's vocals, drums, bass, and everything else on Demucs, each as fal's URL, in the shape `separated` answers.
 
         Raises:
@@ -346,18 +343,18 @@ class EditingTools:
         asked = {"audio_url": url, "stems": list(INSTRUMENT_STEMS), "model": INSTRUMENTS_MODEL, "output_format": "wav"}
         arguments = self.fal_settled(INSTRUMENTS_ENDPOINT, asked)
         units = {"second": seconds}
-        output, credits = self.fal_charged(turn, INSTRUMENTS_ENDPOINT, "audio", arguments, units, RUN_SECONDS, part)
+        output = self.fal_charged(turn, INSTRUMENTS_ENDPOINT, "audio", arguments, units, RUN_SECONDS, part)
         lanes = {}
         for stem in INSTRUMENT_STEMS:
             link = str((output.get(stem) or {}).get("url") or "")
             lanes[stem] = [link] if fal_url(link) else []
         if not any(lanes.values()):
             raise RuntimeError("Demucs answered no stems.")
-        return lanes, INSTRUMENTS_ENDPOINT, None, credits
+        return lanes, INSTRUMENTS_ENDPOINT, None
 
     def sam_separated(
         self, turn: Turn, url: str, units: dict[str, float], music: bool, part: str | None
-    ) -> tuple[dict[str, list[str]], float | None]:
+    ) -> dict[str, list[str]]:
         """A sound's stems from SAM Audio: speech taken out as the dialogue, then music out of the rest where asked for.
 
         A second call that fails leaves the music with the effects, as it is
@@ -369,14 +366,13 @@ class EditingTools:
             RuntimeError: the first call failed.
         """
         lanes: dict[str, list[str]] = {}
-        spent: float | None = None
         source = url
         for lane, prompt in movie.FALLBACK_PROMPTS.items():
             if lane == "music" and not music:
                 break
             arguments = self.fal_settled(movie.STEMS_FALLBACK, {"audio_url": source, "prompt": prompt, "output_format": "wav"})
             try:
-                output, credits = self.fal_charged(
+                output = self.fal_charged(
                     turn, movie.STEMS_FALLBACK, "audio", arguments, units, RUN_SECONDS, "-".join(filter(None, (part, lane)))
                 )
             except RuntimeError as error:
@@ -384,14 +380,13 @@ class EditingTools:
                     raise
                 log.warning("SAM Audio could not take the music out of a sound", exc_info=True)
                 break
-            spent = added(spent, credits)
             target, residual = fal_file(output.get("target")), fal_file(output.get("residual"))
             lanes[lane] = [target] if target else []
             lanes["effects"] = [residual] if residual else []
             if residual is None:
                 break
             source = residual
-        return lanes, spent
+        return lanes
 
     def stems_of(
         self, turn: Turn, sandbox: str, folder: str, source: str, base: str, music: bool, part: str | None, link: str | None = None,
@@ -409,8 +404,8 @@ class EditingTools:
         (`instruments_separated`) in place of the movie's lanes.
 
         Returns:
-            The stems written by lane, the lanes the model found nothing for, the sound's length, the model,
-            why the fallback ran where it did, and the credits, which are for the page line alone.
+            The stems written by lane, the lanes the model found nothing for, the sound's length, the model, and
+            why the fallback ran where it did.
 
         Raises:
             Refused: 422 for a file with no sound; and as `sent_to_fal` and `separated` do.
@@ -434,10 +429,10 @@ class EditingTools:
             seconds, size = movie.measured(output)
             url = self.sent_to_fal(turn, sandbox, sound, sent)
             if instruments:
-                lanes, model, why, credits = self.instruments_separated(turn, url, seconds, part)
+                lanes, model, why = self.instruments_separated(turn, url, seconds, part)
                 paths = {stem: f"{movie.STEMS_FOLDER}/{base}-{stem}.wav" for stem in INSTRUMENT_STEMS}
             else:
-                lanes, model, why, credits = self.separated(turn, url, seconds, size, music, part)
+                lanes, model, why = self.separated(turn, url, seconds, size, music, part)
                 paths = movie.stem_paths(base, music)
             status, output = launcher.exec(sandbox, movie.save_command(folder, scratch, lanes, paths), EXEC_SECONDS)
             if status != 0:
@@ -451,7 +446,6 @@ class EditingTools:
             "missing": [lane for lane in paths if lane not in written],
             "seconds": round(seconds, 3),
             "model": model,
-            "credits": credits,
         }
         if why:
             found["fell_back"] = why
@@ -494,7 +488,6 @@ class EditingTools:
             self.signed_for(turn, link, library_reference(row, item))
             source, base = item["name"], movie.stem_base(row["tag"])
         found = self.stems_of(turn, sandbox, folder, source, base, music, None, link, instruments)
-        credits = found.pop("credits")
         if instruments:
             found["next"] = "cutroom chop voice, loop, or hits takes these files; cutroom score lays them on tracks."
         else:
@@ -502,7 +495,7 @@ class EditingTools:
             found["next"] = f"cutroom edit NAME stems --chunk LABEL {lanes}"
         written = ", ".join(found["stems"]) or "no stems"
         text = f"Separated the sound of {source} into {written}, written in the project's folder.\n{json.dumps(found)}"
-        return Result(text, self.costed(f"{written} of {PurePosixPath(source).name}", credits))
+        return Result(text, f"{written} of {PurePosixPath(source).name}")
 
     def edit_shown(self, sandbox: str, folder: str, name: str) -> dict[str, Any]:
         """An edit's timeline as the editor prints it (`movie.show_command`), which changes nothing.
@@ -692,7 +685,7 @@ class EditingTools:
             billed = preset.billed_seconds(made, sent_seconds if how in ("change", "extend") else 0.0, resolution, generator.price(endpoint))
             try:
                 wait = self.take_wait(turn, preset, made, resolution)
-                output, credits = self.fal_charged(turn, endpoint, "video", arguments, {"video": 1.0, "second": billed}, wait)
+                output = self.fal_charged(turn, endpoint, "video", arguments, {"video": 1.0, "second": billed}, wait)
             except RuntimeError as error:
                 if isinstance(error, QueueError):
                     raise
@@ -731,7 +724,7 @@ class EditingTools:
             except Refused as refused:
                 if refused.status != 422:
                     raise Refused(refused.status, f"Separating the new take's sound failed: {refused.message} The edit is unchanged; the take is {take}, swapped in by `{by_hand}`.") from None
-                stems = {"stems": {}, "missing": [], "credits": None}
+                stems = {"stems": {}, "missing": []}
             except RuntimeError as error:
                 raise Refused(502, f"Separating the new take's sound failed: {str(error)[:300]}. The edit is unchanged; the take is {take}, swapped in by `{by_hand}`.") from None
             lanes = {lane: path for lane, path in stems["stems"].items() if not (keep_dialogue and lane == "dialogue")}
@@ -774,7 +767,6 @@ class EditingTools:
         except (Refused, RuntimeError, timeline.Malformed):
             # The swap is done; a timeline that cannot be read now leaves the answer the shot's place alone
             answer["shot"] = {"id": shot, "n": now["n"]}
-        total = added(credits, stems.get("credits"))
         answer.update(
             take=answer["shot"].get("active"),
             file=take,
@@ -788,7 +780,7 @@ class EditingTools:
         else:
             answer["glimpse_not_shown"] = shown
         text = f"Made shot {shot} of {name} again ({how}) and swapped it in; the old take is kept.\n{json.dumps(answer)}"
-        return Result(text[:OUTPUT_LIMIT], self.costed(f"Shot {shot} of {name} made again ({how})", total))
+        return Result(text[:OUTPUT_LIMIT], f"Shot {shot} of {name} made again ({how})")
 
     def tool_shot_dialogue(
         self,
@@ -890,7 +882,7 @@ class EditingTools:
             self.signed_for(turn, audio_url, library_reference(entry, item))
             arguments = self.fal_settled(endpoint, {"video_url": clip_url, "audio_url": audio_url, "sync_mode": "cut_off"})
             try:
-                answer, credits = self.fal_charged(turn, endpoint, "video", arguments, {"video": 1.0, "second": slot, "minute": slot / 60}, RUN_SECONDS)
+                answer = self.fal_charged(turn, endpoint, "video", arguments, {"video": 1.0, "second": slot, "minute": slot / 60}, RUN_SECONDS)
             except QueueError:
                 raise
             except RuntimeError as error:
@@ -929,4 +921,4 @@ class EditingTools:
         except (Refused, RuntimeError) as error:
             result["glimpse_not_shown"] = str(getattr(error, "message", None) or error)
         text = f"Replaced the dialogue in shot {shot} of {name} and kept the previous take. Review the mouth and line in the glimpse.\n{json.dumps(result)}"
-        return Result(text[:OUTPUT_LIMIT], self.costed(f"New dialogue in shot {shot} of {name}", credits))
+        return Result(text[:OUTPUT_LIMIT], f"New dialogue in shot {shot} of {name}")

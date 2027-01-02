@@ -75,9 +75,9 @@ WAIT_SECONDS = 180.0
 # The statuses of a post that is still on its way, and of one that is done, as Upload-Post reports them
 PENDING = frozenset({"pending", "queued", "processing", "in_progress"})
 DONE = frozenset({"completed", "failed"})
-# What one post reads of its files in all. The tool runs in the agent's worker (2 GiB, `app.AGENT_TURN_MEMORY_MB`),
-# whose own program peaks near 760 MiB; this leaves room for the files and a copy of them as the form is sent, and
-# takes any file the library keeps (`service.MEDIA_LIMIT_BYTES`, 200 MB)
+# What one post reads of its files in all. The tool runs in the agent's worker, which holds the files and a copy of them
+# as the form is sent, past what it reserves (`app.AGENT_TURN_MEMORY_MB`); this takes any file the library keeps
+# (`service.MEDIA_LIMIT_BYTES`, 200 MB)
 UPLOAD_MOST_BYTES = 300 * 1024 * 1024
 # The longest handle kept, as the database takes it
 HANDLE_MOST = 100

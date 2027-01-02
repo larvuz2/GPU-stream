@@ -22,7 +22,7 @@ import pytest
 
 import styles
 import takes
-from agent_base import MADE_ITEMS, TAKE_FIRST, credits_said
+from agent_base import MADE_ITEMS, TAKE_FIRST
 from agent_generation import replace_tags
 from agent_prompt import CLIP_STANDARD, TAKE_STANDARD
 from agent_video import DETAIL_HELD, TAKE_MADE
@@ -507,7 +507,8 @@ def test_a_video_is_refused_before_its_take_is_approved_shown_with_the_cards_loo
     assert (sent["duration"], sent["aspect_ratio"], sent["resolution"]) == ("10", "9:16", "720p")
     made, again = ended(client, film["id"])[-2:]
     assert made["ok"] is True and made["take"] == "door" and made["approval"]
-    assert made["summary"].endswith(credits_said(shown["credits"])), "charged what the card said"
+    assert made["credits"] == shown["credits"], "charged what the card's take was priced at"
+    assert "credit" not in made["summary"] and "credits" not in json.dumps(tool_results(model.requests[1])), "and neither the page nor the agent is told"
     assert again["ok"] is False and len(video_runs(studio)) == 1, "one approval makes one video"
 
     # The agent shows the take again changed: the old approval does not cover it

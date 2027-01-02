@@ -1181,8 +1181,9 @@
       "gpu": null,
       "vram_gb": 0,
       "cpu": 2,
+      "cpu_reserved": 1,
       "memory_gb": 4,
-      "cost_usd_hour": 0.38,
+      "cost_usd_hour": 0.34,
       "blurb": "Software rendering. Good for modeling, layout, and learning."
     },
     {
@@ -1191,8 +1192,9 @@
       "gpu": null,
       "vram_gb": 0,
       "cpu": 4,
+      "cpu_reserved": 2,
       "memory_gb": 16,
-      "cost_usd_hour": 0.95,
+      "cost_usd_hour": 0.85,
       "blurb": "No GPU. 4 CPU cores (8 vCPUs) and 16 GB of memory: builds and publishes Unreal games, and runs Blender."
     },
     {
@@ -1201,8 +1203,9 @@
       "gpu": "T4",
       "vram_gb": 16,
       "cpu": 4,
+      "cpu_reserved": 2,
       "memory_gb": 16,
-      "cost_usd_hour": 1.49,
+      "cost_usd_hour": 1.35,
       "blurb": "NVIDIA T4. Viewport work and everyday GPU renders."
     },
     {
@@ -1211,8 +1214,9 @@
       "gpu": "L4",
       "vram_gb": 24,
       "cpu": 4,
+      "cpu_reserved": 2,
       "memory_gb": 16,
-      "cost_usd_hour": 1.69,
+      "cost_usd_hour": 1.55,
       "blurb": "NVIDIA L4. Heavier scenes and faster renders."
     },
     {
@@ -1221,16 +1225,22 @@
       "gpu": "A10",
       "vram_gb": 24,
       "cpu": 8,
+      "cpu_reserved": 4,
       "memory_gb": 32,
-      "cost_usd_hour": 2.89,
+      "cost_usd_hour": 2.6,
       "blurb": "NVIDIA A10G. Production scenes and long renders."
     }
   ],
   "workspace": {
-    "about": "The agent's own computer for a project, where it runs its commands, charged by the minute at its tier's price as every machine is. Never listed or shown to people, and never one of the apps.",
+    "about": "The agent's own computer for a project, where it runs its commands, charged by the minute as every machine is. Never listed or shown to people, and never one of the apps.",
     "image": "cutroom",
-    "tier": "cpu",
-    "region": "auto"
+    "region": "auto",
+    "id": "workspace",
+    "gpu": null,
+    "cpu": 2,
+    "cpu_reserved": 0.5,
+    "memory_gb": 2,
+    "cost_usd_hour": 0.19
   },
   "settings": [
     {

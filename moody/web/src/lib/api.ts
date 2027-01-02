@@ -33,7 +33,7 @@
  * reasoning (`thinking`), an answer that grows while it is written (`text` with a `block`), a card
  * per subagent (`agent`), a question before something costly (`approval`, answered through
  * {@link ControlPlane.approve}), an interactive card (`ui`, whose `spec` stays `unknown` here: the
- * card that renders it narrows it), and what the turn cost (`usage`), with the loop it ran on and
+ * card that renders it narrows it), and what the turn took (`usage`), with the loop it ran on and
  * the model that answered. An event of a subagent names it (`agent_id`), on the event or in its
  * data; both are read into {@link EventEnvelope.agent_id}.
  *
@@ -2308,7 +2308,7 @@ export interface TakeBeat {
 
 /**
  * A take as the person edits it and the answer sends it back (`takes.Take.as_data` in
- * `moody/control/takes.py`): everything the prompt and the price are made from.
+ * `moody/control/takes.py`): everything the prompt is made from.
  */
 export interface TakeFields {
   /** Its identifier, which `generate_video`'s `take` names. */
@@ -2376,7 +2376,7 @@ export interface FastFirst {
   switch: boolean;
 }
 
-/** A take as its card shows it: its fields, with what it makes and costs as the agent wrote it. */
+/** A take as its card shows it: its fields, with what it makes as the agent wrote it. */
 export interface ShownTake extends TakeFields {
   /** What it makes, in plain words: "A 10-second video on Seedance 2.5, 9:16 at 720p". */
   headline: string;
@@ -2388,8 +2388,6 @@ export interface ShownTake extends TakeFields {
   prompt: string;
   /** The way of writing a prompt its model takes: `timed` or `paragraph`. */
   family: string;
-  /** Its price in credits. */
-  credits: number;
   /** How many minutes it is expected to take, or absent where its model's pace was not measured. */
   expected_minutes?: number;
   /** The fast first version offered beside it, or absent where it is not long to make. */
@@ -2407,8 +2405,8 @@ export interface TakeStanding {
 }
 
 /**
- * A take as the person is editing it, assembled and priced by the control plane
- * ({@link ControlPlane.previewTake}): either what it makes and costs, or what is wrong with it.
+ * A take as the person is editing it, assembled by the control plane
+ * ({@link ControlPlane.previewTake}): either what it makes, or what is wrong with it.
  */
 export interface TakePreview {
   /** What keeps it from being made, such as a gap in its timeline; the rest is absent with it. */
@@ -2421,8 +2419,6 @@ export interface TakePreview {
   headline?: string;
   /** Its model's name. */
   model_label?: string;
-  /** Its price in credits. */
-  credits?: number;
   /** How many minutes it is expected to take, or absent where its model's pace was not measured. */
   expected_minutes?: number;
   /** The fast first version offered beside it, or absent where it is not long to make. */
@@ -2539,14 +2535,12 @@ export interface ArtifactData {
   media: UiMedia[];
 }
 
-/** What a turn cost, written once as it ends. */
+/** What a turn took, written once as it ends. */
 export interface UsageData {
   /** The tokens the model read. */
   input_tokens: number;
   /** The tokens the model wrote. */
   output_tokens: number;
-  /** What the model's work cost, in US dollars. */
-  cost_usd: number;
   /** How long the turn took, in seconds. */
   seconds: number;
   /** How many subagents it ran. */
@@ -2563,11 +2557,6 @@ export interface UsageData {
    * ChatGPT plan where `model` starts with {@link CHATGPT_MODEL_PREFIX}, else their own Anthropic key.
    */
   own_key?: boolean;
-  /**
-   * The credits the model's work was charged; absent from a turn on the person's own key, and from
-   * a log written before turns were charged in credits.
-   */
-  credits?: number;
 }
 
 /** A picture the agent made while the person was away, by its library entry. */
@@ -2608,8 +2597,6 @@ export interface AwayData {
   take: string | null;
   /** The next steps, ranked, the agent's pick first; one to {@link AWAY_OPTIONS_AT_MOST}. */
   options: AwayOption[];
-  /** The credits the work was charged, absent where the event does not say. */
-  credits?: number;
 }
 
 /** The most pictures an `away` message shows. */
@@ -3238,13 +3225,13 @@ export interface ControlPlane {
     screen?: ScreenPointer,
   ): Promise<SentMessage>;
   /**
-   * Assembles and prices a take of a take card as the person is editing it, writing nothing and
+   * Assembles a take of a take card as the person is editing it, writing nothing and
    * spending nothing (`POST /v1/projects/{id}/takes/preview`).
    *
    * @param projectId The project.
    * @param uiId The take card the take is on.
    * @param take The take as it stands on the card.
-   * @returns The exact prompt and the price, or what keeps the take from being made.
+   * @returns The exact prompt and the wait, or what keeps the take from being made.
    */
   previewTake(projectId: string, uiId: string, take: TakeFields): Promise<TakePreview>;
   /**
@@ -5107,7 +5094,6 @@ const isShownTake: Guard<ShownTake> = (value): value is ShownTake =>
   arrayOf(isTakeModel)(value.models) &&
   isString(value.prompt) &&
   isString(value.family) &&
-  isNumber(value.credits) &&
   optional(isNumber)(value.expected_minutes) &&
   optional(isFastFirst)(value.fast);
 
@@ -5123,7 +5109,6 @@ const isTakePreview: Guard<TakePreview> = (value): value is TakePreview =>
   optional(isString)(value.family) &&
   optional(isString)(value.headline) &&
   optional(isString)(value.model_label) &&
-  optional(isNumber)(value.credits) &&
   optional(isNumber)(value.expected_minutes) &&
   optional(isFastFirst)(value.fast);
 
@@ -5184,13 +5169,11 @@ const isUsage: Guard<UsageData> = (value): value is UsageData =>
   isRecord(value) &&
   isNumber(value.input_tokens) &&
   isNumber(value.output_tokens) &&
-  isNumber(value.cost_usd) &&
   isNumber(value.seconds) &&
   isNumber(value.agents) &&
   optional(isNullableString)(value.loop) &&
   optional(isNullableString)(value.model) &&
-  optional(isBoolean)(value.own_key) &&
-  optional(isNumber)(value.credits);
+  optional(isBoolean)(value.own_key);
 
 /** Checks a value into a {@link ToolEndData}. */
 const isToolEnd: Guard<ToolEndData> = (value): value is ToolEndData =>
@@ -5221,15 +5204,14 @@ const isAwayNote: Guard<AwayNote> = (value): value is AwayNote =>
 /**
  * Reads an `away` event's data.
  *
- * A charge that is missing or is no amount leaves the message without one, and a take that is no
- * identifier without a card, since the message is worth showing all the same.
+ * A take that is no identifier leaves the message without a card, since the message is worth showing all the same.
  *
  * @param data The data as it was sent.
  * @returns The message, or `null` for one with no words, more pictures or notes than it shows, a
  *   picture or note of the wrong shape, or no option or too many.
  */
 function toAway(data: Record<string, unknown>): AwayData | null {
-  const { text, pictures, options, credits, take } = data;
+  const { text, pictures, options, take } = data;
   const notes = data.notes ?? [];
   if (
     !isString(text) ||
@@ -5250,7 +5232,6 @@ function toAway(data: Record<string, unknown>): AwayData | null {
     notes,
     take: isString(take) ? take : null,
     options,
-    ...(isNumber(credits) && credits >= 0 ? { credits } : {}),
   };
 }
 

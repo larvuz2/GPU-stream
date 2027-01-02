@@ -66,6 +66,9 @@ from generation import (
 # The kinds of model a person chooses, each with the catalog categories it is listed from
 CATEGORIES = {"video": ("text-to-video", "image-to-video"), "image": ("text-to-image", "image-to-image")}
 DEFAULTS = {"video": DEFAULT_VIDEO_MODEL, "image": DEFAULT_IMAGE_MODEL}
+# What a scheduled run's calls that name none are made with where they chose none. Its video is made in one pass at 720p,
+# which posts as it is: a draft is for a person to look at before its full quality is made, and nobody is there to look
+SCHEDULED_DEFAULTS = {**DEFAULTS, "video": "happy-wan"}
 # The setting of a person each kind's choice is kept in
 SETTINGS = {"video": "video_model", "image": "image_model"}
 # The names that are presets, by what they make
@@ -956,15 +959,18 @@ def described(fal: Generator | None, made: str, value: str) -> Offer | None:
     )
 
 
-def chosen_lines(fal: Generator | None, settings: Mapping[str, Any]) -> list[str]:
-    """The turn's state on the person's models: two lines, the video model's and the image model's, read at once."""
+def chosen_lines(fal: Generator | None, settings: Mapping[str, Any], defaults: Mapping[str, str] = DEFAULTS) -> list[str]:
+    """The turn's state on the person's models: two lines, the video model's and the image model's, read at once.
+
+    `defaults` are Moody's choices where they made none (`SCHEDULED_DEFAULTS` in a scheduled run).
+    """
     kinds = (("video", "Video", "A video call"), ("image", "Image", "An image call"))
     values = [str(settings.get(SETTINGS[made]) or "") for made, _, _ in kinds]
     with ThreadPoolExecutor(len(kinds)) as pool:
-        offers = list(pool.map(lambda made, own: described(fal, made, own or DEFAULTS[made]), [made for made, _, _ in kinds], values))
+        offers = list(pool.map(lambda made, own: described(fal, made, own or defaults[made]), [made for made, _, _ in kinds], values))
     lines = []
     for (made, noun, call), own, offer in zip(kinds, values, offers):
-        value = own or DEFAULTS[made]
+        value = own or defaults[made]
         whose = "the person's choice" if own else "Moody's choice"
         lead = f"{noun} model: {offer.label if offer else label_of(value)} ({whose}). {call} that names no model is made with it"
         if offer is None:

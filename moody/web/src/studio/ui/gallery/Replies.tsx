@@ -38,7 +38,7 @@ The **glimpse** is ready and @coach looks right. Here is everything Moody's Unre
 ### The plan
 
 1. **Glimpse first:** a quick low-res video, in seconds
-   - shown here with an estimate of the full render
+   - shown here with an estimate of how long the full render takes
    - nothing changes in the team's levels
 2. **Full render** once you say so
    - [x] lighting pass
@@ -46,7 +46,7 @@ The **glimpse** is ready and @coach looks right. Here is everything Moody's Unre
 3. ~~Re-record the voice~~ kept the original take
 
 > [!TIP]
-> Glimpses cost almost nothing, so ask for as many as you like.
+> Glimpses take seconds, so ask for as many as you like.
 
 > A quote from the brief: *make the pool feel enormous*.
 
@@ -78,7 +78,7 @@ ${FENCE}
 
 ### The math of a shot
 
-A lens of focal length $f$ on a sensor of width $w$ sees a horizontal field of view of $\theta = 2\arctan\frac{w}{2f}$, and the credits run at $5 to $8 a minute.
+A lens of focal length $f$ on a sensor of width $w$ sees a horizontal field of view of $\theta = 2\arctan\frac{w}{2f}$, and the camera runs at 24 frames a second.
 
 $$
 \text{frames} = \left\lceil \frac{t \cdot \text{fps}}{1} \right\rceil, \qquad \sum_{i=1}^{n} \frac{1}{i^2} = \frac{\pi^2}{6}
@@ -117,11 +117,11 @@ ${FENCE}
 ### Data
 
 ${FENCE}csv
-Shot,Character,Seconds,Credits
-Opening,Coach Waters,8.5,12
-Dive,Kid,4.0,6
-Last Round,Coach Waters,12.25,"1,240"
-Crowd,Extras,6,9
+Shot,Character,Seconds,Frames
+Opening,Coach Waters,8.5,204
+Dive,Kid,4.0,96
+Last Round,Coach Waters,52.25,"1,254"
+Crowd,Extras,6,144
 ${FENCE}
 
 ${FENCE}chart

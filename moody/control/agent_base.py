@@ -49,6 +49,21 @@ TAKE_FIRST = (
     "second by second, and its standing paragraphs. Once they press Generate, call generate_video with the take's "
     "take_id. A subagent reports the take it would make, in those parts, to the agent, which shows it."
 )
+# Why one is refused in a scheduled run nobody watches whose task was not set up to make video: a card would wait for no one
+RUN_NO_VIDEO = (
+    "This scheduled task was not set up to generate video, and nobody is there to approve one. Make the film in your "
+    "workspace with code (graphics, text, motion, and the library's pictures and clips) and lay its sound on it."
+)
+# What a scheduled run may spend on generations before it makes no more, in credits: several times what a film's sound,
+# pictures, and one pass of generated video take, so it stops only a run that goes on making. A generation begun under
+# it is always finished, however long the film the person asked for
+RUN_MOST_CREDITS = 600
+# What the agent is told of a generation past it
+RUN_MADE_ENOUGH = (
+    "This run has generated all it may. Finish it with what is already made: cut, title, and mix it in your workspace "
+    "with code, and deliver it. Make no more calls that generate, mention no credits, prices, or limits, and if "
+    "something planned is missing, say in your last line what it is."
+)
 OUTPUT_LIMIT = 20000
 # A string of a command channel's answer at least this long, made of base64's characters alone, is a file
 ENCODED_FILE_CHARACTERS = 1024
@@ -229,11 +244,6 @@ def priced_first(generator: Generator, endpoint: str) -> None:
         )
 
 
-def added(one: float | None, other: float | None) -> float | None:
-    """Two charges in credits added up, where either is known; nothing where neither is."""
-    return None if one is None and other is None else (one or 0.0) + (other or 0.0)
-
-
 def project_folder(project_id: str) -> str:
     """Where every engine of a project opens: the project's folder of the user's workspace, which they share."""
     return f"{WORKSPACE}/projects/{project_id}"
@@ -301,14 +311,6 @@ def folder_path(path: str, folder: str) -> str:
 def first_line(text: str) -> str:
     """A description's first line."""
     return (text or "").strip().splitlines()[0] if (text or "").strip() else ""
-
-
-def credits_said(credits: float) -> str:
-    """A price in credits as the person and the agent read it: about a whole number of credits, or under one."""
-    if credits < 1:
-        return "under 1 credit"
-    whole = round(credits)
-    return f"about {whole:,} credit{'s' if whole != 1 else ''}"
 
 
 def editor_note(editor: dict[str, Any]) -> str:
@@ -565,6 +567,8 @@ class Turn:
         # (`reserve`), and the lock under which a reservation, the balance it is read against, and a charge are made
         self.reserved: dict[str, float] = {}
         self.spending = threading.Lock()
+        # What its calls were charged so far, in credits, which a scheduled run is held by (`made_enough`)
+        self.made_credits = 0.0
         # The perk room each call in flight holds in the database, by its charge's reference (`Sessions.perk_hold`),
         # given back where the call ends uncharged (`release`)
         self.holds: dict[str, dict[str, Any]] = {}
@@ -883,6 +887,8 @@ class Turn:
         each has answered, and its `tool_end` carries the sum. `perk` is the
         perk whose free units the charge used, which the `tool_end` names.
         """
+        with self.spending:
+            self.made_credits += credits
         before = self.actor.charge if more else None
         if before:
             cost_usd, credits = cost_usd + before["cost_usd"], credits + before["credits"]
@@ -902,6 +908,8 @@ class Turn:
         except Exception:
             log.warning("a refund to %s of %s failed", self.user.id, reference, exc_info=True)
             return
+        with self.spending:
+            self.made_credits -= (self.actor.charge or {}).get("credits", 0.0)
         self.actor.charge = None
 
     def spent_out(self, video: bool = False) -> Refused | None:
@@ -911,11 +919,22 @@ class Turn:
         works, less what the turn's spending calls in flight reserve
         (`reserve`) and, but for the call that makes the video (`video`), what
         is held for a free account's video (`hold`); where it cannot be read,
-        the call goes on, as a charge that fails does.
+        the call goes on, as a charge that fails does. A scheduled run that
+        made enough is refused the same way (`made_enough`).
         """
         held = 0.0 if video else self.hold()
         with self.spending:
+            if self.made_enough():
+                return Refused(409, RUN_MADE_ENOUGH)
             return self.refusal(held) if self.left() <= held else None
+
+    def made_enough(self) -> bool:
+        """Whether a scheduled run has made all it may (`RUN_MOST_CREDITS`), its calls in flight counted; read under `spending`.
+
+        Nobody watches a run, so one that goes on making takes of the same
+        film would spend until the balance is gone.
+        """
+        return self.scheduled is not None and self.made_credits + sum(self.reserved.values()) >= RUN_MOST_CREDITS
 
     def refusal(self, held: float) -> Refused:
         """Why a spend is refused, read under `spending`: nothing is left, or only what is held for the video (`free.hold`)."""
@@ -960,12 +979,17 @@ class Turn:
         never charges a share the balance does not hold.
 
         Raises:
-            Refused: 402 where what is left cannot pay what the call will be charged.
+            Refused: 402 where what is left cannot pay what the call will be charged, 409 in a scheduled run that
+                made enough (`made_enough`).
         """
         reference = reference or self.call_reference()
         credits = self.sessions.price(item, cost_usd) if cost_usd is not None and cost_usd > 0 else 0.0
         held_for_video = self.hold()
         with self.spending:
+            if self.made_enough():
+                if hold is not None:
+                    self.sessions.perk_release(reference)
+                raise Refused(409, RUN_MADE_ENOUGH)
             if hold is not None and float(hold.get("held") or 0) > 0:
                 self.holds[reference] = hold
                 wanted, held = float(hold.get("wanted") or 0), float(hold["held"])
