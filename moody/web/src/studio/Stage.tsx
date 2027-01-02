@@ -934,7 +934,8 @@ function LocalNote({ local }: LocalNoteProps) {
 
 /**
  * Renders what of the person's work in an engine in this tab is not in the project, and what they can do about it:
- * try again, take the saved project as a file where there is one, or close the engine without it.
+ * try again, take the saved project as a file where there is one, or close the engine without it; and where the project
+ * was changed somewhere else, which of the two is kept.
  *
  * @param props The component's props.
  * @returns The line, with its buttons.
@@ -943,6 +944,7 @@ function Unsaved({ local }: LocalNoteProps) {
   const { snapshot, engine } = local;
   const { name } = engine.app;
   const open = snapshot.phase === 'ready';
+  const elsewhere = snapshot.phase === 'elsewhere';
   const button = 'btn btn-ghost btn-sm h-7 px-2.5 text-xs';
   return (
     <div className="mt-2 text-xs" role="status">
@@ -963,29 +965,33 @@ function Unsaved({ local }: LocalNoteProps) {
       {snapshot.saveError === null ? null : (
         <>
           <p className="text-bad">
-            Could not save to the project: {snapshot.saveError}{' '}
-            {snapshot.closing === 'kept'
-              ? `${name} was kept open, because closing it would lose your changes.`
-              : open
-                ? `Your changes are still in ${name}; they are tried again by themselves.`
-                : `The last version saved in ${name} here is still in this tab.`}
+            {snapshot.changed ? snapshot.saveError : `Could not save to the project: ${snapshot.saveError}`}{' '}
+            {snapshot.changed
+              ? `Your version is still in ${open ? name : 'this tab'}, and is not put over the other one unless you say so.`
+              : snapshot.closing === 'kept'
+                ? `${name} was kept open, because closing it would lose your changes.`
+                : open
+                  ? `Your changes are still in ${name}; they are tried again by themselves.`
+                  : `The last version saved in ${name} here is still in this tab.`}
           </p>
           <p className="mt-1.5 flex flex-wrap justify-center gap-1.5 sm:justify-start">
-            <button
-              type="button"
-              className={button}
-              onClick={() => {
-                if (snapshot.closing === 'kept') {
-                  void engine.stop().catch(() => {
-                    // Why is said here again.
-                  });
-                } else {
-                  engine.retry();
-                }
-              }}
-            >
-              Try again
-            </button>
+            {snapshot.changed ? null : (
+              <button
+                type="button"
+                className={button}
+                onClick={() => {
+                  if (snapshot.closing === 'kept') {
+                    void engine.stop().catch(() => {
+                      // Why is said here again.
+                    });
+                  } else {
+                    engine.retry();
+                  }
+                }}
+              >
+                Try again
+              </button>
+            )}
             {snapshot.held === null ? null : (
               <button
                 type="button"
@@ -998,6 +1004,32 @@ function Unsaved({ local }: LocalNoteProps) {
                 Download the file
               </button>
             )}
+            {snapshot.changed && !elsewhere ? (
+              <>
+                <button
+                  type="button"
+                  className={button}
+                  title="Gives up your version"
+                  onClick={() => {
+                    void engine.openNewer();
+                  }}
+                >
+                  Open the newer one
+                </button>
+                {snapshot.held === null ? null : (
+                  <button
+                    type="button"
+                    className={button}
+                    title="Replaces the one saved somewhere else"
+                    onClick={() => {
+                      engine.keepMine();
+                    }}
+                  >
+                    Keep mine instead
+                  </button>
+                )}
+              </>
+            ) : null}
             {snapshot.closing === 'kept' || !open ? (
               <button
                 type="button"

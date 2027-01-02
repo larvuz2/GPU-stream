@@ -389,6 +389,61 @@ check(room.engine.snapshot().phase === 'closed' && !asksToLeave(), 'closing with
 await room.open();
 check(room.text === 'while the connection was gone', 'and gives the version before');
 
+// A file still on its way to the library as the person closes without saving.
+slowly = 250;
+room.page = 'Picture.html';
+room.save('/projects/Untitled.ambient');
+await pause(20);
+await room.engine.discard();
+room.page = null;
+await pause(400);
+slowly = 0;
+check(manifest().document === 'Untitled.ambient' && !manifest().media.includes('Picture.html') && !asksToLeave(), `what arrives after that changes nothing: ${JSON.stringify(manifest())}`);
+await room.open();
+check(room.text === 'while the connection was gone', 'and the project opens as it was');
+
+// The project is saved in another browser while this one could not store its own.
+for (const mine of [true, false]) {
+  const theirs = `theirs, ${mine ? 'not wanted' : 'wanted'}`;
+  down = true;
+  room.edit('mine');
+  room.save('/projects/Untitled.ambient');
+  await until(() => room.engine.snapshot().saveError !== null, 'refuse it');
+  stored.set('Untitled.ambient', theirs);
+  down = false;
+  room.engine.retry();
+  await until(() => room.engine.snapshot().changed, 'see theirs');
+  check(stored.get('Untitled.ambient') === theirs && room.engine.snapshot().held === 'Untitled.ambient' && asksToLeave(), 'theirs stays, and this one is held');
+  check((await closing(room))?.includes('somewhere else') === true && room.engine.snapshot().phase === 'ready', 'closing says so, and does not lose it');
+  if (mine) {
+    room.engine.keepMine();
+    await until(() => !room.engine.snapshot().storing, 'store it');
+    check(stored.get('Untitled.ambient') === 'mine' && !room.engine.snapshot().changed && room.engine.snapshot().closing === null, 'the person puts theirs over it');
+  } else {
+    await room.engine.openNewer();
+    await room.load();
+    await until(() => room.engine.snapshot().phase === 'ready', 'open');
+    check(room.text === theirs && !asksToLeave() && room.engine.snapshot().saveError === null, 'or opens the one stored since');
+  }
+}
+
+// The same, found as the person comes back to a project they left with something held.
+down = true;
+room.edit('mine, left');
+room.save('/projects/Untitled.ambient');
+await until(() => room.engine.snapshot().saveError !== null, 'refuse it');
+room.engine.dispose();
+stored.set('Untitled.ambient', 'theirs, meanwhile');
+down = false;
+room.meet();
+await room.load();
+await until(() => room.engine.snapshot().phase === 'failed', 'be refused');
+check(room.engine.snapshot().changed && room.engine.snapshot().held === 'Untitled.ambient' && stored.get('Untitled.ambient') === 'theirs, meanwhile', 'neither is opened unasked');
+await room.engine.openNewer();
+await room.load();
+await until(() => room.engine.snapshot().phase === 'ready', 'open');
+check(room.text === 'theirs, meanwhile' && !room.engine.snapshot().changed, 'the person opens the one stored since');
+
 // A store that is never answered ends by itself.
 silent = true;
 room.edit('into nothing');
