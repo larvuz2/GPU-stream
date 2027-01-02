@@ -248,11 +248,22 @@ class Hosted:
             found.append((scale.parameter, np.clip(values, 0, 1) if lane["raw"] else scale.at(values)))
         return found
 
+    def _over(self) -> None:
+        """Starts the plug-in over, ahead of looking up what moves in it.
+
+        Pedalboard starts one whose sound outlasts a reset over by opening it
+        anew, and the parameters of the one before are gone with it.
+        """
+        self.plugin.reset()
+        self.scales.clear()
+
     def play(self, midi: list[tuple[bytes, float]], samples: int, lanes: list[dict[str, Any]]) -> np.ndarray:
         """What the instrument plays, with its parameters moving."""
         fresh = self._ready()
         if not lanes:
             return self.plugin(midi, duration=samples / self.rate, sample_rate=self.rate, num_channels=2, buffer_size=LONG_BLOCK, reset=fresh)[:, :samples]
+        if fresh:
+            self._over()
         moved, out, sent, settled = self.moved(lanes, samples), [], 0, {}
         midi = sorted(midi, key=lambda event: event[1])
         for index, start in enumerate(range(0, samples, BLOCK)):
@@ -261,22 +272,16 @@ class Hosted:
             while sent < len(midi) and midi[sent][1] < end:
                 due.append((midi[sent][0], max(0.0, midi[sent][1] - start / self.rate)))
                 sent += 1
-            out.append(self.plugin(due, duration=BLOCK / self.rate, sample_rate=self.rate, num_channels=2, buffer_size=BLOCK, reset=fresh and index == 0))
+            out.append(self.plugin(due, duration=BLOCK / self.rate, sample_rate=self.rate, num_channels=2, buffer_size=BLOCK, reset=False))
         return np.concatenate(out, axis=1)[:, :samples]
 
     def process(self, sound: np.ndarray, lanes: list[dict[str, Any]]) -> np.ndarray:
-        """What the effect makes of a sound, as long as it is and in step with it.
-
-        Pedalboard starts an effect whose sound outlasts a reset over by opening
-        it anew, and the parameters of the one before are gone with it: what
-        moves is looked up after that, and nothing is reset from there on.
-        """
+        """What the effect makes of a sound, as long as it is and in step with it."""
         samples = sound.shape[1]
         padded = np.pad(sound, ((0, 0), (0, self.rate)))
         if not lanes:
             return self.plugin(padded, self.rate, buffer_size=LONG_BLOCK, reset=True)[:, :samples]
-        self.plugin.reset()
-        self.scales.clear()
+        self._over()
         moved, out, settled = self.moved(lanes, padded.shape[1]), [], {}
         for index, start in enumerate(range(0, padded.shape[1], BLOCK)):
             _move(moved, index, settled)

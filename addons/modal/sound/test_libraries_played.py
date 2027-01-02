@@ -99,3 +99,9 @@ def test_a_parameters_number_in_soundcraft_is_shown_with_its_range_there(capsys:
 def test_a_controller_set_at_the_start_is_there_for_the_first_note_every_time() -> None:
     made = {round(measure.peak(render.play("gong swells", survey.note(36), 2, {"cc1": value}).sound), 1) for value in (0, 127) for _ in range(4)}
     assert len(made) == 2
+
+
+def test_a_reverb_that_rings_past_a_reset_is_moved_while_it_plays() -> None:
+    sound = np.random.default_rng(0).normal(0, 0.05, (2, 96000)).astype(np.float32)
+    made = render.effect("Dragonfly Hall Reverb", sound, {"Dry Level": 0}, [moves.move("Late Level", "0:0 2:80", None, 2.0)]).sound
+    assert measure.peak(made[:, 72000:]) > measure.peak(made[:, :12000]) + 12
