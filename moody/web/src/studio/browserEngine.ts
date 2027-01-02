@@ -149,6 +149,8 @@ export interface EngineSnapshot {
   storing: boolean;
   /** The name of a saved project that is held here and not stored, which the person can take, or `null`. */
   held: string | null;
+  /** Whether it is held because the project was changed somewhere else, which the person decides on. */
+  changed: boolean;
   /** `saving` while what is unsaved is stored before the engine closes, `kept` where that failed and it was kept open. */
   closing: 'saving' | 'kept' | null;
   /** What of the person's work is gone, in a sentence, or `null`. */
@@ -456,6 +458,7 @@ export class BrowserEngine {
     saveError: null,
     storing: false,
     held: null,
+    changed: false,
     closing: null,
     lost: null,
   };
@@ -478,6 +481,8 @@ export class BrowserEngine {
   private saveWaiters: (() => void)[] = [];
   /** Why the app itself did not save, or `null` where it did. */
   private unsaid: string | null = null;
+  /** What the store was opened as, which what is brought in or saved goes by: once it was given up, whatever still comes is not stored. */
+  private openedAs = -1;
   /** The closing under way, which a second asking waits for. */
   private ending: Promise<void> | null = null;
   /** How many times the project was given to the app, which tells the newest giving from one before it. */
@@ -707,6 +712,20 @@ export class BrowserEngine {
     void this.store.stored().catch(() => {
       // Why is on screen (`saveError`).
     });
+  }
+
+  /** Gives up what is held here for what was stored somewhere else since, and opens that, as the person asked. */
+  async openNewer(): Promise<void> {
+    await this.discard();
+    this.start();
+  }
+
+  /** Puts what is held here over what was stored somewhere else since, as the person asked. */
+  keepMine(): void {
+    this.store.overwrite();
+    if (this.state.phase === 'failed') {
+      this.start();
+    }
   }
 
   /** Takes away what {@link EngineSnapshot.lost} says, once it was read. */
@@ -1071,11 +1090,12 @@ export class BrowserEngine {
 
   /** Shows how the store stands. */
   private readonly onStore = (): void => {
-    const { storing, error, held } = this.store.state;
+    const { storing, error, held, changed } = this.store.state;
     const kept = this.state.closing === 'kept' && (storing || this.unsaid !== null);
     this.set({
       storing,
       held,
+      changed,
       saveError: error ?? this.unsaid ?? (kept ? 'The project’s storage has not answered yet.' : null),
       closing: kept || this.state.closing !== 'kept' ? this.state.closing : null,
     });
@@ -1335,6 +1355,7 @@ export class BrowserEngine {
     let lost: string | null = null;
     try {
       const project = await this.store.open();
+      this.openedAs = this.store.session;
       ({ lost } = project);
       if (!current()) {
         this.unheard(lost);
@@ -1430,6 +1451,7 @@ export class BrowserEngine {
    * @param message What it asked.
    */
   private async serve(message: Extract<HostMessage, { kind: 'pick' | 'bring' | 'add' | 'deliver' }>): Promise<void> {
+    const session = this.openedAs;
     try {
       switch (message.kind) {
         case 'pick': {
@@ -1442,7 +1464,7 @@ export class BrowserEngine {
           break;
         case 'add': {
           const asset = await this.keeping.keep(message.name);
-          this.store.note(message.name, asset.id);
+          this.store.note(message.name, asset.id, session);
           this.unkept.delete(message.name);
           this.tell({ kind: 'brought', added: true, tag: asset.tag, name: message.name, error: null });
           break;
@@ -1455,7 +1477,7 @@ export class BrowserEngine {
       }
     } catch (failure) {
       const error = wordsOf(failure).slice(0, 500);
-      if (message.kind === 'add') {
+      if (message.kind === 'add' && session === this.store.session) {
         this.unkept.set(message.name, error);
         if (this.disposed) {
           this.store.lose(`${message.name} could not be kept in your library, and the project opens without it: ${error}`);
@@ -1507,12 +1529,13 @@ export class BrowserEngine {
    */
   private async deliver(delivery: Extract<HostMessage, { kind: 'deliver' }>): Promise<Asset> {
     const { under } = delivery;
+    const session = this.openedAs;
     let filmId: string | null = null;
     if (under !== null) {
       filmId = this.store.manifest.media.find((media) => media.name === under)?.asset ?? null;
       if (filmId === null) {
         filmId = (await this.keeping.keep(under)).id;
-        this.store.note(under, filmId);
+        this.store.note(under, filmId, session);
       }
     }
     let { assets } = await this.client.getLibrary(this.projectId);
@@ -1520,7 +1543,7 @@ export class BrowserEngine {
     if (under !== null && film === null) {
       // The film left the library since it was brought in: the app still holds it.
       film = await this.keeping.again(under);
-      this.store.note(under, film.id);
+      this.store.note(under, film.id, session);
       assets = (await this.client.getLibrary(this.projectId)).assets;
     }
     const score = await keepScore(this.writes ?? this.client, this.projectId, assets, new Blob([delivery.bytes], { type: 'audio/wav' }), film);
@@ -1544,6 +1567,7 @@ export class BrowserEngine {
    * @param uses The names of the media the saved project still needs, or `null` for an app that does not say.
    */
   private keep(name: string, saveAs: boolean, bytes: ArrayBuffer, uses: readonly string[] | null): void {
+    const session = this.openedAs;
     const agents = this.forAgent || Date.now() <= (this.agentFiles.get(name) ?? 0);
     const { document } = this.store.manifest;
     const { project } = this.app.browser;
@@ -1552,14 +1576,14 @@ export class BrowserEngine {
     // Asked now, while the app has the document in front that it saved, and answered in the order they were saved.
     const asked = known || !may ? Promise.resolve(known) : this.isDocument(name);
     if (!this.sorts && (known || !may)) {
-      this.sort(known, name, bytes, uses, agents);
+      this.sort(known, name, bytes, uses, agents, session);
       return;
     }
     const before = this.sorting;
     this.sorts += 1;
     this.sorting = (async (): Promise<void> => {
       await before;
-      this.sort(await asked, name, bytes, uses, agents);
+      this.sort(await asked, name, bytes, uses, agents, session);
       this.sorts -= 1;
     })();
     this.store.track(this.sorting);
@@ -1573,13 +1597,14 @@ export class BrowserEngine {
    * @param bytes The file.
    * @param uses The names of the media the saved project still needs, or `null` for an app that does not say.
    * @param agents Whether the agent had the app write it.
+   * @param session What of the store's sessions it was handed over in.
    */
-  private sort(project: boolean, name: string, bytes: ArrayBuffer, uses: readonly string[] | null, agents: boolean): void {
+  private sort(project: boolean, name: string, bytes: ArrayBuffer, uses: readonly string[] | null, agents: boolean, session: number): void {
     if (!project) {
       this.handOver(name, bytes, agents);
       return;
     }
-    this.store.save(name, bytes, uses);
+    this.store.save(name, bytes, uses, session);
     const waiting = this.saveWaiters;
     this.saveWaiters = [];
     for (const waiter of waiting) {
@@ -1705,6 +1730,7 @@ export class BrowserEngine {
     if (command === null) {
       throw new Error(`${this.app.name} has no Save that writes the project where it was.`);
     }
+    const session = this.openedAs;
     // A project that was never saved has no name of its own yet: it takes the Moody project's.
     this.asked = path === null ? this.store.manifest.document : baseName(path);
     const asked = { command, params: path === null ? {} : { path } };
@@ -1720,7 +1746,7 @@ export class BrowserEngine {
         }
         // The revision is read first, so that a change made while the file is read counts as one.
         const revision = await this.revision(api);
-        this.store.save(name, await this.captured(api, name), null);
+        this.store.save(name, await this.captured(api, name), null, session);
         this.storedRevision = revision;
         const unsaved = await this.unsaved();
         if (this.running()) {
@@ -2054,6 +2080,7 @@ export class BrowserEngine {
     importUrl: NonNullable<CraftApi['importUrl']>,
     files: NonNullable<BrowserRequest['files']>,
   ): Promise<{ imported: Record<string, unknown>[]; errors: string[] }> {
+    const session = this.openedAs;
     const assets = files.length === 0 ? [] : (await this.client.getLibrary(this.projectId)).assets;
     const imported: Record<string, unknown>[] = [];
     const errors: string[] = [];
@@ -2071,7 +2098,7 @@ export class BrowserEngine {
       imported.push({ tag: file.tag, name: file.name, path, item: Array.isArray(answer.items) ? answer.items[0] : null });
       const asset = assetNamed(assets, file.tag);
       if (asset !== null) {
-        this.store.note(baseName(path), asset.id);
+        this.store.note(baseName(path), asset.id, session);
       }
     }
     await within(this.store.stored(), STOP_MS, 'late').catch(() => {
