@@ -35,7 +35,6 @@ own, such as the aux track a send goes to, before you set that one up.
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 
 from moody_sound import media
 from moody_sound.cli import Wrong
@@ -85,7 +84,7 @@ def run(args: argparse.Namespace) -> int:
     credits.leave(out, credits.of_sound(args.source))
     if args.soundcraft:
         name = index.plugin(args.name, "effect").name
-        Path(args.soundcraft).write_text(presets.track(name, made.state, False), encoding="utf-8")
+        words.beside(args.soundcraft).write_text(presets.track(name, made.state, False), encoding="utf-8")
         print(f"{args.soundcraft}: {name} as it is set, a track preset for SoundCraft")
     return 0
 

@@ -391,6 +391,7 @@ RETINA_KIT = "/opt/moody-retina"
 # The libraries' pins are `sound/sound.lock`
 SOUND_KIT = "/opt/moody-sound"
 SOUND_CORE = ("__init__.py", "cli.py", "control.py", "mapping.py", "media.py", "commands/__init__.py")
+SOUND_TESTS = ("test_libraries_played.py", "test_cinema_made.py")
 CUTROOM_LOG = "/tmp/selkies-modal/cutroom.log"
 
 # Where HyperFrames is installed in its image, and the log of its commands and its session's update, a file no
@@ -822,7 +823,8 @@ def cutroom_image() -> modal.Image:
     it. The layers
     are ordered by how often they change: the tools (`cutroom_tools`), v2,
     the motion assets, the score's instruments, the sound libraries, the
-    skills, then the small and the scripts, so a changed script rebuilds a layer of kilobytes.
+    skills, then the small files and the scripts, so a changed script
+    rebuilds a layer of kilobytes.
     """
     cutroom = HERE / "cutroom"
     return (
@@ -1371,7 +1373,8 @@ def with_sound(image: modal.Image) -> modal.Image:
     - **The skill's experiments** (`sound_experiments`), for the agent to copy
       a page from, which it reads in the control plane alone otherwise.
 
-    The proof plays a note through every kind of instrument and effect.
+    The proof plays a note through every kind of instrument and effect, and
+    then runs the tests that need the libraries (`SOUND_TESTS`), a minute.
     """
     folder = HERE / "sound"
     shared = f"{SHARE}/sound"
@@ -1382,7 +1385,7 @@ def with_sound(image: modal.Image) -> modal.Image:
     kit, narrow, script = soundmap_sources()
     for name in ("package.json", "package-lock.json"):
         image = image.add_local_file(folder / "bundler" / name, f"{shared}/web/{name}", copy=True)
-    return (
+    image = (
         image.add_local_dir(folder, SOUND_KIT, copy=True, ignore=["**/__pycache__", "test_*.py", "twin.py", "bundler", "*.sh", "*.lock"])
         .add_local_file(narrow, f"{shared}/web/src/lib/narrow.ts", copy=True)
         .add_local_file(script, f"{shared}/web/scripts/soundmap.ts", copy=True)
@@ -1392,6 +1395,9 @@ def with_sound(image: modal.Image) -> modal.Image:
         )
         .add_local_dir(sound_experiments(), f"{SOUND_KIT}/experiments", copy=True, ignore=["*", "!*.html"])
     )
+    for name in ("test.lock", *SOUND_TESTS):
+        image = image.add_local_file(folder / name, f"{shared}/tests/{name}", copy=True)
+    return image.dockerfile_commands(f"RUN {install} test {SOUND_KIT} {shared}/tests {shared}/tests/test.lock")
 
 
 def with_v2(image: modal.Image) -> modal.Image:

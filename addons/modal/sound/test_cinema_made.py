@@ -1,7 +1,11 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The produced film sounds made on a machine with the libraries (`install.sh`): that they come out as they were measured, land, turn, and are laid on a film."""
+"""The produced film sounds made on a machine with the libraries (`install.sh`): that they come out as they were measured, land, turn, and are laid on a film.
+
+No machine of CI has the plug-ins, so these run at the end of the workspace's image build (`install.sh test`), which
+they fail.
+"""
 
 from __future__ import annotations
 

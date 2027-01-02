@@ -347,7 +347,7 @@ def sound_core() -> list[tuple[str, ...]]:
 
 
 def sound_steps() -> tuple[tuple[str, str], ...]:
-    """The steps that make the sound kit's instruments, index, and page kit on the workspace, and prove them."""
+    """The steps that make the sound kit's instruments, index, and page kit on the workspace, prove them, and run their tests."""
     shared = f"{sandbox.SHARE}/sound"
     return (
         ("run", f"RUN {SOUND_INSTALL} samples {shared}/sound.lock {shared}/core"),
@@ -355,6 +355,7 @@ def sound_steps() -> tuple[tuple[str, str], ...]:
         ("run", f"RUN {SOUND_INSTALL} web {shared}/web {sandbox.SOUND_KIT}"),
         ("run", f"RUN {SOUND_INSTALL} kit {sandbox.SOUND_KIT}"),
         ("run", f"RUN {SOUND_INSTALL} verify {sandbox.SOUND_KIT}"),
+        ("run", f"RUN {SOUND_INSTALL} test {sandbox.SOUND_KIT} {shared}/tests {shared}/tests/test.lock"),
     )
 
 
@@ -381,10 +382,17 @@ def test_the_workspace_gets_the_sound_libraries_under_the_skills_and_the_sound_k
     made = [steps.index(step) for step in sound_steps()]
     given = steps.index(("dir", str(SOUND), sandbox.SOUND_KIT))
     assert steps.index(retina_steps()[-1]) < core[0] < core[-1] < made[0] < made[1] < given < made[2], "a change to another command measures no patch again"
-    assert made[2:] == [made[2], made[2] + 1, made[2] + 2]
-    assert steps[made[-1] + 1] == ("dir", str(sandbox.sound_experiments()), f"{sandbox.SOUND_KIT}/experiments")
-    assert all(step[0] == "file" for step in steps[made[-1] + 2 :])
+    assert made[2:5] == [made[2], made[2] + 1, made[2] + 2]
+    assert steps[made[4] + 1] == ("dir", str(sandbox.sound_experiments()), f"{sandbox.SOUND_KIT}/experiments")
+    tests = f"{sandbox.SHARE}/sound/tests"
+    assert steps[made[4] + 2 : made[5]] == [("file", str(SOUND / name), f"{tests}/{name}") for name in ("test.lock", *sandbox.SOUND_TESTS)]
+    assert all(step[0] == "file" for step in steps[made[5] + 1 :])
     assert sound_steps()[0] not in sandbox.with_session(Layers(), "blender").steps
+
+
+def test_every_test_that_needs_the_sound_libraries_runs_as_the_workspace_is_built() -> None:
+    needing = {path.name for path in SOUND.glob("test_*.py") if re.search(r"^pytestmark = .*places\.index\(\)", path.read_text(), re.MULTILINE)}
+    assert needing == set(sandbox.SOUND_TESTS)
 
 
 def test_the_sound_kits_core_imports_nothing_that_is_not_given_with_it() -> None:

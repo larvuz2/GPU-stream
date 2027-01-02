@@ -16,6 +16,7 @@
 #     install.sh web SOURCES KIT
 #     install.sh kit KIT
 #     install.sh verify [KIT]
+#     install.sh test KIT TESTS LOCK
 #
 # - `packages`, through `selkies-privileged-files run` as every package layer
 #   on the base image is: Dragonfly Reverb and LSP Plugins, which the
@@ -53,6 +54,9 @@
 #   renders a note that is heard. Without KIT, on a machine that only holds the
 #   plug-ins, it fails unless each finds every library it links. On both it
 #   fails where a picture of Cardinal is left that may not be handed on.
+# - `test`: runs the tests in the folder TESTS, those that need the libraries
+#   and so run nowhere else, with a pytest at the pins of LOCK that is not
+#   kept. A test that fails or is skipped fails the build.
 #
 # Everything lands at the same paths on both machines: /usr/lib/vst3,
 # /usr/lib/clap, /usr/share/surge-xt, and /opt/sound, with each part's license in
@@ -297,6 +301,15 @@ PY
       exit 0
     fi
     PYTHONPATH="$(realpath "$2")" PYTHONDONTWRITEBYTECODE=1 "${PYTHON}" -s -m moody_sound.libraries.prepare verify
+    ;;
+  test)
+    python3 -m venv "${own}/pip"
+    "${own}/pip/bin/pip" install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes \
+      --only-binary :all: --target "${own}/pytest" -r "$4"
+    PYTHONPATH="$(realpath "$2"):${own}/pytest" PYTHONDONTWRITEBYTECODE=1 "${PYTHON}" -s -m pytest -q -n 4 -rs --durations=5 \
+      -p no:cacheprovider --basetemp "${own}/made" "$3" > "${own}/said" 2>&1 || { cat "${own}/said"; fail "a test failed"; }
+    cat "${own}/said"
+    ! grep -q '^SKIPPED' "${own}/said" || fail "a test was skipped"
     ;;
   *)
     sed -n 's/^#     install.sh/usage: install.sh/p' "$0" >&2

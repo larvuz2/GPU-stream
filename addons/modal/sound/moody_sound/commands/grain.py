@@ -30,7 +30,7 @@ def register(parser: argparse.ArgumentParser) -> None:
     """Adds the parameters."""
     parser.add_argument("source", metavar="IN", help="the sound")
     parser.add_argument("out", metavar="OUT", help="the sound file to write")
-    parser.add_argument("--grain", type=words.seconds, default=0.08, help="a grain's length (80ms)")
+    parser.add_argument("--grain", type=words.length, default=0.08, help="a grain's length (80ms)")
     parser.add_argument("--density", type=float, default=40.0, help="grains a second, up to 2000 (40)")
     parser.add_argument("--spray", type=words.seconds, default=0.05, help="how far around its place a grain is taken from (0.05)")
     parser.add_argument("--pitch", type=float, default=0.0, help="semitones up or down")
@@ -40,7 +40,7 @@ def register(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--spread", type=float, default=0.5, help="how wide, 0 to 1 (0.5)")
     parser.add_argument("--reverse", type=float, default=0.0, help="how many run backward, 0 to 1")
     parser.add_argument("--level", type=float, default=0.0, help="decibels")
-    parser.add_argument("--seconds", type=words.seconds, help="the result's length")
+    parser.add_argument("--seconds", type=words.length, help="the result's length")
     parser.add_argument("--seed", type=int, default=0, help="another take")
     words.moving(parser, "a value")
 

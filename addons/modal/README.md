@@ -1930,7 +1930,9 @@ changed, so the workspace has it with those blanked or deleted
 plays it without a window; the build fails where one is left. Recordings
 whose license asks for a credit are named as they are played, with the line to
 show, which is kept in `credits.md` and `credits.json` beside the sound, as
-`cutroom sounds` keeps its own. The agent's guide to all of it is the
+`cutroom sounds` keeps its own. The tests that need the libraries
+(`sound/test_libraries_played.py`, `sound/test_cinema_made.py`) run as the
+workspace's image is built, and fail it. The agent's guide to all of it is the
 `sound-and-image` skill (`moody/skills/sound-and-image`), whose demonstration
 pages are on the image at `/opt/moody-sound/experiments`.
 

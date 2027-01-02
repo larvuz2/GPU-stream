@@ -70,7 +70,7 @@ def register(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--set", nargs="+", default=[], action="extend", dest="settings", metavar="NAME=VALUE", help="set parameters first")
     words.moving(parser, "a parameter")
     parser.add_argument("--tail", type=words.seconds, default=4.0, help="how long it rings on after the last note (4s)")
-    parser.add_argument("--seconds", type=words.seconds, help="the whole length instead")
+    parser.add_argument("--seconds", type=words.length, help="the whole length instead")
     parser.add_argument("--seed", type=int, default=0, help="another take of a synth's free phases and noise")
     parser.add_argument("--preset", metavar="FILE", help="write the sound as a .vstpreset too")
     parser.add_argument("--soundcraft", metavar="FILE", help="write the requests that make this track in SoundCraft, and its track preset beside them")
@@ -101,10 +101,10 @@ def run(args: argparse.Namespace) -> int:
     words.turned(made.set)
     credits.leave(out, credits.of(entry.file))
     if args.preset:
-        Path(args.preset).write_bytes(made.state)
+        words.beside(args.preset).write_bytes(made.state)
         print(f"{args.preset}: the sound as a VST3 preset")
     if args.soundcraft:
-        beside = Path(args.soundcraft).with_suffix(".track.json")
+        beside = words.beside(args.soundcraft).with_suffix(".track.json")
         beside.write_text(presets.track(entry.name, made.state, True), encoding="utf-8")
         lines = _requests(entry.name, str(beside), part, args.tempo)
         Path(args.soundcraft).write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")

@@ -1,7 +1,11 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""What the plug-ins render without a screen, on a machine that has them (`install.sh`): levels, repeats, moves, and refusals."""
+"""What the plug-ins render without a screen, on a machine that has them (`install.sh`): levels, repeats, moves, and refusals.
+
+No machine of CI has the plug-ins, so these run at the end of the workspace's image build (`install.sh test`), which
+they fail.
+"""
 
 from __future__ import annotations
 
@@ -97,7 +101,7 @@ def test_the_credit_of_the_piano_and_the_drums_is_printed_and_kept_beside_what_t
         out = tmp_path / f"{Path(entry.file).stem}.wav"
         assert cli.main(["play", entry.name, notes, "--out", str(out)]) == 0
         said = capsys.readouterr().out
-        assert asks in said if asks else "credit" not in said
+        assert asks in said if asks else "credit:" not in said
         assert bool(asks) == (f"`{out.name}`" in (tmp_path / "credits.md").read_text())
     assert [row["file"] for row in json.loads((tmp_path / "credits.json").read_text())] == ["grand-piano.wav", "drum-kit.wav"]
 

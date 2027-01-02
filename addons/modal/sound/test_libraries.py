@@ -92,6 +92,12 @@ def test_a_stretch_without_sound_or_without_end_is_refused() -> None:
         stretch.stretch(tone(200, 30.0), 100)
 
 
+@pytest.mark.parametrize("times", [0, -3, float("nan"), float("inf"), moves.move("times", "0:2 1:-1")])
+def test_a_stretch_to_no_length_is_refused_in_words(times: moves.Value) -> None:
+    with pytest.raises(ValueError, match="over 0"):
+        stretch.stretch(tone(200, 1.0), times)
+
+
 # Grains
 
 
@@ -366,6 +372,50 @@ def test_stretch_and_grain_write_what_they_made_and_say_its_level(ask, tmp_path:
     assert status == 0 and media.read_sound(tmp_path / "dust.wav").shape[1] == 2 * RATE
     status, _, said = ask("grain", str(source), str(tmp_path / "dust.wav"), "--automate", "color=0:1 2:3")
     assert status != 0 and "color cannot be moved" in said
+
+
+@pytest.mark.parametrize(("command", "option"), [("stretch", "--seconds"), ("stretch", "--window"), ("grain", "--seconds"), ("grain", "--grain")])
+def test_a_length_of_nothing_is_refused_as_it_is_read(command: str, option: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        cli.main([command, "in.wav", str(tmp_path / "out.wav"), option, "-2"])
+    assert "over 0" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("broken", [float("nan"), float("inf")])
+@pytest.mark.parametrize("command", ["play", "plugin", "stretch", "grain"])
+def test_a_render_with_a_sample_that_is_no_number_is_not_written(ask, command: str, broken: float, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    sound = np.repeat(tone(330, 1.0), 2, axis=0)
+    media.write_sound(tmp_path / "in.wav", sound)
+    sound[1, RATE // 2 :] = broken
+    entry = index.Entry(name="One", library="surge", kind="instrument", plugin="One.vst3")
+    monkeypatch.setattr(index, "instrument", lambda name: entry)
+    monkeypatch.setattr(notes, "written", lambda *_, **__: notes.Played([(b"\x90\x3c\x50", 0.0), (b"\x80\x3c\x00", 1.0)], 1.0))
+    monkeypatch.setattr(render, "play", lambda *_, **__: render.Made(sound, {}))
+    monkeypatch.setattr(render, "effect", lambda *_, **__: render.Made(sound, {}))
+    monkeypatch.setattr(stretch, "stretch", lambda *_, **__: sound)
+    monkeypatch.setattr(grain, "grain", lambda *_, **__: sound)
+    out = tmp_path / "out.wav"
+    words = {"play": ["One", "C4", "--out", str(out)], "plugin": ["One", str(tmp_path / "in.wav"), str(out)]}
+    status, _, said = ask(command, *words.get(command, [str(tmp_path / "in.wav"), str(out)]))
+    assert status != 0 and "from 0.50 s on" in said and "no number" in said
+    assert not out.exists()
+
+
+def test_what_is_written_beside_a_sound_gets_its_folder(ask, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    sound = np.repeat(tone(330, 1.0), 2, axis=0)
+    media.write_sound(tmp_path / "in.wav", sound)
+    entry = index.Entry(name="One", library="surge", kind="instrument", plugin="One.vst3")
+    monkeypatch.setattr(index, "instrument", lambda name: entry)
+    monkeypatch.setattr(index, "plugin", lambda *_: entry)
+    monkeypatch.setattr(presets, "track", lambda *_: "{}")
+    monkeypatch.setattr(notes, "written", lambda *_, **__: notes.Played([(b"\x90\x3c\x50", 0.0), (b"\x80\x3c\x00", 1.0)], 1.0))
+    monkeypatch.setattr(render, "play", lambda *_, **__: render.Made(sound, {}, b"state"))
+    monkeypatch.setattr(render, "effect", lambda *_, **__: render.Made(sound, {}, b"state"))
+    status, _, said = ask("play", "One", "C4", "--out", str(tmp_path / "a" / "one.wav"), "--preset", str(tmp_path / "b" / "one.vstpreset"), "--soundcraft", str(tmp_path / "c" / "one.jsonl"))
+    assert status == 0, said
+    status, _, said = ask("plugin", "One", str(tmp_path / "in.wav"), str(tmp_path / "two.wav"), "--soundcraft", str(tmp_path / "d" / "two.track.json"))
+    assert status == 0, said
+    assert sorted(path.name for path in tmp_path.glob("[a-d]/*")) == ["one.jsonl", "one.track.json", "one.vstpreset", "one.wav", "two.track.json"]
 
 
 def test_libraries_are_told_apart_in_words_and_an_unknown_one_is_refused(ask) -> None:

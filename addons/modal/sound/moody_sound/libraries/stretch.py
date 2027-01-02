@@ -67,7 +67,7 @@ def stretch(
         rate: The sound's samples a second.
 
     Raises:
-        ValueError: There is no sound, or the result would be longer than half an hour.
+        ValueError: There is no sound, `times` is or comes to 0 or less, or the result would be longer than half an hour.
     """
     source = np.atleast_2d(np.asarray(sound, dtype=np.float32))
     if source.shape[0] == 1:
@@ -75,6 +75,8 @@ def stretch(
     length = source.shape[1]
     if not length:
         raise ValueError("there is no sound in it")
+    if not isinstance(times, Move) and not 0 < float(times) < np.inf:
+        raise ValueError(f"times has to be over 0, and not {float(times):g}")
     size = _size(window * rate)
     hop = size // 2
     if freeze is not None:
@@ -86,7 +88,10 @@ def stretch(
     if freeze is not None:
         places = at(freeze, when) * rate
     else:
-        places = np.concatenate([[0.0], np.cumsum(hop / np.maximum(at(times, when), 0.01))])[:count]
+        slower = at(times, when)
+        if not np.all(slower > 0):
+            raise ValueError(f"times comes to {float(slower.min()):g} on its way, and has to stay over 0")
+        places = np.concatenate([[0.0], np.cumsum(hop / np.maximum(slower, 0.01))])[:count]
         if seconds is None:
             count = int(np.searchsorted(places, length))
             places = places[:count]

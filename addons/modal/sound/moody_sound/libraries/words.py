@@ -27,6 +27,14 @@ def seconds(text: str) -> float:
     return float(found[1]) * (0.001 if found[2] == "ms" else 1.0)
 
 
+def length(text: str) -> float:
+    """A time over 0, for argparse."""
+    found = seconds(text)
+    if found <= 0:
+        raise argparse.ArgumentTypeError(f"{text} is no length; it has to be over 0")
+    return found
+
+
 def settings(given: Sequence[str]) -> dict[str, str]:
     """`NAME=VALUE` words as settings."""
     found = {}
@@ -52,10 +60,25 @@ def output(path: str) -> Path:
     return out
 
 
+def beside(path: str) -> Path:
+    """The file that is written beside a sound (a preset, requests), in a folder that is made where there is none."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    return Path(path)
+
+
 def wrote(path: Path, sound: np.ndarray) -> None:
-    """Writes a sound, and says its length, its level, and what to mind about it."""
+    """Writes a sound, and says its length, its level, and what to mind about it.
+
+    Raises:
+        Wrong: A sample of it is no number or is infinite, as of a filter that
+            ran away. Nothing is written, since a player makes silence or a
+            bang of that, and it spreads to all it is mixed with.
+    """
     from moody_sound.libraries import measure
 
+    broken = np.flatnonzero(~np.isfinite(sound).all(axis=0))
+    if len(broken):
+        raise Wrong(f"{path} is not written: from {broken[0] / media.RATE:.2f} s on, {len(broken)} samples of it are infinite or no number; calm what feeds back or resonates, or check the sound that went in")
     media.write_sound(path, sound)
     print(f"{path}: {measure.said(sound)}")
     top = measure.peak(sound)
