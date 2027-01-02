@@ -12,6 +12,7 @@ is dropped or late however slowly the page draws. The page is driven by what it
 offers: `window.seek(second)`, which a page of the Score Room's `stage.export`
 has, `window.frame(n, fps)`, or its kit's scene as `window.sm`.
 
+- A page's button to start its sound, `id="play"`, is left out of the picture.
 - With `--over` the picture has the film's size, rate, and length, and the film
   shows wherever the page paints no ground.
 - Without `--sound` a film keeps its own. `--sound` replaces it.

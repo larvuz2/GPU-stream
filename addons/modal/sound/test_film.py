@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""`moody-sound film`: each frame of the page is the one of its second, over the film's frame of the same second."""
+"""`moody-sound film`: each frame of the page is the one of its second, without its Play button, over the film's frame of that second."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from moody_sound import cli, media
 WIDTH, HEIGHT, FPS, FRAMES = 160, 90, 24, 20
 PAGE = """<!doctype html><style>body { margin: 0 }
   #solid { position: fixed; inset: 0 50%% 50%% 0 } #half { position: fixed; inset: 50%% 50%% 0 0; background: rgb(255 255 255 / 0.5) }</style>
-<div id="solid"></div><div id="half"></div>
+<div id="solid"></div><div id="half"></div><button id="play" style="position: fixed; inset: 0; display: block">Play</button>
 <script>%s = async (%s) => { await new Promise((done) => setTimeout(done, 5)); solid.style.background = `rgb(${Math.round((%s) * 10)} 0 0)`; };</script>"""
 
 pytestmark = pytest.mark.skipif(
@@ -71,7 +71,14 @@ def test_pictures_are_taken_at_the_seconds_asked_for(film: Path) -> None:
 
 def test_a_page_with_nothing_to_drive_it_by_is_refused(film: Path, capsys: pytest.CaptureFixture[str]) -> None:
     page = film.with_name("page.html")
-    page.write_text("<p>still</p><script>nothing.there()</script>")
+    page.write_text("<p>still</p><script>(async () => { nothing.there(); })()</script>")
     assert cli.main(["film", str(page), str(film.with_name("out.mp4")), "--over", str(film)]) == 1
     said = capsys.readouterr().err
     assert "window.seek" in said and "nothing is not defined" in said
+
+
+def test_a_page_that_breaks_while_it_draws_says_on_what_and_when(film: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    page = film.with_name("page.html")
+    page.write_text("<script>window.seek = async (t) => { if (t > 0.1) nothing.there(); };</script>")
+    assert cli.main(["film", str(page), str(film.with_name("out.mp4")), "--over", str(film)]) == 1
+    assert "it broke at 0.12 s: ReferenceError: nothing is not defined" in capsys.readouterr().err

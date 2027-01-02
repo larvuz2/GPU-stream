@@ -55,7 +55,9 @@ DRAW = f"""async ([n, fps]) => {{
   else {{ window.sm.frame(n, fps); await window.sm.settled(); }}
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 }}"""
-NOTED = "addEventListener('error', (event) => { (window.__moodyErrors ??= []).push(event.message); });"
+NOTED = """window.__moodyErrors = [];
+addEventListener('error', (event) => { window.__moodyErrors.push(event.message); });
+addEventListener('unhandledrejection', (event) => { window.__moodyErrors.push(String(event.reason)); });"""
 """Keeps what a page breaks on, for a page that cannot be drawn."""
 CLOCK = r"""
 (() => {
@@ -241,6 +243,7 @@ def film(spec_text: str) -> None:
     import io
 
     from PIL import Image
+    from playwright.sync_api import Error
 
     spec = json.loads(spec_text)
     fps = spec["fps"]
@@ -248,7 +251,7 @@ def film(spec_text: str) -> None:
         try:
             page.wait_for_function(f"() => ({STEP}) !== null", timeout=15_000)
         except Exception:
-            errors = page.evaluate("() => window.__moodyErrors ?? []")
+            errors = page.evaluate("() => window.__moodyErrors")
             raise SystemExit(f"it has no window.seek(second), window.frame(n, fps), or scene as window.sm{f'; it broke on: {errors[0]}' if errors else ''}") from None
         frames = spec["frames"]
         if frames is None:
@@ -256,10 +259,14 @@ def film(spec_text: str) -> None:
             if not seconds:
                 raise SystemExit("it does not say how long it is (window.seconds); give --seconds or --sound")
             frames = range(max(1, round(seconds * fps)))
+        page.add_style_tag(content="#play { display: none !important }")
         page.evaluate("async () => { await document.fonts.ready; }")
         print(len(frames), flush=True)
         for n in frames:
-            page.evaluate(DRAW, [n, fps])
+            try:
+                page.evaluate(DRAW, [n, fps])
+            except Error as problem:
+                raise SystemExit(f"it broke at {n / fps:.2f} s: {str(problem).splitlines()[0].removeprefix('Page.evaluate: ')}") from None
             taken = page.screenshot(type="png", omit_background=True)
             sys.stdout.buffer.write(Image.open(io.BytesIO(taken)).convert("RGBA").tobytes())
         sys.stdout.buffer.flush()
