@@ -42,6 +42,12 @@
       const pen = canvas.getContext('2d');
       const calm = matchMedia('(prefers-reduced-motion: reduce)');
       const mix = (one, other, share) => one.map((part, index) => Math.round(part + (other[index] - part) * share));
+      const BONE = [242, 240, 232];
+      /** A bright color of a hue, in degrees. */
+      const bright = (hue) => [0, 8, 4].map((turn) => {
+        const at = (turn + hue / 30) % 12;
+        return 255 * (0.68 - 0.3 * Math.max(-1, Math.min(at - 3, 9 - at, 1)));
+      });
       /** Draws the strands: each a sum of slow waves, held still at both edges of the picture. */
       const strands = (second, v) => {
         const scale = Math.min(window.devicePixelRatio || 1, 2);
@@ -60,7 +66,7 @@
             const fine = Math.sin(along * (41 + strand * 6) + second * (2.3 - strand * 0.4)) * v.shimmer;
             pen.lineTo(along * width, height * 0.86 + reach * held * (v.swell * slow + 0.3 * fine));
           }
-          const tint = mix([242, 240, 232], [214, 250, 114], strand === 0 ? v.strike : v.strike * 0.4).join(' ');
+          const tint = mix(BONE, bright(v.hue), v.color * (strand === 0 ? v.strike : v.strike * 0.4)).join(' ');
           const light = v.light * [1, 0.5, 0.3][strand];
           // A wide faint pass is the glow: a blur costs far more.
           for (const [wide, share] of [[9 + 16 * v.strike, 0.1], [4, 0.2], [1.4 + v.strike, 1]]) {
@@ -78,6 +84,8 @@
             swell: { min: 0, max: 1, value: 0.35, label: 'Swell' },
             shimmer: { min: 0, max: 1, value: 0.1, label: 'Shimmer' },
             strike: { min: 0, max: 1, value: 0, label: 'Flare on a hit' },
+            hue: { min: 0, max: 360, value: 205, label: 'Hue of the flare' },
+            color: { min: 0, max: 1, value: 0, label: 'Color of the flare' },
             title: { min: 0, max: 1, value: 1, label: 'Title' },
             shade: { min: 0, max: 1, value: 0.45, label: 'Shade under it' },
           },

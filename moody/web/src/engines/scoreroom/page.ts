@@ -36,7 +36,7 @@ import '@fontsource-variable/inter';
 import { ENGINE_NOTICE, studioMessage, type Choice } from '../../lib/engineHost';
 import { analyzeApart } from './analysis';
 import { studioApi } from './bridge';
-import type { ScoreRoomApp } from './contract';
+import type { ScoreRoomApp, ScoreRoomStem } from './contract';
 import { Tracks } from './control';
 import { Easel } from './easel';
 import { Ears } from './hearing';
@@ -837,10 +837,11 @@ async function start(): Promise<void> {
   setInterval(() => {
     gates.keep();
   }, GATES_MS);
-  const tracks = room.add((hands) => new Tracks(hands, async (soundIds) => silences.within(await app.renderSounds(soundIds)), analyzeApart));
+  const apart = async (soundIds: readonly number[]): Promise<ScoreRoomStem[]> => silences.within(await app.renderSounds(soundIds));
+  const tracks = room.add((hands) => new Tracks(hands, apart, analyzeApart));
   const stage = room.add((hands) => new Stage(hands, tracks, new Easel(byId('easel', HTMLElement)), new Ears(app, gates), TEMPLATES, loadScripts));
   room.add((hands) => new Shelf(hands));
-  room.add((hands) => new Levels(hands));
+  room.add((hands) => new Levels(hands, apart));
   room.add((hands) => new Visuals(hands, app, () => program.contentDocument));
   const panel = new MappingPanel(mapping, stage, {
     act: (work) => {

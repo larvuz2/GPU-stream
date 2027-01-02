@@ -19,13 +19,16 @@
  *
  * Both follow {@link gainAt}. What sounds is faded out from where the silence begins, and the gain
  * is back at the very second it ends, a few milliseconds of fade ahead of it, so that a hit there
- * keeps its front. The film's own sound is not the piece's, and plays on.
+ * keeps its front. What sounded before would come back with it, a long tail under a logo's hit, so the
+ * strokes that reach across are ended there, unless they are to go on. The film's own sound is not
+ * the piece's, and plays on.
  * @module
  */
 import { isNumber, isRecord } from '../../lib/narrow';
 import { command, object, seconds } from './commands';
 import type { ScoreRoomApp, ScoreRoomTool } from './contract';
 import type { Finishing, Hands, Part } from './part';
+import { paintedOf } from './sounds';
 import { shaped } from './wav';
 
 /** A stretch of the piece nothing is heard in. */
@@ -48,15 +51,15 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'silence.add',
     'Hold a silence',
-    'Holds the whole score silent from one second to another, tails, echoes, and the master’s effects included, live and in every render: {"fromSec": 7.5, "toSec": 8} ahead of a hit at 8. What sounds fades out over the first 30 ms, and a sound that starts at toSec keeps its front. It touches no stroke and not the film’s own sound. One that meets another becomes one with it. Answers all there are.',
+    'Holds the whole score silent from one second to another, tails, echoes, and the master’s effects included, live and in every render: {"fromSec": 7.5, "toSec": 8} ahead of a hit at 8. What sounds fades out over the first 30 ms, and a sound that starts at toSec keeps its front. Nothing from before the silence returns after it: a stroke that would sound on past it is ended where the silence begins, and ended names those (one undo brings them back). resume: true leaves the strokes as they are, so that a bed goes on after the gap. The film’s own sound is not touched. One that meets another becomes one with it. Answers all there are.',
     false,
-    object({ fromSec: seconds, toSec: seconds }, ['fromSec', 'toSec']),
+    object({ fromSec: seconds, toSec: seconds, resume: { type: 'boolean', description: 'Whether what sounded before goes on after it; false where not given.' } }, ['fromSec', 'toSec']),
   ),
   command('silence.list', 'The silences', 'The silences there are, each fromSec and toSec.', true, object({})),
   command(
     'silence.remove',
     'Take a silence away',
-    'Takes away the silence at a second, or all of them where none is given.',
+    'Takes away the silence at a second, or all of them where none is given. Strokes it ended stay ended.',
     false,
     object({ atSec: seconds }),
   ),
@@ -186,8 +189,7 @@ export class Silences implements Part {
   answer(method: string, params: Record<string, unknown>): Promise<unknown> {
     switch (method) {
       case 'silence.add':
-        this.add(params);
-        break;
+        return this.hands.serial(() => this.add(params));
       case 'silence.remove': {
         const { atSec } = params;
         const kept = isNumber(atSec) ? this.silences.filter(({ fromSec, toSec }) => atSec < fromSec || atSec > toSec) : [];
@@ -205,7 +207,7 @@ export class Silences implements Part {
     return Promise.resolve({ silences: this.silences });
   }
 
-  private add({ fromSec, toSec }: Record<string, unknown>): void {
+  private async add({ fromSec, toSec, resume }: Record<string, unknown>): Promise<unknown> {
     if (!isNumber(fromSec) || !isNumber(toSec) || fromSec < 0 || toSec - fromSec < LEAST_SEC - 1e-9) {
       throw new Error(`silence.add needs fromSec and toSec, at least ${LEAST_SEC} s apart.`);
     }
@@ -217,7 +219,24 @@ export class Silences implements Part {
     if (all.length > MOST) {
       throw new Error(`There are ${MOST} silences already.`);
     }
+    const ended = resume === true ? [] : await this.end(fromSec, toSec, pieceSec);
     this.hold(all);
+    return { silences: this.silences, ...(ended.length === 0 ? {} : { ended }) };
+  }
+
+  /**
+   * Ends what sounds across a silence where that begins, its fade included.
+   *
+   * @returns The names of the sounds.
+   */
+  private async end(fromSec: number, toSec: number, pieceSec: number): Promise<string[]> {
+    const cutSec = fromSec + CLOSE_SEC;
+    const across = paintedOf(await this.hands.tool('list_strokes', {})).filter(({ startSec, endSec }) => startSec < fromSec - LEAST_SEC && endSec > toSec);
+    if (across.length > 0) {
+      await this.hands.tool('edit_span', { action: 'delete', fromSec: cutSec, toSec: pieceSec, strokeIds: across.map(({ strokeId }) => strokeId) });
+      await this.hands.refresh();
+    }
+    return [...new Set(across.map(({ name }) => name))];
   }
 
   finishing(): Finishing | null {

@@ -39,11 +39,16 @@ let changes = 0;
 const unused = (): never => {
   throw new Error('not asked for');
 };
+const asked: { name: string; args: unknown }[] = [];
 const hands: Hands = {
-  tool: unused,
+  tool: (name, args) => {
+    asked.push({ name, args });
+    const stroke = (strokeId: string, startSec: number, endSec: number): unknown => ({ strokeId, name: strokeId, startSec, endSec, row: 0 });
+    return Promise.resolve(name === 'list_strokes' ? { strokes: [stroke('Bed', 0, 8), stroke('Ends in it', 1, 2.2), stroke('Hit', 2.5, 4), stroke('Before', 0, 1)] } : {});
+  },
   sound: unused,
-  serial: unused,
-  refresh: unused,
+  serial: (work) => work(),
+  refresh: () => Promise.resolve(),
   piece: () => ({ bpm: 120, barBeats: 4, markers: [], pieceSec: 8, strokes: 1 }),
   film: unused,
   still: unused,
@@ -60,8 +65,13 @@ const hands: Hands = {
 };
 const silences = new Silences(hands, { hold: (all) => held.push(all) });
 check(silences.finishing() === null && silences.saved() === undefined, 'with none, the render is left as it is');
-await silences.answer('silence.add', { fromSec: 2, toSec: 2.5 });
-check(held.at(-1)?.length === 1 && changes === 1, 'one added is held, and is a change to save');
+await silences.answer('silence.add', { fromSec: 2, toSec: 2.5, resume: true });
+check(asked.length === 0, 'with resume, no stroke is touched');
+await silences.answer('silence.remove', {});
+const added = await silences.answer('silence.add', { fromSec: 2, toSec: 2.5 });
+check(isRecord(added) && JSON.stringify(added.ended) === '["Bed"]', 'what would sound on past it is ended, and named');
+check(JSON.stringify(asked.at(-1)) === '{"name":"edit_span","args":{"action":"delete","fromSec":2.03,"toSec":8,"strokeIds":["Bed"]}}', `in one step, where the silence has closed: ${JSON.stringify(asked.at(-1))}`);
+check(held.at(-1)?.length === 1 && changes === 3, 'one added is held, and is a change to save');
 for (const wrong of [{ fromSec: 3, toSec: 3 }, { fromSec: 9, toSec: 10 }, { fromSec: 3 }]) {
   let refused = '';
   try {

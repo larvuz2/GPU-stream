@@ -80,7 +80,11 @@ const hands: Hands = {
   refresh: () => Promise.resolve(),
   piece: () => piece,
   film: () => null,
-  still: () => Promise.resolve(new Blob(['film'])),
+  still: () => {
+    // The music stands elsewhere than the moment pictured.
+    speak(posted({ kind: 'meter', values: { glow: 0.9 } }));
+    return Promise.resolve(new Blob(['film']));
+  },
   revision: () => revision,
   read: (path) => {
     const file = files.get(path);
@@ -191,6 +195,7 @@ await stage.answer('stage.map', { bindings: { glow: null } });
 
 const looked = await stage.answer('stage.look', { atSec: 1.25 });
 check(isRecord(looked) && looked.path === '/frames/stage-1.25.png' && looked.made === true && last('track')?.track?.title === 'Tide', 'a picture is taken from the finished track, which is made first');
+check(isRecord(looked) && isRecord(looked.values) && looked.values.glow === 0.3, 'it answers where the knobs stood in it');
 check((await files.get('/frames/stage-1.25.png')?.text()) === 'joined', 'the picture is in the file table, over the frame of the film');
 await stage.answer('stage.export', { name: 'Glow.html' });
 check((await files.get('/exports/Glow.html')?.text())?.includes('soundmap-control') === true, 'the page is taken away with its track');

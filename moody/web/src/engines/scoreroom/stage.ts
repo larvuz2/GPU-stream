@@ -192,7 +192,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'stage.look',
     'A picture of the stage',
-    'Writes what the page on the stage shows at a time to /frames/stage-<seconds>.png, as the finished film would have it: from the piece’s control track, which is made first where the piece changed since the last one (made: true, about as long as a render). live: true takes it from the page as it is heard now, at once. The page is laid out at the width of the picture (1280 where not given) while it is taken. A page that is one canvas is pictured from the canvas; any other is copied element by element, without images and fonts of other hosts. The film’s frame is under it, so a page with no ground of its own is seen on the film.',
+    'Writes what the page on the stage shows at a time to /frames/stage-<seconds>.png, and answers where its knobs stand there (values), as the finished film would have it: from the piece’s control track, which is made first where the piece changed since the last one (made: true, about as long as a render). live: true takes it from the page as it is heard now, at once. The page is laid out at the width of the picture (1280 where not given) while it is taken. A page that is one canvas is pictured from the canvas; any other is copied element by element, without images and fonts of other hosts. The film’s frame is under it, so a page with no ground of its own is seen on the film.',
     true,
     object({ atSec: seconds, width: { type: 'number', minimum: 64, maximum: SHOT_MOST }, live: { type: 'boolean' } }),
   ),
@@ -834,6 +834,8 @@ export class Stage implements Part {
     await pause(SETTLE_MS);
     this.easel.say({ moodyShot: id, width });
     const shot = await answered;
+    // Read here: the page tells where its knobs stand for the music again as soon as the moment is let go of.
+    const [values, now] = [this.meter, this.at];
     this.easel.size(null);
     this.easel.say({ moodyPace: this.pacer.every });
     this.heldAt = null;
@@ -841,11 +843,11 @@ export class Stage implements Part {
     if ('error' in shot) {
       throw new Error(`The stage could not be pictured: ${shot.error}`);
     }
-    const taken = live ? Math.max(0, this.at) : atSec;
+    const taken = live ? Math.max(0, now) : atSec;
     const film = await this.hands.still(taken);
     const path = `/frames/stage-${taken.toFixed(2)}.png`;
     this.hands.put(path, await this.easel.join(shot.png, film));
-    return { path, width: shot.width, height: shot.height, made, film: film !== null, ...(live ? { atSec: this.at } : { atSec }), values: this.meter, errors: show.errors };
+    return { path, width: shot.width, height: shot.height, made, film: film !== null, atSec: taken, values, errors: show.errors };
   }
 
   private async pack(params: Record<string, unknown>): Promise<unknown> {

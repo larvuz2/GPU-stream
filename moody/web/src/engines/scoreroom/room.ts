@@ -348,6 +348,19 @@ function renamed(name: string, path: string): { renamed?: string } {
 }
 
 /**
+ * Says with an answer of the program's that the effect just turned is off: every strip's own EQ and
+ * compressor are there bypassed until they are switched on, and turning one changes nothing heard.
+ */
+function noted(method: string, params: Record<string, unknown>, answer: unknown): unknown {
+  const effects: unknown[] = isRecord(answer) && Array.isArray(answer.effects) ? answer.effects : [];
+  const effect = effects.find((one) => isRecord(one) && one.index === params.index);
+  if (method !== 'update_effect' || params.bypass !== undefined || !isRecord(answer) || !isRecord(effect) || effect.bypass !== true) {
+    return answer;
+  }
+  return { ...answer, note: `${String(effect.name)} is off, so nothing of this is heard yet: the same call with "bypass": false switches it on.` };
+}
+
+/**
  * Words what went wrong: the program's errors are of its own window, so they are read by their
  * message rather than by what they are an instance of.
  *
@@ -1814,7 +1827,7 @@ export class Room {
         return this.save(params.path);
       default: {
         const part = this.parts.find((one) => one.commands.some((command) => command.name === method));
-        return part === undefined ? this.tool(method, params) : part.answer(method, params);
+        return part === undefined ? noted(method, params, await this.tool(method, params)) : part.answer(method, params);
       }
     }
   }

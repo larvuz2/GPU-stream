@@ -65,6 +65,20 @@ HEARD = """() => {
   const began = beganAt();
   return [began === null ? -1 : node.context.currentTime - began, node.gain.value];
 }"""
+PLACED = """<!doctype html><title>Placed</title><script src="soundmap.js"></script>
+<style>
+  body { margin: 0; background: #000 }
+  div { position: absolute; left: 50%; top: 50%; width: 100px; height: 20px; background: #f00; translate: -50% -50%; rotate: 90deg; scale: 4 }
+  p { position: absolute; left: 0; top: 0; margin: 0; width: 100px; height: 100px; background: #0f0 }
+  p + p { background: #f00; mix-blend-mode: screen }
+</style><div></div><p></p><p></p>
+<script>SoundMap.open({ live: 'parent' }).then((sm) => sm.expose({ glow: { min: 0, max: 1, value: 0.5 } }));</script>"""
+COLORS = """async ([path, places]) => {
+  const picture = await createImageBitmap(new Blob([await window.scoreroom.readFile(path)]));
+  const pen = new OffscreenCanvas(picture.width, picture.height).getContext('2d');
+  pen.drawImage(picture, 0, 0);
+  return places.map(([x, y]) => [...pen.getImageData(x, y, 1, 1).data].slice(0, 3));
+}"""
 DEAF = "<!doctype html><title>Deaf</title><p>It does not listen.</p>"
 
 
@@ -156,6 +170,16 @@ def test_a_page_of_the_agents_moves_with_the_music_and_can_be_pictured(room: Any
     shot = call(room, "stage.look", live=True)
     assert (shot["width"], shot["height"]) == (1280, 720)
     assert opened["errors"] == []
+
+
+def test_a_picture_places_and_blends_as_the_page_does(room: Any) -> None:
+    call(room, "sound.add", id="impact-trailer", atSec=0)
+    assert call(room, "stage.open", html=PLACED, name="Placed")["driven"] is True
+    shot = call(room, "stage.look", atSec=0.5)
+    # The bar stands on end in the middle, 80 by 400, and two patches lie over each other in the corner.
+    places = [[640, 360], [640, 180], [640, 540], [660, 200], [560, 360], [720, 360], [50, 50]]
+    red, black, yellow = [255, 0, 0], [0, 0, 0], [255, 255, 0]
+    assert room.evaluate(COLORS, [shot["path"], places]) == [red, red, red, red, black, black, yellow]
 
 
 def test_a_page_that_does_not_listen_is_told_apart_from_a_frame_that_did_not_open(room: Any) -> None:

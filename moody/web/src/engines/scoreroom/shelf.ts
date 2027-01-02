@@ -171,7 +171,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'sound.add',
     'Add a film sound',
-    'Makes a film sound in the piece’s key and tempo and paints it. landOnSec puts its peak (a hit, a whoosh) or its end (a riser) on that second, such as a cut; atSec puts its start there. seconds says how long a loop lasts. Its layers take the free rows nearest the front, since the field plays what is further back duller as well as quieter: rows answers each layer’s row and topHz, the treble its row leaves it, and far names those that came to lie dull. Answers also the program’s sounds it is made of, where it lies, and how a picture follows it.',
+    'Makes a film sound in the piece’s key and tempo and paints it. landOnSec puts its peak (a hit, a whoosh) or its end (a riser) on that second, such as a cut; atSec puts its start there. seconds says how long a loop lasts. Its layers take the free rows nearest the front, since the field plays what is further back duller as well as quieter: rows answers each layer’s row and topHz, the treble its row leaves it, and far names those that came to lie dull. rows has each layer’s fades too, where it has any: a bed’s 1.5 s fade out sags ahead of a cut, and update_strokes {"updates": [{"strokeId": …, "fadeOutSec": 0.03}]} holds it up to its end. Answers also the program’s sounds it is made of, where it lies, and how a picture follows it.',
     false,
     object(
       {
@@ -508,7 +508,14 @@ export class Shelf implements Part {
       startSec: fit.startSec,
       landSec: fit.landSec,
       endSec: fit.endSec,
-      rows: placed.map(({ name, row: at, topHz }) => ({ name, row: at, ...(topHz === null ? {} : { topHz }) })),
+      rows: placed.map(({ strokeId, name, row: at, topHz, fadeInSec, fadeOutSec }) => ({
+        strokeId,
+        name,
+        row: at,
+        ...(topHz === null ? {} : { topHz }),
+        ...(fadeInSec === 0 ? {} : { fadeInSec }),
+        ...(fadeOutSec === 0 ? {} : { fadeOutSec }),
+      })),
       ...(dull.length === 0 ? {} : { far: `${[...new Set(dull.map(({ name }) => name))].join(', ')}: the rows in front are taken meanwhile, and further back the field takes the treble over topHz off. Give another second, end what is painted there sooner, or move it with update_strokes to a lower row.` }),
       ...(fit.cut ? { cut: 'Its end is cut at the end of the piece.' } : {}),
       ...(sound.pitched && key !== null ? { key: keyWords(key), halfSteps: recorded?.halfSteps ?? fit.halfSteps } : {}),

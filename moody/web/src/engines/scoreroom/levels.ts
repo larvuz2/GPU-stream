@@ -9,16 +9,18 @@
  *
  * {@link loudnessOf} is the integrated loudness of ITU-R BS.1770: both channels through the K
  * filters, windows of 400 ms every 100 ms, those under -70 LUFS and those 10 under the rest left
- * out. {@link Levels} measures the same windows after each place something is painted from, so that
- * a mix says by itself where its loudest hit is: a hit that is louder than the one the piece goes
- * toward takes that one's weight away, and nothing in the list of strokes shows it.
+ * out. {@link Levels} finds where each stroke is at its loudest, over its whole span and by its sound
+ * alone, since a riser's peak is at its end and a door's in its middle, and measures the finished mix
+ * there. The sounds heard at that moment are named by how loud each is by itself, so that the mix says
+ * where its loudest hit is and what makes it: a hit that is louder than the one the piece goes toward
+ * takes that one's weight away, and nothing in the list of strokes shows it.
  * @module
  */
 import { isNumber } from '../../lib/narrow';
 import { command, object } from './commands';
-import type { ScoreRoomTool } from './contract';
+import type { ScoreRoomApp, ScoreRoomStem, ScoreRoomTool } from './contract';
 import type { Hands, Part } from './part';
-import { paintedOf } from './sounds';
+import { paintedOf, type Painted } from './sounds';
 import { readSample, wavShape } from './wav';
 
 /** The length of a block the power is summed over, and how many blocks a window and its step have. */
@@ -28,10 +30,16 @@ const STEP = 10;
 /** Windows quieter than this count for nothing, and those this far under the others' loudness. */
 const SILENT_LUFS = -70;
 const UNDER_LU = 10;
-/** Strokes that begin within this of each other are one moment. */
-const TOGETHER_SEC = 0.12;
-/** How long after a moment its loudest window may begin. */
-const AFTER_SEC = 0.6;
+/** Two moments whose windows start closer than this, in blocks, are one. */
+const TOGETHER = 30;
+/** One stroke that is the loudest of two moments closer than this, in blocks, has made one: a hit and what it grows to. */
+const SAME = 150;
+/** A sound this far under the loudest of a moment is not heard as part of it, in decibels. */
+const COVERED_DB = 10;
+/** The most sounds a moment names. */
+const NAMED = 4;
+/** How many sounds are rendered at once: what runs side by side on a small computer without filling its memory. */
+const AT_ONCE = 3;
 /** A marker within this of a moment names it. */
 const MARKED_SEC = 0.15;
 
@@ -39,7 +47,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'score.levels',
     'How loud each moment is',
-    'Measures the finished score at every second something is painted from, and answers those moments with the loudest first: atSec, the sounds that start there, lufs (the loudest 400 ms just after it), underLoudest in dB, and rises, how much louder that is than the 400 ms before. Ask before the end of a trailer or a logo film: the hit everything goes toward belongs at the top, 2 dB or more over the next; where another is, lower that one with update_strokes gainDb, or clear the time before the last one with silence.add. Renders first where the piece changed since the last render.',
+    'Finds where every painted sound is at its loudest, measures the finished score there, and answers those moments with the loudest first: atSec (the peak), the sounds heard there with the one that makes the peak first, lufs (the loudest 400 ms around it), underLoudest in dB, and rises, how much louder that is than the 400 ms before. covered names the sounds whose own peak lies 10 dB or more under what plays with it. Ask before the end of a trailer or a logo film: the hit everything goes toward belongs at the top, 2 dB or more over the next; where another is, lower that one with update_strokes gainDb, or clear the time before the last one with silence.add. Renders the score, and each sound by itself, where the piece changed since the last time, which takes a few renders’ time; asked again after a call that ran out of time, it goes on from there.',
     false,
     object({ limit: { type: 'integer', minimum: 1, maximum: 100, description: 'How many; 12 where not given.' } }),
   ),
@@ -65,21 +73,21 @@ function filters(rate: number): readonly Filter[] {
 }
 
 /**
- * The power of each 10 ms of a WAV as it is heard, its channels summed.
+ * The power of each 10 ms of a sound as it is heard, its channels summed.
  *
- * @param bytes The file.
+ * @param rate Its frames a second.
+ * @param frames How many there are.
+ * @param channels How many channels.
+ * @param sampleAt A sample, from -1 to 1, by its channel and its frame.
  * @returns The mean squares behind the K filters.
  */
-function powers(bytes: Uint8Array): Float64Array {
-  const { rate, channels, bits, dataAt, frames } = wavShape(bytes);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const width = bits / 8;
+function powers(rate: number, frames: number, channels: number, sampleAt: (channel: number, frame: number) => number): Float64Array {
   const block = Math.round(rate * BLOCK_SEC);
   const out = new Float64Array(Math.floor(frames / block));
   for (let channel = 0; channel < channels; channel += 1) {
     const stages = filters(rate).map((filter) => ({ filter, x1: 0, x2: 0, y1: 0, y2: 0 }));
     for (let frame = 0; frame < out.length * block; frame += 1) {
-      let sample = readSample(view, dataAt + (frame * channels + channel) * width, width) / 2 ** (bits - 1);
+      let sample = sampleAt(channel, frame);
       for (const stage of stages) {
         const [b0, b1, b2, a1, a2] = stage.filter;
         const y = b0 * sample + b1 * stage.x1 + b2 * stage.x2 - a1 * stage.y1 - a2 * stage.y2;
@@ -96,6 +104,19 @@ function powers(bytes: Uint8Array): Float64Array {
   return out;
 }
 
+/** The powers of a WAV. */
+function powersOfWav(bytes: Uint8Array): Float64Array {
+  const { rate, channels, bits, dataAt, frames } = wavShape(bytes);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const width = bits / 8;
+  return powers(rate, frames, channels, (channel, frame) => readSample(view, dataAt + (frame * channels + channel) * width, width) / 2 ** (bits - 1));
+}
+
+/** The powers of a sound rendered by itself. */
+export function powersOfStem({ rate, channels }: Pick<ScoreRoomStem, 'rate' | 'channels'>): Float64Array {
+  return powers(rate, channels[0]?.length ?? 0, channels.length, (channel, frame) => channels[channel]?.[frame] ?? 0);
+}
+
 const lufs = (power: number): number => (power > 0 ? -0.691 + 10 * Math.log10(power) : -Infinity);
 
 /** The mean power of the window that starts with a block, as far as there are blocks. */
@@ -110,7 +131,7 @@ function window(blocks: Float64Array, start: number): number {
  * @returns LUFS, or `null` for silence.
  */
 export function loudnessOf(bytes: Uint8Array): number | null {
-  const blocks = powers(bytes);
+  const blocks = powersOfWav(bytes);
   const windows: number[] = [];
   for (let start = 0; start + WINDOW <= blocks.length; start += STEP) {
     windows.push(window(blocks, start));
@@ -124,61 +145,119 @@ export function loudnessOf(bytes: Uint8Array): number | null {
   return Math.round(lufs(mean(heard.filter((power) => lufs(power) > least))) * 10) / 10;
 }
 
-/** A second something starts on, and how loud it is there. */
+/** A moment something is at its loudest, and how loud it is there. */
 export interface Moment {
+  /** Where the sound that makes it peaks. */
   atSec: number;
+  /** The sounds heard there, the one that makes it first. */
   names: string[];
   lufs: number | null;
   /** How much louder than the 400 ms before it, or `null` where nothing was heard then. */
   rises: number | null;
 }
 
+/** A stroke, as far as its loudness goes. */
+type Span = Pick<Painted, 'startSec' | 'endSec' | 'soundId' | 'name'>;
+
+/** Where a moment's window starts, in blocks, and the stroke that is the loudest in it. */
+interface Made {
+  start: number;
+  by: Span | undefined;
+}
+
+/** The first block of a stretch that is as loud as any in it, to within a tenth of a decibel: a hit that holds its level peaks at its front. */
+function mostOf(from: number, to: number, measure: (block: number) => number): number {
+  const values = Array.from({ length: Math.max(1, to - from) }, (_, index) => measure(from + index));
+  const most = Math.max(...values) * 10 ** -0.01;
+  return from + values.findIndex((value) => value >= most);
+}
+
 /**
- * Measures the seconds something starts on.
+ * Measures the moments the strokes are at their loudest.
  *
  * @param bytes The finished sound, a WAV.
- * @param starts What starts when.
- * @returns The moments, the loudest first.
+ * @param strokes What is painted.
+ * @param stems The powers of each sound by itself ({@link powersOfStem}).
+ * @returns The moments, the loudest first, and the sounds that are heard at the peak of none of their strokes.
  */
-export function momentsOf(bytes: Uint8Array, starts: readonly { startSec: number; name: string }[]): Moment[] {
-  const blocks = powers(bytes);
-  const groups: { atSec: number; names: Set<string> }[] = [];
-  for (const { startSec, name } of [...starts].sort((one, other) => one.startSec - other.startSec)) {
-    const open = groups.at(-1);
-    if (open !== undefined && startSec - open.atSec <= TOGETHER_SEC) {
-      open.names.add(name);
-    } else {
-      groups.push({ atSec: startSec, names: new Set([name]) });
+export function momentsOf(bytes: Uint8Array, strokes: readonly Span[], stems: ReadonlyMap<number, Float64Array>): { moments: Moment[]; covered: string[] } {
+  const blocks = powersOfWav(bytes);
+  const told = (power: number): number | null => (lufs(power) > SILENT_LUFS ? Math.round(lufs(power) * 10) / 10 : null);
+  const named = new Map(strokes.map(({ soundId, name }) => [soundId, name]));
+  const heard = new Set<string>();
+  const found: (Moment & Made)[] = [];
+  for (const { soundId, name, startSec, endSec } of strokes) {
+    const own = soundId === null ? undefined : stems.get(soundId);
+    const first = Math.floor(startSec / BLOCK_SEC);
+    const last = Math.min(blocks.length, Math.ceil(endSec / BLOCK_SEC));
+    if (own === undefined || last <= first) {
+      continue;
+    }
+    const start = mostOf(first, Math.max(first + 1, last - WINDOW + 1), (block) => window(own, block));
+    const loudest = Math.max(...[...stems.values()].map((stem) => window(stem, start)));
+    if (loudest === 0 || lufs(window(own, start)) < lufs(loudest) - COVERED_DB) {
+      continue;
+    }
+    heard.add(name);
+    const names = [...stems]
+      .map(([id, stem]) => ({ name: named.get(id) ?? '', power: window(stem, start) }))
+      .filter((one) => one.name !== '' && lufs(one.power) >= lufs(loudest) - COVERED_DB)
+      .sort((one, other) => other.power - one.power);
+    const [makerId, maker] = [...stems].find(([, stem]) => window(stem, start) === loudest) ?? [soundId, own];
+    const [loud, before] = [told(window(blocks, start)), told(window(blocks, start - WINDOW))];
+    found.push({
+      start,
+      by: strokes.find((one) => one.soundId === makerId && one.startSec <= (start + WINDOW) * BLOCK_SEC && one.endSec > start * BLOCK_SEC),
+      atSec: Math.round(mostOf(start, Math.min(start + WINDOW, blocks.length), (block) => maker[block] ?? 0) * BLOCK_SEC * 100) / 100,
+      names: names.slice(0, NAMED).map((one) => one.name),
+      lufs: loud,
+      rises: start < WINDOW || before === null || loud === null ? null : Math.round((loud - before) * 10) / 10,
+    });
+  }
+  const moments: (Moment & Made)[] = [];
+  for (const one of found.sort((a, b) => (b.lufs ?? -Infinity) - (a.lufs ?? -Infinity))) {
+    if (moments.every(({ start, by }) => Math.abs(start - one.start) >= (by === one.by ? SAME : TOGETHER))) {
+      moments.push(one);
     }
   }
-  const told = (power: number): number | null => (lufs(power) > SILENT_LUFS ? Math.round(lufs(power) * 10) / 10 : null);
-  return groups
-    .filter(({ atSec }) => atSec / BLOCK_SEC < blocks.length)
-    .map(({ atSec, names }, index) => {
-      const first = Math.floor(atSec / BLOCK_SEC);
-      // Not into the next moment, which is measured by itself.
-      const next = Math.floor((groups[index + 1]?.atSec ?? Infinity) / BLOCK_SEC) - WINDOW;
-      const last = Math.max(first, Math.min(next, first + AFTER_SEC / BLOCK_SEC));
-      let most = 0;
-      for (let start = first; start <= last; start += 1) {
-        most = Math.max(most, window(blocks, start));
-      }
-      const before = told(window(blocks, first - WINDOW));
-      const loud = told(most);
-      return { atSec, names: [...names], lufs: loud, rises: first < WINDOW || before === null || loud === null ? null : Math.round((loud - before) * 10) / 10 };
-    })
-    .sort((one, other) => (other.lufs ?? -Infinity) - (one.lufs ?? -Infinity));
+  return { moments: moments.map(({ atSec, names, lufs: loud, rises }) => ({ atSec, names, lufs: loud, rises })), covered: [...new Set(strokes.map(({ name }) => name))].filter((name) => !heard.has(name)) };
 }
 
 /** The loudness of the piece's moments, as a part of the room. */
 export class Levels implements Part {
   readonly name = 'levels';
   readonly commands = COMMANDS;
+  /** The sounds measured by themselves, of the piece as it stood. */
+  private measured: { revision: string; stems: Map<number, Float64Array> } = { revision: '', stems: new Map() };
   private readonly hands: Hands;
+  private readonly render: ScoreRoomApp['renderSounds'];
 
-  /** @param hands What the room lends. */
-  constructor(hands: Hands) {
+  /**
+   * @param hands What the room lends.
+   * @param render Renders sounds of the piece by themselves.
+   */
+  constructor(hands: Hands, render: ScoreRoomApp['renderSounds']) {
     this.hands = hands;
+    this.render = render;
+  }
+
+  /** The powers of sounds by themselves, each kept until the piece changes. */
+  private async stems(soundIds: readonly number[]): Promise<ReadonlyMap<number, Float64Array>> {
+    const revision = this.hands.revision();
+    if (this.measured.revision !== revision) {
+      this.measured = { revision, stems: new Map() };
+    }
+    const { stems } = this.measured;
+    const left = soundIds.filter((id) => !stems.has(id));
+    for (let from = 0; from < left.length; from += AT_ONCE) {
+      const some = left.slice(from, from + AT_ONCE);
+      const rendered = await this.render(some);
+      for (const id of some) {
+        const stem = rendered.find(({ soundId }) => soundId === id);
+        stems.set(id, stem === undefined ? new Float64Array() : powersOfStem(stem));
+      }
+    }
+    return stems;
   }
 
   answer(_method: string, params: Record<string, unknown>): Promise<unknown> {
@@ -189,7 +268,8 @@ export class Levels implements Part {
         throw new Error('Nothing is painted yet.');
       }
       const { path, bytes, loudnessLufs, truePeakDb } = await this.hands.finished(null);
-      const moments = momentsOf(bytes, strokes);
+      const stems = await this.stems([...new Set(strokes.flatMap(({ soundId }) => soundId ?? []))]);
+      const { moments, covered } = momentsOf(bytes, strokes, stems);
       const loudest = moments[0]?.lufs ?? null;
       const { markers } = this.hands.piece();
       return {
@@ -208,6 +288,7 @@ export class Levels implements Part {
             rises: rises ?? 'from silence',
           };
         }),
+        ...(covered.length === 0 ? {} : { covered }),
       };
     });
   }

@@ -511,11 +511,14 @@ export interface Taken {
 
 /** A stroke as the program lists it. */
 export interface Painted extends Taken {
+  strokeId: string;
   soundId: number | null;
   name: string;
   muted: boolean;
   /** The most treble its place leaves it, in hertz, or `null` in front, where it keeps all. */
   topHz: number | null;
+  fadeInSec: number;
+  fadeOutSec: number;
 }
 
 /**
@@ -541,6 +544,9 @@ export function paintedOf(listed: unknown): Painted[] {
         name: isString(stroke.name) ? stroke.name : '',
         muted: stroke.muted === true,
         topHz: isNumber(place.lowpassHz) ? place.lowpassHz : null,
+        strokeId: isString(stroke.strokeId) ? stroke.strokeId : '',
+        fadeInSec: isNumber(stroke.fadeInSec) ? stroke.fadeInSec : 0,
+        fadeOutSec: isNumber(stroke.fadeOutSec) ? stroke.fadeOutSec : 0,
       },
     ];
   });

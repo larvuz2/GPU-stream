@@ -30,7 +30,9 @@ const STYLES = [
   'margin-left', 'margin-right', 'margin-top', 'max-height', 'max-width', 'min-height', 'min-width', 'object-fit', 'opacity',
   'outline', 'overflow', 'overflow-x', 'overflow-y', 'padding-bottom', 'padding-left', 'padding-right', 'padding-top', 'position',
   'right', 'row-gap', 'stroke', 'stroke-width', 'text-align', 'text-overflow', 'text-transform', 'top', 'transform',
-  'transform-origin', 'vertical-align', 'visibility', 'white-space', 'width', 'z-index',
+  'transform-origin', 'vertical-align', 'visibility', 'white-space', 'width', 'z-index', 'translate', 'scale', 'rotate', 'transform-style',
+  'perspective', 'perspective-origin', 'backface-visibility', 'mix-blend-mode', 'isolation', 'text-shadow', 'text-decoration-line',
+  'background-clip', '-webkit-text-fill-color', '-webkit-text-stroke-color', '-webkit-text-stroke-width',
 ] as const;
 
 /** A computed style as one declaration block. */
