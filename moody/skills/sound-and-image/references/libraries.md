@@ -31,7 +31,7 @@ Start at the top, and go on only for the reason in the second column.
 | `freepats`, 18 | small, near, odd colors | Una Corda, LABS | `hang`, `singing glass`, `old piano`, `church organ` |
 | `obxf`, OB-Xf, 620 patches | warm analog brass and wide chords, the early eighties | OB-Xa V, OB-E | `instruments brass --library obxf` |
 | `dexed`, Dexed | glass, bells, electric piano, hard digital bass | DX7 V, FM8 | `instruments bells --library dexed` |
-| `cardinal`, a modular rack | a sound that grows by itself: chance, feedback, chaos | VCV Rack Pro, Softube Modular | `Etherpad` |
+| `cardinal`, a modular rack | a sound that grows by itself: chance, feedback, chaos | VCV Rack Pro, Softube Modular | `chance bells`, `five tides`, `Etherpad`; on the workspace alone |
 | `stretch`, PaulStretch | a bed, a drone, or a frozen moment made of the scene's own sound | iZotope Iris | `moody-sound stretch` |
 | `grain`, a granulator, and Granade | a sound that falls apart, gathers, or glitters | Portal, Granulator | `moody-sound grain` |
 | `dragonfly`, four reverbs | the space of anything; a hall of 4 to 8 s is the cinema's | VintageVerb, Pro-R | `plugin "Dragonfly Hall Reverb"` |
@@ -89,7 +89,7 @@ loudness and glue: a hard hit went up to 2.7 dB past its ceiling here, so a mix 
 
 ## In SoundCraft
 
-The same plug-ins stand in the engine for a person to turn. `play ... --soundcraft parts/pad.jsonl`, written inside the
+The same plug-ins but Cardinal stand in the engine for a person to turn; of a Cardinal sound, import the file. `play ... --soundcraft parts/pad.jsonl`, written inside the
 project's folder, leaves the requests that make the track there, and the sound as a track preset (`parts/pad.track.json`)
 that they load. An effect does the same with `plugin EFFECT in.wav out.wav --set ... --soundcraft fx.track.json`: load that
 first and on a track of its own, since it replaces the track's other inserts, sends, and levels. The `soundcraft` skill has
@@ -99,6 +99,7 @@ the rest.
 
 The music is the person's: nothing to pay, and nothing to say, for every library here, with two exceptions among the
 recorded instruments. A published piece with `concert grand` names the Salamander Grand Piano (CC BY 3.0), and one with
-the MuldjordKit drums names those (CC BY 4.0). The programs are under GPL, LGPL, AGPL, BSD, and MIT, which concern who
+the MuldjordKit drums names those (CC BY 4.0). `play` prints the line to show and keeps it in `credits.md` beside the sound,
+where `cutroom score` reads it; `stretch`, `grain`, and `plugin` pass it on. The programs are under GPL, LGPL, AGPL, BSD, and MIT, which concern who
 passes on the program and not what is made with it. A sound you stretch, cut, or play through these keeps its own terms.
-`moody-sound libraries NAME` prints each license.
+`moody-sound libraries NAME` prints each license, and where the program's source is.

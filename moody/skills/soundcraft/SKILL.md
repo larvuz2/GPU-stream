@@ -93,7 +93,7 @@ unsaved changes, ask. Nothing else in making music waits for a question.
   deliver that. Parts wanted from a recording are split by a stem model (`fal.search`, category
   `audio-to-audio`) with `fal.run`.
 - **SoundCraft's own instruments are three**: a drum synth, a subtractive synth, and a one-sample
-  sampler. Beside them stand free plug-ins: Surge XT, OB-Xf, Dexed, Cardinal, sfizz with recorded and
+  sampler. Beside them stand free plug-ins: Surge XT, OB-Xf, Dexed, sfizz with recorded and
   cinematic instruments, reverbs, tape, and a mixing desk. `moody-sound play ... --soundcraft FILE`, on your
   workspace, plays a part and writes the requests that make its track there; what each is for is in the
   `sound-and-image` skill's `references/libraries.md`. A piano, strings, or a voice also arrives as audio, which

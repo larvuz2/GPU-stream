@@ -10,7 +10,8 @@
 
 Before a sound is made, write one line a scene: its start and end, what happens, how it feels, who speaks, and
 the second of anything that must be heard (a door, a reveal, a title). Those are the hit points. A film's cuts are
-marked when it is put on (`film.scenes.find`); rename them with `film.scenes` where names help the person.
+marked when it is put on (`film.scenes.find`); rename them with `film.scenes` where names help the person. In a very dark
+film, look at each mark before you score to it (`film.frame`): fog or light that changes inside a shot can pass for a cut.
 
 ## The tension curve
 
