@@ -138,8 +138,10 @@ chain.add {"id": "master-film"}               -18 LUFS; master-social -14, maste
 - A pulse follows the piece's tempo: `set_tempo` first.
 - A master chain renders the piece twice or more and may outlast the call. Before adding it again, look with
   `get_channel {"channel": "master"}`.
-- The biggest hit belongs to the biggest picture. Render, and compare them with `cutroom listen --cues`, one cue to a hit:
-  the logo's is the loudest by 3 dB or more, or lower the others' `gainDb`.
+- `rows` in the answer says where each layer lies, and `far`, where it is there, which came to lie dull and what to do.
+- **The biggest hit belongs to the biggest picture.** `score.levels {}` renders and answers every moment, the loudest first:
+  the logo's leads by 2 dB or more, or lower the others with `update_strokes`. Measure again: the limiter pulls hits
+  together, and 3 dB off two braams took 1.5 off here.
 - One deep sub at a time: two booms with a sub on the same second take each other's front.
 
 ## Painting
@@ -158,6 +160,8 @@ edit_span {"action": "move", "fromSec": 20, "toSec": 32, "shiftRows": 8}
 vary_strokes {"strokeIds": ["region-..."]}                another take of a shipped sound, never of a made one
 clear_strokes {}                                          everything off; ask first
 undo {"steps": 2}
+silence.add {"fromSec": 13.5, "toSec": 14.25}             nothing is heard there, tails and the master's room included
+silence.list {}                                           silence.remove {"atSec": 14} takes one away, {} all
 ```
 
 `snap: false` keeps your seconds exact; left out, starts and lengths move to the beat. `row` 0 is in front, and a
@@ -199,7 +203,7 @@ in the `sound-and-image` skill.
 ```text
 stage.templates {}
 stage.open {"template": "words", "words": {"words": "Salt & sea"}}
-stage.open {"path": "/files/mine.html"}       a page brought in with engine_import
+stage.open {"path": "/files/mine.html"}       a page brought in with engine_import; changed, bring it in and open it again
 stage.map {"bindings": {"size": {"from": "Wonder bed.level", "to": [0.5, 2], "attack": 0.05, "release": 0.3}}}
 stage.look {"atSec": 12}                      a picture of that second, the film's frame under it: preview it with look: true
 stage.export {"name": "Salt", "sound": true}  one page that plays by itself, in /exports
@@ -223,6 +227,7 @@ control.export {"name": "Cut"}                the piece as numbers, with its WAV
 ## Finishing
 
 ```text
+score.levels {"limit": 5}                the score's moments, the loudest first: lufs, underLoudest, rises
 score.render {"name": "Harbor score"}    answers {"path": "/exports/Harbor score.wav", "seconds", "loudnessLufs", "truePeakDb"}
 file.save {}
 file.saveAs {"path": "/projects/second.ambient"}

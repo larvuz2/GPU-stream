@@ -60,10 +60,12 @@ Do that first, let them hear it, then make it theirs.
    with their ids. Say the choice in one line a non-musician follows, and go on. Do not ask for a key or a tempo.
 5. **Make it this film's piece** with two or three deliberate changes, batched in one `engine.run`: other notes
    for the motif or the bed (`update_sound`), one sound that belongs to this place (`sound.list` finds it by
-   film words), one silence before the biggest moment (`erase_span`). Under speech, lower the melodic strokes by 6 to 9 dB or end them.
+   film words), one silence before the biggest moment (`silence.add`, which
+   holds tails and the room too). Under speech, lower the melodic strokes by 6 to 9 dB or end them.
 6. **Render**: `score.render {"name": "..."}`. Read `loudnessLufs` and `truePeakDb`: aim for -16 to -20 LUFS
    with the peak at -1.5 or under, and move only the limiter's `gain` to get there;
    `chain.add {"id": "master-film"}` sets a whole master by measuring, at the end.
+   Where it goes toward one hit, `score.levels {}` has to name that hit first.
 7. **Check it by the second** where it matters: keep it, bring it into your workspace, and `cutroom listen` it
    ([scoring-film.md](references/scoring-film.md#measure)).
 8. **Lay it under the film** and show it ([Finishing](#finishing)). Say what they are hearing and two things
@@ -71,7 +73,7 @@ Do that first, let them hear it, then make it theirs.
 
 ```text
 engine_call(id, "engine.run", {"steps": [
-  {"call": "erase_span", "args": {"fromSec": 15, "toSec": 16}},
+  {"call": "silence.add", "args": {"fromSec": 15.4, "toSec": 16}},
   {"call": "set_sound_mix", "args": {"soundId": 1000000116, "level": 1.3}}]})
 ```
 

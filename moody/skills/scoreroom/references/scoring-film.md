@@ -37,7 +37,8 @@ distance, machines, or memory.
 
 ## Silence
 
-- A gap of half a second to two seconds before the biggest hit makes it land.
+- A gap of half a second to two seconds before the biggest hit makes it land: `silence.add {"fromSec": 13.5, "toSec": 14.25}`.
+  To erase the strokes is not enough: their tails and the master's room fill the gap.
 - Stop the music for one line that matters. Keep the room or the rain under it, so it is quiet and not broken.
 - Where the film's own sound carries a moment (a laugh, a door), leave it alone.
 
@@ -64,7 +65,7 @@ still climbing: end the phrase earlier.
 
 | What | Aim |
 |---|---|
-| The score alone, from `score.render` | -16 to -20 LUFS, true peak -1.5 dB or under |
+| The score alone, from `score.render` | -16 to -20 LUFS; its true peak is never over -1.5 dB |
 | The finished film, from the Cut Room's edit | -14 LUFS, true peak under -1.5 dB |
 | Voice against music where someone speaks | the voice clearly above, about 10 dB |
 
