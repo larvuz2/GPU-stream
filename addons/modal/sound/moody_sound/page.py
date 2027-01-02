@@ -10,8 +10,12 @@ every picture Chrome shows is taken with the second the sound was at, read
 from the media element or the audio buffer that plays. What a speaker adds
 after that is not in it.
 
-It runs in the Python that has Playwright (`watch` starts it, by the Cut
-Room's own `listen.page_python`), and leaves small gray frames in a file.
+A page is filmed as it is stepped, at its full size and with what it leaves
+clear (`drawn`).
+
+Both run in the Python that has Playwright (`started`, by the Cut Room's own
+`listen.page_python`): a watched page leaves small gray frames in a file, and a
+filmed one hands over each frame as it is taken.
 """
 
 from __future__ import annotations
@@ -22,11 +26,16 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from fractions import Fraction
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
+from urllib.parse import quote
 
 import numpy as np
 
@@ -37,6 +46,17 @@ SIZE = (160, 90)
 """The size a frame is kept at."""
 VIEW = (640, 360)
 """The page's own size while it is watched."""
+STEP = "typeof window.seek === 'function' ? 'seek' : typeof window.frame === 'function' ? 'frame' : typeof window.sm?.frame === 'function' ? 'sm' : null"
+"""What a page offers to be drawn by, in the order it is asked."""
+DRAW = f"""async ([n, fps]) => {{
+  const by = {STEP};
+  if (by === 'seek') await window.seek(n / fps);
+  else if (by === 'frame') await window.frame(n, fps);
+  else {{ window.sm.frame(n, fps); await window.sm.settled(); }}
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+}}"""
+NOTED = "addEventListener('error', (event) => { (window.__moodyErrors ??= []).push(event.message); });"
+"""Keeps what a page breaks on, for a page that cannot be drawn."""
 CLOCK = r"""
 (() => {
   const playing = { media: null, buffer: null };
@@ -65,29 +85,68 @@ CLOCK = r"""
 """
 
 
-def watch(page: Path, seconds: float, fps: float) -> tuple[list[np.ndarray], np.ndarray, str]:
-    """A page's frames, their seconds, and how they were had."""
+def started(function: str, spec: dict[str, Any], out: int | IO[bytes], err: int | IO[bytes]) -> subprocess.Popen[bytes]:
+    """One of this module's functions at work on `spec`, in the Python that has Playwright."""
     if scripts() is None:
-        raise Wrong("a page is watched with the Cut Room's own Chrome, and its scripts are not on this machine; give a video")
+        raise Wrong("a page is opened with the Cut Room's own Chrome, and its scripts are not on this machine")
     from listen import CHROME, page_python
 
     own = next((path for name in ("google-chrome", "chromium") if (path := shutil.which(name))), None)
     env = {**os.environ, "CHROME": own} if own and "CHROME" not in os.environ and not Path(CHROME).exists() else None
+    try:
+        python = page_python()
+    except SystemExit as problem:
+        raise Wrong("no Python on this machine has Playwright, which drives Chrome for a page") from problem
+    code = f"import sys; sys.path.insert(0, sys.argv.pop(1)); from moody_sound.page import {function}; {function}(sys.argv[1])"
+    return subprocess.Popen([python, "-c", code, str(Path(__file__).resolve().parents[1]), json.dumps(spec)], env=env, stdout=out, stderr=err)
 
+
+def last_words(said: bytes) -> str:
+    """What a program that failed said last."""
+    lines = said.decode(errors="replace").strip().splitlines()
+    return lines[-1][-300:] if lines else "Chrome ended"
+
+
+def watch(page: Path, seconds: float, fps: float) -> tuple[list[np.ndarray], np.ndarray, str]:
+    """A page's frames, their seconds, and how they were had."""
     with tempfile.TemporaryDirectory() as folder:
         out = Path(folder) / "frames.npz"
-        spec = json.dumps({"page": str(page.resolve()), "seconds": seconds, "fps": fps, "out": str(out)})
-        here = Path(__file__).resolve().parents[1]
-        try:
-            python = page_python()
-        except SystemExit as problem:
-            raise Wrong("no Python on this machine has Playwright, which drives Chrome for a page; give a video") from problem
-        code = "import sys; sys.path.insert(0, sys.argv.pop(1)); from moody_sound.page import main; main(sys.argv[1])"
-        done = subprocess.run([python, "-c", code, str(here), spec], env=env, capture_output=True, text=True, check=False)
-        if done.returncode:
-            raise Wrong(f"{page} could not be watched: {done.stderr.strip().splitlines()[-1][-300:] if done.stderr.strip() else 'Chrome ended'}")
+        spec = {"page": str(page.resolve()), "seconds": seconds, "fps": fps, "out": str(out)}
+        with started("main", spec, subprocess.DEVNULL, subprocess.PIPE) as work:
+            said = work.communicate()[1]
+        if work.returncode:
+            raise Wrong(f"{page} could not be watched: {last_words(said)}")
         with np.load(out) as made:
             return list(made["frames"]), made["times"], str(made["how"])
+
+
+def drawn(page: Path, size: tuple[int, int], fps: Fraction, frames: Sequence[int] | None, otherwise: float | None = None) -> Iterator[Any]:
+    """How many frames come, then each of them, `(height, width, 4)` with its alpha, as the page draws it for its second.
+
+    `frames` names them by number, at `fps`; without it they are all of the
+    page's own `window.seconds`, or of `otherwise` seconds where it has none.
+    """
+    width, height = size
+    spec = {"page": str(page.resolve()), "size": size, "fps": float(fps), "frames": None if frames is None else list(frames), "seconds": otherwise}
+    with tempfile.TemporaryFile() as said, started("film", spec, subprocess.PIPE, said) as work:
+        try:
+            count = int(work.stdout.readline() or 0)
+            if count:
+                yield count
+            for _ in range(count):
+                data = work.stdout.read(width * height * 4)
+                if len(data) < width * height * 4:
+                    break
+                yield np.frombuffer(data, np.uint8).reshape(height, width, 4)
+            else:
+                if count:
+                    return
+            work.wait()
+            said.seek(0)
+            raise Wrong(f"{page} could not be filmed: {last_words(said.read())}")
+        finally:
+            work.stdout.close()
+            work.terminate()
 
 
 def small(data: bytes) -> np.ndarray:
@@ -144,31 +203,66 @@ def played(page: Any, seconds: float, fps: float) -> tuple[list[np.ndarray], lis
     return [made[index] for index in places.tolist()], grid.tolist()
 
 
-def main(spec_text: str) -> None:
-    """Watches one page, by what `watch` asked."""
+@contextmanager
+def opened(path: Path, size: tuple[int, int], script: str | None = None) -> Iterator[Any]:
+    """A page in Chrome, loaded from a server of its folder, `script` run ahead of its own."""
     scripts()
     from listen import chrome
     from playwright.sync_api import sync_playwright
 
-    spec = json.loads(spec_text)
-    page_path = Path(spec["page"])
-    handler = functools.partial(Quiet, directory=str(page_path.parent))
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(path.parent)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     with sync_playwright() as playwright:
         browser = chrome(playwright, lambda kind, said: None)
-        page = browser.new_page(viewport={"width": VIEW[0], "height": VIEW[1]})
-        page.add_init_script(CLOCK)
-        page.goto(f"http://127.0.0.1:{server.server_address[1]}/{page_path.name}")
+        page = browser.new_page(viewport={"width": size[0], "height": size[1]})
+        if script is not None:
+            page.add_init_script(script)
+        page.goto(f"http://127.0.0.1:{server.server_address[1]}/{quote(path.name)}")
         page.wait_for_load_state("load")
+        yield page
+        browser.close()
+
+
+def main(spec_text: str) -> None:
+    """Watches one page, by what `watch` asked."""
+    spec = json.loads(spec_text)
+    with opened(Path(spec["page"]), VIEW, CLOCK) as page:
         try:
             page.wait_for_function("() => typeof window.seek === 'function'", timeout=1500)
             how = "stepped through window.seek"
         except Exception:
             how = "played live in Chrome"
         frames, times = (stepped if how.startswith("stepped") else played)(page, spec["seconds"], spec["fps"])
-        browser.close()
     np.savez(spec["out"], frames=np.stack(frames), times=np.array(times), how=how)
+
+
+def film(spec_text: str) -> None:
+    """Draws the frames `drawn` asked for, and writes how many there are and then their bytes."""
+    import io
+
+    from PIL import Image
+
+    spec = json.loads(spec_text)
+    fps = spec["fps"]
+    with opened(Path(spec["page"]), spec["size"], NOTED) as page:
+        try:
+            page.wait_for_function(f"() => ({STEP}) !== null", timeout=15_000)
+        except Exception:
+            errors = page.evaluate("() => window.__moodyErrors ?? []")
+            raise SystemExit(f"it has no window.seek(second), window.frame(n, fps), or scene as window.sm{f'; it broke on: {errors[0]}' if errors else ''}") from None
+        frames = spec["frames"]
+        if frames is None:
+            seconds = page.evaluate("() => window.seconds ?? window.sm?.seconds ?? null") or spec["seconds"]
+            if not seconds:
+                raise SystemExit("it does not say how long it is (window.seconds); give --seconds or --sound")
+            frames = range(max(1, round(seconds * fps)))
+        page.evaluate("async () => { await document.fonts.ready; }")
+        print(len(frames), flush=True)
+        for n in frames:
+            page.evaluate(DRAW, [n, fps])
+            taken = page.screenshot(type="png", omit_background=True)
+            sys.stdout.buffer.write(Image.open(io.BytesIO(taken)).convert("RGBA").tobytes())
+        sys.stdout.buffer.flush()
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

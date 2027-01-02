@@ -1912,6 +1912,7 @@ sections, and cues over time, which everything that draws can read:
 | `cinema` | Makes a film's sounds, such as braams, hits, risers, drones, and logo sounds, each landed on its second, and lays them along a film (`lay`), with their credits |
 | `map`, `bake`, `check` | Measures a sound; writes the measures frame by frame for a renderer; measures how late a finished picture is against its sound |
 | `react`, `apply`, `maps` | Makes footage move with a sound; runs one mapping on a picture or a sound; looks the mappings and looks up |
+| `film` | Films a page frame by frame, over a film wherever the page paints no ground, with its sound |
 | `inline` | Puts the web kit (`moody/web/src/soundmap`) and a control track inside a page that asks the network for nothing |
 | `libraries`, `instruments` | Says what each library is for and what its license asks; searches every patch and preset by what it was measured to sound like |
 | `play`, `plugin`, `stretch`, `grain` | Plays an instrument, runs a sound through an effect, slows a sound down, or takes it into grains |
