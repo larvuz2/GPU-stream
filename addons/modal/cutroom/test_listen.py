@@ -163,6 +163,15 @@ def test_an_offset_is_measured_and_warned_of(tmp_path: Path) -> None:
     assert any("DC offset" in line for line in found["warnings"])
 
 
+def test_a_hit_out_of_silence_is_no_click_and_a_sound_cut_in_away_from_zero_is_one(tmp_path: Path) -> None:
+    after = seconds(1.0)
+    body = 0.5 * np.cos(2 * np.pi * 60 * after) * np.exp(-3 * after)
+    climbing = body * np.minimum(1, (np.arange(len(after)) + 1) / 4)
+    for sound, clicks in ((climbing, 0), (body, 1)):
+        found = facts(tmp_path, np.concatenate([np.zeros(RATE), sound]))
+        assert found["clicks"]["count"] == clicks
+
+
 def test_plain_noise_and_a_steady_tone_have_no_faults_no_beat_and_no_key(tmp_path: Path) -> None:
     for sound in (noise(12), tone(12)):
         found = facts(tmp_path, sound)

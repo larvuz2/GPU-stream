@@ -230,12 +230,29 @@ def spectra(samples: np.ndarray, size: int, hop: int) -> np.ndarray:
     return (power * (2 / (size * float((window**2).sum())))).astype(np.float32)
 
 
+def attacks(channel: np.ndarray, at: int, rate: int) -> bool:
+    """Whether the step into sample `at` is the front of a hit: it climbs there over three samples or more, and is 20 dB louder after.
+
+    A sound that is cut in away from zero is as much louder after its first
+    sample, and jumps in that one.
+    """
+    edge = rate // 100
+    steps = np.diff(channel[max(0, at - 3):at + 3])
+    size = steps[np.abs(steps).argmax()] if len(steps) else 0.0
+    before, after = channel[max(0, at - edge):max(0, at - 3)], channel[at:at + edge]
+    if not len(before) or not len(after):
+        return False
+    climbs = np.count_nonzero(steps * np.sign(size) > abs(size) / 4) >= 3
+    return bool(climbs and (after**2).mean() > 100 * (before**2).mean())
+
+
 def faults(chunk: np.ndarray, rate: int, first: bool) -> tuple[list[int], list[tuple[int, int]]]:
     """The clicks, and the (start, end) of the dropouts, in a stretch of samples, as sample numbers.
 
     A click is one step between two samples six times larger than any step
     in the millisecond on either side of it; a drum's attack goes on after
-    its first step, so it is not one. More than three close together are the
+    its first step, so it is not one, and neither is a hit out of silence
+    that climbs over several samples (`attacks`). More than three close together are the
     corners of a buzzing wave and are left out. A dropout is 3 to 500 ms of
     nothing that starts and ends at full level, with no decay into it.
     """
@@ -246,7 +263,7 @@ def faults(chunk: np.ndarray, rate: int, first: bool) -> tuple[list[int], list[t
         smooth = np.sqrt(np.convolve(step**2, np.ones(rate // 100) / (rate // 100), "same"))
         for at in np.flatnonzero((step > 0.04) & (step > 5 * smooth))[:5000]:
             before, after = step[max(0, at - reach):max(0, at - near)], step[at + near:at + reach]
-            if len(after) >= reach - near and step[at] > 6 * max(before.max(initial=0.0), after.max(initial=0.0)):
+            if len(after) >= reach - near and step[at] > 6 * max(before.max(initial=0.0), after.max(initial=0.0)) and not attacks(channel, int(at), rate):
                 clicks.add(int(at))
     merged: list[int] = []
     for at in sorted(clicks):
