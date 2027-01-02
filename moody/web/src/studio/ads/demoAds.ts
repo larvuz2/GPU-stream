@@ -508,7 +508,7 @@ export function demoAds(scene: string | null, opened: number): DemoAds {
         line(1.4, from, {
           turn_id: turn,
           kind: 'usage',
-          data: { input_tokens: 8120, output_tokens: 240, cost_usd: 0.05, seconds: 1.4, agents: 0 },
+          data: { input_tokens: 8120, output_tokens: 240, seconds: 1.4, agents: 0 },
         }),
         line(1.5, from, { turn_id: turn, kind: 'turn_end', data: {} }),
       ];

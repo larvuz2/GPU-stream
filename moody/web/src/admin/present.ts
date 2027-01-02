@@ -37,13 +37,13 @@ export function disciplineName(id: string): string {
 }
 
 /**
- * Names a machine tier, or the person's browser.
+ * Names a machine tier, the agent's own computer, or the person's browser.
  *
- * @param id The tier's id, or `browser`.
- * @returns The catalog's name, `Browser`, or the id.
+ * @param id The tier's id, `workspace`, or `browser`.
+ * @returns The catalog's name, that computer's, `Browser`, or the id.
  */
 export function tierName(id: string): string {
-  return id === 'browser' ? 'Browser' : (findTier(id)?.name ?? id);
+  return { browser: 'Browser', workspace: 'Agent’s computer' }[id] ?? findTier(id)?.name ?? id;
 }
 
 /**

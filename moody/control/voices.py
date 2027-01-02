@@ -623,7 +623,7 @@ def speak(
     stem = ((target or {}).get("tag") or f"{slug_of(found['name'])}-line").lstrip("@")
     target, media, _ = agent.keep(turn, list(by_name), target, stem, None, lambda line_name, _limit: by_name[line_name])
     told = ["style is not applied to the person's own voice: they read in their own manner."] if style else []
-    result = agent.generated("spoken line", "the person's own voice", media, target, None, credits, None, told)
+    result = agent.generated("spoken line", "the person's own voice", media, target, None, None, told)
     content = result.content if isinstance(result.content, str) else json.dumps(result.content)
     if failed:
         content += f"\n{len(failed)} of {count} takes did not come back, and nothing was kept of them: {failed[0].message}"

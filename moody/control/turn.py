@@ -979,9 +979,8 @@ class BaseTurn:
     messages they queued under it (`queued`), and charges for its model
     (`charged`). `turn_limit` is the person's limit of steps. `budget_usd` is
     what the turn's model may cost before it stops (`service.Sessions.turn_cap`):
-    `limit_usd`, the person's own spending limit, which a turn that reaches it
-    names, or what the balance pays for where `by_credits` says the balance is
-    the lesser. `own_key` is whether the turn's model requests run on what
+    the person's own spending limit, or what the balance pays for where
+    `by_credits` says the balance is the lesser. `own_key` is whether the turn's model requests run on what
     the person is billed for elsewhere rather than on Moody's key, so no
     credits are charged for them: their own Anthropic key, or, where `plan`
     says so, their own ChatGPT plan.
@@ -998,7 +997,6 @@ class BaseTurn:
         turn_limit: int,
         budget_usd: float,
         own_key: bool = False,
-        limit_usd: float | None = None,
         by_credits: bool = False,
         plan: bool = False,
     ) -> None:
@@ -1008,7 +1006,6 @@ class BaseTurn:
         self.activities = activities
         self.turn_limit = turn_limit
         self.budget_usd = budget_usd
-        self.limit_usd = budget_usd if limit_usd is None else limit_usd
         self.by_credits = by_credits
         self.own_key = own_key
         self.plan = plan
@@ -1647,8 +1644,8 @@ class BaseTurn:
         if self.by_credits:
             return dict(VIDEO_KEPT if self.turn.keeps_video else CREDITS_STOPPED)
         return {
-            "message": f"This turn reached your spending limit of ${self.limit_usd:g} and stopped. You can "
-            "change the limit in your settings. Send a message to go on.",
+            "message": "This turn reached your spending limit and stopped. You can change the limit in your settings. "
+            "Send a message to go on.",
             "limit": "budget",
         }
 

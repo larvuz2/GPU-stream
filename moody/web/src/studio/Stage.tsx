@@ -241,8 +241,6 @@ interface StageProps {
   board: BoardPictures;
   /** The project's hand-over to and from the Unreal Editor. */
   handover: Handover;
-  /** The credits an hour of each tier, or `null` before they are read. */
-  rates: Readonly<Record<string, number>> | null;
   /** The tiers that can start now, or `null` where the control plane lists none. */
   openTiers: readonly string[] | null;
 }
@@ -318,7 +316,6 @@ export function Stage({
   away,
   board,
   handover,
-  rates,
   openTiers,
 }: StageProps) {
   const [opening, setOpening] = useState(false);
@@ -535,7 +532,6 @@ export function Stage({
               {unreal && running && engine.picture === 'stream' && !workShown && handing === null ? (
                 <CloseEditor
                   handover={handover}
-                  rates={rates}
                   openTiers={openTiers}
                   wide={focus && !narrow}
                   onError={setCloseError}
@@ -675,7 +671,6 @@ export function Stage({
               pictures={board}
               webLink={webLink}
               handover={handover}
-              rates={rates}
               openTiers={openTiers}
               playable={standIn === undefined}
               wide={focus}
@@ -792,10 +787,10 @@ export function Stage({
             game.snapshot.phase === 'failed' || (work.piece?.kind === 'game' && !focus && !narrow) ? null : (
               <p className={cx('text-[0.6875rem] text-faint', work.piece?.kind === 'game' ? 'mt-1 px-1' : 'mt-2')}>
                 {narrow
-                  ? 'Plays in this tab, at no credits. Touch it to play.'
+                  ? 'Plays in this tab. Touch it to play.'
                   : focus
-                    ? 'Plays in this tab, at no credits. Click it, then move with W A S D.'
-                    : 'Plays in this tab, at no credits. Click it to play.'}
+                    ? 'Plays in this tab. Click it, then move with W A S D.'
+                    : 'Plays in this tab. Click it to play.'}
               </p>
             )
           ) : local !== null ? (
@@ -926,7 +921,7 @@ function LocalNote({ local }: LocalNoteProps) {
       ) : snapshot.dirty || snapshot.storing ? (
         'Saving your changes to the project…'
       ) : (
-        'Runs in this tab on your own computer, at no credits, while the tab is in front.'
+        'Runs in this tab on your own computer, while the tab is in front.'
       )}
     </p>
   );

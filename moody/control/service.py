@@ -46,7 +46,7 @@ A project's agent also has a machine of its own, its workspace
 person starts, lists, or sees, on which the agent runs its own commands. It
 is one per project, settled by the database however many containers ask at
 once, runs in a pool of its own (`Config.workspace_capacity`), and is
-charged by the minute at its tier's price, as every machine is.
+charged by the minute at its own price, as every machine is.
 
 Moody Studio adds projects around that. A project is a row its user owns, and
 every route that names one finds it through the user first (`owned_project`),
@@ -268,6 +268,9 @@ if TYPE_CHECKING:
     from guide_openai import Connection as GuideOpenAIConnection
 
 IDLE_SECONDS = 600
+# How long the agent's own computer runs unused (`Sessions.workspace`): nobody looks at it, and the next command
+# starts another in under half a minute, so it waits less than a machine a person has open
+WORKSPACE_IDLE_SECONDS = 300
 LIFETIME_SECONDS = 8 * 3600
 # How a machine's own process says why it ended: unused, stopped, or at its time limit, which the machine
 # reaches itself after saving its work (75) or, past a grace, Modal's own timeout ends it (124)
@@ -1093,17 +1096,19 @@ class Catalog:
         self.credit_usd: float = self.data["credit_usd"]
         # The margin items, by id, each with its name, what it covers, and its default percent
         self.margins = {item["id"]: item for item in self.data["margins"]}
-        # The agent's workspace, which is none of the apps: the image it runs, its tier and region, and what it costs
+        # The agent's workspace, which is none of the apps: the image it runs, its region, its size, and what it costs
         self.workspace: dict[str, Any] = self.data["workspace"]
+        # Every machine a session runs on, by the tier its row names: those a person picks, and the workspace's own
+        self.machines: dict[str, dict[str, Any]] = {**self.tiers, self.workspace["id"]: self.workspace}
 
     def hour_credits(self, tier_id: str, percent: float | None = None) -> int:
-        """A tier's price in whole credits an hour: what its machine costs Moody an hour, plus `percent`.
+        """A machine's price in whole credits an hour: what it costs Moody an hour, plus `percent`.
 
         Without a percent it is the catalog's default margin of `compute`, the
         price where no service reads the operator's (`Sessions.hour_credits`).
         """
         margin = self.margins["compute"]["percent"] if percent is None else percent
-        return round(self.tiers[tier_id]["cost_usd_hour"] * (1 + margin / 100) / self.credit_usd)
+        return round(self.machines[tier_id]["cost_usd_hour"] * (1 + margin / 100) / self.credit_usd)
 
     def game_app(self, project: dict[str, Any]) -> str | None:
         """The game app a project's kind plays (`kinds.<format>.app`, one of `game_apps`), or nothing.
@@ -4116,8 +4121,8 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
         The workspace is the computer a project's agent runs its own commands
         on (ffmpeg, Python, `treg`, the connected services through the relay),
         so that nothing it does for itself starts one of the apps: a session of
-        the app `WORKSPACE`, on the image, tier, and region the catalog's
-        `workspace` entry names, charged by the minute at its tier's price as
+        the app `WORKSPACE`, on the image, in the region, and of the size the
+        catalog's `workspace` entry names, charged by the minute at its price as
         every machine is (`minute_credits`, the margin of `compute`), and
         stopped as one is when the account's credits run out (`reconcile`). It
         opens in the project's folder as an engine does. No person starts,
@@ -4125,9 +4130,10 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
         route that names a session finds it (`owned`), no listing shows it
         (`list`, `engines`, `open_machines`), no event announces it, and the end
         of a turn does not raise it as open (`agent.Agent.open_engines`). It
-        stops itself when unused, as every machine does, and the next ask
-        starts another, which is not started again at its time limit either
-        (`successor`).
+        stops itself when unused, sooner than a machine a person has open
+        (`WORKSPACE_IDLE_SECONDS`), or as a scheduled run ends
+        (`close_workspace`), and the next ask starts another, which is not started
+        again at its time limit either (`successor`).
 
         It is one per project however many of the control plane's containers
         ask at once. The open one is read first; where there is none the
@@ -4146,10 +4152,9 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
 
         A new one opens for any account whose credits pay a minute of it, the
         free sign-up credits included: it is a machine without a GPU, charged by
-        the minute at its tier's price as every machine is, and the agent makes
-        every file it builds with code there (a PDF, a document, an archive),
-        so no plan is asked for it (`paid_for` gates the cloud engines and video
-        alone). An account whose credits do not pay a minute of it is
+        the minute as every machine is, and the agent makes every file it
+        builds with code there (a PDF, a document, an archive), so no plan is
+        asked for it (`paid_for` gates the cloud engines and video alone). An account whose credits do not pay a minute of it is
         refused a new one by the database (`insufficient_credits`), which the
         agent is told as it is told every spend refused at a balance of nothing
         (`OUT_OF_CREDITS_CALL`); one already open is handed back as it stands.
@@ -4178,9 +4183,9 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
                 "moody_request_session",
                 p_user=user.id,
                 p_app=WORKSPACE,
-                p_tier=entry["tier"],
+                p_tier=entry["id"],
                 p_region=entry["region"],
-                p_credits_per_minute=self.minute_credits(entry["tier"]),
+                p_credits_per_minute=self.minute_credits(entry["id"]),
                 p_capacity=self.config.workspace_capacity,
                 p_project=project["id"],
                 p_account_seats=self.config.workspace_per_account,
@@ -4204,6 +4209,13 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
         if not rows:
             raise Refused(404, "No such workspace.")
         return rows[0]
+
+    def close_workspace(self, project_id: str) -> None:
+        """Stop a project's workspace as a scheduled run ends: nobody is there to ask for more, and it would run its idle time out."""
+        for row in self.store.rows(
+            "sessions", project_id=f"eq.{project_id}", app=f"eq.{WORKSPACE}", status=f"in.({','.join(OPEN)})"
+        ):
+            self.stop_row(row)
 
     def running_unreal(self, user: User, project_id: str, session_id: str) -> dict[str, Any]:
         """One of the project's engines that runs Unreal Engine.
@@ -6785,10 +6797,10 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
         """What a card says of a take beside the fields the person edits.
 
         The exact prompt it would be sent as, naming its references by their
-        library entries (`rows`, by tag), what it makes, its price, how many
-        minutes it is expected to take where its model's pace was measured
-        (`takes.expected_minutes`), and the fast first version offered beside a
-        long one (`takes.fast_first`). The price, the wait, and the fast version
+        library entries (`rows`, by tag), what it makes, its price (kept with
+        the card and shown nowhere), how many minutes it is expected to take
+        where its model's pace was measured (`takes.expected_minutes`), and the
+        fast first version offered beside a long one (`takes.fast_first`). The price, the wait, and the fast version
         are read from the entries whose files are sent (`sent`, a film's
         characters by their sheets). The card as it is written
         (`agent.take_card`) and as the person edits it (`take_preview`) are
@@ -7146,7 +7158,7 @@ class Sessions(Payments, ChatGPTPlan, GitHubAccount, Socials, Ads):
         if not rows:
             return
         session = rows[0]
-        tier = self.catalog.tiers[session["tier"]]
+        tier = self.catalog.machines[session["tier"]]
         region = session["region"] if self.config.pin_regions and session["region"] != "auto" else None
         try:
             sandbox_id = self.launcher.start(

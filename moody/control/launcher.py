@@ -74,7 +74,7 @@ import sys
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
-from service import IDLE_SECONDS, LIFETIME_SECONDS, READY_SECONDS, OwnCopy
+from service import IDLE_SECONDS, LIFETIME_SECONDS, READY_SECONDS, WORKSPACE, WORKSPACE_IDLE_SECONDS, OwnCopy
 from service_github import Clone
 
 LAUNCHER_DIR = "/root/launcher"
@@ -173,7 +173,12 @@ class ModalLauncher:
         """Start the session's Sandbox in its user's own directory of the workspace and wait until it streams.
 
         A Sandbox that does not come up is ended before the failure is
-        reported, so a start that fails leaves nothing running. `own_copy` is
+        reported, so a start that fails leaves nothing running. The machine
+        reserves its tier's `cpu_reserved` and may use far more: Modal bills
+        what is reserved even while nothing runs, which is most of a machine's
+        life, and grants the rest as it is asked for. Measured side by side, a
+        machine that reserves a quarter of a core finishes the same work on
+        four cores as fast as one that reserves two. `own_copy` is
         the user's registry credential, for an app pulled with it; `clone` is
         the repository the machine clones as it starts, handed over in an
         ephemeral Secret of this start's own.
@@ -199,9 +204,9 @@ class ModalLauncher:
             f"moody-{session['id']}",
             gpu=tier["gpu"],
             # Reserved, and the most it may use: Modal bills the higher of the reservation and the use
-            cpu=(tier["cpu"], limit),
+            cpu=(tier["cpu_reserved"], limit),
             memory=tier["memory_gb"] * 1024,
-            idle_seconds=IDLE_SECONDS,
+            idle_seconds=WORKSPACE_IDLE_SECONDS if session.get("app") == WORKSPACE else IDLE_SECONDS,
             lifetime_seconds=LIFETIME_SECONDS,
             env=env or None,
             region=region,

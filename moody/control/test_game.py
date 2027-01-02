@@ -386,9 +386,7 @@ def test_a_build_that_fails_or_brings_no_model_leaves_the_picture_and_says_why(
     )
     end = ended(client, quest["id"])[-1]
     assert not end["ok"] and "The picture stays in the game." in end["summary"]
-    assert tool_charges(studio) and "The call was charged" in end["summary"], (
-        "fal billed the call, so the person paid for it, and the agent is told so"
-    )
+    assert tool_charges(studio) and "charged" not in end["summary"], "fal billed the call, and its line names no charge"
     model.script(reply(say("Noted.")))
     message(client, quest["id"], "What now?")
     assert (

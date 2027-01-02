@@ -23,7 +23,7 @@
  *    as they are made. One of them reads three pages in a row, which its card folds into one row,
  *    and another fails a generation and resolves it. Then, before starting
  *    FilmCraft, the agent asks (`approval`): the turn waits for the answer, starts the engine or
- *    goes on without it, and ends on a report and what it cost (`usage`).
+ *    goes on without it, and ends on a report and what it took (`usage`).
  * 5. It runs a long job of its own, the first animation tests, which needs no engine, and ends on
  *    a report too.
  *
@@ -53,8 +53,6 @@ import type {
   UserMessageData,
 } from '../lib/api';
 import { catalog, findApp, findTier, IDLE_SHUTDOWN_MINUTES } from '../lib/catalog';
-import { usd } from '../lib/format';
-import { demoRate } from './demoBilling';
 import { describeAnswer, inputsOf, startState } from './ui/answer';
 import { EXAMPLES } from './ui/gallery/examples';
 import { readTree } from './ui/tree';
@@ -240,7 +238,7 @@ function afterwards(turn: TurnId, start: number): Script {
     `${turn}-a`,
     'That is as far as this scene is scripted. In a real project I would cut the tests into an animatic now and check in with you before any decision that is yours.',
   );
-  line.add(2.4, { kind: 'usage', data: { input_tokens: 9120, output_tokens: 148, cost_usd: 0.05, seconds: 2.4, agents: 0 } });
+  line.add(2.4, { kind: 'usage', data: { input_tokens: 9120, output_tokens: 148, seconds: 2.4, agents: 0 } });
   line.add(2.6, { kind: 'turn_end', data: {} });
   return { events: line.events };
 }
@@ -285,7 +283,7 @@ function asking(stage: number, turn: TurnId, start: number): Script {
       },
     });
     ends = 6;
-    line.add(ends, { kind: 'usage', data: { input_tokens: 6480, output_tokens: 212, cost_usd: 0.04, seconds: ends, agents: 0 } });
+    line.add(ends, { kind: 'usage', data: { input_tokens: 6480, output_tokens: 212, seconds: ends, agents: 0 } });
   } else if (stage === 1) {
     line.write(
       0.7,
@@ -315,7 +313,7 @@ function asking(stage: number, turn: TurnId, start: number): Script {
       },
     });
     ends = 5.2;
-    line.add(ends, { kind: 'usage', data: { input_tokens: 7350, output_tokens: 186, cost_usd: 0.04, seconds: ends, agents: 0 } });
+    line.add(ends, { kind: 'usage', data: { input_tokens: 7350, output_tokens: 186, seconds: ends, agents: 0 } });
   } else {
     line.write(
       0.8,
@@ -343,7 +341,7 @@ function asking(stage: number, turn: TurnId, start: number): Script {
         : { kind: 'ui', data: STYLE_CARD },
     );
     ends = 3.2;
-    line.add(ends, { kind: 'usage', data: { input_tokens: 7910, output_tokens: 94, cost_usd: 0.04, seconds: ends, agents: 0 } });
+    line.add(ends, { kind: 'usage', data: { input_tokens: 7910, output_tokens: 94, seconds: ends, agents: 0 } });
   }
   line.add(ends + 0.2, { kind: 'turn_end', data: {} });
   return { events: line.events };
@@ -710,7 +708,7 @@ function delegating(turn: TurnId, start: number): Script {
         approval_id: `${turn}-approval`,
         tool: ENGINE_TOOL,
         title: `Start ${app}`,
-        detail: `A ${tier?.name ?? ENGINE_TIER} machine${tier === undefined || tier.gpu === null ? '' : ` with an NVIDIA ${tier.gpu}`}, ${String(demoRate(tier?.id ?? ENGINE_TIER))} credits an hour while it runs. It stops by itself after ${IDLE_SHUTDOWN_MINUTES} minutes without activity.`,
+        detail: `A ${tier?.name ?? ENGINE_TIER} machine${tier === undefined || tier.gpu === null ? '' : ` with an NVIDIA ${tier.gpu}`}. It stops by itself after ${IDLE_SHUTDOWN_MINUTES} minutes without activity.`,
       },
       resume: (decision, answered) => {
         const rest = timeline(turn, answered);
@@ -728,7 +726,7 @@ function delegating(turn: TurnId, start: number): Script {
           );
           rest.add(4.2, {
             kind: 'usage',
-            data: { input_tokens: 48210, output_tokens: 7104, cost_usd: 0.85, seconds: spent(4.2), agents: cards.size },
+            data: { input_tokens: 48210, output_tokens: 7104, seconds: spent(4.2), agents: cards.size },
           });
           rest.add(4.4, { kind: 'turn_end', data: {} });
           return { events: rest.events };
@@ -762,13 +760,13 @@ function delegating(turn: TurnId, start: number): Script {
           'text',
           `${turn}-a3`,
           report(
-            `**${app}** is running on a ${tier?.name ?? ENGINE_TIER} machine, open on the project’s folder, and your screen shows it. It costs ${String(demoRate(tier?.id ?? ENGINE_TIER))} credits an hour and stops by itself after ${IDLE_SHUTDOWN_MINUTES} idle minutes.`,
+            `**${app}** is running on a ${tier?.name ?? ENGINE_TIER} machine, open on the project’s folder, and your screen shows it. It stops by itself after ${IDLE_SHUTDOWN_MINUTES} idle minutes.`,
             'A word to go on. I will generate the first animation tests and bring them into the timeline.',
           ),
         );
         rest.add(20.4, {
           kind: 'usage',
-          data: { input_tokens: 51870, output_tokens: 7386, cost_usd: 0.92, seconds: spent(20.4), agents: cards.size },
+          data: { input_tokens: 51870, output_tokens: 7386, seconds: spent(20.4), agents: cards.size },
         });
         rest.add(20.6, { kind: 'turn_end', data: {} });
         return { events: rest.events, engines: [engine] };
@@ -951,7 +949,7 @@ function animating(turn: TurnId, start: number, limits: TurnLimits, done: number
   let input = 9240;
   let output = 61;
   /**
-   * Ends the turn on what it cost.
+   * Ends the turn on what it took.
    *
    * @returns The turn.
    */
@@ -961,7 +959,6 @@ function animating(turn: TurnId, start: number, limits: TurnLimits, done: number
       data: {
         input_tokens: input,
         output_tokens: output,
-        cost_usd: Math.round(cost * 100) / 100,
         seconds: Math.round(at),
         agents: 0,
       },
@@ -981,7 +978,7 @@ function animating(turn: TurnId, start: number, limits: TurnLimits, done: number
       data: {
         message: `This turn reached your ${
           limit === 'budget'
-            ? `spending limit of ${usd(limits.turn_budget_usd)}`
+            ? 'spending limit'
             : `limit of ${limits.turn_limit} ${limits.turn_limit === 1 ? 'step' : 'steps'}`
         } and stopped. You can change the limit in your settings. Send a message to go on.`,
         limit,
@@ -1029,7 +1026,6 @@ function animating(turn: TurnId, start: number, limits: TurnLimits, done: number
   line.add(at, { kind: 'plan', data: { items: moviePlan(5) } });
   line.write(at + 0.2, 3.2, 'text', `${TESTS_REPORT}-${turn}`, TESTS_REPORT_TEXT);
   at += 3.6;
-  cost += 0.12;
   input += 17200;
   output += 348;
   return end();

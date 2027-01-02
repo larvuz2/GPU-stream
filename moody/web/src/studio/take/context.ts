@@ -5,10 +5,10 @@
  */
 
 /**
- * What a take card asks the control plane as the person edits it: the take assembled and priced
+ * What a take card asks the control plane as the person edits it: the take assembled
  * as it stands ({@link ControlPlane.previewTake}), and the project's library, which references are
  * added from. The conversation provides it around each take card, from the workspace's control
- * plane; without one, a card has neither and shows the prompt and the price the agent wrote, and
+ * plane; without one, a card has neither and shows the prompt the agent wrote, and
  * no way to add a reference.
  * @module
  */
@@ -23,11 +23,11 @@ import type {
 /** The control plane's answers a take card uses, for one project. */
 export interface TakeServices {
   /**
-   * Assembles and prices a take as it stands.
+   * Assembles a take as it stands.
    *
    * @param uiId The card.
    * @param take The take.
-   * @returns The prompt and the price, or what is wrong.
+   * @returns The prompt and the wait, or what is wrong.
    */
   preview: (uiId: string, take: TakeFields) => Promise<TakePreview>;
   /**

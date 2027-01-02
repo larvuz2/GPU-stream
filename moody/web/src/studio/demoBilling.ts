@@ -86,19 +86,6 @@ export function demoRates(): Record<string, number> {
   );
 }
 
-/** The agent margin the demo charges a turn at, in percent: the catalog's default. */
-const AGENT_PERCENT = catalog.margins.find((margin) => margin.id === 'agent')?.percent ?? 0;
-
-/**
- * What a turn's model work is charged in the demo.
- *
- * @param costUsd What the model's work cost, in US dollars.
- * @returns The credits, as a `usage` event reports them.
- */
-export function demoTurnCredits(costUsd: number): number {
-  return (costUsd * (1 + AGENT_PERCENT / 100)) / catalog.credit_usd;
-}
-
 /**
  * What a machine costs an hour in the demo.
  *

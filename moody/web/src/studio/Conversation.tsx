@@ -47,11 +47,10 @@
  * (`ApprovalCard.tsx`). Under a finished turn's last entry is its footer, shown while that entry
  * is hovered or holds focus (always where nothing hovers): a button that copies the turn's answer
  * as Markdown, how long ago the turn ended, and how long it worked, which opens what it did and
- * whose title holds the tokens,
- * cost, loop, and model its `usage` names (by the names the control plane offers them under,
- * `AgentModels`), and its subagents. A turn that stopped
- * at one of the person's own limits (an `error` that names the `limit`) is no failure: its line is
- * a caution, not an error, and offers the dialog where that limit is set, beside the message where
+ * whose title holds the tokens, loop, and model its `usage` names (by the names the control plane
+ * offers them under, `AgentModels`), and its subagents. A turn that stopped at one of the person's
+ * own limits (an `error` that names the `limit`) is no failure: its line is a caution, not an
+ * error, and offers the dialog where that limit is set, beside the message where
  * both fit on a line and under it on a phone. A cloud engine or a video refused to an account with
  * neither a plan nor credits bought or granted (`limit: 'plan'`: its free sign-up credits do not
  * open them) is a quiet line saying so, with the way to a plan, since the turn goes on past it. An
@@ -134,7 +133,7 @@ import { standingStop } from '../lib/stop';
 import type { MemoryWrites } from '../lib/memory';
 import { catalog, findApp, findTier, startsFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
-import { chargeText, midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
+import { midSentence, shortDateTime, tagText, tokenCount } from '../lib/format';
 import { showActivity } from './activity';
 import { AgentsBlock } from './AgentsBlock';
 import { MANAGE_USAGE_URL, ranOnPlan } from './chatgptPlan';
@@ -1243,11 +1242,9 @@ interface TurnFooterProps {
  * Renders the quiet footer under a finished turn's answer, shown under the latest turn, and under
  * an earlier one while the answer or the footer is hovered or holds focus: a button that copies
  * the turn's answer as Markdown, how long ago the turn ended (kept current, the exact time as its
- * title), and how long it worked, whose title holds what it took (its tokens, cost, loop, model,
- * and subagents) for whoever wants them. The cost is the credits the turn was charged; a turn that
- * ran on the person's own Claude key names that instead, since Anthropic bills it to them and it
- * costs no credits here, as a turn that ran on their ChatGPT plan names the plan (`ranOnPlan`), and
- * a turn of a log that records no credits shows its cost in dollars.
+ * title), and how long it worked, whose title holds what it took (its tokens, loop, model, and
+ * subagents) for whoever wants them. A turn that ran on the person's own Claude key says so, and
+ * one that ran on their ChatGPT plan names the plan (`ranOnPlan`).
  *
  * @param props The component's props.
  * @returns The list item.
@@ -1261,13 +1258,7 @@ function TurnFooter({ end, agent, work }: TurnFooterProps) {
       ? []
       : [
           `${tokenCount(usage.input_tokens)} tokens read, ${tokenCount(usage.output_tokens)} written`,
-          usage.own_key === true
-            ? ranOnPlan(usage)
-              ? 'Ran on your ChatGPT plan'
-              : 'Ran on your Claude key'
-            : usage.credits === undefined
-              ? price(usage.cost_usd)
-              : chargeText(usage.credits),
+          usage.own_key !== true ? null : ranOnPlan(usage) ? 'Ran on your ChatGPT plan' : 'Ran on your Claude key',
           usage.loop === undefined || usage.loop === null ? null : loopName(usage.loop, agent),
           usage.model === undefined || usage.model === null ? null : modelName(usage.model, agent),
           usage.agents === 0 ? null : `${usage.agents} ${usage.agents === 1 ? 'subagent' : 'subagents'}`,

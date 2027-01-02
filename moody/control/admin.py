@@ -1263,8 +1263,8 @@ class Reports:
                 cost = 0.0
                 for row in under:
                     tier, rate = rates.get(row.get("session_id") or "", ("", 0.0))
-                    if rate > 0 and tier in self.catalog.tiers:
-                        cost += charged(row) / rate * self.catalog.tiers[tier]["cost_usd_hour"] / 60
+                    if rate > 0 and tier in self.catalog.machines:
+                        cost += charged(row) / rate * self.catalog.machines[tier]["cost_usd_hour"] / 60
             else:
                 cost = sum(float(row.get("cost_usd") or 0) for row in under)
             items.append(

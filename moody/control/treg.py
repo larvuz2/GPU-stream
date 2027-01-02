@@ -193,8 +193,8 @@ class Called:
 
     `body` is the answer's JSON, or its text where it is not JSON, or `None`
     for a file (`data` and `content_type`). `cost_usd` is treg's own figure,
-    `None` where treg sent none (a tool served on a key of the team's own);
-    `reserved` says it is the amount held for a task that has not settled.
+    `None` where treg sent none (a tool served on a key of the team's own),
+    and the amount held for a task that has not settled.
     `pending` is a task still running when the wait ended, with `task`, how to
     ask after it: the status tool and its input. `method` is the one the call
     went with, the catalog's for the tool.
@@ -207,7 +207,6 @@ class Called:
     method: str = "POST"
     data: bytes | None = None
     content_type: str = ""
-    reserved: bool = False
     pending: bool = False
     task: dict[str, Any] = field(default_factory=dict)
     result: Any = None
@@ -433,7 +432,6 @@ class Treg:
         task_id = dig(called.body, str(descriptor.get("id_from") or "id"))
         if task_id is None:
             return called
-        called.reserved = True
         return self.awaited(called, descriptor, str(task_id), headers, alive, wait_seconds)
 
     @staticmethod

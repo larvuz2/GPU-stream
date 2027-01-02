@@ -65,7 +65,7 @@ export function isPlanModelId(id: string): boolean {
 /**
  * Whether a turn ran on the person's ChatGPT plan rather than on their own Claude key or credits.
  *
- * @param usage What the turn cost.
+ * @param usage What the turn took.
  * @returns `true` where it ran on what the person brought with a model of the plan.
  */
 export function ranOnPlan(usage: Pick<UsageData, 'own_key' | 'model'>): boolean {
