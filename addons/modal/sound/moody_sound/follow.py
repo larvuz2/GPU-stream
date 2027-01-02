@@ -54,6 +54,10 @@ STRONG = 0.35
 """How strong a hit is to be looked for."""
 LEAST = 3
 """How many strong hits a kind needs to be gone by."""
+ENOUGH = 8
+"""How many hits answered are enough to tell a lag by, whatever the others do."""
+STRONGEST = 5
+"""How many of the strongest hits are asked where fewer were answered: half of them have to be."""
 
 
 @dataclass(frozen=True)
@@ -91,7 +95,8 @@ class Followed:
 
     `by` names the kinds it follows, the best answered first. `other` is a lag
     that fits about as well with the kinds `others`, as an even beat has one
-    between its hits.
+    between its hits. A lag that rests on a few weak hits, the strongest being
+    unanswered at it, is not `sure`.
     """
 
     late: float | None
@@ -101,6 +106,10 @@ class Followed:
     """Why a kind of hit is not among `kinds`."""
     other: float | None = None
     others: tuple[str, ...] = ()
+    sure: bool = True
+    """Whether what was answered is enough to tell the lag by."""
+    strongest: float | None = None
+    """The second of the strongest hit that was looked for, to look at in the picture."""
 
 
 @dataclass(frozen=True)
@@ -145,6 +154,17 @@ def nearest(seen: np.ndarray, at: np.ndarray) -> np.ndarray:
     return np.where(-before < after, before, after)
 
 
+def apart(at: Sequence[float], most: int | None = None) -> np.ndarray:
+    """The first `most` of these seconds that are further than `NEAR` from one another, since several kinds tell one hit."""
+    kept: list[float] = []
+    for second in at:
+        if len(kept) == most:
+            break
+        if all(abs(second - other) > NEAR for other in kept):
+            kept.append(second)
+    return np.array(kept)
+
+
 def _few(hits: Sequence[Event], strong: int, first: float, last: float) -> str:
     """Why a kind of hit is not gone by."""
     if not hits:
@@ -165,6 +185,7 @@ def followed(events: Mapping[str, Sequence[Event]], picture: Picture) -> Followe
     seen = jumps(picture)
     if not strong or not len(seen):
         return Followed(None, [Hits(kind, len(rows), 0, 0.0) for kind, rows in strong.items()], left=left)
+    heaviest = apart([at for _, at in sorted((-strength, at) for hits in events.values() for at, strength in hits if first <= at <= last)], STRONGEST)
     chance = float((np.abs(nearest(seen, np.arange(first, last, 0.01))) <= NEAR).mean())
     weight = np.interp(seen, picture.times, picture.motion)
 
@@ -182,6 +203,14 @@ def followed(events: Mapping[str, Sequence[Event]], picture: Picture) -> Followe
         off = np.concatenate([nearest(seen, strong[kind] + lag) for kind in kinds])
         return lag + float(np.median(off[np.abs(off) <= NEAR]))
 
+    def told(lag: float, kinds: Sequence[str]) -> bool:
+        """Whether enough is answered at a lag: many hits, or else half of the strongest of any kind."""
+
+        def answered(at: np.ndarray) -> int:
+            return int((np.abs(nearest(seen, at + lag)) <= NEAR).sum())
+
+        return answered(apart([at for kind in kinds for at in strong[kind].tolist()])) >= ENOUGH or 2 * answered(heaviest) >= len(heaviest)
+
     lags = np.arange(-round(FAR * 100), round(FAR * 100) + 1) / 100
     tried = [at_lag(lag) for lag in lags.tolist()]
     fits = np.array([fit for fit, _ in tried])
@@ -192,8 +221,8 @@ def followed(events: Mapping[str, Sequence[Event]], picture: Picture) -> Followe
     rows = [Hits(kind, len(hits), int((np.abs(nearest(seen, hits + (late or 0.0))) <= NEAR).sum()), chance) for kind, hits in strong.items()]
     by = tuple(made.kind for made in sorted(rows, key=lambda made: -made.over) if made.kind in tried[best][1] or late is not None and made.over > ALONG)
     if not tried[second][1] or fits[second] < fits[best] - CLOSE:
-        return Followed(late, rows, by, left)
-    return Followed(late, rows, by, left, settled(float(lags[second]), tried[second][1]), tuple(tried[second][1]))
+        return Followed(late, rows, by, left, sure=late is not None and told(late, by), strongest=float(heaviest[0]))
+    return Followed(late, rows, by, left, settled(float(lags[second]), tried[second][1]), tuple(tried[second][1]), late is not None and told(late, by), float(heaviest[0]))
 
 
 def together(a: np.ndarray, b: np.ndarray, rate: float) -> tuple[float, float, float]:

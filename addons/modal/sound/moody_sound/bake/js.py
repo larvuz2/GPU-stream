@@ -46,7 +46,7 @@ TYPED = (
 
 def write(baked: Baked, out: Path) -> Written:
     """Writes the script, a module where its ending says so."""
-    data = json.dumps(table(baked), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    data = json.dumps(table(baked), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     typed, module = out.suffix == ".ts", out.suffix in (".mjs", ".ts")
     code = CODE
     if typed:

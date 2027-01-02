@@ -31,6 +31,7 @@ import argparse
 import os
 import time
 from collections.abc import Iterator
+from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -144,7 +145,7 @@ def heard(args: argparse.Namespace) -> tuple[Path, ct.Control]:
         return path, track_of(args.control)
     sound, rate = media.native_sound(path)
     stems = stems_of(args.stems) or (played.stems if played else {})
-    parts = {name: media.read_sound(stem, rate) for name, stem in stems.items()}
+    parts = {name: media.sound_to_measure(stem, rate) for name, stem in stems.items()}
     made = analyze(sound, rate, title=path.stem, bands=0, stems=parts, tempo=played.tempo if played else None, cues=played.cues if played else [])
     if played and played.beats:
         made.beats = played.beats
@@ -248,25 +249,11 @@ def run(args: argparse.Namespace) -> int:
         print(f"  {len(cuts)} cuts on {cut}, the first at {cuts[0] / float(fps):.2f} s")
         if any(last - first < float(fps) for first, last in zip(cuts, cuts[calm.MOST :], strict=False)):
             print("  NOTE: more than three cuts fall in one second; between light and dark shots that flashes")
-    calmed = sorted({lane.name for lane in known if lane.flash and any(len(calm.hits(hits)) < len(hits) for hits in read_hits(lane, control))})
+    free = lanes.values([replace(lane, flash=False) for lane in known], control, film.times, 1 / float(fps))
+    calmed = sorted(lane.name for lane in known if lane.flash and not np.allclose(free[lane.name], film.values[lane.name], atol=1e-3))
     if calmed:
-        print(f"  {', '.join(calmed)} is held to three flashes a second")
+        print(f"  {' and '.join(calmed)}: held to three flashes a second")
     return 0
-
-
-def read_hits(lane: lanes.Lane, control: ct.Control) -> list[list[ct.Event]]:
-    """The hits a lane's mappings read."""
-    out = []
-    for made in lane.maps:
-        source = str(made["from"])
-        if source.startswith(("until:", "since:", "hit:")):
-            out.append([(at, 1.0) for at, cue in control.cues if cue == source.partition(":")[2]])
-            continue
-        stem, _, name = source.rpartition(".")
-        part = control.stems.get(stem) if stem else control.mix
-        if part and name in part.events:
-            out.append(part.events[name])
-    return out
 
 
 def pushed(row: np.ndarray, name: str, amount: float) -> np.ndarray:

@@ -179,7 +179,7 @@ def draw(made: Operation, knobs: dict[str, Any], given: np.ndarray | Path, outpu
 def play(made: Operation, knobs: dict[str, Any], given: np.ndarray | Path, output: Path, second: Path | None, step: float) -> str:
     """Runs the sound side on a test tone or a file and writes it, or its picture; says what was done."""
     x, rate = (given, media.RATE) if isinstance(given, np.ndarray) else media.native_sound(given)
-    other = media.read_sound(second, rate, x.shape[0]) if second else shifted_test(x) if made.second else None
+    other = media.sound_to_measure(second, rate, x.shape[0]) if second else shifted_test(x) if made.second else None
     out, made_rate = on_sound(made, knobs, x, rate, other, step)
     if out.ndim == 3:
         output = output.with_suffix(".png")

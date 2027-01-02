@@ -27,6 +27,12 @@ def stamp(seconds: float, point: str) -> str:
     return f"{whole // 3600000:02d}:{whole // 60000 % 60:02d}:{whole // 1000 % 60:02d}{point}{whole % 1000:03d}"
 
 
+def shown(name: str, web: bool) -> str:
+    """A cue's name as a line that is neither a time nor, in WebVTT, a tag."""
+    plain = name.replace("-->", "->")
+    return plain.replace("&", "&amp;").replace("<", "&lt;") if web else plain
+
+
 def write(baked: Baked, out: Path) -> Written:
     """Writes the list."""
     length = baked.frames / baked.fps
@@ -44,6 +50,6 @@ def write(baked: Baked, out: Path) -> Written:
         end = max(at + 0.001, end)
         said = ", ".join(f"{lane} {np.interp(at * baked.fps, np.arange(len(row)), row):.3g}" for lane, row in baked.values.items())
         point = "." if web else ","
-        lines += [str(index + 1), f"{stamp(at, point)} --> {stamp(end, point)}", f"{name}" + (f"  ({said})" if said else ""), ""]
+        lines += [str(index + 1), f"{stamp(at, point)} --> {stamp(end, point)}", shown(name, web) + (f"  ({said})" if said else ""), ""]
     out.write_text("\n".join(lines), encoding="utf-8")
     return [(out, f"{len(named)} moments")]

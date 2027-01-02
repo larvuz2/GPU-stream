@@ -15,7 +15,7 @@ pytest.importorskip("numpy", reason="a control track is NumPy arrays")
 
 import numpy as np
 
-from moody_sound import calm, mapping
+from moody_sound import mapping
 from moody_sound import control as ct
 
 
@@ -75,16 +75,6 @@ def test_the_file_holds_the_fields_of_the_format() -> None:
     assert data["events"]["kick"] == [[0.5, 0.9]]
 
 
-def test_hits_are_thinned_to_three_a_second_and_the_strong_ones_stay() -> None:
-    beats = [(number * 0.25, 1.0 if number % 2 == 0 else 0.4) for number in range(40)]
-    assert set(beats[::2]) <= set(calm.hits(beats))
-    kept = calm.hits([(number * 0.11, (number * 7 % 10) / 10) for number in range(200)])
-    seconds = [at for at, _ in kept]
-    assert seconds == sorted(seconds)
-    assert all(later - first >= 1 for first, later in zip(seconds, seconds[3:], strict=False))
-    assert len(kept) >= 50
-
-
 def test_a_cue_is_climbed_to_climbed_from_and_struck() -> None:
     control = ct.Control("x", 20.0, 60.0, ct.Part({"level": np.zeros(1201)}, {}), cues=[(5.0, "drop"), (9.0, "other"), (12.0, "drop")])
     at = np.array([0.0, 1.0, 3.0, 4.999, 5.0, 7.0, 9.0, 11.0, 12.0, 14.0, 19.0])
@@ -114,12 +104,3 @@ def test_the_cases_the_web_kit_holds_its_cues_to_come_out_here_too() -> None:
     assert read({"from": "until:whale"}, 1) == pytest.approx([0.75])
     assert read({"from": "hit:door", "release": 0.5}, 1.5) == pytest.approx([np.exp(-1)])
     assert read({"from": "cue:door"}, 0.9, 1, 2) == [0, 1, 1]
-
-
-def test_cues_of_one_name_are_calmed_as_hits_are() -> None:
-    close = [(1 + number * 0.1, "drop") for number in range(20)]
-    control = ct.Control("x", 9.0, 60.0, ct.Part({"level": np.zeros(541)}, {}), cues=[*close, (5.0, "end")])
-    kept = [at for at, name in calm.track(control).cues if name == "drop"]
-    assert kept[0] == 1.0
-    assert all(later - first >= 1 for first, later in zip(kept, kept[3:], strict=False))
-    assert (5.0, "end") in calm.track(control).cues

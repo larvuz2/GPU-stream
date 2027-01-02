@@ -14,12 +14,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from shlex import quote
 
-from moody_sound.bake import Baked, Written, short, word
+from moody_sound.bake import Baked, Written, said, short, word
 
 ABOUT = "timed OSC messages as JSON lines, and a sender"
 ENDING = ".jsonl"
-CODE = '''"""Sends %(name)s over OSC, each message at its second.
+CODE = '''"""Sends %(file)s over OSC, each message at its second.
 
     python3 %(script)s [HOST:PORT] [--from SECOND]        127.0.0.1:9000 from the start, unless given
 
@@ -80,5 +81,5 @@ def write(baked: Baked, out: Path) -> Written:
     rows.sort(key=lambda row: row[0])
     out.write_text("".join(json.dumps({"at": round(at, 4), "address": address, "args": args}, ensure_ascii=False) + "\n" for at, address, args in rows), encoding="utf-8")
     sender = out.with_name(f"{out.stem}_send.py")
-    sender.write_text(CODE % {"name": out.name, "script": sender.name}, encoding="utf-8")
-    return [(out, f"{len(rows)} messages"), (sender, f"python3 {sender} HOST:PORT")]
+    sender.write_text(CODE % {"name": out.name, "file": said(out.name), "script": said(sender.name)}, encoding="utf-8")
+    return [(out, f"{len(rows)} messages"), (sender, f"python3 {quote(str(sender))} HOST:PORT")]

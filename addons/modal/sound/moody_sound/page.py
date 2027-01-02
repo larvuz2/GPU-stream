@@ -87,8 +87,26 @@ CLOCK = r"""
 """
 
 
+@contextmanager
+def apart_from_here() -> Iterator[None]:
+    """Keeps Pythons started meanwhile from importing out of the caller's folder; those started later may need their own."""
+    before = os.environ.get("PYTHONSAFEPATH")
+    os.environ["PYTHONSAFEPATH"] = "1"
+    try:
+        yield
+    finally:
+        del os.environ["PYTHONSAFEPATH"]
+        if before is not None:
+            os.environ["PYTHONSAFEPATH"] = before
+
+
 def started(function: str, spec: dict[str, Any], out: int | IO[bytes], err: int | IO[bytes]) -> subprocess.Popen[bytes]:
-    """One of this module's functions at work on `spec`, in the Python that has Playwright."""
+    """One of this module's functions at work on `spec`, in the Python that has Playwright.
+
+    The spec goes over its standard input, since it may name more frames than a
+    command line holds. Nothing is imported from the caller's folder, neither
+    by it nor by the Pythons `page_python` tries (`apart_from_here`).
+    """
     if scripts() is None:
         raise Wrong("a page is opened with the Cut Room's own Chrome, and its scripts are not on this machine")
     from listen import CHROME, page_python
@@ -96,11 +114,15 @@ def started(function: str, spec: dict[str, Any], out: int | IO[bytes], err: int 
     own = next((path for name in ("google-chrome", "chromium") if (path := shutil.which(name))), None)
     env = {**os.environ, "CHROME": own} if own and "CHROME" not in os.environ and not Path(CHROME).exists() else None
     try:
-        python = page_python()
+        with apart_from_here():
+            python = page_python()
     except SystemExit as problem:
         raise Wrong("no Python on this machine has Playwright, which drives Chrome for a page") from problem
-    code = f"import sys; sys.path.insert(0, sys.argv.pop(1)); from moody_sound.page import {function}; {function}(sys.argv[1])"
-    return subprocess.Popen([python, "-c", code, str(Path(__file__).resolve().parents[1]), json.dumps(spec)], env=env, stdout=out, stderr=err)
+    code = f"import sys; sys.path[:] = [sys.argv[1], *(place for place in sys.path if place)]; from moody_sound.page import {function}; {function}(sys.stdin.read())"
+    with tempfile.TemporaryFile() as given:
+        given.write(json.dumps(spec).encode())
+        given.seek(0)
+        return subprocess.Popen([python, "-c", code, str(Path(__file__).resolve().parents[1])], env=env, stdin=given, stdout=out, stderr=err)
 
 
 def last_words(said: bytes) -> str:

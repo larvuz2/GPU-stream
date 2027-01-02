@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from moody_sound.bake import Baked, Written, words
+from moody_sound.bake import Baked, Written, said, words
 from moody_sound.cli import Wrong
 
 ABOUT = "a data texture (.png or .exr) and the GLSL function that samples it"
@@ -85,9 +85,9 @@ def write(baked: Baked, out: Path) -> Written:
 
     count = len(names)
     ranges = "" if floats else f"const float SOUND_LOW[{count}] = float[{count}]({listed(low)});\nconst float SOUND_SPAN[{count}] = float[{count}]({listed(span)});\n"
-    lanes = "".join(f"const int SOUND_{made} = {index};  // {name}\n" for index, (name, made) in enumerate(names.items()))
+    lanes = "".join(f"const int SOUND_{made} = {index};  // {said(name)}\n" for index, (name, made) in enumerate(names.items()))
     first = next(iter(names.values()))
-    code = f"""// {out.name} read in GLSL ES 3.00 (WebGL2), with `precision highp float` and `uniform sampler2D` in the shader.
+    code = f"""// {said(out.name)} read in GLSL ES 3.00 (WebGL2), with `precision highp float` and `uniform sampler2D` in the shader.
 // Load it with no flip, no color space, no premultiplied alpha, no mipmaps, and the nearest filter.
 // `sound(track, SOUND_{first}, seconds)` is that lane at a second.
 #define SOUND_FLIPPED 0  // 1 where the loader turns pictures upside down

@@ -59,6 +59,8 @@ KIT_TAG = re.compile(r"""<script\b[^>]*\bsrc\s*=\s*["']?(?:[^"'>\s]*/)?(soundmap
 """A tag that loads one of the kit's scripts from a file."""
 PLAYED = {".mp3": "mpeg", ".m4a": "mp4", ".aac": "aac", ".ogg": "ogg", ".oga": "ogg", ".opus": "ogg", ".webm": "webm", ".flac": "flac", ".wav": "wav"}
 """The sounds a browser plays, by their files' endings, with what each is called in an address."""
+INERT = re.compile(r"<!--.*?(?:-->|\Z)|<(script|style)\b[^>]*>(.*?)(?:</\1|\Z)", re.IGNORECASE | re.DOTALL)
+"""What a browser reads no tag in: a comment, and the inside of a script or a style."""
 ASIDE = "<!-- moody-sound has this inside: "
 """What opens the comment such a tag is kept in."""
 OPEN, CLOSE = "<!-- moody-sound: written by `moody-sound inline`; run it again to change it -->", "<!-- /moody-sound -->"
@@ -85,10 +87,18 @@ def without(page: str) -> str:
     return re.sub(re.escape(ASIDE) + r"(.*?) -->", lambda found: found[1], page, flags=re.DOTALL)
 
 
+def outside(page: str, tag: str | re.Pattern[str]) -> list[re.Match[str]]:
+    """Every place a tag stands in a page where a browser reads it as one: in no comment, and in no script or style."""
+    inert = [found.span(2 if found[1] else 0) for found in INERT.finditer(page)]
+    return [found for found in re.compile(tag, re.IGNORECASE).finditer(page) if not any(low <= found.start() < high for low, high in inert)]
+
+
 def aside(page: str) -> tuple[str, set[str]]:
     """A page with the tags that load the kit from a file kept in comments, and the scripts they named."""
-    named = {found[1].lower() for found in KIT_TAG.finditer(page)}
-    return KIT_TAG.sub(lambda found: f"{ASIDE}{found[0]} -->", page), named
+    tags = outside(page, KIT_TAG.pattern)
+    for found in reversed(tags):
+        page = f"{page[: found.start()]}{ASIDE}{found[0]} -->{page[found.end() :]}"
+    return page, {found[1].lower() for found in tags}
 
 
 def slower(control: ct.Control, rate: float) -> ct.Control:
@@ -156,7 +166,7 @@ def put(page: str, block: str, after: list[str]) -> str:
     """A block right after the first of these tags a page has, else before everything but its doctype."""
     block = f"{OPEN}\n{block}{CLOSE}\n"
     for tag in [*after, r"<!doctype[^>]*>"]:
-        if found := re.search(tag + r"\n?", page, flags=re.IGNORECASE):
+        for found in outside(page, tag + r"\n?")[:1]:
             return page[: found.end()] + block + page[found.end() :]
     return block + page
 
@@ -164,7 +174,10 @@ def put(page: str, block: str, after: list[str]) -> str:
 def run(args: argparse.Namespace) -> int:
     """Writes the page."""
     path = media.a_file(args.page)
-    page = without(path.read_text(encoding="utf-8"))
+    try:
+        page = without(path.read_text(encoding="utf-8"))
+    except UnicodeDecodeError as problem:
+        raise Wrong(f"{path} is not UTF-8 text, which a page with the kit in it is; turn it over first, as with: iconv -f latin1 -t utf-8") from problem
     out = args.out or path
     if args.remove:
         out.write_text(page, encoding="utf-8")
@@ -193,8 +206,8 @@ def run(args: argparse.Namespace) -> int:
         source = args.audio if re.match(r"[a-z-]+:|[./]", args.audio) or "." in args.audio else f"moody-media://{args.audio}"
     if source:
         tag = f'<audio id="soundmap-audio" src="{html.escape(source, quote=True)}" crossorigin="anonymous" preload="auto"></audio>\n'
-        page = put(page, tag, [r"<body[^>]*>", r"</head>"])
-    page = put(page, block + kits, [r"<head[^>]*>", r"<html[^>]*>"])
+        page = put(page, tag, [r"<body(?=[\s>/])[^>]*>", r"</head\s*>"])
+    page = put(page, block + kits, [r"<head(?=[\s>/])[^>]*>", r"<html(?=[\s>/])[^>]*>"])
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")
     size = len(page.encode())

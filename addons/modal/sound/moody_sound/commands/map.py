@@ -45,6 +45,8 @@ a page.
   passage quiet, and measure the passage alone to have its every hit.
 - `--rate` is control frames a second (60). `--bands 0` leaves the spectrum
   out, which halves the file.
+- It holds the whole sound at once: an hour in stereo at 48 kHz takes about
+  3 GB of memory and some minutes, each stem as much again.
 """
 
 from __future__ import annotations
@@ -177,7 +179,7 @@ def measured(args: argparse.Namespace) -> tuple[ct.Control, Path]:
         bands=args.bands,
         cues=cues_of(args.cues) or (played.cues if played else []),
         tempo=tempo,
-        stems={name: media.read_sound(path, rate) for name, path in stems.items()},
+        stems={name: media.sound_to_measure(path, rate) for name, path in stems.items()},
     )
     if played and played.beats and not args.tempo:
         made.beats = played.beats

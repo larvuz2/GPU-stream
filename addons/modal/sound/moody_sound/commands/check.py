@@ -20,7 +20,15 @@ be late is worse than to be early: in the broadcasters' tests (ITU-R BT.1359)
 people notice a picture from about 45 ms after its sound, and one before it
 only from about 125 ms.
 
-- `--within 50` fails (status 1) where the hits come further off than that.
+It also counts how often the picture flashes, over the whole of a video and
+over what it watched of a page: a flash is a swing of a tenth of white or more
+and back, its darker side under 0.8, over a quarter of the picture. More than
+three within any second can set off a seizure (WCAG 2.2, 2.3.1), and a WARNING
+says when. That is a count of light and no broadcast test; saturated red has a
+limit of its own, which it does not measure.
+
+- `--within 50` fails (status 1) where the hits come further off than that, or
+  too few are answered to tell.
 - `--seconds` is how much is watched (20), from `--start`.
 - On an even beat a picture that is late for the kicks may be as early for the
   hats. Where a second lag fits about as well it is named too: look at a
@@ -36,11 +44,11 @@ from pathlib import Path
 
 import numpy as np
 
-from moody_sound import follow, media, page
+from moody_sound import flashes, follow, media, page
 from moody_sound.cli import Wrong
 from moody_sound.commands.bake import track_of
 
-ABOUT = "measure how closely a video or a page follows its sound, and how late, in milliseconds"
+ABOUT = "measure how closely a video or a page follows its sound, how late in milliseconds, and whether it flashes too often"
 
 
 def register(parser: argparse.ArgumentParser) -> None:
@@ -53,12 +61,14 @@ def register(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--within", type=float, metavar="MS", help="fail where the hits are further off than this")
 
 
-def watched(args: argparse.Namespace) -> tuple[follow.Picture, str]:
-    """The picture's measure, and what was watched."""
+def watched(args: argparse.Namespace) -> tuple[follow.Picture, str, list[float]]:
+    """The picture's measure, what was watched, and the seconds the picture swings at between light and dark."""
     path = media.a_file(args.picture)
     if path.suffix.lower() in (".html", ".htm"):
         frames, times, how = page.watch(path, args.seconds, args.fps)
-        return follow.pictured(frames, times), f"{path}, {how}, {len(frames)} frames"
+        across, down = (size // cells for size, cells in zip(page.SIZE, flashes.CELLS, strict=True))
+        coarse = [frame.reshape(flashes.CELLS[1], down, flashes.CELLS[0], across).mean(axis=(1, 3)) for frame in frames]
+        return follow.pictured(frames, times), f"{path}, {how}, {len(frames)} frames", flashes.swings(coarse, times)
     video = media.open_video(path)
     first = round(args.start * video.fps)
     count = round(args.seconds * video.fps)
@@ -66,7 +76,19 @@ def watched(args: argparse.Namespace) -> tuple[follow.Picture, str]:
     if len(frames) < 3:
         raise Wrong(f"{path} has no picture at {args.start:g} s; it is {video.seconds:.2f} s long")
     times = (first + np.arange(len(frames))) / float(video.fps)
-    return follow.pictured(frames, times), f"{path}, {len(frames)} frames at {float(video.fps):g} fps"
+    whole = list(media.frames_of(video, flashes.CELLS, gray=True))
+    swings = flashes.swings(whole, np.arange(len(whole)) / float(video.fps))
+    return follow.pictured(frames, times), f"{path}, {len(frames)} frames at {float(video.fps):g} fps", swings
+
+
+def warned(swings: list[float]) -> None:
+    """Says how often the picture flashes at its most, and where that is too often."""
+    found = flashes.too_many(swings)
+    if not found:
+        print(f"  it flashes {flashes.most(swings)} times within a second at the most")
+        return
+    where = ", ".join(f"{made.start:.2f} to {made.end:.2f} s ({made.most})" for made in found[:8])
+    print(f"  WARNING: more than {flashes.MOST} flashes within a second, which can set off a seizure: {where}{f', and {len(found) - 8} more' if len(found) > 8 else ''}")
 
 
 def timing(late: float) -> str:
@@ -80,8 +102,9 @@ def run(args: argparse.Namespace) -> int:
     if args.sound is None and Path(args.picture).suffix.lower() in (".html", ".htm"):
         raise Wrong("give the page's sound, or its control track, after it")
     control = track_of(args.sound or args.picture)
-    picture, what = watched(args)
+    picture, what, swings = watched(args)
     print(f"{what}, against {control.title or args.sound}")
+    warned(swings)
     if picture.motion.max() < 0.002 and np.ptp(picture.light) < 0.004:
         print("the picture does not change, so nothing follows")
         return 1 if args.within is not None else 0
@@ -89,7 +112,7 @@ def run(args: argparse.Namespace) -> int:
     found = follow.followed(events, picture)
     late = found.late
     if found.kinds and late is not None:
-        print(f"  with the picture {timing(late)}:")
+        print(f"  with the picture {timing(late)}{'' if found.sure else ', if it is'}:")
     for made in found.kinds:
         print(f"  {made.answered} of {made.count} strong {made.kind}s answered by a jump (by chance {made.chance * made.count:.0f})")
     for kind, why in found.left.items():
@@ -100,7 +123,11 @@ def run(args: argparse.Namespace) -> int:
     for row in rows[:2]:
         print(f"  {row.channel} with the {row.side}: r {row.r:+.2f}, the picture {timing(row.late)} (r {row.still:+.2f} unshifted)")
     frame = 1 / picture.fps
-    if late is not None:
+    if late is not None and not found.sure:
+        few = " and ".join(f"{made.answered} of {made.count} {made.kind}s" for made in found.kinds if made.kind in found.by)
+        print(f"how late the picture is was not measured: {few} are too few to tell it by, and the strongest hits are not answered with them")
+        print(f"  look at the frame of the strongest hit, at {found.strongest:.2f} s, before moving anything")
+    elif late is not None:
         fair = -0.75 * frame <= late <= 1.25 * frame
         kinds = " and ".join(f"{kind}s" for kind in found.by)
         print(f"the picture hits with the {kinds} and is {'in time' if fair else timing(late) + f', {abs(late) / frame:.1f} frames'}")
@@ -112,4 +139,4 @@ def run(args: argparse.Namespace) -> int:
         print("the picture does not hit with the sound's hits; the curves above say what it moves with, if anything")
     if args.within is None:
         return 0
-    return 0 if late is not None and abs(late) * 1000 <= args.within else 1
+    return 0 if late is not None and found.sure and abs(late) * 1000 <= args.within else 1

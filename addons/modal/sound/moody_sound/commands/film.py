@@ -98,7 +98,7 @@ def run(args: argparse.Namespace) -> int:
     sound = media.a_file(args.sound) if args.sound else film.path if film and film.sound else None
     least = [args.seconds, film.seconds if film else None]
     seconds = min((length for length in least if length), default=None)
-    other = float(media.probe(sound)["format"]["duration"]) if sound else None
+    other = media.seconds_of(sound) if sound else None
     with closing(page.drawn(args.page, size, fps, None if seconds is None else range(max(1, round(seconds * fps))), other)) as frames:
         count = next(frames)
         # A film's last frame stays where it has one fewer than its length says.

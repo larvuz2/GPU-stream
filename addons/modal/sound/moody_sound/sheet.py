@@ -126,13 +126,12 @@ def draw(control: Control, path: str | Path) -> None:
             sheet.pen.text((x + 6, sheet.y + 10), f"{index + 1}  {clock(part.start)}", SOFT, font(12), anchor="lm")
     sheet.label("sections", 20)
     sheet.y += 30
-    sheet.area("level, peak", channels["level"], 110, channels["peak"])
+    nothing = np.zeros(max(control.frames, 1))
+    sheet.area("level, peak", channels.get("level", nothing), 110, channels.get("peak"))
     if control.spectrum:
         sheet.heat(control.spectrum.levels, 160)
-    for name in BANDS:
-        sheet.area(name, channels[name], 38)
-    for name in shape:
-        sheet.area(name, channels[name], 30)
+    for name, tall in [*((name, 38) for name in BANDS), *((name, 30) for name in shape)]:
+        sheet.area(name, channels.get(name, nothing), tall)
     for name in EVENTS:
         sheet.ticks(name, control.mix.events.get(name, []), 34)
     step = next((step for step in (0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300) if control.seconds / step <= 14), 600)

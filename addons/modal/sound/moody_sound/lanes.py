@@ -14,8 +14,8 @@ One mapping alone is a lane called `value`. A ready-made look
 lane's name. Several mappings of one lane are put on one another in order by
 their `blend`, from `base` where the lane names one (`{"base": 1, "map":
 [...]}`), and else from 1 where the first multiplies and 0 where it does not.
-A lane marked `"flash": true` lights or darkens the whole picture, and is held
-to three flashes a second (`calm`).
+A lane marked `"flash": true` lights or darkens the whole picture; all such
+lanes of a picture together are held to three flashes a second (`calm`).
 """
 
 from __future__ import annotations
@@ -29,7 +29,10 @@ import numpy as np
 
 from moody_sound import calm, kit, mapping
 from moody_sound.cli import Wrong
-from moody_sound.control import Control
+from moody_sound.control import Control, named
+
+INVERTS = "invert"
+"""The name of a lane that turns light to dark."""
 
 
 @dataclass
@@ -42,19 +45,18 @@ class Lane:
     flash: bool = False
     """Whether it lights or darkens the whole picture, and so is calmed."""
 
+    def __post_init__(self) -> None:
+        """Puts its name on one line, since scripts and tables are made with it, and refuses a mapping whose values are of the wrong kind."""
+        self.name = named(self.name)
+        try:
+            for made in self.maps:
+                mapping.misfits(made)
+        except mapping.BadMapping as problem:
+            raise Wrong(f"{self.name}: {problem}") from problem
+
     def values(self, control: Control, times: np.ndarray, frame: float = 0.0) -> np.ndarray:
-        """The lane at each of these seconds, or at each frame of a picture where `frame` says how long one is."""
-        if frame:
-            control = mapping.framed(control, float(times[0]), frame)
-        quiet = calm.track(control) if self.flash else control
-        first = self.maps[0].get("blend", "set")
-        out: Any = self.base if self.base is not None else 1.0 if first == "multiply" else 0.0
-        for made in self.maps:
-            try:
-                out = mapping.value(calm.lane(made, control) if self.flash else made, quiet, times, out, frame)
-            except mapping.BadMapping as problem:
-                raise Wrong(f"{self.name}: {problem}") from problem
-        return np.asarray(out, dtype=np.float64)
+        """This lane alone, as `values` gives it."""
+        return values([self], control, times, frame)[self.name]
 
     @property
     def span(self) -> tuple[float, float]:
@@ -71,6 +73,32 @@ class Lane:
             else:
                 low, high = min(ends), max(ends)
         return low, high
+
+
+def values(lanes: list[Lane], control: Control, times: np.ndarray, frame: float = 0.0) -> dict[str, np.ndarray]:
+    """Every lane of one picture at each of these seconds, or at each frame where `frame` says how long one is.
+
+    The lanes that flash are calmed together, so they are to be asked for
+    together.
+    """
+    if frame:
+        control = mapping.framed(control, float(times[0]), frame)
+    out = {}
+    try:
+        calmed = calm.together([given for lane in lanes if lane.flash for given in lane.maps], control, times, frame, any(lane.flash and lane.name == INVERTS for lane in lanes))
+        made = zip(calmed.maps, calmed.bounds, strict=True)
+    except mapping.BadMapping as problem:
+        raise Wrong(f"{', '.join(lane.name for lane in lanes if lane.flash)}: {problem}") from problem
+    for lane in lanes:
+        row: Any = lane.base if lane.base is not None else 1.0 if lane.maps[0].get("blend", "set") == "multiply" else 0.0
+        for given in lane.maps:
+            read, bounds = next(made) if lane.flash else (given, calm.OPEN)
+            try:
+                row = mapping.value(read, calmed.control if lane.flash else control, times, row, frame, *bounds)
+            except mapping.BadMapping as problem:
+                raise Wrong(f"{lane.name}: {problem}") from problem
+        out[lane.name] = np.asarray(row, dtype=np.float64)
+    return out
 
 
 def parsed(data: Any) -> list[Lane]:

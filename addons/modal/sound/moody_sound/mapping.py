@@ -285,12 +285,37 @@ def _clock(control: Control, name: str, lane: Lane, frame: float) -> Callable[[n
     return read
 
 
-def value(lane: Lane, control: Control, times: np.ndarray | Sequence[float] | float, base: np.ndarray | float = 0.0, frame: float = 0.0) -> np.ndarray:
-    """What a mapping gives at each of `times`, in seconds, put on `base` by its `blend`; `frame` is how long each is shown, where they are the frames of a picture."""
+def misfits(lane: Lane) -> None:
+    """Refuses a field whose value is of the wrong kind."""
+    for name, given in lane.items():
+        if given is None:
+            continue
+        if name in ("from", "curve", "blend"):
+            if not isinstance(given, str):
+                raise BadMapping(f'"{name}" is a word in quotes, not {given!r}')
+        elif name == "to":
+            if not isinstance(given, list | tuple) or len(given) != 2 or not all(map(number, given)):
+                raise BadMapping(f'"to" is two numbers, as [1, 1.2], not {given!r}')
+        elif name in FIELDS and not number(given):
+            raise BadMapping(f'"{name}" is a number, not {given!r}')
+
+
+def number(given: object) -> bool:
+    """Whether a value is a number that can be counted with."""
+    return isinstance(given, int | float) and not isinstance(given, bool) and math.isfinite(given)
+
+
+def value(lane: Lane, control: Control, times: np.ndarray | Sequence[float] | float, base: np.ndarray | float = 0.0, frame: float = 0.0, least: np.ndarray | float = -np.inf, most: np.ndarray | float = np.inf) -> np.ndarray:
+    """What a mapping gives at each of `times`, in seconds, put on `base` by its `blend`.
+
+    `frame` is how long each is shown, where they are the frames of a picture,
+    and `least` and `most` what its curve may come out between at each (`calm`).
+    """
     strange = [field for field in lane if field not in FIELDS and not str(field).startswith("_")]
     if strange or "from" not in lane:
         wrong = f"does not know {', '.join(map(repr, strange))}" if strange else 'needs a "from"'
         raise BadMapping(f"a mapping {wrong}; it may say {', '.join(FIELDS)}")
+    misfits(lane)
     lane = {field: given for field, given in lane.items() if given is not None}
     if float(lane.get("over", OVER)) <= 0:
         raise BadMapping(f'"over" is {float(lane["over"]):g}; a climb takes longer than 0 seconds')
@@ -308,7 +333,7 @@ def value(lane: Lane, control: Control, times: np.ndarray | Sequence[float] | fl
         frames = np.arange(max(control.frames, 1)) / control.rate
         u = held(smoothed(spread(frames), control.rate, attack, release), control.rate, t)
     first, last = (float(end) for end in lane.get("to", (0, 1)))
-    out = first + (last - first) * curve(str(lane.get("curve", "linear")), u)
+    out = first + (last - first) * np.clip(curve(str(lane.get("curve", "linear")), u), least, most)
     blend = lane.get("blend", "set")
     if blend == "set":
         return out

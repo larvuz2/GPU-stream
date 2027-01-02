@@ -15,7 +15,7 @@ ENDING = ".csv"
 
 def write(baked: Baked, out: Path) -> Written:
     """Writes the table."""
-    names = ['"' + name.replace('"', '""') + '"' if set(name) & set(',"\n') else name for name in baked.values]
+    names = ['"' + name.replace('"', '""') + '"' if set(name) & set(',"') else name for name in baked.values]
     rows = zip(*(short(row) for row in baked.values.values()), strict=True)
     lines = [",".join(["frame", "seconds", *names])]
     lines += [",".join([str(frame), f"{frame / baked.fps:.6f}", *(f"{value:g}" if isinstance(value, int) else repr(value) for value in row)]) for frame, row in enumerate(rows)]

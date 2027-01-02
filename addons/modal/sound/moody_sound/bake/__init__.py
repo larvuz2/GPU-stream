@@ -23,8 +23,9 @@ from types import ModuleType
 
 import numpy as np
 
+from moody_sound import lanes
 from moody_sound.cli import Wrong
-from moody_sound.control import Control, Event
+from moody_sound.control import Control, Event, named
 from moody_sound.lanes import Lane
 from moody_sound.mapping import beat_number, beside
 
@@ -52,7 +53,7 @@ class Baked:
     values: dict[str, np.ndarray] = field(init=False)
 
     def __post_init__(self) -> None:
-        self.values = {lane.name: lane.values(self.control, self.times, 1 / self.fps) for lane in self.lanes}
+        self.values = lanes.values(self.lanes, self.control, self.times, 1 / self.fps)
 
     @property
     def frames(self) -> int:
@@ -107,9 +108,14 @@ def thinned(row: np.ndarray, share: float = 0.0005) -> list[int]:
     return sorted(keep)
 
 
+def said(text: str) -> str:
+    """A title or a file's name inside a comment or a docstring of a script, which it can neither end nor continue."""
+    return named(text).replace("\\", "/").replace('"', "'")
+
+
 def word(name: str) -> str:
     """A lane's name as an identifier."""
-    made = re.sub(r"\W+", "_", name).strip("_") or "value"
+    made = re.sub(r"\W+", "_", name, flags=re.ASCII).strip("_") or "value"
     return f"_{made}" if made[0].isdigit() else made
 
 

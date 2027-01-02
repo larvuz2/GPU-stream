@@ -18,6 +18,7 @@ own for the sound's filters.
 from __future__ import annotations
 
 from pathlib import Path
+from shlex import quote
 
 import numpy as np
 
@@ -137,8 +138,8 @@ def write(baked: Baked, out: Path) -> Written:
         made = chain(filters, path, size, sender)
         beside.write_text(made + "\n", encoding="utf-8")
         written += [(path, f"{text.count(';')} changes over {baked.frames} frames"), (beside, made)]
-        options.append(f'{flag} "$(cat {beside})"')
-    source = baked.into or "IN.mp4"
+        options.append(f'{flag} "$(cat {quote(str(beside))})"')
+    source = quote(media.address(baked.into)) if baked.into else "IN.mp4"
     from_start = f" -ss {baked.start:g}" if baked.start else ""
     keep = "" if sound else " -c:a copy"
     written.append((out, f"ffmpeg{from_start} -i {source} {' '.join(options)}{keep} -pix_fmt yuv420p OUT.mp4   (run in {Path.cwd()})"))

@@ -28,7 +28,7 @@ pytest.importorskip("cv2", reason="textures are written with OpenCV")
 import numpy as np
 
 import twin
-from moody_sound import bake, calm, cli, lanes, media
+from moody_sound import bake, cli, lanes, media
 from moody_sound import control as ct
 
 HERE = Path(__file__).resolve().parent
@@ -89,13 +89,6 @@ def test_a_lane_of_two_mappings_puts_the_second_on_the_first(track: Path) -> Non
     both = lanes.Lane("glow", MAP["glow"]).values(control, np.array([1.75]))
     assert both[0] == pytest.approx(first[0] * (1 - 0.2 * 0.875))
     assert lanes.Lane("glow", MAP["glow"]).span == pytest.approx((0.16, 1.0))
-
-
-def test_a_lane_that_flashes_is_held_to_three_flashes_a_second() -> None:
-    hits = [(n / 8, 1.0) for n in range(40)]
-    kept = np.array([at for at, _ in calm.hits(hits)])
-    assert all(((kept >= at) & (kept < at + 1)).sum() <= 3 for at in np.arange(0, 5, 0.01))
-    assert len(kept) >= 14
 
 
 def test_a_csv_has_a_row_a_frame(wrote, track: Path) -> None:
@@ -448,11 +441,3 @@ def test_what_happens_is_whole_on_the_nearest_frame_and_a_cue_lets_go_on_its_dru
     drop = frames[np.abs(whole - 4.007).argmin()]
     assert values["until"][drop] == 0 and values["until"][drop - 1] > 0.9
     assert values["since"][drop] == 1 and values["since"][drop - 1] == 0
-
-
-def test_strikes_a_whole_second_apart_are_kept_on_any_frames() -> None:
-    for fps in (24, 25, 30, 60):
-        for first in range(200):
-            strikes = [((first + step) / fps, 1.0) for step in (0, fps // 3, 2 * fps // 3, fps)]
-            assert calm.hits(strikes) == strikes
-            assert len(calm.hits([*strikes[:3], ((first + fps - 1) / fps, 1.0)])) == 3

@@ -18,11 +18,13 @@ first, so the clip keeps its number as its pieces come off.
 from __future__ import annotations
 
 from pathlib import Path
+from shlex import quote
 
 import numpy as np
 
 from moody_sound.bake import Baked, Written, moments
 from moody_sound.cli import Wrong
+from moody_sound.control import named
 
 ABOUT = "marks for `cutroom edit`: splits on the beat, each piece with its own zoom, brightness, and the rest"
 ENDING = ".sh"
@@ -55,8 +57,8 @@ def write(baked: Baked, out: Path) -> Written:
             raise Wrong(f"a clip of an edit has no {place}; it has {', '.join(LIMITS)} (--bind {name}=zoom)")
     lines = [
         "#!/bin/sh",
-        f"# {baked.control.title}: {len(cuts)} pieces cut on {baked.cut or 'bar'}, each with the mean of its lanes.",
-        f"# sh {out.name} EDIT [CLIP]   CLIP starts where the sound does and is {length:.2f} s long or more.",
+        f"# {baked.control.title}: {len(cuts)} pieces cut on {named(baked.cut or 'bar')}, each with the mean of its lanes.",
+        f"# sh {named(out.name)} EDIT [CLIP]   CLIP starts where the sound does and is {length:.2f} s long or more.",
         "set -e",
         'edit="${1:?name the edit}"',
         'clip="${2:-1}"',
@@ -73,4 +75,4 @@ def write(baked: Baked, out: Path) -> Written:
                 said.append(f"--{place} {round(value, 3):g}")
             lines.append(f'cutroom edit "$edit" set $((clip + {index})) {" ".join(said)}')
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return [(out, f"sh {out} EDIT CLIP: {len(cuts) - 1} cuts")]
+    return [(out, f"sh {quote(str(out))} EDIT CLIP: {len(cuts) - 1} cuts")]

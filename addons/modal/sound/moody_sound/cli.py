@@ -79,8 +79,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser_for(name, module).parse_args(rest)
     try:
         return module.run(args)
-    except Wrong as problem:
-        print(f"ERROR: {problem}", file=sys.stderr)
-        return 1
     except BrokenPipeError:
         return 0
+    except Wrong as problem:
+        said = str(problem)
+    except UnicodeDecodeError as problem:
+        said = f"a file is not UTF-8 text, at byte {problem.start}: {problem.object[max(0, problem.start - 20) : problem.start + 10]!r}"
+    except OSError as problem:
+        said = f"{problem.filename}: {problem.strerror}" if problem.filename is not None else str(problem)
+    print(f"ERROR: {said}", file=sys.stderr)
+    return 1

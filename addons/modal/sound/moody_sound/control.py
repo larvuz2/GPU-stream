@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import base64
 import json
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -52,6 +53,11 @@ Event = tuple[float, float]
 
 class NotControl(ValueError):
     """A file that is not a control track, with why."""
+
+
+def named(text: object) -> str:
+    """A name or a title on one line: what ends a line or steers a terminal is a space."""
+    return " ".join("".join(" " if unicodedata.category(sign) in ("Cc", "Zl", "Zp") else sign for sign in str(text)).split())
 
 
 def decibels(values: np.ndarray | float) -> Any:
@@ -114,6 +120,12 @@ class Control:
     cues: list[tuple[float, str]] = field(default_factory=list)
     stems: dict[str, Part] = field(default_factory=dict)
 
+    def __post_init__(self) -> None:
+        """Puts every name on one line, since scripts and tables are made with them."""
+        self.title = named(self.title)
+        self.cues = [(at, named(name)) for at, name in self.cues]
+        self.stems = {named(name): part for name, part in self.stems.items()}
+
     @property
     def frames(self) -> int:
         """How many control frames there are."""
@@ -152,11 +164,12 @@ def _part_out(part: Part) -> dict[str, Any]:
 def _part_in(data: Mapping[str, Any]) -> Part:
     part = Part()
     for name, channel in (data.get("channels") or {}).items():
+        name = named(name)
         part.channels[name], low, high = unpacked(channel)
         if (low, high) != (0.0, 1.0):
             part.ranges[name] = (low, high)
     for name, rows in (data.get("events") or {}).items():
-        part.events[name] = [(float(row[0]), float(row[1]) if len(row) > 1 else 1.0) for row in rows]
+        part.events[named(name)] = [(float(row[0]), float(row[1]) if len(row) > 1 else 1.0) for row in rows]
     return part
 
 

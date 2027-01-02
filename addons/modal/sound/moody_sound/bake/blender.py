@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from shlex import quote
 
-from moody_sound.bake import Baked, Written, short
+from moody_sound.bake import Baked, Written, said, short
 from moody_sound.cli import Wrong
 
 ABOUT = "a Python script that sets F-curves on any data path: scale, light energy, a node's value, the camera"
@@ -114,6 +115,5 @@ def write(baked: Baked, out: Path) -> Written:
             raise Wrong(f"""say where {name} goes in the scene: --bind '{name}=objects["Cube"].scale'""")
     lanes = [[baked.place(name), short(row)] for name, row in baked.values.items()]
     track = json.dumps({"fps": baked.fps, "frames": baked.frames, "lanes": lanes, "cues": baked.cues}, separators=(",", ":"))
-    title = baked.control.title.replace("\\", "").replace('"', "'")
-    out.write_text(CODE % {"title": title, "name": out.name, "track": track}, encoding="utf-8")
-    return [(out, f"blender scene.blend --background --python {out} -- --save")]
+    out.write_text(CODE % {"title": said(baked.control.title), "name": said(out.name), "track": track}, encoding="utf-8")
+    return [(out, f"blender scene.blend --background --python {quote(str(out))} -- --save")]

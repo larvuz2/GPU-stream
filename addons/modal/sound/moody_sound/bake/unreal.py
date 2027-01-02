@@ -15,11 +15,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from moody_sound.bake import Baked, Written, short, thinned, word
+from moody_sound.bake import Baked, Written, said, short, thinned, word
 
 ABOUT = "a curve table CSV and the Python that imports it into Unreal Engine"
 ENDING = ".csv"
-CODE = '''"""Imports %(csv)s as the curve table /Game/Sound/%(asset)s. Run it in the Unreal Editor."""
+CODE = '''"""Imports %(file)s as the curve table /Game/Sound/%(asset)s. Run it in the Unreal Editor."""
 
 import os
 
@@ -55,5 +55,5 @@ def write(baked: Baked, out: Path) -> Written:
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     script = out.with_name(f"{out.stem}_import.py")
     rows = ", ".join(word(baked.place(name)) for name in baked.values)
-    script.write_text(CODE % {"csv": out.name, "asset": word(out.stem), "rows": rows}, encoding="utf-8")
+    script.write_text(CODE % {"csv": out.name, "file": said(out.name), "asset": word(out.stem), "rows": rows}, encoding="utf-8")
     return [(out, f"{len(baked.values)} curves, {len(keys)} keys"), (script, "run it in the Unreal Editor: Tools, Execute Python Script")]

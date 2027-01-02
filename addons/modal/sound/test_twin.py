@@ -194,10 +194,24 @@ def test_a_page_drawn_frame_by_frame_has_the_numbers_bake_writes(fps: float, her
         assert apart.max() <= 2e-4 * scale, (lane, int(apart.argmax()))
 
 
+def flashing(name: str, **lanes_of: dict[str, object]) -> dict[str, object]:
+    """A look whose lanes all flash."""
+    return {"name": name, "lanes": [{"drives": drives, "flash": True, "map": made} for drives, made in lanes_of.items()]}
+
+
+TORN = [
+    flashing("hits by turns", flash={"from": "kick", "to": [0, 0.8]}, dim={"from": "snare", "to": [1, 0.2], "release": 0.05}, exposure={"from": "onset"}),
+    flashing("channels beside hits", flash={"from": "hat", "release": 0.05}, dim={"from": "flux", "to": [1, 0.3]}, exposure={"from": "level", "low": 0.3, "high": 0.9}),
+    flashing("a pulse beside kicks", flash={"from": "kick"}, dim={"from": "beat", "every": 0.5, "to": [0.3, 1]}),
+    flashing("an inverted picture", invert={"from": "beat"}, flash={"from": "lfo", "every": 1}, exposure={"from": "hit:drop", "to": [0, 2]}),
+]
+"""Lanes that flash more often together than any does alone."""
+
+
 def test_every_look_comes_out_the_same_in_a_page_and_here(here: dict[str, ct.Control]) -> None:
     if not node_can():
         pytest.skip("needs Node 22.15 or newer")
-    looks = json.loads((twin.KIT / "presets.json").read_text(encoding="utf-8"))["looks"]
+    looks = json.loads((twin.KIT / "presets.json").read_text(encoding="utf-8"))["looks"] + TORN
     made = here["drums-93.7"]
     made.cues = [(4.0, "drop"), (5.0, "next")]
     times = np.random.default_rng(5).uniform(0, made.seconds, 120)
@@ -205,26 +219,29 @@ def test_every_look_comes_out_the_same_in_a_page_and_here(here: dict[str, ct.Con
         """
         const { openControl } = await import(KIT + '/control.ts');
         const { Mapper, readMapping, readerOf } = await import(KIT + '/mapper.ts');
-        const { calmMapping, calmReader } = await import(KIT + '/calm.ts');
+        const { Calm } = await import(KIT + '/calm.ts');
         const control = openControl(given.track);
-        const { bpm, meter } = given.track.tempo;
-        const plain = new Mapper(readerOf(control)), calm = new Mapper(calmReader(readerOf(control)));
-        const struck = /(^|[.])(onset|kick|snare|hat)$|^(cue|until|since|hit):/;
-        console.log(JSON.stringify(given.looks.map((lanes) => {
-          const flashes = new Set(lanes.filter((lane) => lane.flash).map((lane) => lane.drives));
-          return given.times.map((at) => lanes.reduce((out, lane) => {
-            const read = readMapping(lane.map);
-            const held = flashes.has(lane.drives);
-            const first = read.blend === 'multiply' ? 1 : 0;
-            out[lane.drives] = (held ? calm : plain).value(held ? calmMapping(read, 60 / bpm, meter, struck.test(read.from)) : read, at, out[lane.drives] ?? first);
+        const { bpm } = given.track.tempo;
+        const reader = readerOf(control);
+        console.log(JSON.stringify(given.looks.map((look) => {
+          const flashes = new Set(look.filter((lane) => lane.flash).map((lane) => lane.drives));
+          const lanes = look.map((lane) => ({ drives: lane.drives, map: readMapping(lane.map), flash: flashes.has(lane.drives) }));
+          const held = lanes.filter((lane) => lane.flash);
+          const plain = new Mapper(reader);
+          const calm = new Calm(reader, held.map((lane) => lane.map), { beatSec: () => 60 / bpm, inverts: flashes.has('invert') });
+          return given.times.map((at) => lanes.reduce((out, { drives, map, flash }) => {
+            out[drives] = (flash ? calm : plain).value(map, at, out[drives] ?? (map.blend === 'multiply' ? 1 : 0));
             return out;
           }, {}));
         })));
         """,
         {"track": ct.to_json(made), "looks": [look["lanes"] for look in looks], "times": times.tolist()},
     )
+    read = ct.from_json(ct.to_json(made))
     for look, rows in zip(looks, theirs, strict=True):
-        for lane in lanes.parsed(look):
+        known = lanes.parsed(look)
+        ours = lanes.values(known, read, times)
+        for lane in known:
             low, high = lane.span
-            apart = np.abs(lane.values(ct.from_json(ct.to_json(made)), times) - np.array([row[lane.name] for row in rows]))
+            apart = np.abs(ours[lane.name] - np.array([row[lane.name] for row in rows]))
             assert apart.max() <= 1e-4 * max(1, abs(low), abs(high)), (look["name"], lane.name, float(times[apart.argmax()]))

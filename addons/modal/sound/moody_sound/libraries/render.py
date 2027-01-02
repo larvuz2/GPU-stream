@@ -76,7 +76,7 @@ def host(job: Mapping[str, Any], files: Mapping[str, bytes | np.ndarray] | None 
         env["LD_PRELOAD"] = str(places.clock())
     with open(at / "log", "wb") as log:
         try:
-            done = subprocess.run([sys.executable, "-m", "moody_sound.libraries.host", str(at)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=env, timeout=LONGEST, check=False)
+            done = subprocess.run([sys.executable, "-P", "-m", "moody_sound.libraries.host", str(at)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, env=env, timeout=LONGEST, check=False)
             failed = done.returncode
         except subprocess.TimeoutExpired:
             failed = -1

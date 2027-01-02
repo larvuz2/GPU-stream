@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import shutil
+from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -176,3 +177,76 @@ def test_a_page_that_plays_is_timed_by_the_sound_it_plays(watched) -> None:
     assert "played live" in how
     assert found.kinds[0].answered >= 0.75 * found.kinds[0].count
     assert -0.02 <= found.late - 0.15 <= 0.12
+
+
+def blinking(path: Path, rate: float, share: float, low: int = 20, high: int = 230, fps: int = 30, seconds: float = 4.0) -> Path:
+    """A film of which so much of the picture is lit and dark by turns, so many times a second, after a second of nothing."""
+    with media.VideoWriter(path, (160, 90), Fraction(fps)) as out:
+        for index in range(round(seconds * fps)):
+            frame = np.full((90, 160, 3), low, np.uint8)
+            if index >= fps and int((index / fps - 1) * 2 * rate + 1e-6) % 2 == 0:
+                frame[:, : round(160 * share)] = high
+            out.write(frame)
+    return path
+
+
+@pytest.mark.parametrize(
+    ("rate", "share", "low", "high", "warned"),
+    [(5, 1, 20, 230, True), (5, 0.5, 20, 230, True), (3, 1, 20, 230, False), (5, 0.15, 20, 230, False), (5, 1, 100, 110, False), (5, 1, 235, 255, False)],
+    ids=["five a second", "over half of it", "three a second", "a small part of it", "hardly lighter", "nearly white all along"],
+)
+def test_a_film_that_flashes_too_often_is_warned_of_with_its_times(
+    track: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], rate: float, share: float, low: int, high: int, warned: bool
+) -> None:
+    assert cli.main(["check", str(blinking(tmp_path / "x.mp4", rate, share, low, high)), str(track)]) == 0
+    said = capsys.readouterr().out
+    assert ("WARNING: more than 3 flashes within a second" in said) is warned
+    if warned:
+        assert float(said.partition("seizure: ")[2].partition(" to ")[0]) == pytest.approx(1, abs=0.05)
+
+
+def test_flashes_are_counted_past_what_was_watched(track: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["check", str(blinking(tmp_path / "x.mp4", 6, 1)), str(track), "--seconds", "1"]) == 0
+    assert "WARNING" in capsys.readouterr().out
+
+
+def test_a_film_react_makes_passes_and_one_with_its_flashes_free_does_not(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    sound = np.zeros((1, 4 * media.RATE), np.float32)
+    for at in np.arange(0.3, 3.8, 0.12):
+        first = round(at * media.RATE)
+        sound[0, first : first + 2400] = 0.8 * np.sin(np.arange(2400) * 0.3) * np.exp(-np.arange(2400) / 500)
+    media.write_sound(tmp_path / "roll.wav", sound)
+    media.write_picture(tmp_path / "card.png", np.full((90, 160, 3), 0.3))
+    what = '{"flash": {"from": "onset", "release": 0.03, "to": [0, 0.9]}, "dim": {"from": "level", "to": [1, 0.3]}}'
+    for words, warned in (((), False), (("--flashes",), True)):
+        assert cli.main(["react", str(tmp_path / "card.png"), str(tmp_path / "roll.wav"), "--map", what, "--out", str(tmp_path / "x.mp4"), *words]) == 0
+        assert ("held to three flashes a second" in capsys.readouterr().out) is not warned
+        assert cli.main(["check", str(tmp_path / "x.mp4")]) == 0
+        assert ("WARNING" in capsys.readouterr().out) is warned
+
+
+def jumping(at: list[float]) -> follow.Picture:
+    """Twenty seconds of a picture that jumps at these seconds."""
+    times = np.arange(20 * FPS) / FPS
+    since = times[:, None] - np.array(at)[None, :]
+    light = 0.1 + 0.6 * np.where(since >= -1e-9, np.exp(-np.maximum(since, 0) * 12), 0).sum(axis=1)
+    return follow.Picture(times, light, np.abs(np.diff(light, prepend=light[0])))
+
+
+def test_a_lag_that_rests_on_a_few_weak_hits_is_not_told() -> None:
+    hats = [(at, 0.5) for at in (2.1, 4.75, 8.3, 11.6, 16.9)]
+    kicks = [(at, 1.0) for at in (1.0, 3.4, 6.2, 9.5, 13.1, 14.25, 18.0)]
+    found = follow.followed({"kick": kicks, "hat": hats}, jumping([at - 0.1 for at, _ in hats[:4]]))
+    assert found.by == ("hat",) and not found.sure
+    assert found.strongest == 1.0
+    assert follow.followed({"kick": kicks, "hat": hats}, jumping([at - 0.1 for at, _ in kicks[:5]])).sure
+
+
+def test_what_is_not_told_gives_no_advice_and_does_not_pass(track: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    film(tmp_path / "x.mp4", lit(0.15).light)
+    told = follow.followed
+    monkeypatch.setattr(follow, "followed", lambda events, picture: replace(told(events, picture), sure=False))
+    assert cli.main(["check", str(tmp_path / "x.mp4"), str(track), "--within", "400"]) == 1
+    said = capsys.readouterr().out
+    assert "was not measured" in said and "look at the frame of the strongest hit" in said
+    assert "move the picture" not in said
