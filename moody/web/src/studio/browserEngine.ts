@@ -91,7 +91,8 @@ import {
 import type { BrowserBuild, CatalogApp } from '../lib/catalog';
 import { answerMessage, hostMessage, openMessage, type HostMessage, type StudioMessage } from '../lib/engineHost';
 import { arrayOf, isNumber, isRecord, isString, nullable, type Guard } from '../lib/narrow';
-import { assetNamed, choicesOf, keepScore, layMessage, libraryFile, stillUsed, type LibraryFile } from './engineLibrary';
+import { assetNamed, choicesOf, keepScore, layMessage, libraryFile, sortedByUse, type LibraryFile } from './engineLibrary';
+import { KeptFiles } from './keptFiles';
 
 /**
  * What puts entries in the library. The control plane's client does, and the studio page gives its
@@ -485,6 +486,8 @@ export class BrowserEngine {
   };
   private frame: HTMLIFrameElement | null = null;
   private manifest: Manifest = { document: null, media: [] };
+  /** The media its saved project used since it was opened, and no longer does. */
+  private left: Manifest['media'] = [];
   /** Ends the hold on the lock, while this tab holds it. */
   private release: (() => void) | null = null;
   /** The requests still to carry out, the oldest first, and whether one is being carried out. */
@@ -529,8 +532,11 @@ export class BrowserEngine {
   private writes: LibraryWrites | null = null;
   /** The entry to bring into the app once it runs, or `null`. */
   private wanted: string | null = null;
-  /** The files of the app's own being kept in the library, by their names in it. */
-  private readonly keeping = new Map<string, Promise<Asset>>();
+  /** The files of the app's own kept in the library. */
+  private readonly keeping = new KeptFiles(
+    async (name) => this.readOut(this.api(), `/files/${name}`),
+    (file) => (this.writes ?? this.client).attach(this.projectId, file),
+  );
 
   /**
    * Makes the engine, closed and listening to nothing until {@link connect}.
@@ -819,6 +825,7 @@ export class BrowserEngine {
     remember(this.memory, true);
     this.keeping.clear();
     this.manifest = { document: null, media: [] };
+    this.left = [];
     this.bridge = null;
     this.announced = false;
     this.reportsDirty = false;
@@ -1288,7 +1295,7 @@ export class BrowserEngine {
           await this.bring(message.tag);
           break;
         case 'add': {
-          const asset = await this.keepFile(message.name);
+          const asset = await this.keeping.keep(message.name);
           await this.noteMedia(message.name, asset.id);
           this.tell({ kind: 'brought', tag: asset.tag, name: message.name, error: null });
           break;
@@ -1336,29 +1343,6 @@ export class BrowserEngine {
   }
 
   /**
-   * Keeps a file of the app's in the library and notes it as the project's media, once however
-   * often it is asked.
-   *
-   * @param name The file's name in the app's table.
-   * @returns Its entry.
-   * @throws Error where the app has no such file, or the library does not take it.
-   */
-  private keepFile(name: string): Promise<Asset> {
-    let kept = this.keeping.get(name);
-    if (kept === undefined) {
-      kept = (async (): Promise<Asset> => {
-        const api = this.api();
-        return (this.writes ?? this.client).attach(this.projectId, new File([await this.readOut(api, `/files/${name}`)], name));
-      })();
-      this.keeping.set(name, kept);
-      kept.catch(() => {
-        this.keeping.delete(name);
-      });
-    }
-    return kept;
-  }
-
-  /**
    * Keeps a delivered sound in the library and, where it is for a film, asks the agent in the
    * person's name to lay it under it. While a turn runs the message waits for it, as any does.
    *
@@ -1372,7 +1356,7 @@ export class BrowserEngine {
     if (under !== null) {
       filmId = this.manifest.media.find((media) => media.name === under)?.asset ?? null;
       if (filmId === null) {
-        filmId = (await this.keepFile(under)).id;
+        filmId = (await this.keeping.keep(under)).id;
         await this.noteMedia(under, filmId);
       }
     }
@@ -1380,8 +1364,7 @@ export class BrowserEngine {
     let film = filmId === null ? null : (assets.find((asset) => asset.id === filmId) ?? null);
     if (under !== null && film === null) {
       // The film left the library since it was brought in: the app still holds it.
-      this.keeping.delete(under);
-      film = await this.keepFile(under);
+      film = await this.keeping.again(under);
       await this.noteMedia(under, film.id);
       assets = (await this.client.getLibrary(this.projectId)).assets;
     }
@@ -1443,8 +1426,10 @@ export class BrowserEngine {
     try {
       await this.client.browserPutFile(this.projectId, this.app.id, name, new Blob([bytes]));
       // Dropped only once the project that does without them is stored.
-      const media = stillUsed(this.manifest.media, uses);
-      if (this.manifest.document !== name || media.length !== this.manifest.media.length) {
+      const before = this.manifest.media;
+      const { media, left } = sortedByUse(before, this.left, uses);
+      this.left = left;
+      if (this.manifest.document !== name || media.length !== before.length || media.some((one, index) => one !== before[index])) {
         this.manifest = { document: name, media };
         await this.writeManifest();
       }

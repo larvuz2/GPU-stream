@@ -10,7 +10,7 @@
  * @module
  */
 import type { Asset, Media } from '../lib/api';
-import { assetNamed, choicesOf, layMessage, libraryFile, stillUsed } from './engineLibrary';
+import { assetNamed, choicesOf, layMessage, libraryFile, sortedByUse, stillUsed } from './engineLibrary';
 
 /**
  * Fails unless a condition holds.
@@ -61,3 +61,8 @@ const media = [{ name: 'old.mp4' }, { name: 'new.mp4' }, { name: 'ping.wav' }];
 check(stillUsed(media, ['new.mp4', 'ping.wav']).map((one) => one.name).join() === 'new.mp4,ping.wav', 'what the saved project no longer uses is forgotten');
 check(stillUsed(media, []).length === 0, 'all of it where it uses nothing');
 check(stillUsed(media, null) === media, 'nothing for an app that does not say');
+const first = sortedByUse(media, [], ['old.mp4']);
+const second = sortedByUse(first.media, first.left, ['ping.wav']);
+check(first.media.map((one) => one.name).join() === 'old.mp4' && second.media.map((one) => one.name).join() === 'ping.wav', 'what is used again is kept again');
+check(second.left.map((one) => one.name).sort().join() === 'new.mp4,old.mp4', 'and the rest is held for the next time');
+check(sortedByUse([{ name: 'old.mp4', asset: 'newer' }], [{ name: 'old.mp4', asset: 'older' }], ['old.mp4']).media.map((one) => one.asset).join() === 'newer', 'but never in place of a file brought in since');

@@ -47,6 +47,25 @@ export function stillUsed<T extends { name: string }>(media: T[], uses: readonly
   return uses === null ? media : media.filter((one) => uses.includes(one.name));
 }
 
+/**
+ * Sorts an app's media by what its saved project uses now. What it used earlier is still in the app, where
+ * a person or the agent may use it again, so it is held on to while the app is open.
+ *
+ * @param media What is kept, each by its name in the app.
+ * @param left What was kept before and is no longer.
+ * @param uses The names the app said its saved project uses, or `null` for an app that does not say.
+ * @returns What to keep now, with what was left and is used again, and what is left.
+ */
+export function sortedByUse<T extends { name: string }>(media: T[], left: readonly T[], uses: readonly string[] | null): { media: T[]; left: T[] } {
+  const earlier = left.filter((one) => !media.some(({ name }) => name === one.name));
+  const again = uses === null ? [] : earlier.filter((one) => uses.includes(one.name));
+  const used = stillUsed(media, uses);
+  return {
+    media: again.length === 0 ? used : [...used, ...again],
+    left: [...earlier.filter((one) => !again.includes(one)), ...media.filter((one) => !used.includes(one))],
+  };
+}
+
 /** A name without its ending. */
 function stem(name: string): string {
   return name.replace(/\.[^.]*$/, '') || name;
