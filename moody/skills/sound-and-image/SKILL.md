@@ -57,10 +57,10 @@ sounds and the moving picture, and none of these. Open a second one only for a q
    ```
 
    It writes `song.control.json` and prints the tempo, the sections, each channel's `low` and `high`, and how many kicks,
-   snares, and hats it found. Leave
-   out `--stems` and `--tempo` where you have neither. **Count before you bind**: at 120 beats a minute, twenty seconds of
-   a kick on every beat is 40. Where a name is far off, take the stem's, `onset` with a `low`, or `beat`. A kick with a
-   hard front counts as a hat too.
+   snares, and hats it found. Leave out `--stems` and `--tempo` where you have neither. **Count before you bind**: at 120
+   beats a minute, twenty seconds of a kick on every beat is 40. Where a name is far off, take the stem's, `onset` with a
+   `low`, or `beat`. One wrong hit is mended with `moody-sound map song.control.json --drop "snare@18.255" --add
+   "hat@18.255"`. A kick with a hard front counts as a hat too.
 4. **Choose two or three mappings, one to a layer**, and leave the rest of the picture still:
 
    | Layer | The sound | The picture |
@@ -79,8 +79,8 @@ sounds and the moving picture, and none of these. Open a second one only for a q
    `low` and `high` are the quiet and the loud of that channel in this sound, as `map` printed them, `attack` and
    `release` are seconds, and `to` is the picture's own two values.
 6. **Measure the lag**: `moody-sound check FILM.mp4 song.wav`, or a page. It prints one lag, then how many hits of
-   each kind the picture answered: read the line of what you bound. Up to 50 ms late reads as together (a hit just after
-   a frame shows on the next), and early looks wrong sooner. Leave a picture that is under that. Where it says to move
+   each kind the picture answered: read the line of what you bound. Within 45 ms it reads as together, and
+   a late picture is noticed sooner than an early one. Leave a picture that is under that. Where it says to move
    one, look at the frame of a hit first: on an even beat, another beat can fit as well. With one single hit in the film it
    has too little to measure: compare the title's first frame with the cue's second in `cutroom listen`.
 7. **Look**, at a frame on a hit, one just before it, and one in the quietest stretch. Then show the person, and say what

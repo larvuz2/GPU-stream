@@ -48,6 +48,10 @@ ffmpeg -y -ss 16 -t 8 -i song.mp3 part.wav
 
 Second 16 of the song is then the first frame of the picture and second 0 of `part.wav`, which is what you lay under it and
 what `check` is given. The drums are at frame 49 of a scene that begins at frame 1, not 48.
+A hit, a beat, or a cue is on the frame nearest to it, with all its strength there.
+
+A whole song keeps its quiet passages quiet, and where one is 6 dB or more under the loudest, many of its snares are not
+found at all. To have every hit of such a passage, cut it out first and measure the part alone.
 
 ## Footage they gave: `react`
 
