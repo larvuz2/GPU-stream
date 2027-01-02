@@ -140,7 +140,7 @@ jobs:
             ffmpeg fonts-inter git-lfs glslang-tools libegl1 libegl-mesa0 libgl1-mesa-dri libgles2 poppler-utils
           read -ra packages <<< "${PACKAGES}"
           scripts/ci/retry.sh 5 60 python3 -m pip install -q "${packages[@]}"
-          scripts/ci/retry.sh 5 60 python3 -m pip install -q -r addons/modal/requirements.txt playwright pytest pytest-xdist
+          scripts/ci/retry.sh 5 60 python3 -m pip install -q -r addons/modal/requirements.txt mido==1.3.3 playwright pytest pytest-xdist
           # Where a workspace has the browser its page checks drive
           sudo mkdir -p /opt/hyperframes/chrome
           sudo ln -s "$(command -v google-chrome)" /opt/hyperframes/chrome/chrome
