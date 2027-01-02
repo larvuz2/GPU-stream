@@ -94,3 +94,8 @@ def test_an_effects_preset_holds_what_was_set() -> None:
 def test_a_parameters_number_in_soundcraft_is_shown_with_its_range_there(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["plugin", "hall", "--params", "Late Level", "--ids"]) == 0
     assert "in SoundCraft 4: 0 to 100" in capsys.readouterr().out
+
+
+def test_a_controller_set_at_the_start_is_there_for_the_first_note_every_time() -> None:
+    made = {round(measure.peak(render.play("gong swells", survey.note(36), 2, {"cc1": value}).sound), 1) for value in (0, 127) for _ in range(4)}
+    assert len(made) == 2

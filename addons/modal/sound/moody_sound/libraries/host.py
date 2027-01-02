@@ -47,6 +47,8 @@ PLACES = 129
 """How many places along a parameter's range its scale is read at."""
 SETTLE = 0.6
 """The seconds of silence in which a synth glides to what was set."""
+READY = 0.05
+"""The seconds sfizz has to start over, twice."""
 WAIT = 20.0
 """The seconds a patch is waited for."""
 LIVE = {"CardinalSynth", "CardinalFX"}
@@ -223,6 +225,19 @@ class Hosted:
             object.__setattr__(self.plugin, "preset_data", self.plugin.preset_data)
         self.plugin([], duration=SETTLE, sample_rate=self.rate, reset=False)
 
+    def _ready(self) -> bool:
+        """Starts sfizz over ahead of a render, and gives whether the render is to start the plug-in over itself.
+
+        sfizz hands itself its controllers again after it is started over, from
+        a thread of its own, and one that is sent at once can come before them.
+        """
+        if self.stem != "sfizz":
+            return True
+        for first in (True, False):
+            self.plugin([], duration=READY, sample_rate=self.rate, reset=first)
+            time.sleep(READY)
+        return False
+
     def moved(self, lanes: list[dict[str, Any]], samples: int) -> list[tuple[Any, np.ndarray]]:
         """Each automated parameter with its place at the start of every block."""
         starts = np.arange(0, samples, BLOCK) / self.rate
@@ -235,8 +250,9 @@ class Hosted:
 
     def play(self, midi: list[tuple[bytes, float]], samples: int, lanes: list[dict[str, Any]]) -> np.ndarray:
         """What the instrument plays, with its parameters moving."""
+        fresh = self._ready()
         if not lanes:
-            return self.plugin(midi, duration=samples / self.rate, sample_rate=self.rate, num_channels=2, buffer_size=LONG_BLOCK, reset=True)[:, :samples]
+            return self.plugin(midi, duration=samples / self.rate, sample_rate=self.rate, num_channels=2, buffer_size=LONG_BLOCK, reset=fresh)[:, :samples]
         moved, out, sent, settled = self.moved(lanes, samples), [], 0, {}
         midi = sorted(midi, key=lambda event: event[1])
         for index, start in enumerate(range(0, samples, BLOCK)):
@@ -245,7 +261,7 @@ class Hosted:
             while sent < len(midi) and midi[sent][1] < end:
                 due.append((midi[sent][0], max(0.0, midi[sent][1] - start / self.rate)))
                 sent += 1
-            out.append(self.plugin(due, duration=BLOCK / self.rate, sample_rate=self.rate, num_channels=2, buffer_size=BLOCK, reset=index == 0))
+            out.append(self.plugin(due, duration=BLOCK / self.rate, sample_rate=self.rate, num_channels=2, buffer_size=BLOCK, reset=fresh and index == 0))
         return np.concatenate(out, axis=1)[:, :samples]
 
     def process(self, sound: np.ndarray, lanes: list[dict[str, Any]]) -> np.ndarray:

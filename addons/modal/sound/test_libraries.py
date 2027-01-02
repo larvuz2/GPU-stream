@@ -389,6 +389,13 @@ def test_a_track_preset_for_soundcraft_holds_the_plug_in_with_its_state_in_one_s
     assert effect["instrument"] is None and effect["mixer"]["inserts"][0]["state"] == state and not any(effect["mixer"]["inserts"][1:])
 
 
+def test_the_state_of_an_sfz_file_holds_the_controllers_the_file_starts(tmp_path: Path) -> None:
+    path = tmp_path / "a.sfz"
+    path.write_text("// set_cc7=1\n<control> set_cc1=127 set_hdcc20=0.5\n<region> sample=*sine\n")
+    state = presets.parts(presets.sfizz(path))[1]
+    assert struct.pack("<iIHfHf", -1, 2, 1, 1.0, 20, 0.5) in state
+
+
 def test_no_note_for_soundcraft_starts_with_the_bounce() -> None:
     down, up = bytes([0x90, 60, 80]), bytes([0x80, 60, 0])
     part = notes.Played([(down, 0.0), (up, 1.0), (down, 1.0), (up, 2.0)], 2.0)

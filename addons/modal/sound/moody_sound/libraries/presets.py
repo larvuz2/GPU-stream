@@ -10,7 +10,11 @@ behind a header that names the plug-in:
 - Surge XT's `.fxp` holds the state itself behind a 60-byte header.
 - OB-Xf's `.fxp` holds its settings as XML, which its state wraps once more.
 - Cardinal takes a `.vcv` patch, packed or plain, as text in its state.
-- sfizz's state begins with the path of the SFZ file.
+- sfizz's state begins with the path of the SFZ file, and holds the controllers
+  that are not where the file starts them. The ones the file does start
+  (`set_cc1=64`) are written there all the same: sfizz takes the file's own
+  values in at a moment of its own, and a note before it is played with them
+  at 0.
 
 SoundCraft stores a plug-in's state as base64: a CLAP plug-in's as it is, and
 a VST3 plug-in's in a container of its own, `SCV3`, then the component's state
@@ -28,6 +32,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import struct
 from pathlib import Path
 from typing import Any
@@ -128,10 +133,13 @@ def cardinal(path: Path) -> bytes:
 
 def sfizz(path: Path) -> bytes:
     """The preset that has sfizz open an SFZ file, with sfizz's own defaults and its better resampling where it renders offline."""
+    text = re.sub(r"//[^\n]*", "", path.read_text(encoding="utf-8", errors="replace"))
+    starts = {int(number): float(value) / (1 if fine else 127) for fine, number, value in re.findall(r"\bset_(hd)?cc(\d+)=([\d.]+)", text)}
+    controllers = struct.pack("<I", len(starts)) + b"".join(struct.pack("<Hf", number, value) for number, value in starts.items())
     name = str(path.resolve()).encode() + b"\0"
     nothing = struct.pack("<i", 1) + b"\0"
     state = struct.pack("<Qi", 6, len(name)) + name + struct.pack("<fiii", 0.0, 64, 0, 8192) + nothing
-    state += struct.pack("<iffiiiihiI", 60, 440.0, 0.0, 2, 1, 10, 3, 0, -1, 0) + nothing + struct.pack("<hhff", 0, 1, 0.0, 0.0)
+    state += struct.pack("<iffiiiihi", 60, 440.0, 0.0, 2, 1, 10, 3, 0, -1) + controllers + nothing + struct.pack("<hhff", 0, 1, 0.0, 0.0)
     return preset(SFIZZ, state)
 
 
