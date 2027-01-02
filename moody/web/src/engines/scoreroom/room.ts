@@ -1840,11 +1840,15 @@ export class Room {
   }
 
   /**
-   * What the program says it is, open.
+   * What the program says it is, open, with the last change in it: the program tells of one a moment after it
+   * is made, and the studio asks here whether it may close.
    *
    * @returns The document, as the studio asks of every app.
    */
-  inspectDocument(): { title: string; path: string | null; dirty: boolean; revision: number } {
+  async inspectDocument(): Promise<{ title: string; path: string | null; dirty: boolean; revision: number }> {
+    if (this.opening === 0) {
+      await this.refresh();
+    }
     return { title: stem(this.document.name), path: this.document.path, dirty: this.dirty, revision: this.revision };
   }
 

@@ -9,9 +9,10 @@
  * page, the control plane’s storage, and an app of each way of saving there is (`npm test -- studio/browserEngine`). A failure throws.
  * @module
  */
-import type { Asset, ControlPlane } from '../lib/api';
+import { ApiError, type Asset, type ControlPlane } from '../lib/api';
 import { isRecord, isString } from '../lib/narrow';
 import { BrowserEngine, type BrowserApp } from './browserEngine';
+import { LocksStandIn } from './locksStandIn';
 
 /**
  * Fails unless a condition holds.
@@ -26,14 +27,18 @@ function check(condition: boolean, message: string): void {
   }
 }
 
+/** The engine opened last, for what a failure says. */
+let current: BrowserEngine | null = null;
+
 /** How much faster than a person’s the page’s clock runs. */
 const SPEED = 20;
+Date.now = () => 1_700_000_000_000 + performance.now() * SPEED;
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Waits for a condition. */
 async function until(done: () => boolean, what: string): Promise<void> {
   for (let tries = 0; !done(); tries += 1) {
-    check(tries < 1000, `it did not come to ${what}`);
+    check(tries < 1000, `it did not come to ${what}: ${JSON.stringify(current?.snapshot())}`);
     await pause(5);
   }
 }
@@ -58,7 +63,10 @@ const page = {
 const link = { href: '', download: '', click: () => downloads.push(link.download) };
 Object.defineProperty(globalThis, 'window', { value: page });
 Object.defineProperty(globalThis, 'location', { value: { origin } });
-Object.defineProperty(globalThis, 'document', { value: { visibilityState: 'visible', createElement: () => link } });
+const shown = { visibilityState: 'visible', createElement: () => link };
+Object.defineProperty(globalThis, 'document', { value: shown });
+const locks = new LocksStandIn();
+Object.defineProperty(globalThis, 'navigator', { value: { locks: locks.of('tab') } });
 
 /** What the project keeps, and what the library is given. */
 const stored = new Map<string, string>();
@@ -66,22 +74,39 @@ const library: Asset[] = [];
 /** How long the library takes, and what it refuses with. */
 let slowly = 0;
 let full: string | null = null;
+/** How long the project’s storage takes to take a file and to give one, whether it refuses, and whether it never answers. */
+let storing = 0;
+let giving = 0;
 let down = false;
+let silent = false;
 const assetOf = (name: string): Asset => ({
   id: `asset-${library.length}`, section: 'Pages', name, tag: null, description: null, metadata: null, created_at: '', updated_at: '', media: [], thumbnail_url: null,
 });
-const plane = {
-  browserReadFile: (_project: string, _app: string, name: string): Promise<ArrayBuffer | null> => {
+/** The control plane as one page reaches it: what its project stores is one for every page. */
+const planeOf = (): object => ({
+  browserReadFile: async (_project: string, _app: string, name: string): Promise<ArrayBuffer | null> => {
+    await pause(giving);
     const text = stored.get(name);
-    return Promise.resolve(text === undefined ? null : new TextEncoder().encode(text).buffer);
+    return text === undefined ? null : new TextEncoder().encode(text).buffer;
   },
   browserPutFile: async (_project: string, _app: string, name: string, file: Blob): Promise<void> => {
-    if (down) {
-      throw new Error('The project could not be reached');
+    const never = silent;
+    const refuses = down;
+    await pause(storing);
+    if (never) {
+      await new Promise(() => undefined);
+    }
+    if (refuses) {
+      throw new ApiError(503, 'The project could not be reached');
     }
     stored.set(name, await file.text());
   },
   browserState: () => Promise.resolve(),
+  browserClaim: () => Promise.resolve(true),
+  browserResult: (_project: string, _request: string, _client: string, result: unknown) => {
+    answers.push(result);
+    return Promise.resolve();
+  },
   getLibrary: () => Promise.resolve({ assets: library }),
   attach: async (_project: string, file: File): Promise<Asset> => {
     await pause(slowly);
@@ -92,7 +117,10 @@ const plane = {
     library.push(asset);
     return asset;
   },
-};
+});
+const plane = planeOf();
+/** What the agent was answered. */
+const answers: unknown[] = [];
 const isPlane = (value: unknown): value is ControlPlane => isRecord(value) && 'attach' in value;
 const isFrame = (value: unknown): value is HTMLIFrameElement => isRecord(value) && 'contentWindow' in value;
 
@@ -115,13 +143,16 @@ class Stand {
   /** A page of its own the piece uses, which the studio is asked to keep at each save until it says it has it. */
   page: string | null = null;
   private readonly files = new Map<string, string>();
-  readonly engine: BrowserEngine;
+  engine: BrowserEngine;
   private readonly window: Record<string, unknown>;
+  private readonly app: BrowserApp;
   private readonly id: string;
   /** Whether its saves say that they make a file the document. */
   private readonly says: boolean;
+  /** Whether it sends the page no message, and is asked for everything (VectorCraft). */
+  private readonly speechless: boolean;
 
-  constructor(id: string, project: string, { says, tells }: { says: boolean; tells: boolean }) {
+  constructor(id: string, project: string, { says, tells, silent: speechless = false }: { says: boolean; tells: boolean; silent?: boolean }, client: object = plane) {
     this.id = id;
     this.says = says;
     const api: Record<string, unknown> = {
@@ -129,7 +160,19 @@ class Stand {
       files: () => [...this.files.keys()].map((path) => ({ path })),
       readFile: (path: string) => Promise.resolve(new TextEncoder().encode(this.files.get(path) ?? '')),
       ...(tells ? { docInspect: () => Promise.resolve({ title: 'x', path: this.path, dirty: this.dirty }) } : {}),
+      ...(speechless
+        ? {
+            openFile: (name: string, bytes: Uint8Array) => {
+              this.opened.push(name);
+              this.text = new TextDecoder().decode(bytes);
+              this.path = name;
+              return true;
+            },
+            captureDownloads: () => undefined,
+          }
+        : {}),
     };
+    this.speechless = speechless;
     this.window = {
       [id]: api,
       postMessage: (message: unknown) => {
@@ -138,14 +181,19 @@ class Stand {
         }
       },
     };
-    const app: BrowserApp = { id, name: id, version: '1', status: 'available', tagline: '', accent: '', disciplines: [], source: '', browser: { version: '1', sha256: '', project } };
-    const client: unknown = plane;
+    this.app = { id, name: id, version: '1', status: 'available', tagline: '', accent: '', disciplines: [], source: '', browser: { version: '1', sha256: '', project } };
+    this.engine = this.meet(client);
+  }
+
+  /** The page’s engine of the app, as the person comes to the project’s page. */
+  meet(client: object = plane): BrowserEngine {
     if (!isPlane(client)) {
       throw new Error('the stand-in is not there');
     }
-    this.engine = new BrowserEngine(app, 'project', client);
+    this.engine = new BrowserEngine(this.app, 'project', client);
     this.engine.rename('My film');
     this.engine.connect(false);
+    return this.engine;
   }
 
   private hear(message: Record<string, unknown>): void {
@@ -154,6 +202,10 @@ class Stand {
       this.opened.push(message.name);
       this.text = new TextDecoder().decode(message.bytes);
       this.files.set(`/projects/${message.name}`, this.text);
+      if (this.says) {
+        // FilmCraft takes what it is given as saved there; the others take it as a document of no file.
+        this.path = `/projects/${message.name}`;
+      }
     }
     if (message.type === `${this.id}:brought` && message.added === true && message.error === null) {
       this.page = null;
@@ -164,13 +216,34 @@ class Stand {
     if (method === 'engine.commands') {
       return { commands: [{ id: 'file.save' }, { id: 'file.saveAs' }] };
     }
+    if (method === 'ui.inspect') {
+      // Answered as it draws next, which is when it says what has changed.
+      if (!this.speechless && this.dirty) {
+        this.post({ type: `${this.id}:dirty`, dirty: true });
+      }
+      return {};
+    }
     const given = isRecord(params.params) && isString(params.params.path) ? params.params.path : null;
-    this.save(given ?? this.path ?? '/projects/Untitled.ambient');
+    const path = given ?? this.path ?? '/projects/Untitled.ambient';
+    if (this.speechless) {
+      this.files.set(path.replace(/^.*\//, ''), this.text);
+      this.path = path;
+      this.dirty = false;
+      return { path };
+    }
+    this.save(path);
     return {};
   }
 
   /** Opens it, and waits until it runs with what the project holds. */
   async open(): Promise<void> {
+    await this.load();
+    await until(() => this.engine.snapshot().phase === 'ready', 'run');
+  }
+
+  /** Opens it, and has the program say that it runs. */
+  async load(): Promise<void> {
+    current = this.engine;
     this.opened = [];
     this.text = '';
     this.path = null;
@@ -178,20 +251,27 @@ class Stand {
     this.engine.attach(isFrame(frame) ? frame : null);
     this.engine.start();
     await until(() => this.engine.snapshot().phase === 'loading', 'load');
-    this.post({ type: `${this.id}:ready`, appVersion: '1' });
-    await until(() => this.engine.snapshot().phase === 'ready', 'run');
-  }
-
-  post(data: Record<string, unknown>): void {
-    for (const { hear } of listeners.filter(({ type }) => type === 'message')) {
-      hear({ source: this.window, origin, data });
+    if (!this.speechless) {
+      this.post({ type: `${this.id}:ready`, appVersion: '1' });
     }
   }
 
-  /** Works on what is open. */
-  edit(text: string): void {
+  /** Tells the page something, which hears it once the app is done with what it does, as of any window’s message. */
+  post(data: Record<string, unknown>): void {
+    void Promise.resolve().then(() => {
+      for (const { hear } of listeners.filter(({ type }) => type === 'message')) {
+        hear({ source: this.window, origin, data });
+      }
+    });
+  }
+
+  /** Works on what is open, and says so unless it is too early for that. */
+  edit(text: string, says = true): void {
     this.text = text;
     this.dirty = true;
+    if (!says || this.speechless) {
+      return;
+    }
     this.post({ type: `${this.id}:dirty`, dirty: true });
   }
 
@@ -233,6 +313,30 @@ check(manifest().document === 'Untitled.ambient' && downloads.length === 0, `a f
 await room.open();
 check(room.text === 'three strokes' && room.opened.join() === 'Untitled.ambient', 'which the next opening gives back');
 
+/** Why a closing was refused, or `null` where it was not. */
+const closing = (stand: Stand): Promise<string | null> =>
+  stand.engine.stop().then(
+    () => null,
+    (failure: unknown) => (failure instanceof Error ? failure.message : 'unknown'),
+  );
+
+// What the app saves before it was given the project is the empty one it starts with.
+await room.engine.stop();
+giving = 40;
+await room.load();
+room.hand('Untitled.ambient', '', true);
+room.hand('My film.ambient', '', true);
+room.post({ type: 'scoreroom:add', name: 'Nothing.html' });
+await until(() => room.engine.snapshot().phase === 'ready', 'run');
+giving = 0;
+await pause(50);
+check(stored.get('Untitled.ambient') === 'three strokes' && !stored.has('My film.ambient') && room.text === 'three strokes' && library.length === 0, 'a save while the project is being opened replaces nothing');
+
+// A change the app has not told of yet, and one made as the engine closes.
+room.edit('a moment ago', false);
+check((await closing(room)) === null && stored.get('Untitled.ambient') === 'a moment ago', 'a change is asked for as the engine closes');
+await room.open();
+
 // A page the library does not take, or is slow to.
 full = 'The library is full';
 room.edit('with a page');
@@ -242,51 +346,127 @@ await until(() => room.heard.some((one) => one.type === 'scoreroom:brought'), 'a
 const refused = room.heard.find((one) => one.type === 'scoreroom:brought');
 check(refused?.added === true && refused.name === 'Creation.html' && String(refused.error).includes('full'), 'the app is told which file was not kept, and why');
 check(asksToLeave(), 'leaving the page then asks first');
+check((await closing(room))?.includes('Creation.html') === true && room.engine.snapshot().phase === 'ready', 'and the engine is not closed without it');
 full = null;
 slowly = 150;
-await room.engine.stop();
-check(manifest().media.join() === 'Creation.html', 'closing asks for it again, and waits until it is there');
+const ended = closing(room);
+check(room.engine.snapshot().closing === 'saving' && room.engine.snapshot().busy === null, 'closing says at once that it saves, and nothing of the agent');
+check((await ended) === null && manifest().media.join() === 'Creation.html', 'closing asks for it again, and waits until it is there');
 slowly = 0;
 await room.open();
 check(!asksToLeave() && manifest().document === 'Untitled.ambient', 'nothing is left to ask about');
 
-// An upload that does not end keeps nobody: it goes on, and the next opening has what it brought.
-slowly = 1500;
-room.edit('with another');
-room.page = 'Second.html';
-room.save('/projects/Untitled.ambient');
-const began = Date.now();
-await room.engine.stop();
-check(Date.now() - began < 1400 && room.engine.snapshot().phase === 'closed', `closing waits so long and no longer: ${Date.now() - began} ms`);
+// A storage that is slow, or refuses, keeps the engine open with the only copy.
+storing = 700;
+room.edit('slow');
+const from = performance.now();
+const why = await closing(room);
+check(why?.includes('kept open') === true && performance.now() - from < 680, `closing waits so long and no longer: ${String(why)}`);
+check(room.engine.snapshot().phase === 'ready' && room.engine.snapshot().closing === 'kept' && room.engine.snapshot().saveError !== null, 'the engine is still open, and says why');
 check(asksToLeave(), 'and the tab is still worth staying in');
-await room.open();
-slowly = 0;
-check(manifest().media.includes('Second.html') && manifest().document === 'Untitled.ambient' && room.text === 'with another', `what was still on its way is there when it opens again: ${JSON.stringify(manifest())}`);
-
-// A project that could not be stored is not saved, whatever the app says.
+await until(() => !room.engine.snapshot().storing, 'store it');
+check(stored.get('Untitled.ambient') === 'slow' && room.engine.snapshot().closing === null && room.engine.snapshot().saveError === null, 'once it is stored there is nothing to decide');
+storing = 0;
 down = true;
 room.edit('while the connection was gone');
-room.save('/projects/Untitled.ambient');
-await until(() => room.engine.snapshot().saveError !== null, 'a failure on screen');
-check(asksToLeave(), 'a project that is not stored is asked about');
+check((await closing(room))?.includes('could not be reached') === true && room.engine.snapshot().held === 'Untitled.ambient', 'a project that is refused is held, with why');
+const taken = downloads.length;
+room.engine.takeHeld();
+check(downloads.length === taken + 1 && downloads.at(-1) === 'Untitled.ambient', 'the person can take it as a file');
+const agents = answers.length;
+room.engine.handle({ request: 'r1', app: 'scoreroom', op: 'close' });
+await until(() => answers.length > agents, 'an answer to the agent');
+check(JSON.stringify(answers.at(-1)).includes('kept open') && room.engine.snapshot().phase === 'ready', 'the agent cannot close it either');
 down = false;
-await room.engine.stop();
-check(stored.get('Untitled.ambient') === 'while the connection was gone', 'and stored as the engine closes');
+check((await closing(room)) === null && stored.get('Untitled.ambient') === 'while the connection was gone', 'trying again stores it, and closes');
+await room.open();
+down = true;
+room.edit('unwanted');
+await closing(room);
+await room.engine.discard();
+down = false;
+check(room.engine.snapshot().phase === 'closed' && !asksToLeave(), 'closing without saving is the person’s to choose');
+await room.open();
+check(room.text === 'while the connection was gone', 'and gives the version before');
+
+// A store that is never answered ends by itself.
+silent = true;
+room.edit('into nothing');
+room.save('/projects/Untitled.ambient');
+await pause(50);
+silent = false;
+room.edit('after it');
+room.save('/projects/Untitled.ambient');
+await until(() => stored.get('Untitled.ambient') === 'after it', 'the newest stored');
+
+// The person leaves the project’s page while it is stored, and comes back.
+storing = 300;
+room.edit('left behind');
+room.save('/projects/Untitled.ambient');
+await pause(20);
+room.edit('never saved');
+await pause(5);
 room.engine.dispose();
+check(asksToLeave(), 'leaving the site asks also from another page of it');
+room.meet();
+await room.open();
+check(room.text === 'left behind' && room.engine.snapshot().lost?.includes('not saved') === true, `the next engine has what the one before saved, and says what it had not: ${room.text}`);
+room.engine.noted();
+await until(() => !room.engine.snapshot().storing, 'store it');
+storing = 0;
+await room.engine.stop();
+room.engine.dispose();
+
+// Another tab takes the engine over during the first save.
+stored.clear();
+const one = new Stand('shared', 'ambient', { says: false, tells: true }, planeOf());
+await one.open();
+storing = 150;
+one.edit('the first save');
+one.save('/projects/Untitled.ambient');
+await pause(20);
+const other = new Stand('shared', 'ambient', { says: false, tells: true }, planeOf());
+other.engine.takeOver();
+await until(() => one.engine.snapshot().phase === 'elsewhere', 'taken over');
+await other.open();
+check(other.text === 'the first save' && manifest().document === 'Untitled.ambient', `the tab that took it over opens what was being saved: ${other.text}`);
+storing = 0;
+down = true;
+other.edit('stuck');
+other.save('/projects/Untitled.ambient');
+one.engine.takeOver();
+await one.load();
+await until(() => one.engine.snapshot().phase === 'failed', 'refused');
+check(one.engine.snapshot().error?.includes('Another tab') === true && other.engine.snapshot().held !== null, 'where that tab cannot store it, nothing older is opened, and it is held there');
+down = false;
+other.engine.retry();
+await until(() => !other.engine.snapshot().storing, 'store it');
+await one.open();
+check(one.text === 'stuck', 'once it is stored it opens');
+await one.engine.stop();
+one.engine.dispose();
+other.engine.dispose();
 
 // An app that says of no save that it makes a file the document (CADCraft).
 stored.clear();
+downloads.length = 0;
 const cad = new Stand('cadcraft', 'dxf', { says: false, tells: true });
 await cad.open();
 cad.edit('a plan');
 cad.hand('detail.dxf', 'a part of it', false);
 await until(() => downloads.length === 1, 'a download');
 check(downloads.join() === 'detail.dxf' && manifest().document === undefined, 'an export with the project’s own ending is the person’s, and not the document');
+storing = 100;
 cad.save('plan.dxf');
-await until(() => manifest().document === 'plan.dxf', 'its first save stored');
-cad.save('plan-2.dxf');
+await pause(20);
+cad.path = 'plan-2.dxf';
+cad.hand('plan-2.dxf', 'a second plan', false);
+await pause(5);
+// Another drawing is brought to the front while the first is still being stored.
+cad.path = 'notes.dxf';
 await cad.engine.stop();
-check(manifest().document === 'plan-2.dxf' && stored.get('plan-2.dxf') === 'a plan' && downloads.length === 1, `its Save is the document, by the name last saved under: ${JSON.stringify(manifest())}`);
+storing = 0;
+check(manifest().document === 'plan-2.dxf' && stored.get('plan-2.dxf') === 'a second plan' && downloads.length === 1, `its Save is the document, by the name last saved under: ${JSON.stringify(manifest())}`);
 cad.engine.dispose();
 
 // An app that does say it, and describes no document (FilmCraft).
@@ -300,4 +480,38 @@ check(manifest().document === undefined, 'a copy it says is none is not the docu
 film.save('/projects/first.fcproj');
 await film.engine.stop();
 check(manifest().document === 'first.fcproj' && stored.get('first.fcproj') === 'a cut', 'its first Save is');
+await film.open();
+film.post({ type: 'filmcraft:dirty', dirty: false });
+await pause(5);
+film.edit('a cut as it closes', false);
+check((await closing(film)) === null && stored.get('first.fcproj') === 'a cut as it closes', 'a change it has not reported yet is waited for');
 film.engine.dispose();
+
+// An app that is asked for everything (VectorCraft).
+stored.clear();
+const vector = new Stand('vectorcraft', 'vectorcraft', { says: false, tells: true, silent: true });
+await vector.open();
+vector.edit('a drawing');
+silent = true;
+const since = performance.now();
+check((await closing(vector)) !== null && performance.now() - since < 680 && vector.engine.snapshot().phase === 'ready', 'closing it waits no longer than for any other');
+silent = false;
+await vector.engine.discard();
+await vector.open();
+vector.edit('a drawing');
+shown.visibilityState = 'hidden';
+check((await closing(vector))?.includes('in front') === true, 'a tab in the background cannot save, and is not closed over it');
+shown.visibilityState = 'visible';
+check((await closing(vector)) === null && stored.get('My film.vectorcraft') === 'a drawing', 'in front it can');
+await vector.open();
+storing = 300;
+vector.edit('saved by itself');
+await until(() => vector.engine.snapshot().storing, 'save by itself');
+await pause(20);
+vector.engine.dispose();
+vector.meet();
+await vector.open();
+check(vector.text === 'saved by itself' && vector.engine.snapshot().lost === null, `what it saved as the person left is there, and not said to be lost: ${String(vector.engine.snapshot().lost)}`);
+storing = 0;
+await vector.engine.stop();
+vector.engine.dispose();

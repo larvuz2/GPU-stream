@@ -229,7 +229,7 @@ const imported = await api.importUrl('https://example.test/a', 'cut.mp4');
 check(imported.paths[0] === '/files/cut.mp4' && imported.errors.length === 0 && shown, 'an imported video is the film');
 check(api.files().some((file) => file.path === '/files/cut.mp4' && file.size === 4), 'and is in the file table');
 check(Math.abs(length() - 24) < 0.01 && !transport.loop, 'an empty piece is fitted to it, and its loop turned off');
-check(last('scoreroom:dirty')?.dirty === true && api.docInspect().dirty, 'which is a change to save');
+check(last('scoreroom:dirty')?.dirty === true && (await api.docInspect()).dirty, 'which is a change to save');
 
 for (const body of ['one', 'two']) {
   globalThis.fetch = () => Promise.resolve(new Response(new Blob([body])));
@@ -245,7 +245,11 @@ check(isRecord(saved) && saved.path === '/projects/My film.ambient', 'Save As sa
 const handed = last('scoreroom:save');
 check(handed?.name === 'My film.ambient' && handed.saveAs === true && handed.bytes instanceof ArrayBuffer, 'and hands the studio the project');
 check(handed?.bytes instanceof ArrayBuffer && stampOf(new Uint8Array(handed.bytes))?.film === 'cut.mp4', 'which names its film');
-check(last('scoreroom:dirty')?.dirty === false && api.docInspect().path === '/projects/My film.ambient', 'and leaves nothing unsaved');
+check(last('scoreroom:dirty')?.dirty === false && (await api.docInspect()).path === '/projects/My film.ambient', 'and leaves nothing unsaved');
+revision += 1;
+check((await api.docInspect()).dirty, 'a change the program has not told of yet counts as one');
+revision -= 1;
+check(!(await api.docInspect()).dirty, 'and none once it is undone');
 
 await api.request('film.sound', { level: 0.2 });
 check(level === 0.2 && last('scoreroom:dirty')?.dirty === true, 'the film’s level alone is a change to save');

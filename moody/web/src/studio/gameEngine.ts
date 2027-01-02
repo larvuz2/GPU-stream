@@ -68,7 +68,8 @@ import type { CatalogApp } from '../lib/catalog';
 import { isPlayStep, type GameProblem, type GameState } from '../games/bridge';
 import { GameHost, type HostSnapshot } from '../games/host';
 import { isNumber, isString } from '../lib/narrow';
-import { OP_LIMIT_MS, reply, within, wordsOf } from './browserEngine';
+import { OP_LIMIT_MS, reply } from './browserEngine';
+import { within, wordsOf } from './waiting';
 
 /** Whether the game can be shared from here, and its link's identifier while it is. */
 export interface GameSharing {
