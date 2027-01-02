@@ -13,7 +13,7 @@ diff --git a/src/PluginProcessor.cpp b/src/PluginProcessor.cpp
 index 91ed18a..2471e85 100644
 --- a/src/PluginProcessor.cpp
 +++ b/src/PluginProcessor.cpp
-@@ -425,7 +425,7 @@ prepareToPlay(double sampleRate, int samplesPerBlock)
+@@ -425,7 +425,7 @@
  
    // NOTE: JUCE's platform-independent DynamicLibrary abstraction doesn't
    //       provide an interface for getting error messages.
@@ -22,7 +22,7 @@ index 91ed18a..2471e85 100644
      {
        pluginCode.pluginAPI.gsRenderNewFrame =
  	(GS_RenderNewFrame*)libPlugin.getFunction("gsRenderNewFrame");
-@@ -487,7 +487,6 @@ releaseResources()
+@@ -487,7 +487,6 @@
        gsArenaDiscard(loggerArena);
        loggerArena = 0;
  #endif
@@ -30,7 +30,7 @@ index 91ed18a..2471e85 100644
        resourcesReleased = true;
      }
  }
-@@ -711,13 +710,13 @@ setStateInformation(const void* data, int sizeInBytes)
+@@ -711,13 +710,13 @@
    juce::MemoryInputStream is(data, (usz)sizeInBytes, false);
    for(auto parameter : vstParameters)
      {
@@ -50,7 +50,7 @@ diff --git a/src/common.h b/src/common.h
 index 327073c..b48660a 100644
 --- a/src/common.h
 +++ b/src/common.h
-@@ -56,6 +56,7 @@ struct PluginMemory
+@@ -56,6 +56,7 @@
    u32 selectedInputDeviceIndex;
    
    PlatformAPI platformAPI;
@@ -62,7 +62,7 @@ diff --git a/src/plugin.cpp b/src/plugin.cpp
 index 037236c..0097191 100644
 --- a/src/plugin.cpp
 +++ b/src/plugin.cpp
-@@ -155,13 +155,11 @@ printButtonState(ButtonState button, char *name)
+@@ -155,13 +155,11 @@
  		  isDown(button) ? "down" : "up");
  }
  
@@ -78,7 +78,7 @@ index 037236c..0097191 100644
      {
        //globalPlatform = memoryBlock->platformAPI;
  #if !defined(HOST_LAYER)
-@@ -259,7 +257,7 @@ gsInitializePluginState(PluginMemory *memoryBlock)
+@@ -259,7 +257,7 @@
        grainStateView->viewBuffer.readIndex = pluginState->grainBuffer.readIndex;
        grainStateView->viewBuffer.writeIndex = pluginState->grainBuffer.writeIndex;
  
@@ -87,7 +87,7 @@ index 037236c..0097191 100644
        for(u32 i = 0; i < ARRAY_COUNT(grainStateView->views); ++i)
  	{
  	  GrainBufferViewEntry *view = grainStateView->views + i;
-@@ -354,7 +352,7 @@ gsInitializePluginState(PluginMemory *memoryBlock)
+@@ -354,7 +352,7 @@
  #endif
  
        pluginState->initialized = true;
@@ -96,7 +96,7 @@ index 037236c..0097191 100644
      }  
    return(pluginState);
  }
-@@ -363,7 +361,7 @@ EXPORT_FUNCTION void
+@@ -363,7 +361,7 @@
  gsRenderNewFrame(PluginMemory *memory, PluginInput *input, RenderCommands *renderCommands) 
  { 
    gsInitializePluginState(memory);
@@ -105,7 +105,7 @@ index 037236c..0097191 100644
      {
        // NOTE: DEBUG
  #if OS_WASM && BUILD_LOGGING
-@@ -374,7 +372,7 @@ gsRenderNewFrame(PluginMemory *memory, PluginInput *input, RenderCommands *rende
+@@ -374,7 +372,7 @@
        }
  #endif
  
@@ -114,7 +114,7 @@ index 037236c..0097191 100644
        TemporaryMemory scratch = arenaGetScratch(0, 0);
  
  #if 0
-@@ -1621,9 +1619,9 @@ gsAudioProcess(PluginMemory *memory, PluginAudioBuffer *audioBuffer)
+@@ -1621,9 +1619,9 @@
  {
    UNUSED(memory);
  
@@ -126,7 +126,7 @@ index 037236c..0097191 100644
        if(pluginState->initialized)
  	{
  	  TemporaryMemory scratch = arenaGetScratch(0, 0);
-@@ -1636,7 +1634,8 @@ gsAudioProcess(PluginMemory *memory, PluginAudioBuffer *audioBuffer)
+@@ -1636,7 +1634,8 @@
  	      for(u32 entryIndex = 0; entryIndex < queuedCount; ++entryIndex)
  		{
  		  ParameterValueQueueEntry *entry =
