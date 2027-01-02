@@ -24,7 +24,7 @@ button:disabled { background: var(--line); color: var(--dim); cursor: default; }
 :focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
 label, legend { font-size: 14px; }
 .knob { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; min-width: 152px; white-space: nowrap; }
-.knob output { color: var(--dim); font-variant-numeric: tabular-nums; }
+label > span[aria-hidden] { color: var(--dim); font-variant-numeric: tabular-nums; }
 input[type='range'] { grid-column: 1 / -1; appearance: none; width: 100%; height: 24px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat; cursor: pointer; }
 input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 22px; background: var(--ink); }
 input[type='range']::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 0; background: var(--ink); }
@@ -151,8 +151,8 @@ const bench = (() => {
       next.expose(Object.fromEntries(Object.keys(knobs).map((name) => [name, { ...range(name), value: k[name] }])));
       page.setup?.(next);
       next.onFrame(paint);
-      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.pause(), 60); await next.play(); }
-      else if (was && started) next.seek(was.time);
+      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.close(), 60); await next.play(); }
+      else if (was) { if (started) next.seek(was.time); was.close(); }
       output.gain.setTargetAtTime(1, context.currentTime, 0.01);
       scene = next; dirty = true;
     };
@@ -206,10 +206,12 @@ const bench = (() => {
       k[name] = Number(asked.get(name) ?? value);
       if (options) { choices(footer, name, label, options, k[name], (index) => set(name, index)); continue; }
       const row = footer.appendChild(Object.assign(document.createElement('label'), { className: 'knob' }));
-      const [number, slider] = [document.createElement('output'), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
+      // The number is the slider's value told aloud, and no part of its name
+      const [number, slider] = [Object.assign(document.createElement('span'), { ariaHidden: 'true' }), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
       row.append(label, number, slider);
-      number.textContent = show(k[name]);
-      slider.oninput = () => { number.textContent = show(slider.valueAsNumber); set(name, slider.valueAsNumber); };
+      const say = () => { number.textContent = slider.ariaValueText = show(slider.valueAsNumber); };
+      say();
+      slider.oninput = () => { say(); set(name, slider.valueAsNumber); };
     }
     const start = async () => {
       if (button.disabled) return;
@@ -268,7 +270,8 @@ const bench = (() => {
 /**
  * Mapping 52, a modulated delay, with 43. What is heard at `t` was played at `t - D(t)`; what is seen on a row was
  * recorded `row / speed` ago, and every stripe on it stands `D` to the side. A delay that grows lowers the pitch and leans
- * the stripes one way; the loss of level where the tape lifts is the width of a stripe.
+ * the stripes one way; the loss of level where the tape lifts is the width of a stripe. A millisecond is 0.055 of a stripe,
+ * which at the knobs' ends still passes fewer than three stripes a second over any place: more would flicker.
  */
 const SECONDS = 16;
 const DROPS = Array.from({ length: 9 }, ((next) => (_, i) => [(i + 0.15 + 0.7 * next()) * SECONDS / 9, 0.08 + 0.2 * next(), 0.45 + 0.5 * next()])(bench.dice(12)));
@@ -296,11 +299,11 @@ void main() {
   vec2 p = gl_FragCoord.xy / uSize;
   float when = uTime - (1.0 - p.y) * uSpan;
   float step = 1.0 / uCount;
-  float lean = 0.0105 * 24.0 / uCount * late(when);
+  float lean = 0.055 / uCount * late(when);
   float x = p.x + lean;
   float stripe = floor(x / step);
   float from = abs(fract(x / step) - 0.5) * step * uSize.x;
-  float slope = 0.0105 * 24.0 / uCount * (late(when + 0.01) - late(when - 0.01)) / 0.02 * uSize.x / (uSize.y / uSpan);
+  float slope = 0.055 / uCount * (late(when + 0.01) - late(when - 0.01)) / 0.02 * uSize.x / (uSize.y / uSpan);
   float reach = 0.33 * step * uSize.x * contact(when);
   float ink = smoothstep(0.75, -0.75, (from - reach) / sqrt(1.0 + slope * slope));
   vec3 tone = stripe == floor(uCount * 0.62) ? vec3(0.839, 0.98, 0.447) : vec3(0.949, 0.941, 0.91);
@@ -323,8 +326,8 @@ const played = (t) => {
 bench.open({
   seconds: SECONDS, still: 6.2, peak: 0.6, hear: false, flat: false,
   knobs: {
-    wow: { label: 'Wow', min: 0, max: 14, value: 7, step: 0.5, unit: ' ms', digits: 1 },
-    flutter: { label: 'Flutter', min: 0, max: 14, value: 5, step: 0.5, unit: ' ms', digits: 1 },
+    wow: { label: 'Wow', min: 0, max: 10, value: 7, step: 0.5, unit: ' ms', digits: 1 },
+    flutter: { label: 'Flutter', min: 0, max: 10, value: 5, step: 0.5, unit: ' ms', digits: 1 },
     worn: { label: 'Worn', min: 0, max: 1, value: 0.85, step: 0.01 },
   },
   sound(ctx, out, k) {
@@ -332,7 +335,7 @@ bench.open({
     bench.play(new AudioBufferSourceNode(ctx, { buffer: bench.fill(ctx, SECONDS, 1, (t) => contact(t, k) * played(t - late(t, k)) + 0.012 * (hiss() * 2 - 1)) }), 0, SECONDS).connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 6500 })).connect(out.mix);
   },
   draw({ W, t, k, calm }) {
-    sheet({ uTime: t, uWow: calm ? k.wow / 3 : k.wow, uFlutter: calm ? 0 : k.flutter, uWorn: k.worn, uSpan: 3.2, uCount: W > 720 ? 24 : 12, uDrops: Float32Array.from(DROPS.flat()) });
+    sheet({ uTime: t, uWow: calm ? k.wow / 3 : k.wow, uFlutter: calm ? 0 : k.flutter, uWorn: k.worn, uSpan: 3.2, uCount: W > 720 ? 10 : 5, uDrops: Float32Array.from(DROPS.flat()) });
   },
   checks() {
     // A wave of 5 turns in 16 s and 7 ms, heard on a tone of 1,000 Hz over the tenth of a second in which it grows fastest

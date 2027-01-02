@@ -24,7 +24,7 @@ button:disabled { background: var(--line); color: var(--dim); cursor: default; }
 :focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
 label, legend { font-size: 14px; }
 .knob { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; min-width: 152px; white-space: nowrap; }
-.knob output { color: var(--dim); font-variant-numeric: tabular-nums; }
+label > span[aria-hidden] { color: var(--dim); font-variant-numeric: tabular-nums; }
 input[type='range'] { grid-column: 1 / -1; appearance: none; width: 100%; height: 24px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat; cursor: pointer; }
 input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 22px; background: var(--ink); }
 input[type='range']::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 0; background: var(--ink); }
@@ -151,8 +151,8 @@ const bench = (() => {
       next.expose(Object.fromEntries(Object.keys(knobs).map((name) => [name, { ...range(name), value: k[name] }])));
       page.setup?.(next);
       next.onFrame(paint);
-      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.pause(), 60); await next.play(); }
-      else if (was && started) next.seek(was.time);
+      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.close(), 60); await next.play(); }
+      else if (was) { if (started) next.seek(was.time); was.close(); }
       output.gain.setTargetAtTime(1, context.currentTime, 0.01);
       scene = next; dirty = true;
     };
@@ -206,10 +206,12 @@ const bench = (() => {
       k[name] = Number(asked.get(name) ?? value);
       if (options) { choices(footer, name, label, options, k[name], (index) => set(name, index)); continue; }
       const row = footer.appendChild(Object.assign(document.createElement('label'), { className: 'knob' }));
-      const [number, slider] = [document.createElement('output'), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
+      // The number is the slider's value told aloud, and no part of its name
+      const [number, slider] = [Object.assign(document.createElement('span'), { ariaHidden: 'true' }), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
       row.append(label, number, slider);
-      number.textContent = show(k[name]);
-      slider.oninput = () => { number.textContent = show(slider.valueAsNumber); set(name, slider.valueAsNumber); };
+      const say = () => { number.textContent = slider.ariaValueText = show(slider.valueAsNumber); };
+      say();
+      slider.oninput = () => { say(); set(name, slider.valueAsNumber); };
     }
     const start = async () => {
       if (button.disabled) return;
@@ -269,7 +271,8 @@ const bench = (() => {
  * Mapping 21, a comb filter and an offset duplicate, with 7, 20, and 32. One cycle of the tone is one stripe: 96 samples
  * of a 500 Hz tone at 48 kHz stand for 16 pixels, so that 48 samples late is 8 pixels along.
  *
- * Seconds 0 to 2 are the tone, 2 to 4 its copy, and from 4 on both, the copy sliding from no delay to all of it.
+ * Seconds 0 to 2 are the tone, 2 to 4 its copy, and from 4 on both, the copy sliding from no delay to all of it. Where
+ * less motion is asked for nothing travels: the bands keep their size, and the stripes of both together fade where they stand.
  */
 const PARTS = [0, 2, 4];
 const SLIDE = [4.3, 6.3];
@@ -299,7 +302,7 @@ bench.open({
     branch(tone.connect(late), [0, 1, 0.5]);
     tone.start();
   },
-  draw({ g, W, H, t, k }) {
+  draw({ g, W, H, t, k, calm }) {
     g.fillStyle = '#080808'; g.fillRect(0, 0, W, H);
     const cycle = W > 720 ? 96 : 48;
     const [cell, gap] = [cycle / 16, 34];
@@ -307,10 +310,10 @@ bench.open({
     const now = t < 2 ? 0 : t < 4 ? 1 : 2;
     const turn = smooth((t - PARTS[now]) / 0.5);
     const before = (now + 2) % 3;
-    const share = [0, 1, 2].map((band) => 0.16 + 0.52 * (band === now ? turn : band === before ? 1 - turn : 0));
+    const share = [0, 1, 2].map((band) => calm ? 1 / 3 : 0.16 + 0.52 * (band === now ? turn : band === before ? 1 - turn : 0));
     const moved = k.late / 96 * cycle * (now === 2 ? slid(t) : 1);
-    const at = (x, shift) => Math.cos(2 * Math.PI * ((x - shift) / period - t / 8));
-    const bands = [['The tone', (x) => at(x, 0)], [`The copy, ${(k.late / 48).toFixed(2)} ms late`, (x) => at(x, now === 1 || now === 0 ? moved : k.late / 96 * cycle)], ['Both at once', (x) => (at(x, 0) + at(x, moved)) / 2]];
+    const at = (x, shift) => Math.cos(2 * Math.PI * ((x - shift) / period - (calm ? 0 : t / 8)));
+    const bands = [['The tone', (x) => at(x, 0)], [`The copy, ${(k.late / 48).toFixed(2)} ms late`, (x) => at(x, now === 1 || now === 0 ? moved : k.late / 96 * cycle)], ['Both at once', (x) => calm ? at(x, 0) * Math.cos(Math.PI * moved / period) : (at(x, 0) + at(x, moved)) / 2]];
     let y = 0;
     bands.forEach(([name, wave], band) => {
       const tall = (H - 3 * gap) * share[band];

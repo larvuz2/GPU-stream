@@ -24,7 +24,7 @@ button:disabled { background: var(--line); color: var(--dim); cursor: default; }
 :focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
 label, legend { font-size: 14px; }
 .knob { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; min-width: 152px; white-space: nowrap; }
-.knob output { color: var(--dim); font-variant-numeric: tabular-nums; }
+label > span[aria-hidden] { color: var(--dim); font-variant-numeric: tabular-nums; }
 input[type='range'] { grid-column: 1 / -1; appearance: none; width: 100%; height: 24px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat; cursor: pointer; }
 input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 22px; background: var(--ink); }
 input[type='range']::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 0; background: var(--ink); }
@@ -151,8 +151,8 @@ const bench = (() => {
       next.expose(Object.fromEntries(Object.keys(knobs).map((name) => [name, { ...range(name), value: k[name] }])));
       page.setup?.(next);
       next.onFrame(paint);
-      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.pause(), 60); await next.play(); }
-      else if (was && started) next.seek(was.time);
+      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.close(), 60); await next.play(); }
+      else if (was) { if (started) next.seek(was.time); was.close(); }
       output.gain.setTargetAtTime(1, context.currentTime, 0.01);
       scene = next; dirty = true;
     };
@@ -206,10 +206,12 @@ const bench = (() => {
       k[name] = Number(asked.get(name) ?? value);
       if (options) { choices(footer, name, label, options, k[name], (index) => set(name, index)); continue; }
       const row = footer.appendChild(Object.assign(document.createElement('label'), { className: 'knob' }));
-      const [number, slider] = [document.createElement('output'), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
+      // The number is the slider's value told aloud, and no part of its name
+      const [number, slider] = [Object.assign(document.createElement('span'), { ariaHidden: 'true' }), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
       row.append(label, number, slider);
-      number.textContent = show(k[name]);
-      slider.oninput = () => { number.textContent = show(slider.valueAsNumber); set(name, slider.valueAsNumber); };
+      const say = () => { number.textContent = slider.ariaValueText = show(slider.valueAsNumber); };
+      say();
+      slider.oninput = () => { say(); set(name, slider.valueAsNumber); };
     }
     const start = async () => {
       if (button.disabled) return;
@@ -269,6 +271,7 @@ const bench = (() => {
  * Mapping 36, mid/side width and matrix saturation: `out = neutral + w (in - neutral)`. For a stereo pair the neutral is
  * their mean; for a color it is its luminance, `0.213 R + 0.715 G + 0.072 B` of linear light. The place of a stripe on the
  * screen is turned the same way around the middle. The width opens over the first half of the loop and closes at its end.
+ * Where less motion is asked for, each stripe stands at its side in one breadth, and only its color comes and goes.
  */
 const LUMA = [0.213, 0.715, 0.072];
 const COLORS = [[0.9, 0.12, 0.05], [0.06, 0.16, 0.9], [0.95, 0.42, 0.02], [0.67, 0.95, 0.17], [0.02, 0.5, 0.42], [0.55, 0.5, 0.93], [0.85, 0.1, 0.42]];
@@ -316,7 +319,7 @@ bench.open({
     });
     spread(ctx, all, Float32Array.from({ length: 1600 }, (_, i) => width(i / 1599 * SECONDS, k)), SECONDS).connect(out.mix);
   },
-  draw({ g, W, H, t, k }) {
+  draw({ g, W, H, t, k, calm }) {
     const w = width(t, k);
     g.fillStyle = '#080808'; g.fillRect(0, 0, W, H);
     const most = Math.min(W * 0.2, 260);
@@ -324,8 +327,8 @@ bench.open({
     const level = hits.map((times) => times.reduce((top, at) => { const since = (t - at + SECONDS) % SECONDS; return Math.max(top, Math.min(1, since / 0.05) * Math.exp(-since * 3.2 / k.ring)); }, 0));
     const order = NOTES.map((_, voice) => voice).sort((one, other) => level[other] - level[one]);
     for (const voice of order) {
-      const broad = 5 + most * level[voice];
-      const x = W / 2 + PANS[voice] * w / Math.max(1, k.width) * reach;
+      const broad = calm ? Math.min(W * 0.09, 110) : 5 + most * level[voice];
+      const x = W / 2 + PANS[voice] * (calm ? 1 : w / Math.max(1, k.width)) * reach;
       g.fillStyle = `rgb(${widen(COLORS[voice], w, LUMA).map(code).join(' ')})`;
       g.fillRect(x - broad / 2, 0, broad, H - 44);
     }

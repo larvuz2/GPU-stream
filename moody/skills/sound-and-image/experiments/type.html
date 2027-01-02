@@ -26,7 +26,7 @@ button:disabled { background: var(--line); color: var(--dim); cursor: default; }
 :focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
 label, legend { font-size: 14px; }
 .knob { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; min-width: 152px; white-space: nowrap; }
-.knob output { color: var(--dim); font-variant-numeric: tabular-nums; }
+label > span[aria-hidden] { color: var(--dim); font-variant-numeric: tabular-nums; }
 input[type='range'] { grid-column: 1 / -1; appearance: none; width: 100%; height: 24px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat; cursor: pointer; }
 input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 22px; background: var(--ink); }
 input[type='range']::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 0; background: var(--ink); }
@@ -153,8 +153,8 @@ const bench = (() => {
       next.expose(Object.fromEntries(Object.keys(knobs).map((name) => [name, { ...range(name), value: k[name] }])));
       page.setup?.(next);
       next.onFrame(paint);
-      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.pause(), 60); await next.play(); }
-      else if (was && started) next.seek(was.time);
+      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.close(), 60); await next.play(); }
+      else if (was) { if (started) next.seek(was.time); was.close(); }
       output.gain.setTargetAtTime(1, context.currentTime, 0.01);
       scene = next; dirty = true;
     };
@@ -208,10 +208,12 @@ const bench = (() => {
       k[name] = Number(asked.get(name) ?? value);
       if (options) { choices(footer, name, label, options, k[name], (index) => set(name, index)); continue; }
       const row = footer.appendChild(Object.assign(document.createElement('label'), { className: 'knob' }));
-      const [number, slider] = [document.createElement('output'), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
+      // The number is the slider's value told aloud, and no part of its name
+      const [number, slider] = [Object.assign(document.createElement('span'), { ariaHidden: 'true' }), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
       row.append(label, number, slider);
-      number.textContent = show(k[name]);
-      slider.oninput = () => { number.textContent = show(slider.valueAsNumber); set(name, slider.valueAsNumber); };
+      const say = () => { number.textContent = slider.ariaValueText = show(slider.valueAsNumber); };
+      say();
+      slider.oninput = () => { say(); set(name, slider.valueAsNumber); };
     }
     const start = async () => {
       if (button.disabled) return;

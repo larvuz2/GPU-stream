@@ -113,9 +113,9 @@ jobs:
           # The Cut Room's packages are not the control plane's to have: beside
           # them its client decodes Brotli, and it finds a Whisper to listen with
           - name: Workspace tools
-            tests: addons/modal --ignore=addons/modal/cutroom/test_listen.py --ignore=addons/modal/cutroom/test_look.py --ignore=addons/modal/sound/test_check.py --ignore=addons/modal/sound/test_kit_page.py --ignore=addons/modal/sound/test_stage_page.py
+            tests: addons/modal --ignore=addons/modal/cutroom/test_listen.py --ignore=addons/modal/cutroom/test_look.py --ignore=addons/modal/sound/test_check.py --ignore=addons/modal/sound/test_experiments_page.py --ignore=addons/modal/sound/test_kit_page.py --ignore=addons/modal/sound/test_stage_page.py
             # These time what a page plays in Chrome, which a render beside them delays
-            alone: addons/modal/cutroom/test_listen.py addons/modal/cutroom/test_look.py addons/modal/sound/test_check.py addons/modal/sound/test_kit_page.py addons/modal/sound/test_stage_page.py
+            alone: addons/modal/cutroom/test_listen.py addons/modal/cutroom/test_look.py addons/modal/sound/test_check.py addons/modal/sound/test_experiments_page.py addons/modal/sound/test_kit_page.py addons/modal/sound/test_stage_page.py
             packages: -r addons/modal/cutroom/python.lock
             # The sound tools' tests build the web kit and compare the two analyzers
             site: true
@@ -150,6 +150,10 @@ jobs:
         run: |
           read -ra tests <<< "${TESTS}"
           python3 -m pytest -q -n auto --dist worksteal -rs --durations=10 "${tests[@]}"
+      # Each of those tests skips where one of these is missing, which here would pass for a check
+      - name: Find the browser, its driver, and the site's packages
+        if: matrix.alone && !cancelled()
+        run: python3 -c "import playwright.sync_api" && google-chrome --version && test -d moody/web/node_modules/rolldown
       - name: Run the tests that keep time
         if: matrix.alone && !cancelled()
         env:

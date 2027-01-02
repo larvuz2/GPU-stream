@@ -44,7 +44,9 @@ What stands between `<!-- bench` and `<!-- /bench -->` is the same in every one 
 
 - Draw a moment from its second alone. What adds up from frame to frame comes out different in a film.
 - Let one number reach both the sound and the picture, and check it against a value worked out by hand.
-- Start sound on a press, and hold still what flashes or shakes where `calm` is true.
+- Start sound on a press. Where `calm` is true, hold still what travels, shakes, or strikes, and let light alone tell it.
+- Let no more than a quarter of the picture flash more than three times a second, at the ends of the knobs too: what comes
+  faster loses its contrast, as the doorways of `whiteout.html` do.
 
 ## Running one
 

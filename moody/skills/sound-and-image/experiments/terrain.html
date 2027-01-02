@@ -25,7 +25,7 @@ button:disabled { background: var(--line); color: var(--dim); cursor: default; }
 :focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
 label, legend { font-size: 14px; }
 .knob { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; min-width: 152px; white-space: nowrap; }
-.knob output { color: var(--dim); font-variant-numeric: tabular-nums; }
+label > span[aria-hidden] { color: var(--dim); font-variant-numeric: tabular-nums; }
 input[type='range'] { grid-column: 1 / -1; appearance: none; width: 100%; height: 24px; margin: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat; cursor: pointer; }
 input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 22px; background: var(--ink); }
 input[type='range']::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 0; background: var(--ink); }
@@ -152,8 +152,8 @@ const bench = (() => {
       next.expose(Object.fromEntries(Object.keys(knobs).map((name) => [name, { ...range(name), value: k[name] }])));
       page.setup?.(next);
       next.onFrame(paint);
-      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.pause(), 60); await next.play(); }
-      else if (was && started) next.seek(was.time);
+      if (was?.playing) { next.seek(was.time); was.output.gain.setTargetAtTime(0, context.currentTime, 0.01); setTimeout(() => was.close(), 60); await next.play(); }
+      else if (was) { if (started) next.seek(was.time); was.close(); }
       output.gain.setTargetAtTime(1, context.currentTime, 0.01);
       scene = next; dirty = true;
     };
@@ -207,10 +207,12 @@ const bench = (() => {
       k[name] = Number(asked.get(name) ?? value);
       if (options) { choices(footer, name, label, options, k[name], (index) => set(name, index)); continue; }
       const row = footer.appendChild(Object.assign(document.createElement('label'), { className: 'knob' }));
-      const [number, slider] = [document.createElement('output'), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
+      // The number is the slider's value told aloud, and no part of its name
+      const [number, slider] = [Object.assign(document.createElement('span'), { ariaHidden: 'true' }), Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: k[name], name })];
       row.append(label, number, slider);
-      number.textContent = show(k[name]);
-      slider.oninput = () => { number.textContent = show(slider.valueAsNumber); set(name, slider.valueAsNumber); };
+      const say = () => { number.textContent = slider.ariaValueText = show(slider.valueAsNumber); };
+      say();
+      slider.oninput = () => { say(); set(name, slider.valueAsNumber); };
     }
     const start = async () => {
       if (button.disabled) return;
@@ -269,13 +271,16 @@ const bench = (() => {
 /**
  * Mapping 19, a spectrum read as heights, with 23 and 66. One row of the land is one moment of the spectrum, and the land
  * moves toward you at the speed of time: the row under the lime line sounds now, and what stands behind it is still to come.
- * The kit's control track knows the sound from end to end, which is what lets a picture look ahead.
+ * The kit's control track knows the sound from end to end, which is what lets a picture look ahead. Where less motion is
+ * asked for the land stands still, four seconds of it at a time, and the lime line walks over it, away from you.
  */
 import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, HemisphereLight, Line, LineBasicMaterial, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 
 const SECONDS = 16;
 const [ACROSS, ALONG, STEP, SPEED, WIDE] = [96, 132, 0.066, 7, 34];
 const PAST = 14;
+/** How many seconds the land stands for where less motion is asked for. */
+const STAND = 4;
 const CHORDS = [[33, 57, 64, 69, 76], [29, 57, 60, 65, 72], [36, 55, 64, 67, 79], [31, 55, 62, 67, 74]];
 
 const canvas = document.querySelector('canvas');
@@ -348,16 +353,20 @@ bench.open({
     }
   },
   draw({ W, H, t, k, sm, calm, film }) {
-    const first = Math.floor(t / STEP);
+    const stood = calm ? Math.floor(t / STAND) * STAND : t;
+    const first = Math.floor(stood / STEP);
+    const line = -(t - stood) * SPEED;
+    // The land changes in the dark
+    const shown = calm ? Math.min(1, (t - stood) / 0.5, (STAND - t + stood) / 0.5) : 1;
     const tall = 11;
-    for (let row = 0; row <= ALONG; row += 1) rise(sm, (first + row - PAST) * STEP, tall, places, row * (ACROSS + 1) * 3, -((first + row - PAST) * STEP - t) * SPEED);
+    for (let row = 0; row <= ALONG; row += 1) rise(sm, (first + row - PAST) * STEP, tall, places, row * (ACROSS + 1) * 3, -((first + row - PAST) * STEP - stood) * SPEED);
     for (let i = 0; i < shades.length; i += 1) {
-      const gone = places[i - (i % 3) + 2];
-      shades[i] = Math.min(0.9, 0.012 + 0.5 * places[i - (i % 3) + 1] ** 1.15) * (gone > 0 ? Math.max(0, 1 - gone / 4.5) ** 2 : 1);
+      const gone = places[i - (i % 3) + 2] - line;
+      shades[i] = Math.min(0.9, 0.012 + 0.5 * places[i - (i % 3) + 1] ** 1.15) * (gone > 0 ? Math.max(calm ? 0.25 : 0, 1 - gone / 4.5) ** 2 : 1) * shown;
     }
     land.attributes.position.needsUpdate = true;
     land.attributes.color.needsUpdate = true;
-    rise(sm, t, tall, ridge.attributes.position.array, 0, 0);
+    rise(sm, t, tall, ridge.attributes.position.array, 0, line);
     for (let i = 0; i <= ACROSS; i += 1) ridge.attributes.position.array[i * 3 + 1] += 0.06;
     ridge.attributes.position.needsUpdate = true;
     renderer.setSize(canvas.width, canvas.height, false);
