@@ -55,6 +55,12 @@ check(difference(frame(dark, 0).pixels, frame(dark, 0).pixels) === 0, 'a frame d
 
 const hard = await cutsOf((atSec, x, y) => (atSec < 73 / 24 - 1e-3 ? dark(x, y) : atSec < 182 / 24 - 1e-3 ? bright(x, y) : dark(y, x)), 10);
 check(hard.length === 2 && Math.abs((hard[0] ?? 0) - 73 / 24) <= 1 / 24 && Math.abs((hard[1] ?? 0) - 182 / 24) <= 1 / 24, `hard cuts, within a frame: ${hard.join()}`);
+/** The same picture with a twentieth of its light, in whole levels as a film has it. */
+const night = (shot: (x: number, y: number) => number) => (x: number, y: number) => Math.max(0, shot(x, y)) * 0.05;
+const nights = await cutsOf((atSec, x, y) => (atSec < 73 / 24 - 1e-3 ? night(dark)(x, y) : atSec < 182 / 24 - 1e-3 ? night((at, by) => (at % 8 < 3 ? 190 : by))(x, y) : night((at) => 40 + at * 4)(x, y)), 10);
+check(nights.length === 2 && Math.abs((nights[0] ?? 0) - 73 / 24) <= 1 / 24 && Math.abs((nights[1] ?? 0) - 182 / 24) <= 1 / 24, `cuts between night shots: ${nights.join()}`);
+const grain = await cutsOf((atSec, x, y) => night(dark)(x + atSec * 4, y) + ((x * 7919 + y * 104729 + Math.floor(atSec * 24) * 1299709) % 5) - 2, 8);
+check(grain.length === 0, `nor a pan at night, with grain: ${grain.join()}`);
 check((await cutsOf((_, x, y) => dark(x, y), 6)).length === 0, 'a still film has none');
 const pan = await cutsOf((atSec, x, y) => dark(x + atSec * 4, y), 8);
 check(pan.length === 0, `nor a slow pan: ${pan.join()}`);

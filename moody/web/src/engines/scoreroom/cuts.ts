@@ -11,10 +11,13 @@
  * gives the places where the picture changed much for this film, and each is closed in on by
  * halving, reading the frame in the middle, until it lies within one frame. It is a cut where the
  * change across that one frame is large and much larger than across the frames either side of it,
- * which a pan or a splash is not, and where the picture a little later is still another one, which
+ * which a pan or a splash is not, or, in the dark, where a shot that stands still gives way at once
+ * to more than the motion that follows, and where the picture a little later is still another one, which
  * a flash is not (the coarse frames either side of the change show that). A fade has no such frame.
  * The difference of two frames is the mean of what their pixels differ by and what their color
- * histograms differ by.
+ * histograms differ by. Two night shots differ by a few levels of 255 whatever they show, so two
+ * dark frames are compared by the square roots of their levels, which spreads the shadows out, and a
+ * third of the change is asked of them.
  *
  * {@link filmCuts} reads the frames, from videos of its own on the film's address, never the one
  * being watched. The coarse run plays the film muted and fast, taking the frames as they are
@@ -50,8 +53,23 @@ const CANDIDATE_LEAST = 0.08;
 const CANDIDATE_OVER = 1.5;
 /** How much larger than the change either side of it a cut's change is. */
 const ABRUPT = 2.5;
+/** How much larger it is in the dark where one side of it stands still: than that side's, and than the other's. */
+const STILL = 8;
+const ONSET = 1.1;
 /** The most places looked into. */
 const CANDIDATES_MOST = 60;
+
+/** A frame is dark whose levels are under this on average, a tenth of full light. */
+const DARK = 25;
+/** The share of the change asked of two dark frames: a cut to another few lines of light is one. */
+const DARK_SHARE = 1 / 3;
+/** The least levels some pixel of a dark frame changes by over a cut: a fade's last frames go by fewer, however much lifting them makes of it. */
+const DARK_STEP = 6;
+/** Added to a level before its root is taken, which keeps black and the level over it close, where a fade ends. */
+const TOE = 1;
+/** The level each level of a dark frame is compared as. */
+const LIFTED = Uint8Array.from({ length: 256 }, (_, level) => Math.round(255 * (Math.sqrt((level + TOE) / 255) - Math.sqrt(TOE / 255))));
+const PLAIN = Uint8Array.from({ length: 256 }, (_, level) => level);
 
 /** The side of the small pictures. */
 const SIDE = 32;
@@ -68,21 +86,34 @@ const SEEKS_MOST = 150;
 /** How long no frame may come while playing before the seeking takes over. */
 const STALLED_MS = 3000;
 
+/** Whether two frames are dark. */
+function areDark(...frames: readonly [Frame['pixels'], Frame['pixels']]): boolean {
+  return frames.every((pixels) => {
+    let sum = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      sum += (pixels[index] ?? 0) + (pixels[index + 1] ?? 0) + (pixels[index + 2] ?? 0);
+    }
+    return sum < DARK * 3 * (pixels.length / 4);
+  });
+}
+
 /**
  * How much two frames differ, 0 (the same) to 1.
  *
  * @param one A frame's pixels.
  * @param other The other's, as many.
+ * @param dark Whether their shadows are lifted first: where both are dark, unless it is said.
  * @returns The mean of the pixel difference and the histogram difference.
  */
-export function difference(one: Frame['pixels'], other: Frame['pixels']): number {
+export function difference(one: Frame['pixels'], other: Frame['pixels'], dark = areDark(one, other)): number {
+  const levels = dark ? LIFTED : PLAIN;
   const bins = new Int32Array(3 * 16);
   let pixels = 0;
   let sum = 0;
   for (let index = 0; index < one.length; index += 4) {
     for (let color = 0; color < 3; color += 1) {
-      const a = one[index + color] ?? 0;
-      const b = other[index + color] ?? 0;
+      const a = levels[one[index + color] ?? 0] ?? 0;
+      const b = levels[other[index + color] ?? 0] ?? 0;
       sum += Math.abs(a - b);
       bins[color * 16 + (a >> 4)] = (bins[color * 16 + (a >> 4)] ?? 0) + 1;
       bins[color * 16 + (b >> 4)] = (bins[color * 16 + (b >> 4)] ?? 0) - 1;
@@ -91,6 +122,12 @@ export function difference(one: Frame['pixels'], other: Frame['pixels']): number
   }
   const moved = bins.reduce((total, count) => total + Math.abs(count), 0);
   return (sum / (pixels * 3 * 255) + moved / (pixels * 3 * 2)) / 2;
+}
+
+/** How much two frames change, as a share of what is asked of a change `least` large. */
+function changed(one: Frame, other: Frame, least: number): number {
+  const dark = areDark(one.pixels, other.pixels);
+  return difference(one.pixels, other.pixels, dark) / (least * (dark ? DARK_SHARE : 1));
 }
 
 /**
@@ -106,7 +143,7 @@ async function closeIn(from: Frame, to: Frame, around: readonly [Frame, Frame], 
   let low = from;
   let high: Frame = to;
   // A cut's two sides differ however close in: what has stopped differing was gradual.
-  while (high.atSec - low.atSec > FRAME_SEC * 1.001 && difference(low.pixels, high.pixels) >= CUT_LEAST) {
+  while (high.atSec - low.atSec > FRAME_SEC * 1.001 && changed(low, high, CUT_LEAST) >= 1) {
     const atSec = (low.atSec + high.atSec) / 2;
     const middle = { ...(await read(atSec)), atSec };
     if (difference(low.pixels, middle.pixels) >= difference(middle.pixels, high.pixels)) {
@@ -115,16 +152,21 @@ async function closeIn(from: Frame, to: Frame, around: readonly [Frame, Frame], 
       low = middle;
     }
   }
-  const size = difference(low.pixels, high.pixels);
-  if (size < CUT_LEAST || high.atSec - low.atSec > FRAME_SEC * 1.001) {
+  if (changed(low, high, CUT_LEAST) < 1 || high.atSec - low.atSec > FRAME_SEC * 1.001) {
     return null;
   }
-  const before = await read(Math.max(0, low.atSec - 2 * FRAME_SEC));
-  const after = await read(high.atSec + 2 * FRAME_SEC);
-  if (size < ABRUPT * Math.max(difference(before.pixels, low.pixels), difference(high.pixels, after.pixels))) {
+  const dark = areDark(low.pixels, high.pixels);
+  if (dark && !low.pixels.some((level, index) => index % 4 < 3 && Math.abs(level - (high.pixels[index] ?? 0)) >= DARK_STEP)) {
     return null;
   }
-  return difference(around[0].pixels, around[1].pixels) < CUT_LEAST ? null : { atSec: high.shownSec ?? high.atSec, size };
+  const size = difference(low.pixels, high.pixels, dark);
+  const before = difference((await read(Math.max(0, low.atSec - 2 * FRAME_SEC))).pixels, low.pixels, dark);
+  const after = difference(high.pixels, (await read(high.atSec + 2 * FRAME_SEC)).pixels, dark);
+  const [still, moving] = before < after ? [before, after] : [after, before];
+  if (size < ABRUPT * moving && (!dark || size < STILL * still || size < ONSET * moving)) {
+    return null;
+  }
+  return changed(around[0], around[1], CUT_LEAST) < 1 ? null : { atSec: high.shownSec ?? high.atSec, size };
 }
 
 /**
@@ -140,10 +182,10 @@ export async function findCuts(coarse: readonly Frame[], durationSec: number, re
   const changes = coarse.slice(1).map((to, index) => {
     const from = coarse[index] ?? to;
     const around: [Frame, Frame] = [coarse[index - 1] ?? from, coarse[index + 2] ?? to];
-    return { from, to, around, size: difference(from.pixels, to.pixels) };
+    return { from, to, around, size: changed(from, to, CANDIDATE_LEAST) };
   });
   const usual = [...changes].sort((one, other) => one.size - other.size)[Math.floor(changes.length / 2)]?.size ?? 0;
-  const least = Math.max(CANDIDATE_LEAST, usual * CANDIDATE_OVER);
+  const least = Math.max(1, usual * CANDIDATE_OVER);
   const waiting = changes
     .filter((change) => change.size >= least)
     .sort((one, other) => other.size - one.size)
