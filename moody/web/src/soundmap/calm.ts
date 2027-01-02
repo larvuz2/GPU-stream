@@ -24,7 +24,7 @@
  * @module
  */
 import { countUntil, type Hit } from './control';
-import type { Mapping, Reader } from './mapper';
+import { HAIR, type Mapping, type Reader } from './mapper';
 
 /** The most flashes a second may hold. */
 export const MOST_FLASHES = 3;
@@ -46,7 +46,7 @@ export function calmHits(hits: readonly Hit[], strongest = true): Hit[] {
     kept.splice(place, 0, hit);
     // Any stretch that holds one too many now holds this one.
     const crowded = Array.from({ length: MOST_FLASHES + 1 }, (_, index) => place - index).some(
-      (first) => first >= 0 && first + MOST_FLASHES < kept.length && (kept[first + MOST_FLASHES]?.[0] ?? 0) - (kept[first]?.[0] ?? 0) < 1,
+      (first) => first >= 0 && first + MOST_FLASHES < kept.length && (kept[first + MOST_FLASHES]?.[0] ?? 0) - (kept[first]?.[0] ?? 0) < 1 - HAIR,
     );
     if (crowded) {
       kept.splice(place, 1);
@@ -103,6 +103,7 @@ export function calmReader(reader: Reader): Reader {
   return {
     rate: reader.rate,
     count: reader.count,
+    frame: reader.frame,
     get meter() {
       return reader.meter;
     },

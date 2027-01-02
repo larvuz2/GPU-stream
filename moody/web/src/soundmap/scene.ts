@@ -43,8 +43,9 @@ import { slotOf, type Slot } from './bind';
 import { calmMapping, calmReader, wantsLessMotion } from './calm';
 import { onGesture, type Clock } from './clock';
 import { Control, countUntil, type Cue, type Hit, type Tempo } from './control';
+import { filmOf } from './film';
 import { METER_MS, posted, readHostMessage, type HostMessage, type Knob, type PageMessage } from './link';
-import { cueOf, Mapper, readerOf, readMapping, type Mapping, type Reader } from './mapper';
+import { countOn, cueOf, Mapper, readerOf, readMapping, type Mapping, type Reader } from './mapper';
 import type { LookLane } from './presets';
 import { Stream } from './stream';
 
@@ -89,6 +90,16 @@ interface Bound {
   readonly options: BindOptions;
 }
 
+/** The sound as a picture reads it. */
+interface Reading {
+  readonly reader: Reader;
+  readonly mapper: Mapper;
+  /** Reads what flashes, in a calm scene. */
+  readonly calmed: Mapper;
+  /** The second each cue happens at. */
+  readonly cues: readonly number[] | null;
+}
+
 /** Something to be called when a moment passes. */
 type Watcher = (since: number, second: number) => void;
 
@@ -111,6 +122,8 @@ export interface Parts {
 
 /** The longest a drawn frame may be after the one before it for what passed between to be told, in seconds. */
 const SKIP_SEC = 0.5;
+/** How near a second has to be to a film's frame to be that frame, in seconds: a renderer may round it. */
+const FRAME_SLACK_SEC = 1e-3;
 /** How far back what happened is told after a seek, or at the start, so that a hit at that very moment is, in seconds. */
 const JUST_SEC = 0.001;
 /** The frames a second a render is taken to have where it does not say. */
@@ -154,9 +167,9 @@ export class Scene {
   readonly #hear: (() => void) | null;
   readonly #wave: ((into: Float32Array) => void) | null;
   readonly #options: SceneOptions;
-  #reader: Reader;
-  #mapper: Mapper;
-  #calmed: Mapper;
+  /** The sound as read at any second, under 0, and by the frame of a film, under its frames a second. */
+  readonly #readings = new Map<number, Reading>();
+  #now: Reading;
   readonly #bounds: Bound[] = [];
   readonly #watchers = new Set<Watcher>();
   readonly #listeners = new Set<FrameListener>();
@@ -184,14 +197,32 @@ export class Scene {
     this.#wave = parts.wave ?? null;
     this.#options = parts.options;
     this.calm = parts.options.calm ?? true;
-    this.#reader = this.#readerNow();
-    this.#mapper = new Mapper(this.#reader);
-    this.#calmed = new Mapper(calmReader(this.#reader));
+    this.#now = this.#reading(0);
   }
 
-  /** The sound as mappings read it: the track where there is one, else what is heard. */
-  #readerNow(): Reader {
-    return this.control === null ? (this.#stream ?? new Stream()) : readerOf(this.control);
+  /**
+   * The sound as mappings read it: the track where there is one, else what is heard.
+   *
+   * @param fps Frames a second of the film that is drawn, or 0 for a picture at any moment.
+   * @returns It, the same while the track is.
+   */
+  #reading(fps: number): Reading {
+    const rate = this.control === null ? 0 : fps;
+    const held = this.#readings.get(rate);
+    if (held !== undefined) {
+      return held;
+    }
+    const film = this.control !== null && rate > 0 ? filmOf(this.control, rate) : null;
+    const reader = film?.reader ?? (this.control === null ? (this.#stream ?? new Stream()) : readerOf(this.control));
+    const made = { reader, mapper: new Mapper(reader), calmed: new Mapper(calmReader(reader)), cues: film?.shown ?? null };
+    this.#readings.set(rate, made);
+    return made;
+  }
+
+  /** The beat number at a second, or `null` without a pulse; whole on the frame of a film that is nearest to the beat. */
+  #beatAt(second: number): number | null {
+    const { reader } = this.#now;
+    return reader.beat(second) === null ? null : countOn((at) => reader.beat(at) ?? 0, second, reader.frame);
   }
 
   /**
@@ -201,9 +232,8 @@ export class Scene {
    */
   #useControl(control: Control | null): void {
     this.control = control;
-    this.#reader = this.#readerNow();
-    this.#mapper = new Mapper(this.#reader);
-    this.#calmed = new Mapper(calmReader(this.#reader));
+    this.#readings.clear();
+    this.#now = this.#reading(0);
   }
 
   /** How long the piece is, in seconds; `Infinity` where nobody knows. */
@@ -223,12 +253,12 @@ export class Scene {
 
   /** The beat now, with its fraction; 0 where there is no pulse. */
   get beat(): number {
-    return this.#reader.beat(this.time) ?? 0;
+    return this.#beatAt(this.time) ?? 0;
   }
 
   /** The bar now, with its fraction. */
   get bar(): number {
-    return this.beat / this.#reader.meter;
+    return this.beat / this.#now.reader.meter;
   }
 
   /** Whether the sound runs. */
@@ -242,7 +272,7 @@ export class Scene {
       Object.entries(this.#knobs).map(([name, knob]) => {
         const mapping = this.#bindings[name];
         const base = this.#resting[name] ?? knob.value;
-        const value = mapping === undefined ? base : this.#mapper.value(mapping, this.time, base);
+        const value = mapping === undefined ? base : this.#now.mapper.value(mapping, this.time, base);
         return [name, Math.min(knob.max, Math.max(knob.min, value))];
       }),
     );
@@ -255,7 +285,7 @@ export class Scene {
    * @returns From 0 to 1; 0 where the sound has no such thing.
    */
   get(address: string): number {
-    return this.#reader.channel(address, this.time) ?? this.#mapper.value({ from: address }, this.time);
+    return this.#now.reader.channel(address, this.time) ?? this.#now.mapper.value({ from: address }, this.time);
   }
 
   /**
@@ -278,7 +308,7 @@ export class Scene {
    * @throws {Error} Where it is not a mapping.
    */
   value(mapping: Mapping | string, base = 0): number {
-    return this.#mapper.value(typeof mapping === 'string' ? { from: mapping } : mapping, this.time, base);
+    return this.#now.mapper.value(typeof mapping === 'string' ? { from: mapping } : mapping, this.time, base);
   }
 
   /**
@@ -290,7 +320,7 @@ export class Scene {
    * @returns The number.
    */
   dice(every = 1, seed = 0): number {
-    let state = (Math.floor((this.#reader.beat(this.time) ?? this.time) / every + 1e-9) * 0x9e3779b1 + seed * 0x85ebca6b) | 0;
+    let state = (Math.floor((this.#beatAt(this.time) ?? this.time) / every + 1e-9) * 0x9e3779b1 + seed * 0x85ebca6b) | 0;
     state = Math.imul(state ^ (state >>> 15), 0x2c1b3c6d);
     state = Math.imul(state ^ (state >>> 12), 0x297a2d39);
     return ((state ^ (state >>> 15)) >>> 0) / 2 ** 32;
@@ -438,7 +468,7 @@ export class Scene {
    */
   #checked(mapping: unknown): Mapping {
     const read = readMapping(mapping);
-    if (this.control !== null && !this.#mapper.knows(read)) {
+    if (this.control !== null && !this.#now.mapper.knows(read)) {
       const events = [this.control.track, ...Object.values(this.control.track.stems ?? {})].flatMap((sound) => Object.keys(sound.events));
       console.warn(`SoundMap: this sound has no ${read.from}, which reads 0. It has ${[...this.control.channels, ...new Set(events), ...new Set(this.cues.map((cue) => `cue:${cue.name}`))].join(', ')}.`);
     }
@@ -454,7 +484,7 @@ export class Scene {
    */
   onEvent(address: string, run: (strength: number, second: number) => void): () => void {
     return this.#watch((since, second) => {
-      const hits: readonly Hit[] = this.#reader.hits(address) ?? [];
+      const hits: readonly Hit[] = this.#now.reader.hits(address) ?? [];
       const at = (index: number): number => hits[index]?.[0] ?? 0;
       for (let index = countUntil(hits.length, at, since); index < countUntil(hits.length, at, second); index += 1) {
         run(hits[index]?.[1] ?? 0, at(index));
@@ -471,8 +501,8 @@ export class Scene {
    */
   onBeat(run: (beat: number) => void, every = 1): () => void {
     return this.#watch((since, second) => {
-      const now = this.#reader.beat(second);
-      const then = this.#reader.beat(since);
+      const now = this.#beatAt(second);
+      const then = this.#beatAt(since);
       if (now !== null && then !== null && Math.floor(now / every) > Math.floor(then / every)) {
         run(Math.floor(now / every) * every);
       }
@@ -488,8 +518,9 @@ export class Scene {
    */
   onCue(name: string, run: (cue: Cue) => void): () => void {
     return this.#watch((since, second) => {
-      for (const cue of this.cues) {
-        if (cue.at > since && cue.at <= second && (name === '*' || cue.name === name)) {
+      for (const [index, cue] of this.cues.entries()) {
+        const at = this.#now.cues?.[index] ?? cue.at;
+        if (at > since && at <= second && (name === '*' || cue.name === name)) {
           run(cue);
         }
       }
@@ -560,6 +591,7 @@ export class Scene {
 
   /** Reads the clock, and draws from where it stands. */
   #advance(): void {
+    this.#now = this.#reading(0);
     this.#hear?.();
     const host = this.#host;
     const run = host === null ? this.#clock.now() : host.at + (host.playing ? Math.min(0.05, (performance.now() - host.heardAt) / 1000) : 0);
@@ -574,13 +606,21 @@ export class Scene {
    * Puts the scene at a moment and draws it at once: for a render, with no sound.
    *
    * @param second The moment.
-   * @param fps Frames a second of the film, which is how far back {@link Scene.peak} and the events look.
+   * @param fps Frames a second of the film the moment is a frame of, where it is one: hits, cues, and
+   *   beats are then on the frames nearest to them (`film.ts`), as {@link Scene.frame} has them, and
+   *   {@link Scene.peak} and the events look back by one.
    * @returns The scene.
    */
-  draw(second: number, fps = RENDER_FPS): this {
+  draw(second: number, fps = 0): this {
     this.#rest();
     this.still = true;
-    this.#show(second - 1 / fps, second, true);
+    this.#now = this.#reading(fps);
+    const n = Math.round(second * fps);
+    if (fps > 0 && Math.abs(n / fps - second) < FRAME_SLACK_SEC) {
+      this.#show((n - 1) / fps, n / fps, true);
+    } else {
+      this.#show(second - 1 / (fps || RENDER_FPS), second, true);
+    }
     return this;
   }
 
@@ -649,12 +689,12 @@ export class Scene {
    */
   #laneValue({ mapping, flash }: Lane, base: number): number {
     if (!flash || !this.calm) {
-      return this.#mapper.value(mapping, this.time, base);
+      return this.#now.mapper.value(mapping, this.time, base);
     }
-    const struck = cueOf(mapping.from) !== null || this.#reader.hits(mapping.from) !== null;
-    const gentle = calmMapping(mapping, 60 / (this.tempo?.bpm ?? 60), this.#reader.meter, struck);
+    const struck = cueOf(mapping.from) !== null || this.#now.reader.hits(mapping.from) !== null;
+    const gentle = calmMapping(mapping, 60 / (this.tempo?.bpm ?? 60), this.#now.reader.meter, struck);
     // Where less motion is asked for, the lane reads a source that is not there: its value for no sound.
-    return this.#calmed.value(wantsLessMotion() ? { ...gentle, from: '-' } : gentle, this.time, base);
+    return this.#now.calmed.value(wantsLessMotion() ? { ...gentle, from: '-' } : gentle, this.time, base);
   }
 
   /**

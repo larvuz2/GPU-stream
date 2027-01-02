@@ -102,7 +102,7 @@ def test_the_page_hears_every_kick_where_it_was_put(page: Any) -> None:
 def test_a_frame_drawn_twice_in_any_order_is_the_same_picture(page: Any) -> None:
     page.evaluate("ready()")
     drawn: dict[int, list[tuple[Any, bytes]]] = {}
-    frames = [0, 14, 28, 29, 43, 56, 57, 90]
+    frames = [0, 14, 27, 28, 43, 55, 56, 90]
     for n in [*frames, *reversed(frames)]:
         value = page.evaluate(
             """async (n) => {
@@ -119,7 +119,7 @@ def test_a_frame_drawn_twice_in_any_order_is_the_same_picture(page: Any) -> None
         assert one[0][0] == pytest.approx(one[0][1], abs=0.01)
     assert len({picture for (_, picture), _ in drawn.values()}) == len(frames)
     size = {n: one[0][0] for n, (one, _) in drawn.items()}
-    assert size[29] > 1.8 > 1.2 > size[28] and size[57] > 1.8 > 1.2 > size[56]
+    assert min(size[28], size[56]) > 1.95 and size[27] < 1.2 and size[55] < 1.2
 
 
 @pytest.mark.parametrize("live", [False, True])

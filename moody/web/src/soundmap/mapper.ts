@@ -46,6 +46,9 @@
  * 5. **The output**: `to[0] + (to[1] - to[0]) c`, and by `blend` that value (`set`), or the base with
  *    it added (`add`) or multiplied by it (`multiply`).
  *
+ * For a film drawn by the frame, hits, cues, and the starts of beats and bars are on the frames
+ * nearest to them (`film.ts`).
+ *
  * With sound heard as it comes (`ear.ts`) there is no track to run over, so the same lag steps from
  * one drawn frame to the next by the time between them; {@link Mapper} does either.
  * @module
@@ -89,6 +92,8 @@ export interface Reader {
   readonly count: number;
   /** Beats in a bar. */
   readonly meter: number;
+  /** How long each picture is shown, in seconds, where hits and cues are on the frames of a film. */
+  readonly frame?: number | undefined;
   /** A channel's value at a second, or `null` where there is no such channel. */
   channel(address: string, second: number): number | null;
   /** An event's hits, or those of a cue as `hit:name`, or `null` where there is no such event. */
@@ -99,6 +104,8 @@ export interface Reader {
   cues(name: string): readonly Hit[] | null;
 }
 
+/** What is added to or taken from a number that is rounded, so that its last bits do not decide. */
+export const HAIR = 1e-6;
 /** How long an event rings where its mapping does not say, in seconds. */
 export const EVENT_RELEASE = 0.25;
 /** The beats in a cycle of `lfo` where its mapping does not say. */
@@ -241,9 +248,10 @@ export function cueOf(from: string): { readonly way: 'until' | 'since' | 'cue'; 
  * @param way Which way is read.
  * @param mapping The mapping.
  * @param second The moment.
- * @returns From 0 to 1.
+ * @param frame How long a frame of a film is, in seconds; 0 where there are none.
+ * @returns From 0 to 1. Of a way on that is no longer than a frame, no frame shows the middle: it is a step.
  */
-function cueAt(cues: readonly Hit[], way: 'until' | 'since' | 'cue', { attack = 0, over = CUE_SEC }: Mapping, second: number): number {
+function cueAt(cues: readonly Hit[], way: 'until' | 'since' | 'cue', { attack = 0, over = CUE_SEC }: Mapping, second: number, frame = 0): number {
   const passed = countUntil(cues.length, (index) => cues[index]?.[0] ?? 0, second);
   if (way === 'until') {
     const next = cues[passed]?.[0];
@@ -253,7 +261,21 @@ function cueAt(cues: readonly Hit[], way: 'until' | 'since' | 'cue', { attack = 
   if (at === undefined) {
     return 0;
   }
-  return way === 'since' ? clamp01((second - at) / over) : attack > 0 ? 1 - Math.exp(-(second - at) / attack) : 1;
+  return way === 'since' ? (over <= frame + HAIR ? 1 : clamp01((second - at) / over)) : attack > 0 ? 1 - Math.exp(-(second - at) / attack) : 1;
+}
+
+/**
+ * Reads what counts up, such as beats, so that in a film it comes to a whole number on a frame.
+ *
+ * @param count Reads the count at a second.
+ * @param second The moment.
+ * @param frame How long a frame is, in seconds; 0 where there are none.
+ * @returns The whole number reached from half a frame before the moment to half a frame after, which
+ *   itself belongs to the next frame; or the count at the moment, where none is.
+ */
+export function countOn(count: (second: number) => number, second: number, frame = 0): number {
+  const next = Math.floor(count(second + frame / 2) - HAIR);
+  return frame > 0 && next > Math.floor(count(second - frame / 2) - HAIR) ? next : count(second);
 }
 
 /**
@@ -271,15 +293,15 @@ function sourceAt(reader: Reader, mapping: Mapping, second: number): { readonly 
   const cue = cueOf(from);
   if (cue !== null) {
     const cues = reader.cues(cue.name);
-    return cues === null ? null : { value: cueAt(cues, cue.way, mapping, second), shaped: true };
+    return cues === null ? null : { value: cueAt(cues, cue.way, mapping, second, reader.frame), shaped: true };
   }
   switch (from) {
     case 'time':
       return plain(second);
     case 'beat':
     case 'bar': {
-      const beat = reader.beat(second);
-      return plain(beat === null ? 0 : fraction(beat / ((every ?? 1) * (from === 'bar' ? reader.meter : 1)) + phase));
+      const cycle = (every ?? 1) * (from === 'bar' ? reader.meter : 1);
+      return plain(reader.beat(second) === null ? 0 : fraction(countOn((at) => (reader.beat(at) ?? 0) / cycle + phase, second, reader.frame)));
     }
     case 'lfo':
       return plain(0.5 + 0.5 * Math.sin(2 * Math.PI * ((reader.beat(second) ?? second) / (every ?? LFO_BEATS) + phase)));
