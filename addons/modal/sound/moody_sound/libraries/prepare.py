@@ -5,6 +5,7 @@
 
     python -m moody_sound.libraries.prepare samples INSTRUMENTS RAW OUT
     python -m moody_sound.libraries.prepare recorded OUT
+    python -m moody_sound.libraries.prepare sources OUT
     python -m moody_sound.libraries.prepare index
     python -m moody_sound.libraries.prepare verify
 
@@ -16,6 +17,8 @@ backward, and some are held still by `stretch`, in a loop without a seam.
 `recorded` writes an SFZ file for each instrument of `cutroom score` that was
 recorded, so a sampler in SoundCraft or `moody-sound play` plays the same
 recordings at the same pitch, loop, and strength; the files are not copied.
+
+`sources` writes where the source of each plug-in is (`sources.text`).
 
 `index` measures every patch there is (`index.build`), and `verify` fails
 where something of them makes no sound.
@@ -35,7 +38,7 @@ from typing import Any
 import numpy as np
 
 from moody_sound.cli import Wrong
-from moody_sound.libraries import index, places, stretch
+from moody_sound.libraries import index, places, sources, stretch
 
 LOUD = -20.0
 """The level every sample is brought to, over its loudest 0.4 s, in dBFS."""
@@ -44,8 +47,8 @@ REFERENCE = -16.0
 """What a recorded instrument's SFZ file takes off each region, so that a chord stays under full level."""
 HEARD = -60.0
 """The level, in dBFS, a note has to have to count as sounding."""
-QUIET = ("PaulXStretch", "Shortcircuit XT", "Cardinal FX")
-"""The plug-ins that are silent until a person gives them a recording or a patch."""
+QUIET = ("PaulXStretch", "Shortcircuit XT")
+"""The plug-ins that are silent until a person gives them a recording."""
 DEFAULTS = {"start": 0.0, "end": 1e9, "seconds": 16.0, "window": 0.5}
 
 
@@ -249,6 +252,8 @@ def main(argv: list[str]) -> int:
         print(f"{samples(rest[0], rest[1], rest[2])} samples")
     elif step == "recorded":
         print(f"{recorded(rest[0])} recorded instruments")
+    elif step == "sources":
+        rest[0].write_text(sources.text(), encoding="utf-8")
     elif step == "verify":
         return min(1, verify())
     elif step == "index":

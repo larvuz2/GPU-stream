@@ -24,6 +24,10 @@ C4. They are the words of `cutroom score`, whose JSON rows work here too.
   harder gets that pressure unless you set it.
 - `--preset` writes what was played, settings and all, as a `.vstpreset`, which
   any VST3 host opens.
+- Recordings whose license asks for a credit (`concert grand`, `drum kit`, a
+  sound of `cutroom sounds` that an SFZ file of yours plays) are named with
+  the line the finished piece has to show. It is kept in `credits.md` and
+  `credits.json` beside the sound, and `cutroom score` reads it there.
 - `--soundcraft part.jsonl` writes the requests that make the same track in
   SoundCraft, one a line, and the sound itself beside them, as the track preset
   `part.track.json` that they load. Write both into the project's folder, by a
@@ -74,12 +78,14 @@ def register(parser: argparse.ArgumentParser) -> None:
 
 def run(args: argparse.Namespace) -> int:
     """Plays it and says what came out."""
-    from moody_sound.libraries import index, moves, notes, presets, render
+    from moody_sound.libraries import credits, index, moves, notes, presets, render
 
     out = words.output(args.out)
     if sum(given is not None for given in (args.notes, args.midi, args.score)) != 1:
         raise Wrong('give it one thing to play: NOTES as "D3,A3 4", --midi FILE, or --score FILE')
     entry = index.instrument(args.instrument)
+    if args.soundcraft and entry.plugin == "CardinalSynth.vst3":
+        raise Wrong("SoundCraft has no Cardinal: leave out --soundcraft, and import the sound file there")
     hits = index.hits(entry)
     if args.midi:
         part = notes.from_midi(args.midi, args.track, entry, hits)
@@ -93,6 +99,7 @@ def run(args: argparse.Namespace) -> int:
     words.wrote(out, made.sound)
     print(f"  {entry.line()}")
     words.turned(made.set)
+    credits.leave(out, credits.of(entry.file))
     if args.preset:
         Path(args.preset).write_bytes(made.state)
         print(f"{args.preset}: the sound as a VST3 preset")

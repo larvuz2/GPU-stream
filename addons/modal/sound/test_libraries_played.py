@@ -13,11 +13,12 @@ import pytest
 pytest.importorskip("numpy", reason="the commands measure with NumPy")
 pytest.importorskip("pedalboard", reason="the plug-ins are hosted by Pedalboard")
 
+import cardinal_art
 import numpy as np
 
 from moody_sound import cli, media
 from moody_sound.cli import Wrong
-from moody_sound.libraries import index, measure, moves, places, render, survey
+from moody_sound.libraries import index, measure, moves, places, render, sources, survey
 
 pytestmark = pytest.mark.skipif(not places.index().is_file(), reason="the sound libraries are not on this machine")
 RATE = 48000
@@ -30,7 +31,7 @@ def low(sound: np.ndarray) -> float:
     return float(power[hertz < 400].sum() / power.sum())
 
 
-@pytest.mark.parametrize("name", ["Distant", "low strings", "hang", "cellos", "Etherpad", "War Horn"])
+@pytest.mark.parametrize("name", ["Distant", "low strings", "hang", "cellos", "Etherpad", "chance bells", "War Horn"])
 def test_an_instrument_of_each_library_is_heard(name: str) -> None:
     entry = index.instrument(name) if name != "War Horn" else index.search("brass", library="obxf")[0]
     assert measure.level(render.play(entry, survey.note(entry.key), 4).sound) > -60
@@ -72,6 +73,42 @@ def test_play_writes_the_sound_its_preset_and_the_requests_for_soundcraft(tmp_pa
     assert measure.level(again.sound) > -60 and measure.level(media.read_sound(out)) > -60
     commands = [json.loads(line)["params"]["command"] for line in asked.read_text().splitlines()]
     assert commands == ["track.new", "track.load_preset", "midi.new_clip", "midi.note_add", "midi.note_add"]
+
+
+def test_no_picture_of_cardinal_is_here_that_may_not_be_handed_on() -> None:
+    said = cardinal_art.rows((places.root() / "licenses" / "cardinal" / "LICENSES.md").read_text(encoding="utf-8"))
+    assert sum(1 for _, name, _ in said if cardinal_art.CLOSED.match(name)) >= 20, "the list is read"
+    resources = places.plugins() / "CardinalSynth.vst3/Contents/Resources"
+    files = [path for path in resources.rglob("*") if path.is_file()]
+    closed = [path for path in files if cardinal_art.CLOSED.match(cardinal_art.license_of(path.relative_to(resources).as_posix(), said))]
+    assert closed and all(path.read_bytes() == cardinal_art.BLANK for path in closed), "only drawings of nothing are left of them"
+    assert cardinal_art.unwanted(resources, said) == []
+    assert not list(places.plugins().rglob("CardinalFX*"))
+
+
+@pytest.mark.parametrize("name", sorted(index.RACK))
+def test_each_of_our_patches_for_cardinal_is_heard(name: str) -> None:
+    assert measure.level(render.play(name, survey.note(48, 8), 10).sound) > -45
+
+
+def test_the_credit_of_the_piano_and_the_drums_is_printed_and_kept_beside_what_they_play(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    for name, notes, asks in (("grand piano", "C4 1", "Salamander Grand Piano V3 by Alexander Holm"), ("drum kit", "C2 1", "MuldjordKit by Lars Muldjord"), ("cellos", "C3 1", "")):
+        entry = next(made for made in index.everything() if made.library == "recorded" and Path(made.file).stem == name.replace(" ", "-"))
+        out = tmp_path / f"{Path(entry.file).stem}.wav"
+        assert cli.main(["play", entry.name, notes, "--out", str(out)]) == 0
+        said = capsys.readouterr().out
+        assert asks in said if asks else "credit" not in said
+        assert bool(asks) == (f"`{out.name}`" in (tmp_path / "credits.md").read_text())
+    assert [row["file"] for row in json.loads((tmp_path / "credits.json").read_text())] == ["grand-piano.wav", "drum-kit.wav"]
+
+
+def test_where_the_source_of_every_plug_in_is_stands_beside_them() -> None:
+    written = (places.root() / "SOURCES.md").read_text(encoding="utf-8")
+    for made in sources.SOURCES:
+        here = any((places.plugins() / file).exists() or (sources.CLAP / file).exists() for file in made.files)
+        assert (f"## {made.title}\n" in written) == here
+        assert not here or (places.root() / "licenses" / made.licenses).is_dir()
+    assert sources.text() == written
 
 
 def test_the_index_has_every_library_and_few_patches_that_stay_silent() -> None:

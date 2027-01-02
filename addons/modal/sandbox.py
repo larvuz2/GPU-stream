@@ -999,11 +999,15 @@ def with_sound_libraries(image: modal.Image, extent: str = "") -> modal.Image:
     releases, checked against `sound/sound.lock`, and Dragonfly Reverb and LSP
     Plugins from the distribution (`sound/install.sh` documents each step).
     All are programs of their own under their own licenses, which are kept in
-    `/opt/sound/licenses`. About 480 MB, in layers that change with the lock.
+    `/opt/sound/licenses`, and `/opt/sound/SOURCES.md` says where the source
+    of each is. Of Cardinal, whose panels have pictures that may not be used
+    for money, the workspace gets the synthesizer with those blanked or
+    deleted (`sound/cardinal_art.py`). About 460 MB, in layers that change with the lock.
 
     Args:
         extent: `full` for SoundCraft, where a person also sees the
-            synthesizers' skins and can insert Cardinal as an effect.
+            synthesizers' skins, and where Cardinal is not, as it has a
+            window there and nothing to show in it.
     """
     folder = HERE / "sound"
     install = f"sh {SHARE}/sound/install.sh"
@@ -1012,6 +1016,7 @@ def with_sound_libraries(image: modal.Image, extent: str = "") -> modal.Image:
         image.add_local_file(folder / "install.sh", f"{SHARE}/sound/install.sh", copy=True)
         .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
         .add_local_file(folder / "sound.lock", f"{SHARE}/sound/sound.lock", copy=True)
+        .add_local_file(folder / "cardinal_art.py", f"{SHARE}/sound/cardinal_art.py", copy=True)
         .dockerfile_commands(f"RUN {install} surge {wanted}", f"RUN {install} plugins {wanted}")
     )
 
@@ -1030,8 +1035,8 @@ def with_sound_core(image: modal.Image) -> modal.Image:
 def with_plugins(image: modal.Image) -> modal.Image:
     """`image`, the base container, with the instruments and effects SoundCraft hosts and a person sees in its lists.
 
-    The workspace's libraries whole (`with_sound_libraries`), the three that
-    only a window makes useful, and the recordings, at the same paths as on
+    The workspace's libraries but for Cardinal (`with_sound_libraries`), the
+    three that only a window makes useful, and the recordings, at the same paths as on
     the workspace, so that a track `moody-sound play --soundcraft` writes
     finds its samples:
 

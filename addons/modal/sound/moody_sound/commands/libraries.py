@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The sound libraries on Moody's machines: what each is for, when to choose it, what its license asks, and how it meets a picture.
+"""The sound libraries on Moody's machines: what each is for, when to choose it, what its license asks, where its source is, and how it meets a picture.
 
     moody-sound libraries              every library, two lines each
     moody-sound libraries surge        one of them in full, with a command to copy
@@ -24,7 +24,7 @@ def register(parser: argparse.ArgumentParser) -> None:
 
 def run(args: argparse.Namespace) -> int:
     """Prints them, or the one that is named."""
-    from moody_sound.libraries import catalog, index
+    from moody_sound.libraries import catalog, index, places, sources
 
     try:
         count: dict[str, int] = {}
@@ -49,6 +49,8 @@ def run(args: argparse.Namespace) -> int:
     offered = [made.name for made in catalog.PLUGINS if made.library == found.name]
     if offered:
         rows["Plug-ins"] = ", ".join(offered)
+    for made in sources.of(found.name):
+        rows[f"{made.title}, the program"] = f"{made.license}; {made.made()}; license in {places.root()}/licenses/{made.licenses}"
     print(found.title)
     for name, text in rows.items():
         print(text if name == "Command" and "\n" in text else textwrap.fill(f"{name}: {text}", 118, subsequent_indent="    ", break_long_words=False, break_on_hyphens=False))

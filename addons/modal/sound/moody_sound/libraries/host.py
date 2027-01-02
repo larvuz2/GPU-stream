@@ -10,8 +10,9 @@ what comes back (`result.json`, `output.npy`). A plug-in has a process of its
 own because it is a stranger's native code that may crash, print what it
 likes, or keep a thread; and because a second render in the same process would
 go on from the first one's random numbers. With `steady.c` preloaded the same
-job gives the same samples, from every synth but OB-Xf and Cardinal, which
-draw on more than the time of day.
+job gives the same samples, but for three plug-ins that draw on more than the
+time of day: OB-Xf, Cardinal, and CHOW Tape Model, whose wow and flutter are
+about 30 dB under the sound from take to take.
 
 **Parameters** are set in the words the plug-in shows them in ("440 Hz",
 "Saw"), or from 0 to 1 as `@0.4`. What a plug-in makes of a text is not to be
@@ -51,7 +52,7 @@ READY = 0.05
 """The seconds sfizz has to start over, twice."""
 WAIT = 20.0
 """The seconds a patch is waited for."""
-LIVE = {"CardinalSynth", "CardinalFX"}
+LIVE = {"CardinalSynth"}
 """The plug-ins that go by the time of day as they run, and take a patch only once they have played."""
 ECHOED = {"Dexed"}
 """The plug-ins that keep a program that is set, and play it only once they are handed their own state."""

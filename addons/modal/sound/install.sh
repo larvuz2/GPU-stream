@@ -28,16 +28,20 @@
 #   out unless `full`, which takes the skins; impulses, which this version
 #   cannot use, are left out always.
 # - `plugins`: Cardinal, sfizz, OB-Xf, Dexed, and CHOW Tape Model, the VST3
-#   plug-ins of each release. `full` adds Cardinal's effect, which shares its
-#   resources with the synthesizer, and has sfizz as its CLAP plug-in instead:
-#   SoundCraft hosts both kinds, and its VST3 one stays silent there.
+#   plug-ins of each release. Of Cardinal's pictures, cardinal_art.py beside
+#   LOCK leaves only those that anyone may hand on. `full` leaves Cardinal out,
+#   since a person would open its window, and has sfizz as its CLAP plug-in
+#   instead: SoundCraft hosts both kinds, and its VST3 one stays silent there.
 # - `python`: the Cut Room's NumPy and Pedalboard in an environment of its own
 #   in `BUILD`, by the hashes of PYTHON_LOCK, for a machine without the Cut
 #   Room. The steps after it use that one where it is there.
 # - `samples`: the SFZ instruments. FreePats' as they are; the recordings
 #   ours play, made by `moody_sound.libraries.prepare` from the files LOCK
 #   names, which are removed again; and the SFZ of the recordings in
-#   /opt/cutroom/instruments, which have to be there.
+#   /opt/cutroom/instruments, which have to be there. Our Cardinal patches,
+#   where Cardinal is, and SOURCES.md, which says where the source of each
+#   plug-in on the machine is, with the patch and the recipe of the one that
+#   is changed beside its license.
 # - `index`: has every patch play a note and writes down what it measured,
 #   over 4,000 of them, minutes of every processor there is.
 # - `web`: builds the kit a page loads (moody/web/src/soundmap) into KIT/web.
@@ -47,13 +51,15 @@
 #   `moody-sound` on PATH. It fails where the page kit is not in it.
 # - `verify`: fails the build unless each instrument and effect that is there
 #   renders a note that is heard. Without KIT, on a machine that only holds the
-#   plug-ins, it fails unless each finds every library it links.
+#   plug-ins, it fails unless each finds every library it links. On both it
+#   fails where a picture of Cardinal is left that may not be handed on.
 #
 # Everything lands at the same paths on both machines: /usr/lib/vst3,
 # /usr/lib/clap, /usr/share/surge-xt, and /opt/sound, with each part's license in
-# /opt/sound/licenses. What was installed is listed in
-# /opt/cutroom/provenance.txt, which `cutroom versions` prints. DESTDIR is put
-# before every path that is written, as `make install` takes it.
+# /opt/sound/licenses, and where its source is in /opt/sound/SOURCES.md. What was
+# installed is listed in /opt/cutroom/provenance.txt, which `cutroom versions`
+# prints. DESTDIR is put before every path that is written, as `make install`
+# takes it.
 set -eu
 
 ROOT="${DESTDIR-}/opt/sound"
@@ -157,17 +163,13 @@ case "${1-}" in
   plugins)
     lock="$(realpath "$2")"
     mkdir "${own}/x"
-    archive cardinal
-    wanted="CardinalSynth.vst3"
-    [ "${3-}" != full ] || wanted="${wanted} CardinalFX.vst3/Contents/x86_64-linux"
-    # shellcheck disable=SC2086
-    tar -xzf "${own}/cardinal" -C "${own}/x" --no-same-owner ${wanted} LICENSE docs/LICENSES.md docs/LICENSE-PERMISSIONS.md
-    plugin "${own}/x/CardinalSynth.vst3"
-    if [ "${3-}" = full ]; then
-      ln -s ../../CardinalSynth.vst3/Contents/Resources "${own}/x/CardinalFX.vst3/Contents/Resources"
-      plugin "${own}/x/CardinalFX.vst3"
+    if [ "${3-}" != full ]; then
+      archive cardinal
+      tar -xzf "${own}/cardinal" -C "${own}/x" --no-same-owner CardinalSynth.vst3 LICENSE docs/LICENSES.md docs/LICENSE-PERMISSIONS.md
+      python3 -I "$(dirname "${lock}")/cardinal_art.py" clear "${own}/x/CardinalSynth.vst3/Contents/Resources" "${own}/x/docs/LICENSES.md"
+      plugin "${own}/x/CardinalSynth.vst3"
+      license cardinal "${own}/x/LICENSE" "${own}/x/docs/LICENSES.md" "${own}/x/docs/LICENSE-PERMISSIONS.md"
     fi
-    license cardinal "${own}/x/LICENSE" "${own}/x/docs/LICENSES.md" "${own}/x/docs/LICENSE-PERMISSIONS.md"
     archive sfizz
     tar -xzf "${own}/sfizz" -C "${own}/x" --no-same-owner --strip-components 1
     if [ "${3-}" = full ]; then
@@ -244,6 +246,14 @@ PY
     export PYTHONPATH="${kit}" PYTHONDONTWRITEBYTECODE=1 MOODY_SOUND_LIBRARIES="${ROOT}"
     "${PYTHON}" -s -m moody_sound.libraries.prepare samples "${kit}/instruments/samples.txt" "${own}/raw" "${ROOT}/sfz/moody/samples"
     "${PYTHON}" -s -m moody_sound.libraries.prepare recorded "${ROOT}/sfz/recorded"
+    "${PYTHON}" -s -m moody_sound.libraries.prepare sources "${ROOT}/SOURCES.md"
+    if [ -d "${VST3}/CardinalSynth.vst3" ]; then
+      mkdir -p "${ROOT}/rack"
+      cp "${kit}"/instruments/rack/*.vcv "${ROOT}/rack/"
+    fi
+    if [ -d "${VST3}/Granade.vst3" ]; then
+      license granade "$(dirname "${lock}")/granade.patch" "$(dirname "${lock}")/build.sh" "$(dirname "${lock}")/build.lock"
+    fi
     read_only "${ROOT}"
     grep '^source ' "${lock}" | while read -r _ name base; do
       record "sound ${name} (CC0): $(grep -c "  ${name}/" "${lock}") recordings of ${base}, each at its sha256 in sound.lock, made into ${ROOT}/sfz/moody/samples"
@@ -277,7 +287,15 @@ PY
       missing="$(ldd "${file}" | grep 'not found' || true)"
       [ -z "${missing}" ] || fail "${file} links what is not here: ${missing}"
     done
-    [ -n "${2-}" ] || exit 0
+    art="$(find "${VST3}" -path '*/Resources/PluginManifests' -prune)"
+    if [ -n "${art}" ]; then
+      python3 -I "$(dirname "$0")/cardinal_art.py" check "$(dirname "${art}")" "${LICENSES}/cardinal/LICENSES.md" || fail "a picture is here that may not be handed on"
+    fi
+    [ -s "${ROOT}/SOURCES.md" ] || fail "there is no ${ROOT}/SOURCES.md"
+    if [ -z "${2-}" ]; then
+      [ -z "$(find "${VST3}" "${CLAP}" -name 'Cardinal*')" ] || fail "Cardinal has nothing to show in the window a person would open here"
+      exit 0
+    fi
     PYTHONPATH="$(realpath "$2")" PYTHONDONTWRITEBYTECODE=1 "${PYTHON}" -s -m moody_sound.libraries.prepare verify
     ;;
   *)

@@ -1919,9 +1919,18 @@ sections, and cues over time, which everything that draws can read:
 
 The instruments and effects are programs of their own, each at its pin in
 `sound/sound.lock` with its license in `/opt/sound/licenses`
-(`with_sound_libraries`). SoundCraft's image carries the same ones
-(`with_plugins`), and `moody-sound play --soundcraft` writes the requests that
-make a part's track there. The agent's guide to all of it is the
+(`with_sound_libraries`). `/opt/sound/SOURCES.md`, and `moody-sound libraries
+NAME`, say where the source of the very binary is, with the patch and the
+recipe (`sound/granade.patch`, `sound/build.sh`) of the one that is changed.
+SoundCraft's image carries the same ones but for Cardinal (`with_plugins`), and
+`moody-sound play --soundcraft` writes the requests that make a part's track
+there. Most of the pictures on Cardinal's panels may not be used for money or
+changed, so the workspace has it with those blanked or deleted
+(`sound/cardinal_art.py`, which reads Cardinal's own list of licenses) and
+plays it without a window; the build fails where one is left. Recordings
+whose license asks for a credit are named as they are played, with the line to
+show, which is kept in `credits.md` and `credits.json` beside the sound, as
+`cutroom sounds` keeps its own. The agent's guide to all of it is the
 `sound-and-image` skill (`moody/skills/sound-and-image`), whose demonstration
 pages are on the image at `/opt/moody-sound/experiments`.
 

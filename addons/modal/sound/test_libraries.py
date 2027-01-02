@@ -10,6 +10,7 @@ needs a machine that has them.
 from __future__ import annotations
 
 import base64
+import importlib
 import json
 import re
 import struct
@@ -20,12 +21,13 @@ import pytest
 
 pytest.importorskip("numpy", reason="the commands measure with NumPy")
 
+import cardinal_art
 import numpy as np
 
 from moody_sound import cli, media, score
 from moody_sound.cli import Wrong
 from moody_sound.commands import play
-from moody_sound.libraries import catalog, grain, host, index, measure, moves, notes, places, prepare, presets, render, stretch
+from moody_sound.libraries import catalog, credits, grain, host, index, measure, moves, notes, places, prepare, presets, render, sources, stretch
 
 HERE = Path(__file__).resolve().parent
 INSTRUMENTS = HERE / "instruments"
@@ -373,6 +375,152 @@ def test_libraries_are_told_apart_in_words_and_an_unknown_one_is_refused(ask) ->
     assert status == 0 and "GPL-3" in said
     status, _, said = ask("libraries", "nothing of the kind")
     assert status != 0
+
+
+def test_a_library_says_where_the_source_of_its_program_is_and_what_was_changed_in_it(ask) -> None:
+    status, said, _ = ask("libraries", "grain")
+    said = " ".join(said.split())
+    assert status == 0 and "AGPL-3.0" in said and "tree/d33a47bbf0736b054c2e52cebb517fbbf975b639" in said
+    assert f"{sources.REPOSITORY}/granade.patch" in said and f"{sources.REPOSITORY}/build.sh" in said
+
+
+def test_the_source_of_every_plug_in_is_named_for_the_very_download_or_commit_that_is_installed() -> None:
+    lock = {name: url for name, url in re.findall(r"^archive (\S+) \S+ (\S+)$", (HERE / "sound.lock").read_text(), re.MULTILINE)}
+    built = {(url.removesuffix(".git"), commit) for commit, url in re.findall(r"^commit \S+ (\S+) (\S+)$", (HERE / "build.lock").read_text(), re.MULTILINE)}
+    assert {made.release for made in sources.SOURCES if made.release} == set(lock.values())
+    assert {(made.repository, made.commit) for made in sources.SOURCES if not made.release and not made.package} == built
+    assert {made.licenses: made.release for made in sources.SOURCES if made.release} == lock, "each has its license in the folder it is named for"
+    there = {file for made in sources.SOURCES for file in made.files} | {"DragonflyRoomReverb.vst3", "DragonflyPlateReverb.vst3", "DragonflyEarlyReflections.vst3"}
+    assert {made.file for made in catalog.PLUGINS if made.name != "Shortcircuit XT"} <= there
+    assert all(re.fullmatch(r"[0-9a-f]{40}", made.commit) for made in sources.SOURCES if not made.package)
+    assert all((HERE / name).is_file() for name in re.findall(rf"{re.escape(sources.REPOSITORY)}/([\w.]+)", "\n".join([sources.text(), *(made.made() for made in sources.SOURCES)])))
+
+
+# Cardinal's pictures
+
+LISTED = """
+## ARTWORK / PANEL LICENSES
+| Name | License(s) | Additional notes |
+|------|------------|------------------|
+| Free/* | GPL-3.0-or-later | |
+| Free/knob.svg | CC-BY-NC-4.0 | |
+| Free/Old/* | CC-BY-NC-SA-3.0 | Unused in Cardinal |
+| MindMeld/* | CC-BY-NC-ND-4.0 | |
+| MindMeld/fonts/*.ttf | Apache-2.0 | |
+| surgext/* | GPL-3.0-or-later | |
+| surgext/xt/* | CC-BY-NC-SA-4.0 | |
+| Asked/* | Custom | used with permission |
+| Unsure/* | ??? | |
+""" + "".join(f"| More{number}/* | MIT | |\n" for number in range(50))
+
+
+def test_only_the_pictures_that_anyone_may_hand_on_are_left_of_cardinal(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    listed, resources = tmp_path / "LICENSES.md", tmp_path / "Resources"
+    listed.write_text(LISTED)
+    stay = ["Free/res/panel.svg", "MindMeldModular/res/fonts/a.ttf", "surgext/build/a.wt", "More1/res/a.svg", "Nobody/plugin.json"]
+    blank = ["Free/res/knob.svg", "Free/res/Old/a.svg", "MindMeldModular/res/a.svg", "surgext/xt/a.svg", "Asked/res/a.svg", "Unsure/a.svg", "Nobody/a.svg"]
+    go = ["MindMeldModular/presets/a.vcvm", "Nobody/a.png"]
+    for name in (*stay, *blank, *go):
+        (resources / name).parent.mkdir(parents=True, exist_ok=True)
+        (resources / name).write_text("its own")
+    (resources / "patches").mkdir()
+    for name, plugins in {"kept": ["Free", "Cardinal", "Asked"], "meld": ["Free", "MindMeldModular"], "surge": ["SurgeXTRack"]}.items():
+        (resources / "patches" / f"{name}.vcv").write_text(json.dumps({"modules": [{"plugin": plugin, "model": "a"} for plugin in plugins]}))
+    assert cardinal_art.main(["check", str(resources), str(listed)]) == 1
+    assert len(capsys.readouterr().out.splitlines()) == len(blank) + len(go) + 2
+    assert cardinal_art.main(["clear", str(resources), str(listed)]) == 0
+    assert cardinal_art.main(["check", str(resources), str(listed)]) == 0
+    assert all((resources / name).read_text() == "its own" for name in stay)
+    assert all((resources / name).read_bytes() == cardinal_art.BLANK for name in blank)
+    assert not any((resources / name).exists() for name in go) and [path.stem for path in (resources / "patches").iterdir()] == ["kept"]
+
+
+def test_a_text_that_is_not_cardinals_list_clears_nothing(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="not Cardinal's list"):
+        cardinal_art.rows("| Free/* | MIT | |")
+
+
+def test_our_patches_for_cardinal_use_modules_whose_pictures_are_free_and_hear_a_key() -> None:
+    patches = {path.stem: json.loads(path.read_text()) for path in (INSTRUMENTS / "rack").glob("*.vcv")}
+    assert set(patches) == set(index.RACK)
+    for name, patch in patches.items():
+        assert {module["plugin"] for module in patch["modules"]} <= {"Cardinal", "Fundamental", "Valley"}, name
+        assert "HostMIDI" in {module["model"] for module in patch["modules"]}
+
+
+# Credits
+
+
+@pytest.fixture
+def recordings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A machine with a piano that has to be credited and strings that do not."""
+    folder = tmp_path / "instruments"
+    for name in ("grand-piano", "violins"):
+        (folder / name).mkdir(parents=True)
+        (folder / name / "C4.flac").touch()
+    asks = {"title": "A Piano", "author": "Somebody", "license": "CC-BY-3.0", "page": "https://example.org", "credit": "A Piano by Somebody, CC BY 3.0", "required": True}
+    (folder / "index.json").write_text(json.dumps({
+        "sources": {"piano": asks, "strings": {**asks, "credit": "", "required": False}},
+        "instruments": {"grand piano": {"file": "grand-piano.json", "source": "piano"}, "violins": {"file": "violins.json", "source": "strings"}},
+    }))  # fmt: skip
+    monkeypatch.setattr(places, "RECORDED", folder)
+    credits._recorded.cache_clear()
+    yield folder
+    credits._recorded.cache_clear()
+
+
+def test_an_instrument_over_recordings_that_ask_for_a_credit_is_known_by_the_files_it_plays(recordings: Path, tmp_path: Path) -> None:
+    sfz = tmp_path / "own.sfz"
+    sfz.write_text("<control> default_path=instruments/\n<region> sample=violins/C4.flac key=60 // sample=grand-piano/C4.flac\n")
+    assert credits.of(str(sfz)) == [] == credits.of("") == credits.of("/a/patch.fxp")
+    sfz.write_text("<control> default_path=instruments\\\n<region> sample=grand-piano\\C4.flac key=60\n<region> sample=grand-piano/C4.flac lokey=61\n")
+    assert [one["line"] for one in credits.of(str(sfz))] == ["A Piano by Somebody, CC BY 3.0"]
+    (tmp_path / "kept.vstpreset").write_bytes(b"VST3\0\0" + str(sfz).encode() + b"\0\1")
+    assert len(credits.of(str(tmp_path / "kept.vstpreset"))) == 1
+
+
+def test_a_credit_is_printed_and_kept_beside_the_sound_until_another_sound_takes_its_place(recordings: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    sfz, out = tmp_path / "own.sfz", tmp_path / "film" / "a.wav"
+    out.parent.mkdir()
+    sfz.write_text("<region> sample=instruments/grand-piano/C4.flac")
+    (out.parent / "credits.md").write_text("# Sounds\n\nours\n")
+    for _ in range(2):
+        credits.leave(out, credits.of(str(sfz)))
+        assert "the finished piece has to show: A Piano by Somebody, CC BY 3.0" in capsys.readouterr().out
+    page = (out.parent / "credits.md").read_text()
+    assert page.count("A Piano by Somebody") == 1 and "ours" in page and "**credit needed**" in page
+    assert [credits.line(one) for one in credits.of_sound(out)] == ["A Piano by Somebody, CC BY 3.0"]
+    credits.leave(out, [])
+    assert "Somebody" not in (out.parent / "credits.md").read_text() and json.loads((out.parent / "credits.json").read_text()) == []
+    credits.leave(tmp_path / "b.wav", [])
+    assert not (tmp_path / "credits.json").exists()
+
+
+def test_a_score_that_lays_such_a_sound_in_credits_it(recordings: Path, tmp_path: Path) -> None:
+    pytest.importorskip("pedalboard", reason="the score player plays with Pedalboard")
+    score.scripts()
+    player = importlib.import_module("score")
+    sfz = tmp_path / "own.sfz"
+    sfz.write_text("<region> sample=instruments/grand-piano/C4.flac")
+    credits.leave(tmp_path / "a.wav", credits.of(str(sfz)))
+    entry = player.found_sound(tmp_path / "a.wav")
+    assert entry["credit_needed"] and "Somebody" in player.credit_line(entry)
+
+
+def test_a_sound_made_of_one_that_asks_for_a_credit_asks_for_it_too(ask, recordings: Path, tmp_path: Path) -> None:
+    source = tmp_path / "in.wav"
+    media.write_sound(source, np.repeat(tone(330, 1.0), 2, axis=0))
+    sfz = tmp_path / "own.sfz"
+    sfz.write_text("<region> sample=instruments/grand-piano/C4.flac")
+    credits.leave(source, credits.of(str(sfz)))
+    for command, out in (("stretch", "long.wav"), ("grain", "dust.wav")):
+        status, said, _ = ask(command, str(source), str(tmp_path / out))
+        assert status == 0 and "A Piano by Somebody" in said and credits.of_sound(tmp_path / out)
+
+
+def test_no_sample_of_ours_is_made_of_a_recording_that_asks_for_a_credit() -> None:
+    made = {recipe.source.split("/")[1] for recipe in prepare.recipes(INSTRUMENTS / "samples.txt") if recipe.source.startswith("recorded/")}
+    assert not made & {"grand-piano", "drum-kit"}
 
 
 def test_a_builder_says_how_many_programs_run_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:

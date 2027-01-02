@@ -62,6 +62,13 @@ MEANS = {
 """Words people use, and what they are looked for as."""
 ADDRESS = re.compile(r"\S+@\S+\.\w+|https?://\S+|www\.\S+", re.IGNORECASE)
 """What an author left in a comment to be reached by, which is no word about the sound."""
+RACK = {
+    "chance bells": "while a key is held, chance picks when a bell is struck and which of five notes over the key",
+    "five tides": "the partials of one tone, each coming and going on a wave of its own: it does not repeat for minutes",
+    "slow weather": "wind through a resonance that chance moves, no two gusts alike",
+    "two that disturb": "two oscillators that bend each other, so a tone breaks and heals over a quarter of a minute",
+}
+"""What our patches for Cardinal are."""
 IDLE = {"a", "an", "and", "the", "with", "of", "for", "in", "to", "sound", "sounds", "very", "some", "like"}
 
 
@@ -269,8 +276,13 @@ def _obxf() -> Iterator[Entry]:
 
 
 def _cardinal() -> Iterator[Entry]:
+    """Our patches, and those of Cardinal's own that hear a key; the others wait for a host's transport."""
+    for path in sorted((places.root() / "rack").glob("*.vcv")):
+        yield Entry(path.stem, "cardinal", "instrument", "CardinalSynth.vst3", "", str(path), "synth", key=48, about=RACK[path.stem])
     patches = places.plugins() / "CardinalSynth.vst3/Contents/Resources/patches"
     for path in (*sorted((patches / "examples").glob("*.vcv")), *sorted((patches / "mini").glob("*.vcv"))):
+        if b'"HostMIDI"' not in path.read_bytes():
+            continue
         author, _, name = path.stem.partition("_-_")
         yield Entry(name.replace("_", " "), "cardinal", "instrument", "CardinalSynth.vst3", "", str(path), "synth", author, key=48)
 

@@ -60,7 +60,7 @@ def register(parser: argparse.ArgumentParser) -> None:
 
 def run(args: argparse.Namespace) -> int:
     """Lists, or renders."""
-    from moody_sound.libraries import catalog, index, moves, presets, render
+    from moody_sound.libraries import catalog, credits, index, moves, presets, render
 
     if not args.name:
         there = {made.name for made in index.everything() if made.category == "plug-in"}
@@ -82,6 +82,7 @@ def run(args: argparse.Namespace) -> int:
     made = render.effect(args.name, sound, words.settings(args.settings), lanes, args.tail, args.seed, keep=bool(args.soundcraft))
     words.wrote(out, made.sound)
     words.turned(made.set)
+    credits.leave(out, credits.of_sound(args.source))
     if args.soundcraft:
         name = index.plugin(args.name, "effect").name
         Path(args.soundcraft).write_text(presets.track(name, made.state, False), encoding="utf-8")

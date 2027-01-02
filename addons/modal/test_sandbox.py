@@ -375,6 +375,7 @@ def test_the_workspace_gets_the_sound_libraries_under_the_skills_and_the_sound_k
     instruments = heavy.index(sandbox.with_score_instruments(Layers()).steps[-1])
     skills = next(index for index, step in enumerate(heavy) if step[-1].startswith(f"{sandbox.SKILLS_ROOT}"))
     assert instruments < at[0] < at[1] < at[2] < skills, "a change above them downloads none again"
+    assert heavy.index(("file", str(SOUND / "cardinal_art.py"), f"{sandbox.SHARE}/sound/cardinal_art.py")) < at[2], "which takes the pictures out of Cardinal"
     steps = sandbox.with_session(Layers(), "cutroom").steps
     core = [steps.index(step) for step in sound_core()]
     made = [steps.index(step) for step in sound_steps()]

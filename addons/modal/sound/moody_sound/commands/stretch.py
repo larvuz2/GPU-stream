@@ -42,7 +42,7 @@ def register(parser: argparse.ArgumentParser) -> None:
 
 def run(args: argparse.Namespace) -> int:
     """Stretches it and says what came out."""
-    from moody_sound.libraries import moves, stretch
+    from moody_sound.libraries import credits, moves, stretch
 
     out = words.output(args.out)
     sound = media.read_sound(args.source)
@@ -57,4 +57,5 @@ def run(args: argparse.Namespace) -> int:
     except ValueError as problem:
         raise Wrong(f"{Path(args.source).name}: {problem}") from problem
     words.wrote(out, made)
+    credits.leave(out, credits.of_sound(args.source))
     return 0
