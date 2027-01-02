@@ -51,7 +51,7 @@ const COMMANDS: readonly ScoreRoomTool[] = [
   command(
     'silence.add',
     'Hold a silence',
-    'Holds the whole score silent from one second to another, tails, echoes, and the master’s effects included, live and in every render: {"fromSec": 7.5, "toSec": 8} ahead of a hit at 8. What sounds fades out over the first 30 ms, and a sound that starts at toSec keeps its front. Nothing from before the silence returns after it: a stroke that would sound on past it is ended where the silence begins, and ended names those (one undo brings them back). resume: true leaves the strokes as they are, so that a bed goes on after the gap. The film’s own sound is not touched. One that meets another becomes one with it. Answers all there are.',
+    'Holds the whole score silent from one second to another, tails, echoes, and the master’s effects included, live and in every render: {"fromSec": 7.5, "toSec": 8} ahead of a hit at 8. What sounds fades out over the first 30 ms, and a sound that starts at toSec keeps its front. What sounded before does not go on after it: a stroke that would sound on past it is ended where the silence begins, and ended names those (one undo brings them back); only the last of the room’s reverb is left then, lower the longer the silence. resume: true leaves the strokes as they are, so that a bed goes on after the gap. The film’s own sound is not touched. One that meets another becomes one with it. Answers all there are.',
     false,
     object({ fromSec: seconds, toSec: seconds, resume: { type: 'boolean', description: 'Whether what sounded before goes on after it; false where not given.' } }, ['fromSec', 'toSec']),
   ),
