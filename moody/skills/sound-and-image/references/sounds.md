@@ -27,14 +27,14 @@
 
 ## Worked: a door that opens into space
 
-The door is heavy metal, and what is behind it is large and empty. Five steps: a close hum, air drawn outward, a third of a
-second of nothing, the blow, and a wide, still sound that stays.
+The door is heavy metal, and what is behind it is large and empty. Five steps: a close hum, a catch and a seal that
+gives, a third of a second of nothing, the blow, and a wide, still sound that stays.
 
 ```json
-[{"id": "drone-hangar", "land": 0, "until": 4, "gain": -8},
- {"id": "reverse-gasp", "land": 3.7},
- {"id": "hit-gates", "land": 4, "silence": 0.3},
- {"id": "drone-orbit", "land": 4, "until": 14, "gain": 4}]
+[{"id": "drone-hangar", "land": 0, "until": 4},
+ {"id": "door-airlock", "land": 3, "gain": -6},
+ {"id": "hit-gates", "land": 4, "silence": 0.3, "opens": 12},
+ {"id": "drone-orbit", "land": 4, "until": 14}]
 ```
 
 ```text
@@ -42,10 +42,10 @@ moody-sound cinema lay door.json --total 14 --key D --out door.wav --stems --con
 cutroom listen door.wav --cues "4 open"
 ```
 
-**The after has to be larger than the before, or nothing opened.** Read it in `listen`'s sections: here the hum is near -32
-dB, the blow -14, and what stays -21, so 10 dB over the hum. With hum and space at the same level, the door led nowhere. The
-blow is 10 dB or more over the second before it. In the Score Room it is the same order: a room tone, a reversed sound, a
-metal impact, and a wide pad, from `sound.list`.
+**The after has to be larger than the before, or nothing opened.** `"opens": 12` on the hit turns down all that is before it
+until what follows is 12 dB louder: 8 for a door, 12 for one into space. Read it in `listen`'s sections: here the hum is near
+-35 dB, the blow -14, and what stays -25. In the Score Room it is the same order, with `gainDb` on each `sound.add`: a room
+tone, a door, a metal impact, and a wide pad.
 
 Two other answers to the same question: a door of light that opens (`scifi-iris`, which opens at 2.40 s of itself), and true
 vacuum, where the blow is cut off with the air, two seconds are empty, and the wide sound comes back small.
@@ -65,13 +65,16 @@ engine_call(engine_id, "sound.add", {"id": "drone-dark", "atSec": 0, "seconds": 
 engine_call(engine_id, "chain.add", {"id": "master-film"})
 ```
 
-There are 122 sounds and 19 palettes. A palette answers the sounds with what each is for, their order, a key, a tempo, and a
+There are 122 sounds and 19 palettes, and 59 recordings beside them (real brass, strings, choirs, pianos, drums, doors), which
+`sound.list` marks `recorded`. Take a recording where the instrument has to be a real one, and a made sound where it has to
+bend to the film: only those have `settings`. A palette answers the sounds with what each is for, their order, a key, a tempo, and a
 mood. `sound.add` also answers `picture.mappings`: give each `mapping` to `stage.map`, to `react`, or to `bake` as it is. The
 `scoreroom` skill has every command.
 
-**`moody-sound cinema`**, on the workspace, when there is no tab, or the film is to be finished without them: a hundred produced
-sounds with recorded brass, strings, choirs, drums, and metal in them, and `lay`, which makes the whole effects track of a
-film in one go. Ask it the same way, and take its ids from its own answers: **those of the Score Room are others.**
+**`moody-sound cinema`**, on the workspace, when there is no tab, or the film is to be finished without them: over a hundred
+produced sounds with recorded brass, strings, choirs, drums, and metal in them, and `lay`, which makes the whole effects track
+of a film in one go. Ask it the same way, and take its ids from its own answers: **of the Score Room's, only those marked
+`recorded` are here too.**
 
 ```text
 moody-sound cinema list --for "a door opens into space"

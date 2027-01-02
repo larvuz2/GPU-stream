@@ -114,13 +114,14 @@ Sounds the program ships, painted by number with no create call:
 
 ## Cinematic sounds
 
-122 sounds with film names, each tuned to the piece's key. `sound.add` works out the start: a riser ends on `landOnSec`,
-a whoosh peaks there, a hit begins there.
+122 sounds with film names, each tuned to the piece's key, and 59 recordings beside them. `sound.add` works out the start: a
+riser ends on `landOnSec`, a whoosh peaks there, a hit begins there.
 
 ```text
 sound.list {"for": "hit when the door opens", "limit": 3}   the nearest, with what each is for and its settings
 sound.add {"id": "riser-4", "landOnSec": 8}
 sound.add {"id": "impact-trailer", "landOnSec": 8}
+sound.add {"id": "braam-monolith", "landOnSec": 4, "gainDb": -3}     a recording; gainDb is over its own level
 sound.add {"id": "drone-dark", "atSec": 0, "seconds": 16, "settings": {"tone": -0.5}}
 sound.palette {"for": "sci-fi trailer"}       a set for a genre, in order, with key, tempo, chains, and mood
 sound.index {"for": "strings"}                the program's own instruments and factory sounds for a purpose
@@ -130,6 +131,9 @@ chain.add {"id": "master-film"}               -18 LUFS; master-social -14, maste
 ```
 
 - Settings run from -1 to 1. Only a sound that loops (a drone, a pad, a pulse, a place) takes `seconds`.
+- A recording (`recorded: true` in `sound.list`) is real brass, strings, a choir, a piano, metal, or a door. It has no
+  settings, and comes into the key by being played faster or slower, so its length changes too. `chain.add` works on it.
+- Where the answer of `sound.add` has `credit`, give those lines, word for word, to whoever publishes the piece.
 - A riser longer than the time before its landing is refused: take a shorter one.
 - A pulse follows the piece's tempo: `set_tempo` first.
 - A master chain renders the piece twice or more and may outlast the call. Before adding it again, look with
@@ -186,15 +190,16 @@ on the page where the browser holds sound; painting and rendering do not.
 
 ## A picture that moves with the music
 
-A page drawn from the piece: one of six templates (`silk`, `swarm`, `words`, `terrain`, `product`, `echo`) or a page of
-yours. Which sound should move what is in the `sound-and-image` skill.
+A page drawn from the piece: one of seven templates, or a page of yours. It lies over the film where there is one. `strand` is
+made for that: a title and strands of light with no ground of their own. The others (`silk`, `swarm`, `words`, `terrain`,
+`product`, `echo`) paint the whole picture, so the film is not seen: take them where there is none. Which sound should move what is in the `sound-and-image` skill.
 
 ```text
 stage.templates {}
 stage.open {"template": "words", "words": {"words": "Salt & sea"}}
 stage.open {"path": "/files/mine.html"}       a page brought in with engine_import
 stage.map {"bindings": {"size": {"from": "Wonder bed.level", "to": [0.5, 2], "attack": 0.05, "release": 0.3}}}
-stage.look {"atSec": 12}                      a picture of that second: look at it with preview and look: true
+stage.look {"atSec": 12}                      a picture of that second, the film's frame under it: preview it with look: true
 stage.export {"name": "Salt", "sound": true}  one page that plays by itself, in /exports
 stage.info {}                                 what is open, its knobs, its errors, its pace
 visuals.suited {"purpose": "night"}           the program's own visuals that suit
