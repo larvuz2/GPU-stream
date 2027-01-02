@@ -49,10 +49,10 @@ def looks() -> set[str]:
 
 
 @lru_cache
-def film_sounds() -> set[str]:
-    """The identifiers of the Score Room's cinematic sounds."""
+def film_sounds(recorded: bool = True) -> set[str]:
+    """The identifiers of the Score Room's cinematic sounds: those it makes itself, and the `recorded` ones of its bank."""
     families = {family["id"] for family in json.loads((ROOM / "sounds" / "families.json").read_text())}
-    read = [json.loads(path.read_text()) for path in (ROOM / "sounds").glob("*.json")]
+    read = [json.loads(path.read_text()) for path in (ROOM / "sounds").glob("*.json") if recorded or path.name != "bank.json"]
     return {entry["id"] for entries in read if isinstance(entries, list) for entry in entries if entry.get("family") in families}
 
 
@@ -166,12 +166,12 @@ def test_every_sound_chain_and_command_of_the_score_room_is_there(folder: str):
 def test_the_sets_of_sounds_and_the_numbers_said_are_those_there_are():
     said = re.search(r"There are (\d+) sounds and (\d+) palettes", OURS["sounds.md"])
     palettes = {palette["id"] for palette in json.loads((ROOM / "sounds" / "palettes.json").read_text())}
-    assert said and (int(said[1]), int(said[2])) == (len(film_sounds()), len(palettes))
+    assert said and (int(said[1]), int(said[2])) == (len(film_sounds(recorded=False)), len(palettes))
     folder = skills_directory() / "scoreroom" / "references"
     guide = (folder / "palettes.md").read_text()
     assert set(re.findall(r"`([a-z-]+)`", guide.split("The sets:")[1].split("Take four")[0])) == palettes
     commands = (folder / "commands.md").read_text()
-    assert f"{len(film_sounds())} sounds" in commands and f"{len(chains())} chains" in commands
+    assert f"{len(film_sounds(recorded=False))} sounds" in commands and f"{len(chains())} chains" in commands
 
 
 def test_every_experiment_the_skill_names_is_a_page_of_its_folder():
