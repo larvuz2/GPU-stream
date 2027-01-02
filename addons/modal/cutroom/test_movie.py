@@ -415,7 +415,7 @@ def test_a_cut_between_two_night_shots_is_found_and_the_moving_light_in_one_is_n
         + ["-f", "lavfi", "-i", "color=c=0x101418:s=320x180:r=24:d=2"]
         + ["-filter_complex"]
         + [
-            "[0][1]overlay=x=60*t:y=70[a];[2]noise=alls=4:allf=t[b];"
+            "[0][1]overlay=x=60*t:y=70[a];[2]noise=all_strength=4:all_flags=t[b];"
             "[a][b]concat=n=2:v=1[v]"
         ]
         + ["-map", "[v]", "-pix_fmt", "yuv420p", str(night)],
